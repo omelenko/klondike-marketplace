@@ -1,0 +1,22 @@
+﻿using Marketplace.Domain.Exceptions;
+
+namespace Marketplace.Domain.ValueObjects;
+
+public record MetaVO
+{
+    public string Title { get; init; }
+    public string Description { get; init; }
+    public UrlVO? Image { get; init; }
+
+    public MetaVO(string title, string description, UrlVO? image = null)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new DomainException("Мета заголовок не може бути пустим.");
+        if (string.IsNullOrWhiteSpace(description))
+            throw new DomainException("Мета опис не може бути пустим.");
+
+        Title = title;
+        Description = description;
+        Image = image;
+    }
+}
