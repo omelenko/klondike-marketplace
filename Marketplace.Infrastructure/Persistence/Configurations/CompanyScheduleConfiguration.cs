@@ -12,6 +12,24 @@ public class CompanyScheduleConfiguration : IEntityTypeConfiguration<CompanySche
 {
     public void Configure(EntityTypeBuilder<CompanySchedule> builder)
     {
-        throw new NotImplementedException();
+        builder.HasKey(c => c.Id);
+
+        builder.Property(c => c.CompanyId)
+            .IsRequired();
+
+        builder.HasOne(c => c.Company)
+            .WithMany(/*c => c.Schedules*/)
+            .HasForeignKey(c => c.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(c => c.OpenTime)
+            .IsRequired();
+
+        builder.Property(c => c.CloseTime)
+            .IsRequired();
+
+        builder.Property(c => c.Day)
+            .HasConversion<string>()
+            .IsRequired();
     }
 }

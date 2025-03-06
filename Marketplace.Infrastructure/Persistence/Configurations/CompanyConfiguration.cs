@@ -17,7 +17,7 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
 
         builder.Property(c => c.Slug)
             .HasConversion(s => s.Value, s => new SlugVO(s))
-            .HasMaxLength(SlugVO.MAX_LENGTH)
+            .HasMaxLength(SlugVO.MaxLength)
             .IsRequired();
 
         builder.Property(c => c.Description)

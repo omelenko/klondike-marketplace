@@ -12,6 +12,29 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
 {
     public void Configure(EntityTypeBuilder<Message> builder)
     {
-        throw new NotImplementedException();
+        builder.HasKey(m => m.Id);
+
+        /*builder.Property(m => m.Id)
+            .ValueGeneratedNever();*/
+
+        builder.HasOne(m => m.Chat)
+            .WithMany(/*c => c.Messages*/)
+            .HasForeignKey(m => m.ChatId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(m => m.Sender)
+            .WithMany(/*u => u.Messages*/)
+            .HasForeignKey(m => m.SenderId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(m => m.MessageText)
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Property(m => m.IsRead)
+            .HasDefaultValue(false);
+
+        builder.Property(m => m.CreatedAt)
+            .IsRequired();
     }
 }

@@ -12,6 +12,19 @@ public class CompanyUserConfiguration : IEntityTypeConfiguration<CompanyUser>
 {
     public void Configure(EntityTypeBuilder<CompanyUser> builder)
     {
-        throw new NotImplementedException();
+        builder.HasKey(cu => new { cu.CompanyId, cu.UserId }); //??
+
+        builder.HasOne(cu => cu.Company)
+            .WithMany(/*c => c.CompanyUsers*/)
+            .HasForeignKey(cu => cu.CompanyId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(cu => cu.User)
+            .WithMany(/*u => u.CompanyUsers*/)
+            .HasForeignKey(cu => cu.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Property(cu => cu.IsOwner)
+            .IsRequired();
     }
 }
