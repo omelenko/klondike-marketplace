@@ -9,10 +9,10 @@ namespace Marketplace.Domain.Entities;
 public class Address
 {
     public Guid Id { get; private set; }
-    public AddressVO AddresVO { get; private set; }
+    public AddressVO AddressVO { get; private set; }
     public Address() { }
     public Address(AddressVO addresVO)
     {
-        AddresVO = addresVO;
+        AddressVO = addresVO;
     }
 }

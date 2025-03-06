@@ -18,7 +18,7 @@ public enum PaymentStatus
     Completed,
     Failed
 }
-class Payment
+public class Payment
 {
     public Guid Id { get; private set; }
     public Guid OrderId { get; private set; }

@@ -17,9 +17,11 @@ public class FavoriteConfiguration : IEntityTypeConfiguration<Favorite>
 
         /*builder.Property(f => f.Id)
             .ValueGeneratedNever();*/
+        builder.Property(c => c.UserId)
+            .IsRequired();
 
         builder.HasOne(f => f.User)
-            .WithMany(u => u.Favorites)
+            .WithMany(/*u => u.Favorites*/)
             .HasForeignKey(f => f.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 

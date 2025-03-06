@@ -18,7 +18,7 @@ public class Coupon
     public string Code { get; private set; }
     public double Discount { get; private set; }
     public DiscountType DiscountType { get; private set; }
-    public int? UsageLimit { get; private set; }
+    public uint? UsageLimit { get; private set; }
     public DateTime? ExpiresAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
@@ -41,7 +41,7 @@ public class Coupon
         UpdatedAt = null;
     }
 
-    public void SetUsageLimit(int usageLimit)
+    public void SetUsageLimit(uint usageLimit)
     {
         UsageLimit = usageLimit;
     }

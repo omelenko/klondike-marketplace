@@ -16,6 +16,8 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
 
         /*builder.Property(n => n.Id)
             .ValueGeneratedNever();*/
+        builder.Property(c => c.UserId)
+            .IsRequired();
 
         builder.HasOne(n => n.User)
             .WithMany(/*u => u.Notifications*/)

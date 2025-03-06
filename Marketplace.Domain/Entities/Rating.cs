@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 
 namespace Marketplace.Domain.Entities;
-class Rating
+public class Rating
 {
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }

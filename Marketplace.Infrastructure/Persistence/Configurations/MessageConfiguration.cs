@@ -16,11 +16,16 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
 
         /*builder.Property(m => m.Id)
             .ValueGeneratedNever();*/
+        builder.Property(c => c.ChatId)
+            .IsRequired();
 
         builder.HasOne(m => m.Chat)
             .WithMany(/*c => c.Messages*/)
             .HasForeignKey(m => m.ChatId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Property(c => c.SenderId)
+            .IsRequired();
 
         builder.HasOne(m => m.Sender)
             .WithMany(/*u => u.Messages*/)

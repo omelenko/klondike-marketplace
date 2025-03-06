@@ -35,11 +35,11 @@ public class CouponConfiguration : IEntityTypeConfiguration<Coupon>
             .IsRequired();
 
         builder.Property(c => c.UpdatedAt)
-            .HasDefaultValue(null)
             .IsRequired(false);
 
         builder.Property(c => c.DiscountType)
-            .HasConversion<string>(); 
+            .HasConversion<string>()
+            .IsRequired();
 
         builder.HasIndex(c => c.Code).IsUnique();
     }

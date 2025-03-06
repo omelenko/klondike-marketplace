@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
-class OrderCoupon
+public class OrderCoupon
 {
     public Guid Id { get; private set; }
     public Guid OrderId { get; private set; } // fk -> orders
