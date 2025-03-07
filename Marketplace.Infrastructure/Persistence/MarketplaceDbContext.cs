@@ -5,6 +5,8 @@ namespace Marketplace.Infrastructure.Persistence;
 
 public class MarketplaceDbContext : DbContext
 {
+    public MarketplaceDbContext(DbContextOptions<MarketplaceDbContext> options)
+        : base(options) { }
     public DbSet<Company> Companies { get; set; }
     public DbSet<Address> Addresses { get; set; }
     public DbSet<Category> Categories { get; set; }
