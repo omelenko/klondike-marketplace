@@ -24,6 +24,7 @@ class ProductImageConfiguration : IEntityTypeConfiguration<ProductImage>
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Property(pi => pi.Image)
+            .HasConversion(i => i.Value, a => new Url(a))
             .HasMaxLength(255)
             .IsRequired();
     }

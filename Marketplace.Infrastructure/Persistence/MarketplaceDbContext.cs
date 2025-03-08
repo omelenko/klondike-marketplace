@@ -1,9 +1,11 @@
 ﻿using Marketplace.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marketplace.Infrastructure.Persistence;
 
-public class MarketplaceDbContext : DbContext
+public class MarketplaceDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>
 {
     public MarketplaceDbContext(DbContextOptions<MarketplaceDbContext> options)
         : base(options) { }

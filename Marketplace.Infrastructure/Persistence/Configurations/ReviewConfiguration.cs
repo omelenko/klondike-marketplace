@@ -36,7 +36,7 @@ public class ReviewConfiguration : IEntityTypeConfiguration<Review>
 
         builder.HasOne(r => r.Rating)
             .WithMany()
-            .HasForeignKey(r => r.Rating.Id)
+            .HasForeignKey(r => r.RatingId)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Property(r => r.Comment)

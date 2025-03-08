@@ -8,6 +8,8 @@ public record Meta
     public string Description { get; init; }
     public Url? Image { get; init; }
 
+    private Meta() { }
+
     public Meta(string title, string description, Url? image = null)
     {
         if (string.IsNullOrWhiteSpace(title))

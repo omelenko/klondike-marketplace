@@ -13,6 +13,7 @@ public class Review
     public User User { get; private set; }
     public Guid ProductId { get; private set; }
     public Product Product { get; private set; }
+    public Guid RatingId { get; private set; }
     public Rating Rating { get; private set; }
     //ніби продукт айді вже є
     public Guid ParentId { get; private set; }

@@ -1,4 +1,6 @@
-﻿using Marketplace.Infrastructure.Persistence;
+﻿using Marketplace.Domain.Entities;
+using Marketplace.Infrastructure.Persistence;
+using Microsoft.AspNet.Identity.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,7 +14,7 @@ public static class InfrastructureServiceExtensions
         // Додавання DbContext
         services.AddDbContext<MarketplaceDbContext>(options =>
             options.UseNpgsql(connectionString, sqlOptions =>
-                sqlOptions.MigrationsAssembly("MyApp.Infrastructure")));
+                sqlOptions.MigrationsAssembly("Marketplace.Infrastructure")));
 
         // Реєстрація репозиторіїв або інших сервісів інфраструктури
         //services.AddScoped<IUserRepository, UserRepository>();

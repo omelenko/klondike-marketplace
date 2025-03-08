@@ -1,21 +1,5 @@
 ﻿using Marketplace.Domain.ValueObjects;
-using Microsoft.AspNet.Identity.EntityFramework;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-/*
-    done: global TODO: позбутися вкладеності в неймспейс
-    done: позбутися срнтаксису констант джава MAX_LENGTH -> MaxLength
-    done: пофіксити enum'и
-    done: додати поля класів для відповідних ід (якшо є поле CompanyId додати відповідне поле класу Company)
-    done: доробити ParentId
-    done: використати бібліотеку Humanizer створити VO Money
-    done: зробити табличку адрес і переймунувати валью об'єкт
-    done: додати юзеру апрувд щоб робити його селером може апрувити адмін (по дефолту нулл)
- */
+using Microsoft.AspNetCore.Identity;
 
 namespace Marketplace.Domain.Entities;
 public enum Role
@@ -25,7 +9,7 @@ public enum Role
     Moderator,
     Admin
 }
-public class User : IdentityUser
+public class User : IdentityUser<Guid>
 {
     public Email Email { get; private set; }
     public Password Password { get; private set; } //VO
@@ -57,6 +41,7 @@ public class User : IdentityUser
         //FirstName = firstName;
         //LastName = lastName;
         Email = email ?? throw new ArgumentNullException(nameof(email));
+        //Email = email.Value;
         Password = password;
         Birthday = null;
         Role = role;
