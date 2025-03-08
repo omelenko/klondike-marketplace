@@ -2,13 +2,13 @@
 
 namespace Marketplace.Domain.ValueObjects;
 
-public record MetaVO
+public record Meta
 {
     public string Title { get; init; }
     public string Description { get; init; }
-    public UrlVO? Image { get; init; }
+    public Url? Image { get; init; }
 
-    public MetaVO(string title, string description, UrlVO? image = null)
+    public Meta(string title, string description, Url? image = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new DomainException("Мета заголовок не може бути пустим.");

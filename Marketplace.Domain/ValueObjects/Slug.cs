@@ -3,13 +3,13 @@ using Marketplace.Domain.Exceptions;
 
 namespace Marketplace.Domain.ValueObjects;
 
-public record SlugVO
+public record Slug
 {
     public string Value { get; init; }
 
     public const byte MaxLength = 80;
 
-    public SlugVO(string value)
+    public Slug(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
             throw new DomainException("Слаг не може бути пустим.");
@@ -21,5 +21,5 @@ public record SlugVO
         Value = value;
     }
 
-    public static implicit operator string(SlugVO slug) => slug.Value;
+    public static implicit operator string(Slug slug) => slug.Value;
 }

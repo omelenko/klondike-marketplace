@@ -12,12 +12,12 @@ public enum Currency
     USD,
     EUR
 }
-public class MoneyVO
+public class Money
 {
     public decimal Amount { get; }
     public Currency Currency { get; }
 
-    public MoneyVO(decimal amount, Currency currency)
+    public Money(decimal amount, Currency currency)
     {
         if (amount <= 0)
             throw new ArgumentException("Сума повинна бути більшою за 0.", nameof(amount));

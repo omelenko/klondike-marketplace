@@ -20,7 +20,7 @@ public class Order
     public Guid Id { get; private set; }
     public Guid CustomerId { get; private set; }
     public User Customer { get; private set; }
-    public MoneyVO TotalPrice { get; private set; }
+    public Money TotalPrice { get; private set; }
     public OrderStatus Status { get; private set; }
     public Guid ShippingAddressId { get; private set; } // foreign key -> addresses
     public Address ShippingAddress { get; private set; }
@@ -28,10 +28,10 @@ public class Order
     public ShippingMethod ShippingMethod { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
-    public Order() { }
+    private Order() { }
     public Order( 
         Guid customerId, 
-        MoneyVO totalPrice,
+        Money totalPrice,
         Guid shippingAddressId, 
         Guid shippingMethodId
         )

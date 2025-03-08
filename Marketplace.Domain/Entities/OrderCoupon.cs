@@ -13,7 +13,7 @@ public class OrderCoupon
     public Guid CouponId { get; private set; } // fk -> coupons
     public Coupon Coupon { get; private set; }
 
-    public OrderCoupon() { }
+    private OrderCoupon() { }
     public OrderCoupon(
         Guid orderId, 
         Guid couponId

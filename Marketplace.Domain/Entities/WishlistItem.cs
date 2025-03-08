@@ -12,7 +12,7 @@ public class WishlistItem
     public Wishlist Wishlist { get; private set; }
     public Guid ProductId { get; private set; }
     public Product Product { get; private set; }
-    public WishlistItem() { }
+    private WishlistItem() { }
     public WishlistItem(
         Guid wishlistId, 
         Guid productId

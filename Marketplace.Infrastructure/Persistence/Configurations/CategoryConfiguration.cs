@@ -20,8 +20,8 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .IsRequired();
 
         builder.Property(c => c.Slug)
-            .HasConversion(s => s.Value, a => new SlugVO(a))
-            .HasMaxLength(SlugVO.MaxLength)
+            .HasConversion(s => s.Value, a => new Slug(a))
+            .HasMaxLength(Slug.MaxLength)
             .IsRequired();
 
         builder.Property(c => c.Description)
@@ -29,7 +29,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .IsRequired();
 
         builder.Property(c => c.Image)
-            .HasConversion(i => i.Value, a => new UrlVO(a))
+            .HasConversion(i => i.Value, a => new Url(a))
             .HasMaxLength(255)
             .IsRequired(false);
 

@@ -21,7 +21,7 @@ public class Rating
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
-    public Rating() { }
+    private Rating() { }
     public Rating(
         Guid userId, 
         Guid productId, 

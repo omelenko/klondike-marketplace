@@ -25,16 +25,16 @@ public class Payment
     public Order Order { get; private set; }
     public PaymentMethod PaymentMethod { get; private set; }
     //бібліотека мані
-    public MoneyVO Amount { get; private set; }
+    public Money Amount { get; private set; }
     public PaymentStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
-    public Payment() {   }
+    private Payment() {   }
 
     public Payment(
         Guid orderId, 
-        MoneyVO amount
+        Money amount
         )
     {
         if (orderId == Guid.Empty)

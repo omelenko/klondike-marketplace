@@ -7,10 +7,10 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Marketplace.Domain.ValueObjects;
-public class PasswordVO
+public class Password
 {
     public string Value { get; init; }
-    public PasswordVO(string value)
+    public Password(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
             throw new DomainException("Пароль не може бути пустим.");

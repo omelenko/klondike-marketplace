@@ -27,8 +27,8 @@ public enum Role
 }
 public class User : IdentityUser
 {
-    public EmailVO Email { get; private set; }
-    public PasswordVO Password { get; private set; } //VO
+    public Email Email { get; private set; }
+    public Password Password { get; private set; } //VO
     public DateTime? Birthday { get; private set; }
     public Role Role { get; private set; }
     public bool IsApproved { get; private set; }
@@ -38,13 +38,13 @@ public class User : IdentityUser
 
     // TODO: поля ідентіті
 
-    public User() { }
+    private User() { }
 
     public User(
         //string firstName,
         //string lastName,
-        EmailVO email,
-        PasswordVO password,
+        Email email,
+        Password password,
         Role role
         )
     {

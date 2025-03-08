@@ -18,9 +18,9 @@ public class Product
     public Guid CompanyId { get; private set; }
     public Company Company { get; private set; }
     public string Name { get; private set; }
-    public SlugVO Slug { get; private set; }
+    public Slug Slug { get; private set; }
     public string Description { get; private set; }
-    public MoneyVO Price { get; private set; }
+    public Money Price { get; private set; }
     public uint Stock { get; private set; }
     public ProductStatus Status { get; private set; }
     public Guid CategoryId { get; private set; }
@@ -32,19 +32,19 @@ public class Product
     public User ApprovedByUser { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
-    public MetaVO Meta { get; private set; }
+    public Meta Meta { get; private set; }
 
-    public Product() { }
+    private Product() { }
     public Product(
         Guid companyId,
         string name,
-        SlugVO slug,
+        Slug slug,
         string description,
-        MoneyVO price,
+        Money price,
         uint stock,
         Guid categoryId,
         Dictionary<string, string>? attributes,
-        MetaVO meta
+        Meta meta
         )
     {
         if (categoryId == Guid.Empty)

@@ -15,13 +15,13 @@ public class ChatConfiguration : IEntityTypeConfiguration<Chat>
         builder.HasKey(c => c.Id);
 
         builder.Property(c => c.SellerId)
-            .IsRequired(false);
+            .IsRequired();
 
         builder.HasOne(c => c.Seller)
             .WithMany(/*c => c.Chat*/)
             .HasForeignKey(c => c.SellerId)
             .OnDelete(DeleteBehavior.Restrict)
-            .IsRequired(false);
+            .IsRequired();
 
         builder.Property(c => c.BuyerId)
             .IsRequired();
@@ -31,14 +31,14 @@ public class ChatConfiguration : IEntityTypeConfiguration<Chat>
             .HasForeignKey(c => c.BuyerId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.Property(c => c.CompanyId)
-            .IsRequired(false);
+        //builder.Property(c => c.CompanyId)
+        //    .IsRequired(false);
 
-        builder.HasOne(c => c.Company)
-            .WithMany(/*c => c.Chat*/)
-            .HasForeignKey(c => c.CompanyId)
-            .OnDelete(DeleteBehavior.SetNull)
-            .IsRequired(false);
+        //builder.HasOne(c => c.Company)
+        //    .WithMany(/*c => c.Chat*/)
+        //    .HasForeignKey(c => c.CompanyId)
+        //    .OnDelete(DeleteBehavior.SetNull)
+        //    .IsRequired(false);
 
         builder.Property(c => c.CreatedAt)
             .IsRequired();

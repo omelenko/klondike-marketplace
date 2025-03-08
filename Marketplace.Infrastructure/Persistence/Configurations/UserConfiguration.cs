@@ -15,12 +15,12 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired();
 
         builder.Property(u => u.Email)
-            .HasConversion(e => e.Value, a => new EmailVO(a))
+            .HasConversion(e => e.Value, a => new Email(a))
             .HasMaxLength(255)
             .IsRequired();
 
         builder.Property(u => u.Password)
-            .HasConversion(p => p.Value, a => new PasswordVO(a))
+            .HasConversion(p => p.Value, a => new Password(a))
             .IsRequired();
 
         builder.Property(u => u.Birthday)

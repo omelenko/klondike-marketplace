@@ -14,7 +14,7 @@ public class Wishlist
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
-    public Wishlist() { }
+    private Wishlist() { }
     public Wishlist(
         Guid userId,
         string name

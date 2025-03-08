@@ -3,11 +3,11 @@ using Marketplace.Domain.Exceptions;
 
 namespace Marketplace.Domain.ValueObjects;
 
-public record PhoneVO
+public record Phone
 {
     public string Value { get; init; }
 
-    public PhoneVO(string value)
+    public Phone(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
             throw new DomainException("Телефон не може бути пустим.");
@@ -23,5 +23,5 @@ public record PhoneVO
         return regex.IsMatch(phone);
     }
 
-    public static implicit operator string(PhoneVO phone) => phone.Value;
+    public static implicit operator string(Phone phone) => phone.Value;
 }

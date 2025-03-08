@@ -16,17 +16,17 @@ public class OrderItem
     public Product Product { get; private set; }
     //кількість від 1
     public uint Quantity { get; private set; }
-    public MoneyVO Price { get; private set; }
+    public Money Price { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
-    public OrderItem() { }
+    private OrderItem() { }
 
     public OrderItem(
         Guid orderId,
         Guid productId, 
         uint quantity, 
-        MoneyVO price
+        Money price
         )
     {
         if (orderId == Guid.Empty)

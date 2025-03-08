@@ -6,28 +6,28 @@ public class Company
 {
     public Guid Id { get; private set; }
     public string Name { get; private set; }
-    public SlugVO Slug { get; private set; }
+    public Slug Slug { get; private set; }
     public string Description { get; private set; }
-    public UrlVO Image { get; private set; }
-    public EmailVO ContactEmail { get; private set; }
-    public PhoneVO ContactPhone { get; private set; }
+    public Url Image { get; private set; }
+    public Email ContactEmail { get; private set; }
+    public Phone ContactPhone { get; private set; }
     public AddressVO Address { get; private set; }
     public bool IsApproved { get; private set; }
     public DateTime? ApprovedAt { get; private set; }
     public Guid? ApprovedById { get; private set; }
-    public MetaVO Meta { get; private set; }
+    public Meta Meta { get; private set; }
 
     private Company() { } // Для EF Core
 
     public Company(
             string name,
-            SlugVO slug,
+            Slug slug,
             string description,
-            UrlVO image,
-            EmailVO contactEmail,
-            PhoneVO contactPhone,
+            Url image,
+            Email contactEmail,
+            Phone contactPhone,
             AddressVO address,
-            MetaVO meta
+            Meta meta
         )
     {
         if (string.IsNullOrWhiteSpace(name))

@@ -2,11 +2,11 @@
 
 namespace Marketplace.Domain.ValueObjects;
 
-public record UrlVO
+public record Url
 {
     public string Value { get; init; }
 
-    public UrlVO(string value)
+    public Url(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
             throw new DomainException("URL cannot be empty.");
@@ -17,5 +17,5 @@ public record UrlVO
         Value = value;
     }
 
-    public static implicit operator string(UrlVO url) => url.Value;
+    public static implicit operator string(Url url) => url.Value;
 }

@@ -16,12 +16,12 @@ public enum Name
 public class ShippingMethod
 {
     public Guid Id { get; private set; }
-    public MoneyVO Price { get; private set; }
+    public Money Price { get; private set; }
     public uint EstimatedDays { get; private set; }
     public Name Name { get; private set; }
-    public ShippingMethod() { }
+    private ShippingMethod() { }
     public ShippingMethod(
-        MoneyVO price, 
+        Money price, 
         uint estimatedDays)
     {
         Id = Guid.NewGuid();

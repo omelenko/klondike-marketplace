@@ -20,7 +20,7 @@ public class Review
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
-    public Review() { }
+    private Review() { }
     public Review(
         Guid id, 
         Guid userId, 

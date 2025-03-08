@@ -2,11 +2,11 @@
 
 namespace Marketplace.Domain.ValueObjects;
 
-public record EmailVO
+public record Email
 {
     public string Value { get; init; }
 
-    public EmailVO(string value)
+    public Email(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
             throw new DomainException("Електронна адреса не може бути пустою.");
@@ -29,5 +29,5 @@ public record EmailVO
         }
     }
 
-    public static implicit operator string(EmailVO email) => email.Value;
+    public static implicit operator string(Email email) => email.Value;
 }

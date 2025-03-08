@@ -24,7 +24,7 @@ public class CompanySchedule
     public TimeSpan CloseTime { get; private set; }
     public bool IsClosed { get; private set; }
     public Day Day { get; private set; }
-    public CompanySchedule() { }
+    private CompanySchedule() { }
     public CompanySchedule(
         Guid companyId,
         TimeSpan openTime,

@@ -23,7 +23,7 @@ public class Coupon
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
-    public Coupon() { }
+    private Coupon() { }
     public Coupon(
         string code, 
         double discount

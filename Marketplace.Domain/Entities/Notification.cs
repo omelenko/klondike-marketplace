@@ -13,7 +13,7 @@ public class Notification
     public string Title { get; private set; }
     public bool IsRead { get; private set; }
     public DateTime CreatedAt { get; private set; }
-    public Notification() { }
+    private Notification() { }
     public Notification(
         Guid userId, 
         string title

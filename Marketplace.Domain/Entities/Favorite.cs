@@ -14,7 +14,7 @@ public class Favorite
     public AddressVO Address { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
-    public Favorite() { }
+    private Favorite() { }
     public Favorite(
         Guid userId,
         AddressVO address

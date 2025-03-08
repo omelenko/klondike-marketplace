@@ -17,7 +17,7 @@ public class Message
     public bool IsRead { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
-    public Message() { }
+    private Message() { }
     public Message(
         Guid chatId, 
         Guid senderId, 

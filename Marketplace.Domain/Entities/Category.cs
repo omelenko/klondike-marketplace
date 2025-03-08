@@ -11,20 +11,20 @@ public class Category
 {
     public Guid Id { get; private set; }
     public string Name { get; private set; }
-    public SlugVO Slug { get; private set; }
+    public Slug Slug { get; private set; }
     public string Description { get; private set; } // "як html"?
-    public UrlVO? Image { get; private set; }
+    public Url? Image { get; private set; }
     public Guid? ParentId { get; private set; } // сам на себе
     public Category? Parent { get; private set; }
     public ICollection<Category>? Children { get; private set; }
-    public MetaVO Meta { get; private set; }
-    public Category() { }
+    public Meta Meta { get; private set; }
+    private Category() { }
     public Category(
         string name, 
-        SlugVO slug, 
+        Slug slug, 
         string description, 
         Guid parentId, 
-        MetaVO meta
+        Meta meta
         )
     {
         if (parentId == Guid.Empty)
@@ -47,7 +47,7 @@ public class Category
         Meta = meta ?? throw new ArgumentNullException(nameof(meta));
     }
 
-    public void SetImage(UrlVO image)
+    public void SetImage(Url image)
     {
         Image = image;
     }

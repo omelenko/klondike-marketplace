@@ -16,25 +16,25 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
             .IsRequired();
 
         builder.Property(c => c.Slug)
-            .HasConversion(s => s.Value, s => new SlugVO(s))
-            .HasMaxLength(SlugVO.MaxLength)
+            .HasConversion(s => s.Value, s => new Slug(s))
+            .HasMaxLength(Slug.MaxLength)
             .IsRequired();
 
         builder.Property(c => c.Description)
             .HasMaxLength(500);
 
         builder.Property(c => c.Image)
-            .HasConversion(i => i.Value, i => new UrlVO(i))
+            .HasConversion(i => i.Value, i => new Url(i))
             .HasMaxLength(255)
             .IsRequired();
 
         builder.Property(c => c.ContactEmail)
-            .HasConversion(e => e.Value, e => new EmailVO(e))
+            .HasConversion(e => e.Value, e => new Email(e))
             .HasMaxLength(255)
             .IsRequired();
 
         builder.Property(c => c.ContactPhone)
-            .HasConversion(p => p.Value, p => new PhoneVO(p))
+            .HasConversion(p => p.Value, p => new Phone(p))
             .HasMaxLength(13) // +380XXYYYYYYY
             .IsRequired();
 

@@ -11,11 +11,11 @@ public class ProductImage
     public Guid Id { get; private set; }
     public Guid ProductId { get; private set; }
     public Product Product { get; private set; }
-    public UrlVO Image { get; private set; }
-    public ProductImage() { }
+    public Url Image { get; private set; }
+    private ProductImage() { }
     public ProductImage(
         Guid productId, 
-        UrlVO image
+        Url image
         )
     {
         if (productId == Guid.Empty)

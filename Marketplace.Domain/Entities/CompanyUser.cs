@@ -14,7 +14,7 @@ public class CompanyUser
     public User User { get; private set; }
     public bool IsOwner { get; private set; }
 
-    public CompanyUser() { }
+    private CompanyUser() { }
 
     public CompanyUser(
         Guid companyId, 

@@ -10,7 +10,7 @@ public class Address
 {
     public Guid Id { get; private set; }
     public AddressVO AddressVO { get; private set; }
-    public Address() { }
+    private Address() { }
     public Address(AddressVO addresVO)
     {
         AddressVO = addresVO;
