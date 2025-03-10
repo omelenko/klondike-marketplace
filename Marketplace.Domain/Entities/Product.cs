@@ -16,7 +16,7 @@ public class Product
 {
     public Guid Id { get; private set; }
     public Guid CompanyId { get; private set; }
-    public Company Company { get; private set; }
+    public Chat Company { get; private set; }
     public string Name { get; private set; }
     public Slug Slug { get; private set; }
     public string Description { get; private set; }

@@ -9,7 +9,7 @@ public class CompanyUser
 {
     // Many to Many Entity extra field IsOwner!!!
     public Guid CompanyId { get; private set; }
-    public Company Company { get; private set; }
+    public Chat Company { get; private set; }
     public Guid UserId { get; private set; }
     public User User { get; private set; }
     public bool IsOwner { get; private set; }

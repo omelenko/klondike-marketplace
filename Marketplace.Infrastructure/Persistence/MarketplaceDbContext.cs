@@ -9,7 +9,7 @@ public class MarketplaceDbContext : IdentityDbContext<User, IdentityRole<Guid>, 
 {
     public MarketplaceDbContext(DbContextOptions<MarketplaceDbContext> options)
         : base(options) { }
-    public DbSet<Company> Companies { get; set; }
+    public DbSet<Chat> Companies { get; set; }
     public DbSet<Address> Addresses { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<Chat> Chats { get; set; }

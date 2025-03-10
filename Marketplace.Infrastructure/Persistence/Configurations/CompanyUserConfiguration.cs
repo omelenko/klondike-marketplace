@@ -26,5 +26,11 @@ public class CompanyUserConfiguration : IEntityTypeConfiguration<CompanyUser>
 
         builder.Property(cu => cu.IsOwner)
             .IsRequired();
+        
+        //Якщо потрібно мати тільки одного власника
+        //builder.HasIndex(cu => new { cu.CompanyId, cu.IsOwner })
+        //   .IsUnique()
+        //   .HasFilter("IsOwner = 1");
+
     }
 }

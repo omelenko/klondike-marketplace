@@ -13,7 +13,7 @@ public class Chat
     public Guid BuyerId { get; private set; } //(fk -> users) 
     public User Buyer { get; private set; }
     //public Guid? CompanyId { get; private set; } //(null, fk -> companies) якщо чат з компанією
-    public Company? Company { get; private set; }
+    public Chat? Company { get; private set; }
     public DateTime CreatedAt { get; private set; }
     private Chat() { }
     public Chat(

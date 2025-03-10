@@ -19,7 +19,7 @@ public class CompanySchedule
 {
     public Guid Id { get; private set; }
     public Guid CompanyId { get; private set; }
-    public Company Company { get; private set; }
+    public Chat Company { get; private set; }
     public TimeSpan OpenTime { get; private set; }
     public TimeSpan CloseTime { get; private set; }
     public bool IsClosed { get; private set; }
