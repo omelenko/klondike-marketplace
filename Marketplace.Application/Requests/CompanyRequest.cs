@@ -1,24 +1,34 @@
 ﻿namespace Marketplace.Application.Requests;
+
 public record StoreCompanyRequest(
     string Name,
     string Slug,
-    string ContactEmail,
     string Description,
     string ImageUrl,
+    string ContactEmail,
     string ContactPhone,
+    string AddressRegion,
     string AddressStreet,
     string AddressCity,
-    string AddressCountry
+    string AddressPostalCode,
+    string MetaTitle,
+    string MetaDescription,
+    string MetaImage
 );
 
 public record UpdateCompanyRequest(
     string? Name,
     string? Slug,
-    string? ContactEmail,
     string? Description,
     string? ImageUrl,
+    string? ContactEmail,
     string? ContactPhone,
+    string? AddressRegion,
     string? AddressStreet,
     string? AddressCity,
-    string? AddressCountry
+    string? AddressPostalCode,
+    string? MetaTitle,
+    string? MetaDescription,
+    string? MetaImage
 );
+
