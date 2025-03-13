@@ -16,7 +16,7 @@ public record UpdateCategoryRequest(
     string? Slug,
     string? Description,
     string? Image,
-    //Guid? ParentId,
+    Guid? ParentId,
     string? MetaTitle,
     string? MetaImage,
     string? MetaDescription

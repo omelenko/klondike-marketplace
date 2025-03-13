@@ -4,13 +4,13 @@ namespace Marketplace.Application.Requests;
 public record StoreReviewRequest(
     Guid UserId,
     Guid ProductId,
-    Rating Rating,
+    Guid RatingId,
     Guid ParentId,
     string Comment
 );
 
 public record UpdateReviewRequest(
-    Rating? Rating,
+    Guid? RatingId,
     string? Comment
 );
 

@@ -27,4 +27,15 @@ public static class ValidationExtensions
                 }
             });
     }
+    public static bool BeAValidUrl(string? url)
+    {
+        return string.IsNullOrEmpty(url) ||
+               (Uri.TryCreate(url, UriKind.Absolute, out Uri? uriResult)
+                && (uriResult.Scheme == Uri.UriSchemeHttp || uriResult.Scheme == Uri.UriSchemeHttps));
+    }
+    public static bool BeAValidPostalCode(string postalCode)
+    {
+        // Приклад валідації, можна адаптувати під конкретний формат
+        return postalCode.Length >= 5 && postalCode.All(char.IsLetterOrDigit);
+    }
 }

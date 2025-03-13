@@ -33,14 +33,32 @@ public class StoreCompanyRequestValidator : AbstractValidator<StoreCompanyReques
             .MustBeValueObject(value => new Phone(value))
             .WithName("ContactPhone");
 
-        RuleFor(x => x.AddressStreet)
-            .NotEmpty().WithMessage("Вулиця не може бути пустою.");
-
+        RuleFor(x => x.AddressRegion)
+            .MaximumLength(100).WithMessage("Регіон не може перевищувати 100 символів.")
+            .NotEmpty().WithMessage("Регіон не може бути пустим.");
         RuleFor(x => x.AddressCity)
+            .MaximumLength(100).WithMessage("Місто не може перевищувати 100 символів.")
             .NotEmpty().WithMessage("Місто не може бути пустим.");
+        RuleFor(x => x.AddressStreet)
+            .MaximumLength(200).WithMessage("Вулиця не може перевищувати 200 символів.")
+            .NotEmpty().WithMessage("Вулиця не може бути пустою.");
+        RuleFor(x => x.AddressPostalCode)
+            .MaximumLength(20).WithMessage("Поштовий індекс не може перевищувати 20 символів.")
+            .Must(ValidationExtensions.BeAValidPostalCode).WithMessage("Неправильний поштовий індекс.")
+            .NotEmpty().WithMessage("Поштовий індекс не може бути пустим");
 
-        RuleFor(x => x.AddressCountry)
-            .NotEmpty().WithMessage("Країна не може бути пустою.");
+        RuleFor(x => x.MetaTitle)
+            .MaximumLength(100).WithMessage("Мета-заголовок не має перевищувати 100 символів.")
+            .When(x => !string.IsNullOrEmpty(x.MetaTitle));
+
+        RuleFor(x => x.MetaImage)
+            .MustBeValueObject(value => new Url(value))
+            .WithName("MetaImage")
+            .When(x => !string.IsNullOrEmpty(x.MetaImage));
+
+        RuleFor(x => x.MetaDescription)
+            .MaximumLength(300).WithMessage("Мета-опис не має перевищувати 300 символів.")
+            .When(x => !string.IsNullOrEmpty(x.MetaDescription));
     }
 }
 
@@ -49,36 +67,43 @@ public class UpdateCompanyRequestValidator : AbstractValidator<UpdateCompanyRequ
     public UpdateCompanyRequestValidator()
     {
         RuleFor(x => x.Name)
-            .NotEmpty().WithMessage("Ім'я не може бути пустим.")
-            .MaximumLength(100).WithMessage("Ім'я не має перевищувати 100 символів.");
+            .MaximumLength(100).WithMessage("Ім'я не має перевищувати 100 символів.")
+            .When(x => !string.IsNullOrEmpty(x.Name));
 
         RuleFor(x => x.Slug)
             .MustBeValueObject(value => new Slug(value))
-            .WithName("Slug");
+            .When(x => !string.IsNullOrEmpty(x.Slug));
 
         RuleFor(x => x.ContactEmail)
             .MustBeValueObject(value => new Email(value))
-            .WithName("ContactEmail");
+            .WithName("ContactEmail")
+            .When(x => !string.IsNullOrEmpty(x.ContactEmail));
 
         RuleFor(x => x.Description)
-            .NotEmpty().WithMessage("Опис не може бути пустим.")
-            .MaximumLength(500).WithMessage("Опис не має перевищувати 500 символів.");
+            .MaximumLength(500).WithMessage("Опис не має перевищувати 500 символів.")
+            .When(x => !string.IsNullOrEmpty(x.Description));
 
         RuleFor(x => x.ImageUrl)
             .MustBeValueObject(value => new Url(value))
-            .WithName("ImageUrl");
+            .WithName("ImageUrl")
+            .When(x => !string.IsNullOrEmpty(x.ImageUrl));
 
         RuleFor(x => x.ContactPhone)
             .MustBeValueObject(value => new Phone(value))
-            .WithName("ContactPhone");
+            .WithName("ContactPhone")
+            .When(x => !string.IsNullOrEmpty(x.ContactPhone));
 
-        RuleFor(x => x.AddressStreet)
-            .NotEmpty().WithMessage("Вулиця не може бути пустою.");
+        RuleFor(x => x.MetaTitle)
+            .MaximumLength(100).WithMessage("Мета-заголовок не має перевищувати 100 символів.")
+            .When(x => !string.IsNullOrEmpty(x.MetaTitle));
 
-        RuleFor(x => x.AddressCity)
-            .NotEmpty().WithMessage("Місто не може бути пустим.");
+        RuleFor(x => x.MetaImage)
+            .MustBeValueObject(value => new Url(value))
+            .WithName("MetaImage")
+            .When(x => !string.IsNullOrEmpty(x.MetaImage));
 
-        RuleFor(x => x.AddressCountry)
-            .NotEmpty().WithMessage("Країна не може бути пустою.");
+        RuleFor(x => x.MetaDescription)
+            .MaximumLength(300).WithMessage("Мета-опис не має перевищувати 300 символів.")
+            .When(x => !string.IsNullOrEmpty(x.MetaDescription));
     }
 }
