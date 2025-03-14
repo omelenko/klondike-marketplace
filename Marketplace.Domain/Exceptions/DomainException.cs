@@ -1,17 +1,20 @@
-﻿namespace Marketplace.Domain.Exceptions;
+﻿using System;
+using System.Runtime.Serialization;
 
-[Serializable]
-internal class DomainException : Exception
+namespace Marketplace.Domain.Exceptions
 {
-    public DomainException()
+    [Serializable]
+    public class DomainException : Exception
     {
-    }
+        public DomainException() { }
 
-    public DomainException(string? message) : base(message)
-    {
-    }
+        public DomainException(string? message) : base(message) { }
 
-    public DomainException(string? message, Exception? innerException) : base(message, innerException)
-    {
+        public DomainException(string? message, Exception? innerException)
+            : base(message, innerException) { }
+
+        // Конструктор для серіалізації (важливий для винятків)
+        protected DomainException(SerializationInfo info, StreamingContext context)
+            : base(info, context) { }
     }
 }

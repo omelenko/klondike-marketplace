@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface ICouponRepository
+public interface ICouponRepository
 {
         Task<Coupon?> GetByIdAsync(Guid id);
         Task<IEnumerable<Coupon>> GetAllAsync();

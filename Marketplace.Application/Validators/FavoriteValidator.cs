@@ -25,7 +25,7 @@ public class StoreFavoriteRequestValidator : AbstractValidator<StoreFavoriteRequ
 
         RuleFor(x => x.PostalCode)
             .NotEmpty().WithMessage("Поштовий код не може бути пустим.")
-            .Must(ValidationExtensions.BeAValidPostalCode).WithMessage("Неправильний поштовий індекс.")
+            .Must(ValidationExtensions.BeAValidPostalCode).WithMessage("Неправильний поштовий індекс.");
     }
 }
 

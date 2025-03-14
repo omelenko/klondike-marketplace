@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface IShippingMethodRepository
+public interface IShippingMethodRepository
 {
         Task<ShippingMethod?> GetByIdAsync(Guid id);
         Task<IEnumerable<ShippingMethod>> GetAllAsync();

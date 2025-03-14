@@ -9,7 +9,7 @@ public static class ValidationExtensions
         this IRuleBuilder<T, string> ruleBuilder,
         Func<string, TValueObject> factory)
     {
-        return ruleBuilder.Custom((value, context) =>
+        return (IRuleBuilderOptions<T, string>)ruleBuilder.Custom((value, context) =>
             {
                 if (string.IsNullOrWhiteSpace(value))
                 {

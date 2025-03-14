@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface INotificationRepository
+public interface INotificationRepository
 {
         Task<Notification?> GetByIdAsync(Guid id);
         Task<IEnumerable<Notification>> GetAllAsync();

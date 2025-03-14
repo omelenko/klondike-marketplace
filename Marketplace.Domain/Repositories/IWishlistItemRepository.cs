@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface IWishlistItemRepository
+public interface IWishlistItemRepository
 {
         Task<WishlistItem?> GetByIdAsync(Guid id);
         Task<IEnumerable<WishlistItem>> GetAllAsync();

@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface IFavoriteRepository
+public interface IFavoriteRepository
 {
         Task<Favorite?> GetByIdAsync(Guid id);
         Task<IEnumerable<Favorite>> GetAllAsync();

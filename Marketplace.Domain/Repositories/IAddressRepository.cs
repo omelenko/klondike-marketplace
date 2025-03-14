@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface IAddressRepository
+public interface IAddressRepository
 {
     Task<Address?> GetByIdAsync(Guid id);
     Task<IEnumerable<Address>> GetAllAsync();

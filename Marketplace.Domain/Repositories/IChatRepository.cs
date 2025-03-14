@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Repositories;
-interface IChatRepository
+public interface IChatRepository
 {
     Task<Chat?> GetByIdAsync(Guid id);
     Task<IEnumerable<Chat>> GetAllAsync();

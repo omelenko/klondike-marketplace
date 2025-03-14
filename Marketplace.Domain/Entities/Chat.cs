@@ -14,6 +14,8 @@ public class Chat
     public User Buyer { get; private set; }
     //public Guid? CompanyId { get; private set; } //(null, fk -> companies) якщо чат з компанією
     public Chat? Company { get; private set; }
+    public ICollection<Message> Messages { get; set; } = new List<Message>();
+
     public DateTime CreatedAt { get; private set; }
     private Chat() { }
     public Chat(

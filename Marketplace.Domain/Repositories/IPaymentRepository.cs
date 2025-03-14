@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface IPaymentRepository
+public interface IPaymentRepository
 {
         Task<Payment?> GetByIdAsync(Guid id);
         Task<IEnumerable<Payment>> GetAllAsync();
