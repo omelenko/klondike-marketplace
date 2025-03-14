@@ -2,12 +2,12 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface ICompanyScheduleRepository
+interface IPaymentRepository
 {
-        Task<CompanySchedule?> GetByIdAsync(Guid id);
-        Task<IEnumerable<CompanySchedule>> GetAllAsync();
-        Task AddAsync(CompanySchedule companySchedule);
-        Task UpdateAsync(CompanySchedule companySchedule);
+        Task<Payment?> GetByIdAsync(Guid id);
+        Task<IEnumerable<Payment>> GetAllAsync();
+        Task AddAsync(Payment companySchedule);
+        Task UpdateAsync(Payment companySchedule);
         Task DeleteAsync(Guid id);
         Task<bool> ExistsAsync(Guid id);
 }
