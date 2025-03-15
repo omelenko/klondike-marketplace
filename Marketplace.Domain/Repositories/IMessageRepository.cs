@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface IMessageRepository
+public interface IMessageRepository
 {
         Task<Message?> GetByIdAsync(Guid id);
         Task<IEnumerable<Message>> GetAllAsync();

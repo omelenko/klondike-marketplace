@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface IRatingRepository
+public interface IRatingRepository
 {
         Task<Rating?> GetByIdAsync(Guid id);
         Task<IEnumerable<Rating>> GetAllAsync();

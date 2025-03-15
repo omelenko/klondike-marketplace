@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface ICategoryRepository
+public interface ICategoryRepository
 {
         Task<Category?> GetByIdAsync(Guid id);
         Task<IEnumerable<Category>> GetAllAsync();

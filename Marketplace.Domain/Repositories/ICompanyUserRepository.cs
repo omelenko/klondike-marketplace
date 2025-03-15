@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface ICompanyUserRepository
+public interface ICompanyUserRepository
 {
         Task<CompanyUser?> GetByIdAsync(Guid id);
         Task<IEnumerable<CompanyUser>> GetAllAsync();

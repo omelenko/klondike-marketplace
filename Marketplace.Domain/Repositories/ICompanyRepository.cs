@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface ICompanyRepository
+public interface ICompanyRepository
 {
         Task<Chat?> GetByIdAsync(Guid id);
         Task<IEnumerable<Chat>> GetAllAsync();

@@ -96,7 +96,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("SellerId");
 
-                    b.ToTable("Chats");
+                    b.ToTable("Chat");
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Company", b =>
@@ -146,7 +146,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Companies");
+                    b.ToTable("Company");
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.CompanySchedule", b =>
@@ -265,6 +265,9 @@ namespace Marketplace.Infrastructure.Migrations
                     b.Property<Guid>("ChatId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ChatId1")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -284,6 +287,8 @@ namespace Marketplace.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ChatId");
+
+                    b.HasIndex("ChatId1");
 
                     b.HasIndex("SenderId");
 
@@ -990,7 +995,7 @@ namespace Marketplace.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .IsRequired();
 
-                    b.HasOne("Marketplace.Domain.Entities.Company", "Company")
+                    b.HasOne("Marketplace.Domain.Entities.Chat", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId");
 
@@ -1040,7 +1045,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("CompanyId");
 
-                            b1.ToTable("Companies");
+                            b1.ToTable("Company");
 
                             b1.WithOwner()
                                 .HasForeignKey("CompanyId");
@@ -1065,7 +1070,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("CompanyId");
 
-                            b1.ToTable("Companies");
+                            b1.ToTable("Company");
 
                             b1.WithOwner()
                                 .HasForeignKey("CompanyId");
@@ -1083,7 +1088,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                                     b2.HasKey("MetaCompanyId");
 
-                                    b2.ToTable("Companies");
+                                    b2.ToTable("Company");
 
                                     b2.WithOwner()
                                         .HasForeignKey("MetaCompanyId");
@@ -1101,7 +1106,7 @@ namespace Marketplace.Infrastructure.Migrations
 
             modelBuilder.Entity("Marketplace.Domain.Entities.CompanySchedule", b =>
                 {
-                    b.HasOne("Marketplace.Domain.Entities.Company", "Company")
+                    b.HasOne("Marketplace.Domain.Entities.Chat", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1112,7 +1117,7 @@ namespace Marketplace.Infrastructure.Migrations
 
             modelBuilder.Entity("Marketplace.Domain.Entities.CompanyUser", b =>
                 {
-                    b.HasOne("Marketplace.Domain.Entities.Company", "Company")
+                    b.HasOne("Marketplace.Domain.Entities.Chat", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1187,6 +1192,10 @@ namespace Marketplace.Infrastructure.Migrations
                         .HasForeignKey("ChatId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Marketplace.Domain.Entities.Chat", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ChatId1");
 
                     b.HasOne("Marketplace.Domain.Entities.User", "Sender")
                         .WithMany()
@@ -1369,7 +1378,7 @@ namespace Marketplace.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Marketplace.Domain.Entities.Company", "Company")
+                    b.HasOne("Marketplace.Domain.Entities.Chat", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1653,6 +1662,11 @@ namespace Marketplace.Infrastructure.Migrations
             modelBuilder.Entity("Marketplace.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Children");
+                });
+
+            modelBuilder.Entity("Marketplace.Domain.Entities.Chat", b =>
+                {
+                    b.Navigation("Messages");
                 });
 #pragma warning restore 612, 618
         }

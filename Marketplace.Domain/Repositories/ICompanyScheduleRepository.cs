@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-interface ICompanyScheduleRepository
+public interface ICompanyScheduleRepository
 {
         Task<CompanySchedule?> GetByIdAsync(Guid id);
         Task<IEnumerable<CompanySchedule>> GetAllAsync();
