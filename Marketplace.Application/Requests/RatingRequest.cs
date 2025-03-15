@@ -10,6 +10,7 @@ public record StoreRatingRequest(
 );
 
 public record UpdateRatingRequest(
+    Guid Id,
     int? Service,
     int? DeliveryTime,
     int? Accuracy,

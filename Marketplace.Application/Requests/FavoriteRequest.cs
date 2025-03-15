@@ -1,6 +1,4 @@
-﻿using Marketplace.Domain.ValueObjects;
-
-namespace Marketplace.Application.Requests;
+﻿namespace Marketplace.Application.Requests;
 
 public record StoreFavoriteRequest(
     Guid UserId,
@@ -11,7 +9,7 @@ public record StoreFavoriteRequest(
 );
 
 public record UpdateFavoriteRequest(
-    //Guid Id,
+    Guid Id,
     Guid? UserId,
     string? Region,
     string? City,

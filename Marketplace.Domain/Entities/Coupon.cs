@@ -11,7 +11,7 @@ public enum DiscountType
     Percentage,
     Fixed
 }
-public class Coupon
+public class Coupon : IEntity
 {
     //TODO: з обмеженням лише для "авто товарів"
     public Guid Id { get; private set; }

@@ -15,7 +15,7 @@ public enum OrderStatus
     Delivered,
     Cancelled
 }
-public class Order
+public class Order : IEntity
 {
     public Guid Id { get; private set; }
     public Guid CustomerId { get; private set; }

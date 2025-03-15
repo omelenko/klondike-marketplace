@@ -1,6 +1,4 @@
-﻿using Marketplace.Domain.ValueObjects;
-
-namespace Marketplace.Application.Requests;
+﻿namespace Marketplace.Application.Requests;
 
 public record StoreOrderItemRequest(
     Guid OrderId,
@@ -11,6 +9,7 @@ public record StoreOrderItemRequest(
 );
 
 public record UpdateOrderItemRequest(
+    Guid Id,
     Guid? OrderId,
     Guid? ProductId,
     uint? Quantity,

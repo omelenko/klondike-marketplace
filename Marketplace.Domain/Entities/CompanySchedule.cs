@@ -15,7 +15,7 @@ public enum Day
     Saturday,
     Sunday
 }
-public class CompanySchedule
+public class CompanySchedule : IEntity
 {
     public Guid Id { get; private set; }
     public Guid CompanyId { get; private set; }

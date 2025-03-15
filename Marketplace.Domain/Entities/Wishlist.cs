@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
-public class Wishlist
+public class Wishlist : IEntity
 {
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }

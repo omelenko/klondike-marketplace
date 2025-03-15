@@ -11,7 +11,7 @@ public record StoreCouponRequest(
 );
 
 public record UpdateCouponRequest(
-    //Guid Id,
+    Guid Id,
     string? Code,
     double? Discount,
     DiscountType? DiscountType,

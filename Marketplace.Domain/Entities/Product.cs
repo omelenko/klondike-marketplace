@@ -12,7 +12,7 @@ public enum ProductStatus
     Approved,
     Rejected
 }
-public class Product
+public class Product : IEntity
 {
     public Guid Id { get; private set; }
     public Guid CompanyId { get; private set; }

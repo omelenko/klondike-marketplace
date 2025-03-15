@@ -2,12 +2,6 @@
 
 namespace Marketplace.Domain.Repositories;
 
-public interface IPaymentRepository
+public interface IPaymentRepository : IRepository<Payment>
 {
-        Task<Payment?> GetByIdAsync(Guid id);
-        Task<IEnumerable<Payment>> GetAllAsync();
-        Task AddAsync(Payment companySchedule);
-        Task UpdateAsync(Payment companySchedule);
-        Task DeleteAsync(Guid id);
-        Task<bool> ExistsAsync(Guid id);
-}
+

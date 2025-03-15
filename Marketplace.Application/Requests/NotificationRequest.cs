@@ -6,7 +6,7 @@ public record StoreNotificationRequest(
 );
 
 public record UpdateNotificationRequest(
-    //Guid Id,
+    Guid Id,
     Guid? UserId,
     string? Title,
     bool? IsRead

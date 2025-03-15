@@ -7,6 +7,7 @@ public record StoreCompanyUserRequest(
 );
 
 public record UpdateCompanyUserRequest(
+    Guid Id,
     Guid? CompanyId,
     Guid? UserId,
     bool? IsOwner

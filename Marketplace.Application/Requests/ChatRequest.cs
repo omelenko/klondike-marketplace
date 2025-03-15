@@ -7,7 +7,7 @@ public record StoreChatRequest(
 );
 
 public record UpdateChatRequest(
-    //Guid? Id,
+    Guid Id,
     Guid? SellerId,
     Guid? BuyerId,
     Guid? CompanyId

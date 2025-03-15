@@ -6,6 +6,7 @@ public record StoreWishlistItemRequest(
 );
 
 public record UpdateWishlistItemRequest(
+    Guid Id,
     Guid? WishlistId,
     Guid? ProductId
 );

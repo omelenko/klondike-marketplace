@@ -1,12 +1,7 @@
 ﻿using Marketplace.Domain.ValueObjects;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
-public class Address
+public class Address : IEntity
 {
     public Guid Id { get; private set; }
     public AddressVO AddressVO { get; private set; }

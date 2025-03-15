@@ -9,6 +9,7 @@ public record StoreShippingMethodRequest(
 );
 
 public record UpdateShippingMethodRequest(
+    Guid Id,
     string? PriceCurrency,
     string? PriceAmount,
     uint? EstimatedDays,

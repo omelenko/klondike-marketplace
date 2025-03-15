@@ -16,6 +16,8 @@ public static class InfrastructureServiceExtensions
             options.UseNpgsql(connectionString, sqlOptions =>
                 sqlOptions.MigrationsAssembly("Marketplace.Infrastructure")));
 
+        //TODO: зареєструвати всі репозиторії, придумати кастомні методи для репозиторіїв (при потребі)
+
         // Реєстрація репозиторіїв або інших сервісів інфраструктури
         //services.AddScoped<IUserRepository, UserRepository>();
         //services.AddScoped<IOrderService, OrderService>();

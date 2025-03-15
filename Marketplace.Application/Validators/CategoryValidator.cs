@@ -1,11 +1,11 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
 using Marketplace.Application.Extensions;
+using Marketplace.Application.Requests;
 using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreCategoryRequestValidator : AbstractValidator<StoreCategoryRequest>
+public class StoreCategoryRequestValidator : AbstractValidator<StoreCategoryCommand>
 {
     public StoreCategoryRequestValidator()
     {
@@ -28,19 +28,22 @@ public class StoreCategoryRequestValidator : AbstractValidator<StoreCategoryRequ
 
         RuleFor(x => x.MetaTitle)
             .NotEmpty().WithMessage("Мета-заголовок не може бути пустим.")
-            .MaximumLength(100).WithMessage("Мета-заголовок не має перевищувати 100 символів.");
+            .MaximumLength(100).WithMessage("Мета-заголовок не має перевищувати 100 символів.")
+            .When(x => !string.IsNullOrEmpty(x.MetaTitle));
 
         RuleFor(x => x.MetaImage)
             .MustBeValueObject(value => new Url(value))
-            .WithName("MetaImage");
+            .WithName("MetaImage")
+            .When(x => !string.IsNullOrEmpty(x.Image));
 
         RuleFor(x => x.MetaDescription)
             .NotEmpty().WithMessage("Мета-опис не може бути пустим.")
-            .MaximumLength(300).WithMessage("Мета-опис не має перевищувати 300 символів.");
+            .MaximumLength(300).WithMessage("Мета-опис не має перевищувати 300 символів.")
+            .When(x => !string.IsNullOrEmpty(x.MetaDescription));
     }
 }
 
-public class UpdateCategoryRequestValidator : AbstractValidator<UpdateCategoryRequest>
+public class UpdateCategoryRequestValidator : AbstractValidator<UpdateCategoryCommand>
 {
     public UpdateCategoryRequestValidator()
     {

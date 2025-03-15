@@ -6,5 +6,6 @@ public record StoreProductImageRequest(
 );
 
 public record UpdateProductImageRequest(
+    Guid Id,
     string? Image
 );

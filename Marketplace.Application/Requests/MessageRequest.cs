@@ -7,7 +7,7 @@ public record StoreMessageRequest(
 );
 
 public record UpdateMessageRequest(
-    //Guid Id,
+    Guid Id,
     Guid? ChatId,
     Guid? SenderId,
     string? MessageText,

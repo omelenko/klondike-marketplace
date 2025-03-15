@@ -1,6 +1,4 @@
-﻿using Marketplace.Domain.Entities;
-
-namespace Marketplace.Application.Requests;
+﻿namespace Marketplace.Application.Requests;
 public record StoreReviewRequest(
     Guid UserId,
     Guid ProductId,
@@ -10,6 +8,7 @@ public record StoreReviewRequest(
 );
 
 public record UpdateReviewRequest(
+    Guid Id,
     Guid? RatingId,
     string? Comment
 );

@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
-public class Notification
+public class Notification : IEntity
 {
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }

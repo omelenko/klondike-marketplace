@@ -6,6 +6,7 @@ public record StoreOrderCouponRequest(
 );
 
 public record UpdateOrderCouponRequest(
+    Guid Id,
     Guid? OrderId,
     Guid? CouponId
 );

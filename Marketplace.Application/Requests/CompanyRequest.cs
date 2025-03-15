@@ -17,6 +17,7 @@ public record StoreCompanyRequest(
 );
 
 public record UpdateCompanyRequest(
+    Guid Id,
     string? Name,
     string? Slug,
     string? Description,

@@ -2,12 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-public interface IProductImageRepository
+public interface IProductImageRepository : IRepository<ProductImage>
 {
-        Task<ProductImage?> GetByIdAsync(Guid id);
-        Task<IEnumerable<ProductImage>> GetAllAsync();
-        Task AddAsync(ProductImage productImage);
-        Task UpdateAsync(ProductImage productImage);
-        Task DeleteAsync(Guid id);
-        Task<bool> ExistsAsync(Guid id);
+
 }

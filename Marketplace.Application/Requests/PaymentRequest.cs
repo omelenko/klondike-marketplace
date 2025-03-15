@@ -1,5 +1,4 @@
 ﻿using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Requests;
 
@@ -12,6 +11,7 @@ public record StorePaymentRequest(
 );
 
 public record UpdatePaymentRequest(
+    Guid Id,
     PaymentMethod? PaymentMethod,
     string? AmountCurrency,
     string? AmountAmount,

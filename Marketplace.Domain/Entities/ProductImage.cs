@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
-public class ProductImage
+public class ProductImage : IEntity
 {
     public Guid Id { get; private set; }
     public Guid ProductId { get; private set; }

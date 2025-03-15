@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
-public class Chat
+public class Chat : IEntity
 {
     public Guid Id { get; private set; }
     public Guid SellerId { get; private set; } //(fk -> users) якщо чат з магазином

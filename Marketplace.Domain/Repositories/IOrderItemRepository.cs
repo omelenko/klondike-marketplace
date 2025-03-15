@@ -2,12 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-public interface IOrderItemRepository
+public interface IOrderItemRepository : IRepository<OrderItem>
 {
-        Task<OrderItem?> GetByIdAsync(Guid id);
-        Task<IEnumerable<OrderItem>> GetAllAsync();
-        Task AddAsync(OrderItem orderItem);
-        Task UpdateAsync(OrderItem orderItem);
-        Task DeleteAsync(Guid id);
-        Task<bool> ExistsAsync(Guid id);
+
 }

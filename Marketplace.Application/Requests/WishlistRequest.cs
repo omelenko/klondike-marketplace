@@ -6,6 +6,7 @@ public record StoreWishlistRequest(
 );
 
 public record UpdateWishlistRequest(
+    Guid Id,
     string? Name
 );
 

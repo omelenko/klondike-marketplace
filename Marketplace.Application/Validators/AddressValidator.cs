@@ -1,13 +1,15 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
 using Marketplace.Application.Extensions;
+using Marketplace.Application.Requests;
 
 namespace Marketplace.Application.Validators;
 
 public class StoreAddressRequestValidator : AbstractValidator<StoreAddressRequest>
-{ 
+{
     public StoreAddressRequestValidator()
     {
+        //зробити нормально AddressVO
+
         RuleFor(x => x.Region)
             .MaximumLength(100).WithMessage("Регіон не може перевищувати 100 символів.")
             .NotEmpty().WithMessage("Регіон не може бути пустим.");
@@ -26,9 +28,6 @@ public class StoreAddressRequestValidator : AbstractValidator<StoreAddressReques
 
 public class UpdateAddressRequestValidator : AbstractValidator<UpdateAddressRequest>
 {
-    public const byte MaxLength = 100;
-    public const byte MaxLengthStreet = 200;
-    public const byte MaxLengthPostalCode = 20;
     public UpdateAddressRequestValidator()
     {
         RuleFor(x => x.Region)

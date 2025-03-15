@@ -1,54 +1,102 @@
 ﻿using Marketplace.Domain.ValueObjects;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
-public class Category
+
+public class Category : IEntity
 {
     public Guid Id { get; private set; }
     public string Name { get; private set; }
     public Slug Slug { get; private set; }
-    public string Description { get; private set; } // "як html"?
+    public string Description { get; private set; }
     public Url? Image { get; private set; }
-    public Guid? ParentId { get; private set; } // сам на себе
+    public Guid? ParentId { get; private set; }
     public Category? Parent { get; private set; }
     public ICollection<Category>? Children { get; private set; }
     public Meta Meta { get; private set; }
-    private Category() { }
-    public Category(
-        string name, 
-        Slug slug, 
-        string description, 
-        Guid parentId, 
-        Meta meta
-        )
+
+    private Category() { } // Для EF Core
+
+    public Category(string name, Slug slug, string description, Guid? parentId, Meta meta)
     {
-        if (parentId == Guid.Empty)
-            throw new ArgumentNullException(nameof(parentId));
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentNullException(nameof(name));
-        if (name.Length > 100)
-            throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
-        if (string.IsNullOrWhiteSpace(description))
-            throw new ArgumentNullException(nameof(description));
-        if (name.Length > 500)
-            throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(description));
+        ValidateCreation(name, slug, description, meta);
 
         Id = Guid.NewGuid();
         Name = name;
-        Slug = slug ?? throw new ArgumentNullException(nameof(slug));
+        Slug = slug;
         Description = description;
-        Image = null;
         ParentId = parentId;
-        Meta = meta ?? throw new ArgumentNullException(nameof(meta));
+        Meta = meta;
     }
 
-    public void SetImage(Url image)
+    // Метод для часткового оновлення
+    public void Update(
+        string? name = null,
+        Slug? slug = null,
+        string? description = null,
+        Url? image = null,
+        Guid? parentId = null,
+        string? metaTitle = null,
+        string? metaDescription = null,
+        Url? metaImage = null)
+    {
+        if (name != null) UpdateName(name);
+        if (slug != null) UpdateSlug(slug);
+        if (description != null) UpdateDescription(description);
+        if (image != null) SetImage(image);
+        if (parentId.HasValue) UpdateParentId(parentId.Value);
+
+        if (metaTitle != null || metaDescription != null || metaImage != null)
+        {
+            UpdateMeta(new Meta(
+                metaTitle ?? Meta.Title,
+                metaDescription ?? Meta.Description,
+                metaImage ?? Meta.Image));
+        }
+    }
+
+    // Приватні методи для валідації та оновлення
+    private void UpdateName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name));
+        if (name.Length > 100) throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
+        Name = name;
+    }
+
+    private void UpdateSlug(Slug slug)
+    {
+        Slug = slug ?? throw new ArgumentNullException(nameof(slug));
+    }
+
+    private void UpdateDescription(string description)
+    {
+        if (string.IsNullOrWhiteSpace(description)) throw new ArgumentNullException(nameof(description));
+        if (description.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(description));
+        Description = description;
+    }
+
+    private void SetImage(Url image)
     {
         Image = image;
     }
+
+    private void UpdateParentId(Guid? parentId)
+    {
+        ParentId = parentId;
+    }
+
+    private void UpdateMeta(Meta meta)
+    {
+        Meta = meta ?? throw new ArgumentNullException(nameof(meta));
+    }
+
+    private void ValidateCreation(string name, Slug slug, string description, Meta meta)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name));
+        if (name.Length > 100) throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
+        if (slug == null) throw new ArgumentNullException(nameof(slug));
+        if (string.IsNullOrWhiteSpace(description)) throw new ArgumentNullException(nameof(description));
+        if (description.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(description));
+        if (meta == null) throw new ArgumentNullException(nameof(meta));
+    }
 }
+

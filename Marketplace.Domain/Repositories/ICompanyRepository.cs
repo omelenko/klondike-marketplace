@@ -2,12 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-public interface ICompanyRepository
+public interface ICompanyRepository : IRepository<Company>
 {
-        Task<Chat?> GetByIdAsync(Guid id);
-        Task<IEnumerable<Chat>> GetAllAsync();
-        Task AddAsync(Chat company);
-        Task UpdateAsync(Chat company);
-        Task DeleteAsync(Guid id);
-        Task<bool> ExistsAsync(Guid id);
+
 }

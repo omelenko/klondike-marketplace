@@ -1,5 +1,4 @@
 ﻿using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Requests;
 
@@ -12,7 +11,7 @@ public record StoreOrderRequest(
 );
 
 public record UpdateOrderRequest(
-    //Guid Id,
+    Guid Id,
     Guid? CustomerId,
     string? TotalPriceCurrency,
     string? TotalPriceAmount,

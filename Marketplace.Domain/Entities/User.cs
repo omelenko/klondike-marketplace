@@ -9,7 +9,7 @@ public enum Role
     Moderator,
     Admin
 }
-public class User : IdentityUser<Guid>
+public class User : IdentityUser<Guid>, IEntity
 {
     public Email Email { get; private set; }
     public Password Password { get; private set; } //VO

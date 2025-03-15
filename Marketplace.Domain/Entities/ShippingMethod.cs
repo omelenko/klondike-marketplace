@@ -13,7 +13,7 @@ public enum Name
     SelfPickup
 }
 
-public class ShippingMethod
+public class ShippingMethod : IEntity
 {
     public Guid Id { get; private set; }
     public Money Price { get; private set; }

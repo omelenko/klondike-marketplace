@@ -19,7 +19,6 @@ public class StoreProductRequestValidator : AbstractValidator<StoreProductReques
             .MaximumLength(255).WithMessage("Назва не може перевищувати 255 символів.");
 
         RuleFor(x => x.Slug)
-            .NotEmpty().WithMessage("Slug не може бути пустим.")
             .MustBeValueObject(value => new Slug(value))
             .WithMessage("Невірний формат Slug.");
 
@@ -50,8 +49,7 @@ public class StoreProductRequestValidator : AbstractValidator<StoreProductReques
 
         RuleFor(x => x.MetaImage)
             .MustBeValueObject(value => new Url(value))
-            .WithName("MetaImage")
-            .When(x => !string.IsNullOrEmpty(x.MetaImage));
+            .WithName("MetaImage");
     }
 }
 
@@ -64,8 +62,7 @@ public class UpdateProductRequestValidator : AbstractValidator<UpdateProductRequ
             .When(x => !string.IsNullOrEmpty(x.Name));
 
         RuleFor(x => x.Slug)
-            .MustBeValueObject(value => new Slug(value))
-            .When(x => !string.IsNullOrEmpty(x.Slug));
+            .MustBeValueObject(value => new Slug(value));
 
         RuleFor(x => x.Description)
             .MaximumLength(1000).WithMessage("Опис не може перевищувати 1000 символів.")
@@ -114,7 +111,6 @@ public class UpdateProductRequestValidator : AbstractValidator<UpdateProductRequ
         RuleFor(x => x.MetaImage)
             .MustBeValueObject(value => new Url(value))
             .WithName("MetaImage")
-            .When(x => !string.IsNullOrEmpty(x.MetaImage));
     }
 }
 

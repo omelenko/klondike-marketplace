@@ -2,12 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-public interface IFavoriteRepository
+public interface IFavoriteRepository : IRepository<Favorite>
 {
-        Task<Favorite?> GetByIdAsync(Guid id);
-        Task<IEnumerable<Favorite>> GetAllAsync();
-        Task AddAsync(Favorite favorite);
-        Task UpdateAsync(Favorite favorite);
-        Task DeleteAsync(Guid id);
-        Task<bool> ExistsAsync(Guid id);
+
 }

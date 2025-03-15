@@ -2,12 +2,7 @@
 
 namespace Marketplace.Domain.Repositories;
 
-public interface IOrderCouponRepository
+public interface IOrderCouponRepository : IRepository<OrderCoupon>
 {
-        Task<OrderCoupon?> GetByIdAsync(Guid id);
-        Task<IEnumerable<OrderCoupon>> GetAllAsync();
-        Task AddAsync(OrderCoupon orderCoupon);
-        Task UpdateAsync(OrderCoupon orderCoupon);
-        Task DeleteAsync(Guid id);
-        Task<bool> ExistsAsync(Guid id);
+
 }

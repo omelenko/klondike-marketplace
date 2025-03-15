@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 
 namespace Marketplace.Domain.Entities;
-public class Message
+public class Message : IEntity
 {
     public Guid Id { get; private set; }
     public Guid ChatId { get; private set; }

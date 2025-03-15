@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
-public class OrderItem
+public class OrderItem : IEntity
 {
     public Guid Id { get; private set; }
     public Guid OrderId { get; private set; }

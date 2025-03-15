@@ -2,7 +2,7 @@
 
 namespace Marketplace.Domain.Entities;
 
-public class Company
+public class Company : IEntity
 {
     public Guid Id { get; private set; }
     public string Name { get; private set; }

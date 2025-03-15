@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
-public class Review
+public class Review : IEntity
 {
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }

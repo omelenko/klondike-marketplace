@@ -1,5 +1,4 @@
 ﻿using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Requests;
 
@@ -10,6 +9,7 @@ public record StoreUserRequest(
 );
 
 public record UpdateUserRequest(
+    Guid Id,
     string? Email,
     string? Password,
     DateTime? Birthday,

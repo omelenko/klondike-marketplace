@@ -12,7 +12,7 @@ public record StoreCompanyScheduleRequest(
 );
 
 public record UpdateCompanyScheduleRequest(
-    //Guid Id,
+    Guid Id,
     Guid? CompanyId,
     TimeSpan? OpenTime,
     TimeSpan? CloseTime,
