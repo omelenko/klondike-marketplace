@@ -1,4 +1,5 @@
 ﻿using Marketplace.Domain.Entities;
+using MediatR;
 
 namespace Marketplace.Application.Commands.CompanySchedule;
 
@@ -9,4 +10,4 @@ public record UpdateCompanyScheduleCommand(
     TimeSpan? CloseTime,
     bool? IsClosed,
     Day? Day
-);
+) : IRequest<Unit>;

@@ -1,4 +1,6 @@
-﻿namespace Marketplace.Application.Commands.Review;
+﻿using MediatR;
+
+namespace Marketplace.Application.Commands.Review;
 
 public record StoreReviewCommand(
     Guid UserId,
@@ -6,5 +8,5 @@ public record StoreReviewCommand(
     Guid RatingId,
     Guid ParentId,
     string Comment
-);
+) : IRequest<Guid>;
 

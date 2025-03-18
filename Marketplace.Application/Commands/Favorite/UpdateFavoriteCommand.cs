@@ -1,4 +1,6 @@
-﻿namespace Marketplace.Application.Commands.Favorite;
+﻿using MediatR;
+
+namespace Marketplace.Application.Commands.Favorite;
 
 public record UpdateFavoriteCommand(
     Guid Id,
@@ -7,4 +9,4 @@ public record UpdateFavoriteCommand(
     string? City,
     string? Street,
     string? PostalCode
-);
+) : IRequest<Unit>;

@@ -1,4 +1,6 @@
-﻿namespace Marketplace.Application.Commands.OrderItem;
+﻿using MediatR;
+
+namespace Marketplace.Application.Commands.OrderItem;
 
 public record UpdateOrderItemCommand(
     Guid Id,
@@ -7,5 +9,4 @@ public record UpdateOrderItemCommand(
     uint? Quantity,
     string? PriceCurrency,
     string? PriceAmount
-);
-
+) : IRequest<Unit>;

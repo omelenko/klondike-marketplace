@@ -1,4 +1,5 @@
 ﻿using Marketplace.Domain.Entities;
+using MediatR;
 
 namespace Marketplace.Application.Commands.Coupon;
 
@@ -9,4 +10,4 @@ public record UpdateCouponCommand(
     DiscountType? DiscountType,
     uint? UsageLimit,
     DateTime? ExpiresAt
-);
+) : IRequest<Unit>;

@@ -26,8 +26,28 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Queries\Address\" />
     <Folder Include="Queries\Category\" />
-    <Folder Include="Requests\" />
+    <Folder Include="Queries\Chat\" />
+    <Folder Include="Queries\CompanySchedule\" />
+    <Folder Include="Queries\CompanyUser\" />
+    <Folder Include="Queries\Company\" />
+    <Folder Include="Queries\Coupon\" />
+    <Folder Include="Queries\Favorite\" />
+    <Folder Include="Queries\Message\" />
+    <Folder Include="Queries\Notification\" />
+    <Folder Include="Queries\OrderCoupon\" />
+    <Folder Include="Queries\OrderItem\" />
+    <Folder Include="Queries\Order\" />
+    <Folder Include="Queries\Payment\" />
+    <Folder Include="Queries\ProductImage\" />
+    <Folder Include="Queries\Product\" />
+    <Folder Include="Queries\Rating\" />
+    <Folder Include="Queries\Review\" />
+    <Folder Include="Queries\ShippingMethod\" />
+    <Folder Include="Queries\User\" />
+    <Folder Include="Queries\WishlistItem\" />
+    <Folder Include="Queries\Wishlist\" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,6 @@
-﻿namespace Marketplace.Application.Commands.Rating;
+﻿using MediatR;
+
+namespace Marketplace.Application.Commands.Rating;
 
 public record StoreRatingCommand(
     Guid UserId,
@@ -7,4 +9,4 @@ public record StoreRatingCommand(
     int DeliveryTime,
     int Accuracy,
     string? Comment
-);
+) : IRequest<Guid>;

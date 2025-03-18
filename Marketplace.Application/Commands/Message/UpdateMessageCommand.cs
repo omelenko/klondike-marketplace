@@ -1,4 +1,6 @@
-﻿namespace Marketplace.Application.Commands.Message;
+﻿using MediatR;
+
+namespace Marketplace.Application.Commands.Message;
 
 public record UpdateMessageCommand(
     Guid Id,
@@ -6,4 +8,4 @@ public record UpdateMessageCommand(
     Guid? SenderId,
     string? MessageText,
     bool? IsRead
-);
+) : IRequest<Unit>;

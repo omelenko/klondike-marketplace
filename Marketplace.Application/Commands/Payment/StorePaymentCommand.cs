@@ -1,4 +1,5 @@
 ﻿using Marketplace.Domain.Entities;
+using MediatR;
 
 namespace Marketplace.Application.Commands.Payment;
 
@@ -8,5 +9,5 @@ public record StorePaymentCommand(
     string AmountCurrency,
     string AmountAmount,
     PaymentStatus Status
-);
+) : IRequest<Guid>;
 

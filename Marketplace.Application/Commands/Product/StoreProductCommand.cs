@@ -1,4 +1,6 @@
-﻿namespace Marketplace.Application.Commands.Product;
+﻿using MediatR;
+
+namespace Marketplace.Application.Commands.Product;
 
 public record StoreProductCommand(
     Guid CompanyId,
@@ -13,5 +15,5 @@ public record StoreProductCommand(
     string MetaTitle,
     string MetaDescription,
     string MetaImage
-);
+) : IRequest<Guid>;
 

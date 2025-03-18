@@ -1,4 +1,5 @@
 ﻿using Marketplace.Domain.Entities;
+using MediatR;
 
 namespace Marketplace.Application.Commands.Product;
 
@@ -19,5 +20,4 @@ public record UpdateProductCommand(
     string? MetaTitle,
     string? MetaDescription,
     string? MetaImage
-);
-
+) : IRequest<Unit>;

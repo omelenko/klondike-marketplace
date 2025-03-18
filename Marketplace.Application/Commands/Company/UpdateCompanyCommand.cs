@@ -1,4 +1,6 @@
-﻿namespace Marketplace.Application.Commands.Company;
+﻿using MediatR;
+
+namespace Marketplace.Application.Commands.Company;
 
 public record UpdateCompanyCommand(
     Guid Id,
@@ -15,5 +17,5 @@ public record UpdateCompanyCommand(
     string? MetaTitle,
     string? MetaDescription,
     string? MetaImage
-);
+) : IRequest<Unit>;
 

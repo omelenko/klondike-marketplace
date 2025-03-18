@@ -1,4 +1,5 @@
 ﻿using Marketplace.Domain.Entities;
+using MediatR;
 
 namespace Marketplace.Application.Commands.User;
 
@@ -11,5 +12,4 @@ public record UpdateUserCommand(
     bool? IsApproved,
     DateTime? ApprovedAt,
     Guid? ApprovedByUserId
-);
-
+) : IRequest<Unit>;
