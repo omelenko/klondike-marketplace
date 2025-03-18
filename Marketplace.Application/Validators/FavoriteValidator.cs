@@ -1,10 +1,10 @@
 ﻿using FluentValidation;
+using Marketplace.Application.Commands.Favorite;
 using Marketplace.Application.Extensions;
-using Marketplace.Application.Requests;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreFavoriteRequestValidator : AbstractValidator<StoreFavoriteRequest>
+public class StoreFavoriteRequestValidator : AbstractValidator<StoreFavoriteCommand>
 {
     public StoreFavoriteRequestValidator()
     {
@@ -29,7 +29,7 @@ public class StoreFavoriteRequestValidator : AbstractValidator<StoreFavoriteRequ
     }
 }
 
-public class UpdateFavoriteRequestValidator : AbstractValidator<UpdateFavoriteRequest>
+public class UpdateFavoriteRequestValidator : AbstractValidator<UpdateFavoriteCommand>
 {
     public UpdateFavoriteRequestValidator()
     {

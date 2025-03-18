@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <Folder Include="Queries\Category\" />
+    <Folder Include="Requests\" />
   </ItemGroup>
 
 </Project>

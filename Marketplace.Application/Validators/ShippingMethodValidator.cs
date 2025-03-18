@@ -1,9 +1,9 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
+using Marketplace.Application.Commands.ShippingMethod;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreShippingMethodRequestValidator : AbstractValidator<StoreShippingMethodRequest>
+public class StoreShippingMethodRequestValidator : AbstractValidator<StoreShippingMethodCommand>
 {
     public StoreShippingMethodRequestValidator()
     {
@@ -20,7 +20,7 @@ public class StoreShippingMethodRequestValidator : AbstractValidator<StoreShippi
     }
 }
 
-public class UpdateShippingMethodRequestValidator : AbstractValidator<UpdateShippingMethodRequest>
+public class UpdateShippingMethodRequestValidator : AbstractValidator<UpdateShippingMethodCommand>
 {
     public UpdateShippingMethodRequestValidator()
     {

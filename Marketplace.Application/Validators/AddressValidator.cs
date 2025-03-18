@@ -1,10 +1,10 @@
 ﻿using FluentValidation;
+using Marketplace.Application.Commands.Address;
 using Marketplace.Application.Extensions;
-using Marketplace.Application.Requests;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreAddressRequestValidator : AbstractValidator<StoreAddressRequest>
+public class StoreAddressRequestValidator : AbstractValidator<StoreAddressCommand>
 {
     public StoreAddressRequestValidator()
     {
@@ -26,7 +26,7 @@ public class StoreAddressRequestValidator : AbstractValidator<StoreAddressReques
     }
 }
 
-public class UpdateAddressRequestValidator : AbstractValidator<UpdateAddressRequest>
+public class UpdateAddressRequestValidator : AbstractValidator<UpdateAddressCommand>
 {
     public UpdateAddressRequestValidator()
     {

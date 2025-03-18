@@ -1,11 +1,11 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
 using Marketplace.Application.Extensions;
 using Marketplace.Domain.ValueObjects;
+using Marketplace.Application.Commands.Company;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreCompanyRequestValidator : AbstractValidator<StoreCompanyRequest>
+public class StoreCompanyRequestValidator : AbstractValidator<StoreCompanyCommand>
 {
     public StoreCompanyRequestValidator()
     {
@@ -62,7 +62,7 @@ public class StoreCompanyRequestValidator : AbstractValidator<StoreCompanyReques
     }
 }
 
-public class UpdateCompanyRequestValidator : AbstractValidator<UpdateCompanyRequest>
+public class UpdateCompanyRequestValidator : AbstractValidator<UpdateCompanyCommand>
 {
     public UpdateCompanyRequestValidator()
     {

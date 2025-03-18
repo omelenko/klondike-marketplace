@@ -1,10 +1,10 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
+using Marketplace.Application.Commands.CompanySchedule;
 using Marketplace.Domain.Entities;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreCompanyScheduleRequestValidator : AbstractValidator<StoreCompanyScheduleRequest>
+public class StoreCompanyScheduleRequestValidator : AbstractValidator<StoreCompanyScheduleCommand>
 {
     public StoreCompanyScheduleRequestValidator()
     {
@@ -24,7 +24,7 @@ public class StoreCompanyScheduleRequestValidator : AbstractValidator<StoreCompa
     }
 }
 
-public class UpdateCompanyScheduleRequestValidator : AbstractValidator<UpdateCompanyScheduleRequest>
+public class UpdateCompanyScheduleRequestValidator : AbstractValidator<UpdateCompanyScheduleCommand>
 {
     public UpdateCompanyScheduleRequestValidator()
     {

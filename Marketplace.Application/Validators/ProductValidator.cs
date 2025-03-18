@@ -1,13 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using FluentValidation;
+using Marketplace.Application.Commands.Product;
 using Marketplace.Application.Extensions;
-using Marketplace.Application.Requests;
 using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreProductRequestValidator : AbstractValidator<StoreProductRequest>
+public class StoreProductRequestValidator : AbstractValidator<StoreProductCommand>
 {
     public StoreProductRequestValidator()
     {
@@ -53,7 +53,7 @@ public class StoreProductRequestValidator : AbstractValidator<StoreProductReques
     }
 }
 
-public class UpdateProductRequestValidator : AbstractValidator<UpdateProductRequest>
+public class UpdateProductRequestValidator : AbstractValidator<UpdateProductCommand>
 {
     public UpdateProductRequestValidator()
     {

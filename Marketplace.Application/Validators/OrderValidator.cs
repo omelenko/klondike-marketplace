@@ -1,9 +1,9 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
+using Marketplace.Application.Commands.Order;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreOrderRequestValidator : AbstractValidator<StoreOrderRequest>
+public class StoreOrderRequestValidator : AbstractValidator<StoreOrderCommand>
 {
     public StoreOrderRequestValidator()
     {
@@ -26,7 +26,7 @@ public class StoreOrderRequestValidator : AbstractValidator<StoreOrderRequest>
     }
 }
 
-public class UpdateOrderRequestValidator : AbstractValidator<UpdateOrderRequest>
+public class UpdateOrderRequestValidator : AbstractValidator<UpdateOrderCommand>
 {
     public UpdateOrderRequestValidator()
     {

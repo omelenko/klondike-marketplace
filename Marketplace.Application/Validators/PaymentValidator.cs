@@ -1,10 +1,10 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
+using Marketplace.Application.Commands.Payment;
 using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Validators;
 
-public class StorePaymentRequestValidator : AbstractValidator<StorePaymentRequest>
+public class StorePaymentRequestValidator : AbstractValidator<StorePaymentCommand>
 {
     public StorePaymentRequestValidator()
     {
@@ -27,7 +27,7 @@ public class StorePaymentRequestValidator : AbstractValidator<StorePaymentReques
     }
 }
 
-public class UpdatePaymentRequestValidator : AbstractValidator<UpdatePaymentRequest>
+public class UpdatePaymentRequestValidator : AbstractValidator<UpdatePaymentCommand>
 {
     public UpdatePaymentRequestValidator()
     {

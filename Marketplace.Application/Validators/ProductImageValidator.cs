@@ -1,11 +1,11 @@
 ﻿using FluentValidation;
+using Marketplace.Application.Commands.ProductImage;
 using Marketplace.Application.Extensions;
-using Marketplace.Application.Requests;
 using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreProductImageRequestValidator : AbstractValidator<StoreProductImageRequest>
+public class StoreProductImageRequestValidator : AbstractValidator<StoreProductImageCommand>
 {
     public StoreProductImageRequestValidator()
     {
@@ -19,7 +19,7 @@ public class StoreProductImageRequestValidator : AbstractValidator<StoreProductI
     }
 }
 
-public class UpdateProductImageRequestValidator : AbstractValidator<UpdateProductImageRequest>
+public class UpdateProductImageRequestValidator : AbstractValidator<UpdateProductImageCommand>
 {
     public UpdateProductImageRequestValidator()
     {

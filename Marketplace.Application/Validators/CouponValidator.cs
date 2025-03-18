@@ -1,10 +1,10 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
+using Marketplace.Application.Commands.Coupon;
 using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreCouponRequestValidator : AbstractValidator<StoreCouponRequest>
+public class StoreCouponRequestValidator : AbstractValidator<StoreCouponCommand>
 {
     public StoreCouponRequestValidator()
     {
@@ -29,7 +29,7 @@ public class StoreCouponRequestValidator : AbstractValidator<StoreCouponRequest>
     }
 }
 
-public class UpdateCouponRequestValidator : AbstractValidator<UpdateCouponRequest>
+public class UpdateCouponRequestValidator : AbstractValidator<UpdateCouponCommand>
 {
     public UpdateCouponRequestValidator()
     {

@@ -1,9 +1,9 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
+using Marketplace.Application.Commands.Chat;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreChatRequestValidator : AbstractValidator<StoreChatRequest>
+public class StoreChatRequestValidator : AbstractValidator<StoreChatCommand>
 {
     public StoreChatRequestValidator()
     {
@@ -15,7 +15,7 @@ public class StoreChatRequestValidator : AbstractValidator<StoreChatRequest>
     }
 }
 
-public class UpdateChatRequestValidator : AbstractValidator<UpdateChatRequest>
+public class UpdateChatRequestValidator : AbstractValidator<UpdateChatCommand>
 {
     public UpdateChatRequestValidator()
     {

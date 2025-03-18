@@ -1,9 +1,9 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
+using Marketplace.Application.Commands.Notification;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreNotificationRequestValidator : AbstractValidator<StoreNotificationRequest>
+public class StoreNotificationRequestValidator : AbstractValidator<StoreNotificationCommand>
 {
     public StoreNotificationRequestValidator()
     {
@@ -16,7 +16,7 @@ public class StoreNotificationRequestValidator : AbstractValidator<StoreNotifica
     }
 }
 
-public class UpdateNotificationRequestValidator : AbstractValidator<UpdateNotificationRequest>
+public class UpdateNotificationRequestValidator : AbstractValidator<UpdateNotificationCommand>
 {
     public UpdateNotificationRequestValidator()
     {

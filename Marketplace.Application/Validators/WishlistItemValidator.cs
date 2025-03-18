@@ -1,9 +1,9 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Requests;
+using Marketplace.Application.Commands.WIshlist;
 
 namespace Marketplace.Application.Validators;
 
-public class StoreWishlistItemRequestValidator : AbstractValidator<StoreWishlistItemRequest>
+public class StoreWishlistItemRequestValidator : AbstractValidator<StoreWishlistItemCommand>
 {
     public StoreWishlistItemRequestValidator()
     {
@@ -15,7 +15,7 @@ public class StoreWishlistItemRequestValidator : AbstractValidator<StoreWishlist
     }
 }
 
-public class UpdateWishlistItemRequestValidator : AbstractValidator<UpdateWishlistItemRequest>
+public class UpdateWishlistItemRequestValidator : AbstractValidator<UpdateWishlistItemCommand>
 {
     public UpdateWishlistItemRequestValidator()
     {
