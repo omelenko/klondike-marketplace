@@ -1,6 +1,6 @@
 ﻿using MediatR;
 
-namespace Marketplace.Application.Commands.Wishlist;
+namespace Marketplace.Application.Commands.WishlistItem;
 
 public record StoreWishlistItemCommand(
     Guid WishlistId,

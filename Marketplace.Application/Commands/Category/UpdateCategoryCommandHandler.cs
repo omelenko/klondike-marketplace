@@ -7,23 +7,23 @@ namespace Marketplace.Application.Commands.Category;
 
 public class UpdateCategoryCommandHandler : IRequestHandler<UpdateCategoryCommand, Unit>
 {
-    private readonly ICategoryRepository _categoryRepository;
+    private readonly ICategoryRepository _repository;
     private readonly IMapper _mapper;
 
-    public UpdateCategoryCommandHandler(ICategoryRepository categoryRepository, IMapper mapper)
+    public UpdateCategoryCommandHandler(ICategoryRepository repository, IMapper mapper)
     {
-        _categoryRepository = categoryRepository;
+        _repository = repository;
         _mapper = mapper;
     }
 
     public async Task<Unit> Handle(UpdateCategoryCommand command, CancellationToken cancellationToken)
     {
-        var category = await _categoryRepository.GetByIdAsync(command.Id);
-        if (category == null)
-            throw new InvalidOperationException($"Category with ID {command.Id} not found.");
+        var item = await _repository.GetByIdAsync(command.Id);
+        if (item == null)
+            throw new InvalidOperationException($"Категорію з Ід {command.Id} не знайдено.");
 
         // Викликаємо метод Update із доменної моделі
-        category.Update(
+        item.Update(
             name: command.Name,
             slug: command.Slug != null ? new Slug(command.Slug) : null,
             description: command.Description,
@@ -34,7 +34,7 @@ public class UpdateCategoryCommandHandler : IRequestHandler<UpdateCategoryComman
             metaImage: command.MetaImage != null ? new Url(command.MetaImage) : null
         );
 
-        await _categoryRepository.UpdateAsync(category);
+        await _repository.UpdateAsync(item);
         return Unit.Value;
     }
 }

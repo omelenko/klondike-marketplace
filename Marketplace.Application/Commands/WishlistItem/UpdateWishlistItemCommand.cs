@@ -2,7 +2,8 @@
 
 namespace Marketplace.Application.Commands.WishlistItem;
 
-public record UpdateWishlistCommand(
+public record UpdateWishlistItemCommand(
     Guid Id,
-    string? Name
+    Guid? WishlistId,
+    Guid? ProductId
 ) : IRequest<Unit>;

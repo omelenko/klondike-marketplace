@@ -6,20 +6,20 @@ namespace Marketplace.Application.Commands.Category;
 
 public class StoreCategoryCommandHandler : IRequestHandler<StoreCategoryCommand, Guid>
 {
-    private readonly ICategoryRepository _categoryRepository;
+    private readonly ICategoryRepository _repository;
     private readonly IMapper _mapper;
 
-    public StoreCategoryCommandHandler(ICategoryRepository categoryRepository, IMapper mapper)
+    public StoreCategoryCommandHandler(ICategoryRepository repository, IMapper mapper)
     {
-        _categoryRepository = categoryRepository;
+        _repository = repository;
         _mapper = mapper;
     }
 
     public async Task<Guid> Handle(StoreCategoryCommand request, CancellationToken cancellationToken)
     {
-        var category = _mapper.Map<Category>(request);
-        await _categoryRepository.AddAsync(category);
-        return category.Id;
+        var item = _mapper.Map<Domain.Entities.Category>(request);
+        await _repository.AddAsync(item);
+        return item.Id;
     }
 }
 

@@ -1,5 +1,5 @@
 ﻿using FluentValidation;
-using Marketplace.Application.Commands.WishlistItem;
+using Marketplace.Application.Commands.Wishlist;
 
 namespace Marketplace.Application.Validators;
 
