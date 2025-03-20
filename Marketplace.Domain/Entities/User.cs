@@ -12,7 +12,7 @@ public enum Role
 public class User : IdentityUser<Guid>, IEntity
 {
     public Email Email { get; private set; }
-    public Password Password { get; private set; } //VO
+    public Password Password { get; private set; }
     public DateTime? Birthday { get; private set; }
     public Role Role { get; private set; }
     public bool IsApproved { get; private set; }
@@ -20,37 +20,48 @@ public class User : IdentityUser<Guid>, IEntity
     public Guid? ApprovedByUserId { get; private set; }
     public User ApprovedByUser { get; private set; }
 
-    // TODO: поля ідентіті
-
     private User() { }
 
     public User(
-        //string firstName,
-        //string lastName,
         Email email,
         Password password,
         Role role
         )
     {
-        /*if (string.IsNullOrWhiteSpace(firstName))
-            throw new ArgumentNullException(nameof(firstName));
-        if (string.IsNullOrWhiteSpace(lastName))
-            throw new ArgumentNullException(nameof(lastName));
-          */  
-        //Id = Guid.NewGuid();
-        //FirstName = firstName;
-        //LastName = lastName;
+
         Email = email ?? throw new ArgumentNullException(nameof(email));
-        //Email = email.Value;
         Password = password;
         Birthday = null;
         Role = role;
         ApprovedByUserId = null;
-
-        // TODO: поля ідентіті, валідації
     }
 
-    public void SetBirthday(DateTime birthday)
+    public void Update(
+        string? email = null,
+        string? password = null,
+        Role? role = null
+        )
+    {
+        if (email != null) UpdateEmail(new Email(email));
+        if (password != null) UpdatePassword(new Password(password));
+        if (role != null) UpdateRole((Role)role);
+    }
+    public void UpdateRole(Role role)
+    {
+        Role = role;
+    }
+
+    public void UpdatePassword(Password password)
+    {
+        Password = password;
+    }
+
+    public void UpdateEmail(Email email)
+    {
+        Email = email;
+    }
+
+    public void UpdateBirthday(DateTime birthday)
     {
         Birthday = birthday;
     }

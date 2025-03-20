@@ -1,10 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Marketplace.Domain.Exceptions;
 
 namespace Marketplace.Domain.Entities;
+
 public enum Day
 {
     Monday,
@@ -15,27 +12,27 @@ public enum Day
     Saturday,
     Sunday
 }
+
 public class CompanySchedule : IEntity
 {
-    public Guid Id { get; private set; }
-    public Guid CompanyId { get; private set; }
-    public Chat Company { get; private set; }
-    public TimeSpan OpenTime { get; private set; }
-    public TimeSpan CloseTime { get; private set; }
-    public bool IsClosed { get; private set; }
-    public Day Day { get; private set; }
-    private CompanySchedule() { }
+    public Guid Id { get; set; }
+    public Guid CompanyId { get; set; }
+    public Company Company { get; set; }
+    public TimeSpan OpenTime { get; set; }
+    public TimeSpan CloseTime { get; set; }
+    public bool IsClosed { get; set; }
+    public Day Day { get; set; }
+
+    private CompanySchedule() { } // Для EF Core
+
     public CompanySchedule(
         Guid companyId,
         TimeSpan openTime,
         TimeSpan closeTime,
         bool isClosed,
-        Day day
-        )
+        Day day)
     {
-        if (companyId == Guid.Empty)
-            throw new ArgumentNullException(nameof(companyId));
-        //не впевнений в валідації
+        ValidateCreation(companyId, openTime, closeTime, isClosed);
 
         Id = Guid.NewGuid();
         CompanyId = companyId;
@@ -43,5 +40,45 @@ public class CompanySchedule : IEntity
         CloseTime = closeTime;
         IsClosed = isClosed;
         Day = day;
+    }
+
+    public void Update(
+        TimeSpan? openTime = null,
+        TimeSpan? closeTime = null,
+        bool? isClosed = null,
+        Day? day = null)
+    {
+        if (openTime.HasValue) UpdateOpenTime(openTime.Value);
+        if (closeTime.HasValue) UpdateCloseTime(closeTime.Value);
+        if (isClosed.HasValue) UpdateIsClosed(isClosed.Value);
+        if (day.HasValue) UpdateDay(day.Value);
+    }
+
+    public void UpdateOpenTime(TimeSpan openTime)
+    {
+        if (CloseTime <= openTime) throw new DomainException("Час закриття не може бути меншим за час відкриття.");
+        OpenTime = openTime;
+    }
+
+    public void UpdateCloseTime(TimeSpan closeTime)
+    {
+        if (closeTime <= OpenTime) throw new DomainException("Час закриття не може бути меншим за час відкриття.");
+        CloseTime = closeTime;
+    }
+
+    public void UpdateIsClosed(bool isClosed)
+    {
+        IsClosed = isClosed;
+    }
+
+    public void UpdateDay(Day day)
+    {
+        Day = day;
+    }
+
+    private void ValidateCreation(Guid companyId, TimeSpan openTime, TimeSpan closeTime, bool isClosed)
+    {
+        if (companyId == Guid.Empty) throw new ArgumentNullException(nameof(companyId));
+        if (!isClosed && openTime >= closeTime) throw new ArgumentException("Час відкриття має бути раніше, ніж час закриття, якщо компанія відкрита.");
     }
 }

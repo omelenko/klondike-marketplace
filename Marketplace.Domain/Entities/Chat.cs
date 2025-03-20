@@ -1,42 +1,50 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Marketplace.Domain.Entities;
+﻿namespace Marketplace.Domain.Entities;
 public class Chat : IEntity
 {
-    public Guid Id { get; private set; }
-    public Guid SellerId { get; private set; } //(fk -> users) якщо чат з магазином
-    public User Seller { get; private set; }
-    public Guid BuyerId { get; private set; } //(fk -> users) 
-    public User Buyer { get; private set; }
-    //public Guid? CompanyId { get; private set; } //(null, fk -> companies) якщо чат з компанією
-    public Chat? Company { get; private set; }
+    public Guid Id { get; set; }
+    public Guid SellerId { get; set; } //(fk -> users) якщо чат з магазином
+    public User Seller { get; set; }
+    public Guid BuyerId { get; set; } //(fk -> users) 
+    public User Buyer { get; set; }
     public ICollection<Message> Messages { get; set; } = new List<Message>();
 
-    public DateTime CreatedAt { get; private set; }
+    public DateTime CreatedAt { get; set; }
     private Chat() { }
     public Chat(
-        Guid sellerId, 
-        Guid buyerId//, 
-        //Guid? companyId
+        Guid sellerId,
+        Guid buyerId
         )
     {
-        if (sellerId == Guid.Empty)
-            throw new ArgumentNullException(nameof(sellerId));
-        if (buyerId == Guid.Empty)
-            throw new ArgumentNullException(nameof(buyerId));
-        //if (companyId == Guid.Empty)
-        //    throw new ArgumentNullException(nameof(companyId));
-
-        //validation?
+        ValidateCreation(sellerId, buyerId);
 
         Id = Guid.NewGuid();
         SellerId = sellerId;
         BuyerId = buyerId;
-        //CompanyId = companyId;
         CreatedAt = DateTime.Now;
+    }
+    //public void Update(
+    //    Guid? sellerId = null,
+    //    Guid? buyerId = null)
+    //{
+    //    if (sellerId != null) UpdateSellerId((Guid)sellerId);
+    //    if (buyerId != null) UpdateBuyerId((Guid)buyerId);
+    //}
+
+    //public void UpdateSellerId(Guid sellerId)
+    //{
+    //    if (sellerId == Guid.Empty) throw new ArgumentNullException(nameof(sellerId));
+    //    SellerId = sellerId;
+    //}
+
+    //public void UpdateBuyerId(Guid buyerId)
+    //{
+    //    if (buyerId == Guid.Empty) throw new ArgumentNullException(nameof(buyerId));
+    //    BuyerId = buyerId;
+    //}
+
+    public void ValidateCreation(Guid sellerId, Guid buyerId)
+    {
+        if (sellerId == Guid.Empty) throw new ArgumentNullException(nameof(sellerId));
+        if (buyerId == Guid.Empty) throw new ArgumentNullException(nameof(buyerId));
     }
 }

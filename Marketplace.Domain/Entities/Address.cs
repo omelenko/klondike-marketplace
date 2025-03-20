@@ -3,11 +3,32 @@
 namespace Marketplace.Domain.Entities;
 public class Address : IEntity
 {
-    public Guid Id { get; private set; }
-    public AddressVO AddressVO { get; private set; }
+    public Guid Id { get; set; }
+    public AddressVO AddressVO { get; set; }
     private Address() { }
     public Address(AddressVO addresVO)
     {
         AddressVO = addresVO;
+    }
+
+    public void Update(
+        string? region = null,
+        string? city = null,
+        string? street = null,
+        string? postalCode = null)
+    {
+        if (region != null || city != null || street != null || postalCode != null)
+        {
+            UpdateAddress(new AddressVO(
+                region ?? AddressVO.Region,
+                city ?? AddressVO.City,
+                street ?? AddressVO.Street,
+                postalCode ?? AddressVO.PostalCode));
+        }
+    }
+
+    public void UpdateAddress(AddressVO address)
+    {
+        AddressVO = address;
     }
 }

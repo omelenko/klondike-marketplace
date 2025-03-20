@@ -1,29 +1,38 @@
 ﻿using Marketplace.Domain.ValueObjects;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
+
 public class ProductImage : IEntity
 {
-    public Guid Id { get; private set; }
-    public Guid ProductId { get; private set; }
-    public Product Product { get; private set; }
-    public Url Image { get; private set; }
+    public Guid Id { get; set; }
+    public Guid ProductId { get; set; }
+    public Product Product { get; set; }
+    public Url Image { get; set; }
+
     private ProductImage() { }
-    public ProductImage(
-        Guid productId, 
-        Url image
-        )
+
+    public ProductImage(Guid productId, Url image)
     {
-        if (productId == Guid.Empty)
-            throw new ArgumentNullException(nameof(productId));
-        //TODO: доробити + валідація
+        ValidateCreation(productId, image);
 
         Id = Guid.NewGuid();
         ProductId = productId;
         Image = image;
+    }
+
+    public void Update(Url? image = null)
+    {
+        if (image != null) UpdateImage(image);
+    }
+
+    private void UpdateImage(Url image)
+    {
+        Image = image ?? throw new ArgumentNullException(nameof(image));
+    }
+
+    private void ValidateCreation(Guid productId, Url image)
+    {
+        if (productId == Guid.Empty) throw new ArgumentNullException(nameof(productId));
+        if (image == null) throw new ArgumentNullException(nameof(image));
     }
 }

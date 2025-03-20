@@ -1,33 +1,56 @@
 ﻿using Marketplace.Domain.ValueObjects;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
 public class Favorite : IEntity
 {
-    public Guid Id { get; private set; }
-    public Guid UserId { get; private set; }
-    public User User { get; private set; }
-    public AddressVO Address { get; private set; }
-    public DateTime CreatedAt { get; private set; }
-    public DateTime? UpdatedAt { get; private set; }
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public User User { get; set; }
+    public AddressVO Address { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+
     private Favorite() { }
+
     public Favorite(
         Guid userId,
-        AddressVO address
-        )
+        AddressVO address)
     {
-        if (userId == Guid.Empty)
-            throw new ArgumentNullException(nameof(userId));
-        //validation
+        Validate(userId, address);
 
         Id = Guid.NewGuid();
         UserId = userId;
         Address = address;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
         UpdatedAt = null;
+    }
+
+
+    public void Update(
+        string? region = null,
+        string? city = null,
+        string? street = null,
+        string? postalCode = null)
+    {
+        if (region != null || city != null || street != null || postalCode != null)
+        {
+            UpdateAddress(new AddressVO(
+                region ?? Address.Region,
+                city ?? Address.City,
+                street ?? Address.Street,
+                postalCode ?? Address.PostalCode));
+        }
+        UpdatedAt = DateTime.UtcNow;
+    }
+    public void UpdateAddress(AddressVO newAddress)
+    {
+        Address = newAddress;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    private void Validate(Guid userId, AddressVO address)
+    {
+        if (userId == Guid.Empty) throw new ArgumentNullException(nameof(userId), "Ідентифікатор користувача не може бути порожнім.");
+        if (address == null) throw new ArgumentNullException(nameof(address), "Адреса не може бути пустою.");
     }
 }

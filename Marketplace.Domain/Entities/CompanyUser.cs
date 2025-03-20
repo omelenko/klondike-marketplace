@@ -1,35 +1,39 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿namespace Marketplace.Domain.Entities;
 
-namespace Marketplace.Domain.Entities;
 public class CompanyUser
 {
-    // Many to Many Entity extra field IsOwner!!!
-    public Guid CompanyId { get; private set; }
-    public Chat Company { get; private set; }
-    public Guid UserId { get; private set; }
-    public User User { get; private set; }
-    public bool IsOwner { get; private set; }
+    public Guid CompanyId { get; set; }
+    public Company Company { get; set; }
+    public Guid UserId { get; set; }
+    public User User { get; set; }
+    public bool IsOwner { get; set; }
 
-    private CompanyUser() { }
+    private CompanyUser() { } // Для EF Core
 
     public CompanyUser(
-        Guid companyId, 
-        Guid userId, 
-        bool isOwner
-        )
+        Guid companyId,
+        Guid userId,
+        bool isOwner)
     {
-        if (companyId == Guid.Empty)
-            throw new ArgumentNullException(nameof(companyId));
-        if (userId == Guid.Empty)
-            throw new ArgumentNullException(nameof(userId));
-        //не впевнений в валідації
+        ValidateCreation(companyId, userId);
 
         CompanyId = companyId;
         UserId = userId;
         IsOwner = isOwner;
+    }
+
+    public void Update(
+        bool? isOwner = null)
+    {
+        if (isOwner.HasValue)
+        {
+            IsOwner = isOwner.Value;
+        }
+    }
+
+    private void ValidateCreation(Guid companyId, Guid userId)
+    {
+        if (companyId == Guid.Empty) throw new ArgumentNullException(nameof(companyId), "Ідентифікатор компанії не може бути порожнім.");
+        if (userId == Guid.Empty) throw new ArgumentNullException(nameof(userId), "Ідентифікатор користувача не може бути порожнім.");
     }
 }

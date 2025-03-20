@@ -1,41 +1,30 @@
 ﻿using Marketplace.Domain.Exceptions;
 using Marketplace.Domain.ValueObjects;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Marketplace.Domain.Entities;
+
 public class OrderItem : IEntity
 {
-    public Guid Id { get; private set; }
-    public Guid OrderId { get; private set; }
-    public Order Order { get; private set; }
-    public Guid ProductId { get; private set; }
-    public Product Product { get; private set; }
-    //кількість від 1
-    public uint Quantity { get; private set; }
-    public Money Price { get; private set; }
-    public DateTime CreatedAt { get; private set; }
-    public DateTime? UpdatedAt { get; private set; }
+    public Guid Id { get; set; }
+    public Guid OrderId { get; set; }
+    public Order Order { get; set; }
+    public Guid ProductId { get; set; }
+    public Product Product { get; set; }
+    public uint Quantity { get; set; }
+    public Money Price { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 
     private OrderItem() { }
 
     public OrderItem(
         Guid orderId,
-        Guid productId, 
-        uint quantity, 
-        Money price
-        )
+        Guid productId,
+        uint quantity,
+        Money price)
     {
-        if (orderId == Guid.Empty)
-            throw new ArgumentNullException(nameof(orderId));
-        if (productId == Guid.Empty)
-            throw new ArgumentNullException(nameof(productId));
-        //if (quantity <= 0)
-        //    throw new DomainException("Кількість повинна бути більшою за 0.");
-        //TODO: доробити + валідація
+
+        ValidateCreation(orderId, productId, quantity, price);
 
         Id = Guid.NewGuid();
         OrderId = orderId;
@@ -44,5 +33,34 @@ public class OrderItem : IEntity
         Price = price;
         CreatedAt = DateTime.Now;
         UpdatedAt = null;
+    }
+
+    public void Update(
+        uint? quantity = null,
+        Money price = null)
+    {
+        if (quantity != null) UpdateQuantity(quantity.Value);
+        if (price != null) UpdatePrice(price);
+        UpdatedAt = DateTime.Now;
+    }
+
+    public void UpdateQuantity(uint quantity)
+    {
+        if (quantity == 0) throw new DomainException("Кількість повинна бути більшою за 0.");
+        Quantity = quantity;
+    }
+
+    public void UpdatePrice(Money price)
+    {
+        if (price == null) throw new ArgumentNullException(nameof(price));
+        Price = price;
+    }
+
+    private void ValidateCreation(Guid orderId, Guid productId, uint quantity, Money price)
+    {
+        if (orderId == Guid.Empty) throw new ArgumentNullException(nameof(orderId));
+        if (productId == Guid.Empty) throw new ArgumentNullException(nameof(productId));
+        if (quantity == 0) throw new DomainException("Кількість повинна бути більшою за 0.");
+        if (price == null) throw new ArgumentNullException(nameof(price));
     }
 }

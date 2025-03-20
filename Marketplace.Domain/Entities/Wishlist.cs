@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Marketplace.Domain.Entities;
+﻿namespace Marketplace.Domain.Entities;
 public class Wishlist : IEntity
 {
     public Guid Id { get; private set; }
@@ -20,19 +14,37 @@ public class Wishlist : IEntity
         string name
         )
     {
-        if (userId == Guid.Empty)
-            throw new ArgumentNullException(nameof(userId));
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentNullException(nameof(name));
-        if (name.Length > 100)
-            throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
-
-        //validation
+        ValidateCreation(userId, name);
 
         Id = Guid.NewGuid();
         UserId = userId;
         Name = name;
         CreatedAt = DateTime.Now;
         UpdatedAt = null;
+    }
+
+    public void Update(
+        string? name = null)
+    {
+        if (name != null) UpdateName(name);
+    }
+
+    public void UpdateName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentNullException(nameof(name));
+        if (name.Length > 100)
+            throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
+        Name = name;
+    }
+
+    private void ValidateCreation(Guid userId, string name)
+    {
+        if (userId == Guid.Empty)
+            throw new ArgumentNullException(nameof(userId));
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentNullException(nameof(name));
+        if (name.Length > 100)
+            throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
     }
 }
