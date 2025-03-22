@@ -1,24 +1,23 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.WishlistItem;
 using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Mappings;
 
-public class CategoryMappingProfile : Profile
+public class WishlistItemMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public WishlistItemMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
-            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
-            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+        // Mapping for creating a WishlistItem (StoreWishlistItemCommand -> WishlistItem)
+        CreateMap<StoreWishlistItemCommand, WishlistItem>()
+            .ForMember(dest => dest.WishlistId, opt => opt.MapFrom(src => src.WishlistId))
+            .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()));
 
+        // Mapping for updating a WishlistItem (UpdateWishlistItemCommand -> WishlistItem)
+        // If you wish to update any fields like WishlistId or ProductId, uncomment the update functionality.
+        // CreateMap<UpdateWishlistItemCommand, WishlistItem>()
+        //    .ForMember(dest => dest.WishlistId, opt => opt.MapFrom(src => src.WishlistId))
+        //    .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId));
     }
 }
-

@@ -1,24 +1,24 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.CompanySchedule;
 using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 
-namespace Marketplace.Application.Mappings;
-
-public class CategoryMappingProfile : Profile
+public class CompanyScheduleMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public CompanyScheduleMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
-            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
-            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+        CreateMap<StoreCompanyScheduleCommand, CompanySchedule>()
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()))
+            .ForMember(dest => dest.CompanyId, opt => opt.MapFrom(src => src.CompanyId))
+            .ForMember(dest => dest.OpenTime, opt => opt.MapFrom(src => src.OpenTime))
+            .ForMember(dest => dest.CloseTime, opt => opt.MapFrom(src => src.CloseTime))
+            .ForMember(dest => dest.IsClosed, opt => opt.MapFrom(src => src.IsClosed))
+            .ForMember(dest => dest.Day, opt => opt.MapFrom(src => src.Day));
 
+        // Мапінг для оновлення графіка компанії (UpdateCompanyScheduleCommand -> CompanySchedule)
+        //CreateMap<UpdateCompanyScheduleCommand, CompanySchedule>()
+        //    .ForMember(dest => dest.OpenTime, opt => opt.MapFrom(src => src.OpenTime ?? dest.OpenTime))
+        //    .ForMember(dest => dest.CloseTime, opt => opt.MapFrom(src => src.CloseTime ?? dest.CloseTime))
+        //    .ForMember(dest => dest.IsClosed, opt => opt.MapFrom(src => src.IsClosed ?? dest.IsClosed))
+        //    .ForMember(dest => dest.Day, opt => opt.MapFrom(src => src.Day ?? dest.Day));
     }
 }
-

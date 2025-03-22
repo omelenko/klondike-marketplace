@@ -60,6 +60,7 @@ public class OrderItem : IEntity
     public void UpdatePrice(Money price)
     {
         if (price == null) throw new ArgumentNullException(nameof(price));
+        if (price.Amount <= 0) throw new DomainException("Ціна повинна бути більшою за 0.");
         Price = price;
     }
 

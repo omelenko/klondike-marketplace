@@ -1,24 +1,22 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.ProductImage;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Mappings;
 
-public class CategoryMappingProfile : Profile
+public class ProductImageMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public ProductImageMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
-            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
-            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+        // Мапінг для створення зображення продукту (StoreProductImageCommand -> ProductImage)
+        CreateMap<StoreProductImageCommand, ProductImage>()
+            .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
+            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => new Url(src.Image)))
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid())); // генеруємо новий Id
 
+        // Мапінг для оновлення зображення продукту (UpdateProductImageCommand -> ProductImage)
+        //CreateMap<UpdateProductImageCommand, ProductImage>()
+        //    .ForMember(dest => dest.Image, opt => opt.MapFrom(src => new Url(src.ImageUrl)));
     }
 }
-

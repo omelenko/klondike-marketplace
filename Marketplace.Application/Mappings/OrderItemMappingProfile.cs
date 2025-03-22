@@ -1,24 +1,27 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.OrderItem;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Mappings;
 
-public class CategoryMappingProfile : Profile
+public class OrderItemMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public OrderItemMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
-            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
-            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+        // Мапінг для створення OrderItem (StoreOrderItemCommand -> OrderItem)
+        CreateMap<StoreOrderItemCommand, OrderItem>()
+            .ForMember(dest => dest.OrderId, opt => opt.MapFrom(src => src.OrderId))
+            .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
+            .ForMember(dest => dest.Quantity, opt => opt.MapFrom(src => src.Quantity))
+            .ForMember(dest => dest.Price, opt => opt.MapFrom(src => new Money(src.PriceAmount, src.PriceCurrency)))
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now))
+            .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => (DateTime?)null));
 
+        // Мапінг для оновлення OrderItem (UpdateOrderItemCommand -> OrderItem)
+        //CreateMap<UpdateOrderItemCommand, OrderItem>()
+        //    .ForMember(dest => dest.Quantity, opt => opt.MapFrom(src => src.Quantity))
+        //    .ForMember(dest => dest.Price, opt => opt.MapFrom(src => new Money(src.PriceAmount, src.PriceCurrency)))
+        //    .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => DateTime.Now));
     }
 }
-

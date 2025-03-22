@@ -1,24 +1,22 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.User;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Mappings;
 
-public class CategoryMappingProfile : Profile
+public class UserMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public UserMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
-            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
-            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
-
+        // Mapping for creating a user (StoreUserCommand -> User)
+        CreateMap<StoreUserCommand, User>()
+            .ForMember(dest => dest.Email, opt => opt.MapFrom(src => new Email(src.Email)))
+            .ForMember(dest => dest.Password, opt => opt.MapFrom(src => new Password(src.Password)))
+            .ForMember(dest => dest.Role, opt => opt.MapFrom(src => src.Role))
+            .ForMember(dest => dest.Birthday, opt => opt.MapFrom(src => (DateTime?)null))
+            .ForMember(dest => dest.IsApproved, opt => opt.MapFrom(src => false))  // Default to not approved
+            .ForMember(dest => dest.ApprovedAt, opt => opt.MapFrom(src => (DateTime?)null))
+            .ForMember(dest => dest.ApprovedByUserId, opt => opt.MapFrom(src => (Guid?)null));
     }
 }
-

@@ -7,7 +7,7 @@ public class Chat : IEntity
     public Guid BuyerId { get; set; } //(fk -> users) 
     public User Buyer { get; set; }
     public ICollection<Message> Messages { get; set; } = new List<Message>();
-
+    public Chat? Company;
     public DateTime CreatedAt { get; set; }
     private Chat() { }
     public Chat(

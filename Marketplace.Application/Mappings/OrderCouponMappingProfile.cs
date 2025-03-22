@@ -1,24 +1,18 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.OrderCoupon;
 using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 
-namespace Marketplace.Application.Mappings;
-
-public class CategoryMappingProfile : Profile
+public class OrderCouponMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public OrderCouponMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
-            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
-            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+        CreateMap<StoreOrderCouponCommand, OrderCoupon>()
+            .ForMember(dest => dest.OrderId, opt => opt.MapFrom(src => src.OrderId))
+            .ForMember(dest => dest.CouponId, opt => opt.MapFrom(src => src.CouponId));
 
+        // Мапінг для оновлення OrderCoupon (UpdateOrderCouponCommand -> OrderCoupon)
+        //CreateMap<UpdateOrderCouponCommand, OrderCoupon>()
+        //    .ForMember(dest => dest.OrderId, opt => opt.MapFrom(src => src.OrderId))
+        //    .ForMember(dest => dest.CouponId, opt => opt.MapFrom(src => src.CouponId));
     }
 }
-

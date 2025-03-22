@@ -1,24 +1,27 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.Review;
 using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Mappings;
 
-public class CategoryMappingProfile : Profile
+public class ReviewMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public ReviewMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
-            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
+        // Мапінг для створення відгуку (StoreReviewCommand -> Review)
+        CreateMap<StoreReviewCommand, Review>()
+            .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId))
+            .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
+            .ForMember(dest => dest.RatingId, opt => opt.MapFrom(src => src.RatingId))
             .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+            .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid())) // генеруємо новий Id
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now)) // генеруємо час створення
+            .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => (DateTime?)null));
 
+        // Мапінг для оновлення відгуку (UpdateReviewCommand -> Review)
+        //CreateMap<UpdateReviewCommand, Review>()
+        //    .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
+        //    .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => DateTime.Now)); // оновлюємо час останнього оновлення
     }
 }
-

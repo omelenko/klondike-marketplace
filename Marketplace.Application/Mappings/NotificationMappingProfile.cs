@@ -1,24 +1,20 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.Notification;
 using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 
-namespace Marketplace.Application.Mappings;
-
-public class CategoryMappingProfile : Profile
+public class NotificationMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public NotificationMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
-            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
-            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+        CreateMap<StoreNotificationCommand, Notification>()
+            .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId))
+            .ForMember(dest => dest.Title, opt => opt.MapFrom(src => src.Title))
+            .ForMember(dest => dest.IsRead, opt => opt.MapFrom(src => false))
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow));
 
+        // Мапінг для оновлення сповіщення (UpdateNotificationCommand -> Notification)
+        //CreateMap<UpdateNotificationCommand, Notification>()
+        //    .ForMember(dest => dest.Title, opt => opt.MapFrom(src => src.Title))
+        //    .ForMember(dest => dest.CreatedAt, opt => opt.Ignore()); // Час створення не змінюється
     }
 }
-

@@ -1,24 +1,21 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.Message;
 using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 
-namespace Marketplace.Application.Mappings;
-
-public class CategoryMappingProfile : Profile
+public class MessageMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public MessageMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
-            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
-            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+        CreateMap<StoreMessageCommand, Message>()
+            .ForMember(dest => dest.ChatId, opt => opt.MapFrom(src => src.ChatId))
+            .ForMember(dest => dest.SenderId, opt => opt.MapFrom(src => src.SenderId))
+            .ForMember(dest => dest.MessageText, opt => opt.MapFrom(src => src.MessageText))
+            .ForMember(dest => dest.IsRead, opt => opt.MapFrom(src => false))
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow));
 
+        // Мапінг для оновлення повідомлення (UpdateMessageCommand -> Message)
+        //CreateMap<UpdateMessageCommand, Message>()
+        //    .ForMember(dest => dest.MessageText, opt => opt.MapFrom(src => src.MessageText))
+        //    .ForMember(dest => dest.CreatedAt, opt => opt.Ignore()); // Не змінюється час створення
     }
 }
-

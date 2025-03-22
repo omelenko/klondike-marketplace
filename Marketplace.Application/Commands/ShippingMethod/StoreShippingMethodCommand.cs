@@ -1,10 +1,13 @@
-﻿using MediatR;
+﻿using Marketplace.Domain.Entities;
+using Marketplace.Domain.ValueObjects;
+using MediatR;
 
 namespace Marketplace.Application.Commands.ShippingMethod;
 
 public record StoreShippingMethodCommand(
-    string PriceCurrency,
-    string PriceAmount,
-    uint EstimatedDays
+    Currency PriceCurrency,
+    decimal PriceAmount,
+    uint EstimatedDays,
+    Name Name
 ) : IRequest<Guid>;
 

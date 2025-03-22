@@ -1,24 +1,44 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.Company;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 
-namespace Marketplace.Application.Mappings;
-
-public class CategoryMappingProfile : Profile
+public class CompanyMappingProfile : Profile
 {
-    public CategoryMappingProfile()
+    public CompanyMappingProfile()
     {
-        // Мапінг для створення категорії (StoreCategoryRequest -> Category)
-        CreateMap<StoreCategoryCommand, Category>()
+        CreateMap<StoreCompanyCommand, Company>()
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()))
             .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
             .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
             .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
-            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
-            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
-                new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => new Url(src.ImageUrl)))
+            .ForMember(dest => dest.ContactEmail, opt => opt.MapFrom(src => new Email(src.ContactEmail)))
+            .ForMember(dest => dest.ContactPhone, opt => opt.MapFrom(src => new Phone(src.ContactPhone)))
+            .ForMember(dest => dest.Address, opt => opt.MapFrom(src => new AddressVO(src.AddressRegion, src.AddressCity, src.AddressStreet, src.AddressPostalCode)))
+            .ForMember(dest => dest.Meta, opt => opt.MapFrom(src => new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)))
+            .ForMember(dest => dest.IsApproved, opt => opt.MapFrom(src => false))
+            .ForMember(dest => dest.ApprovedAt, opt => opt.MapFrom(src => (DateTime?)null))
+            .ForMember(dest => dest.ApprovedById, opt => opt.MapFrom(src => (Guid?)null));
 
+        //CreateMap<UpdateCompanyCommand, Company>()
+        //    .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name ?? dest.Name))
+        //    .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => src.Slug ?? dest.Slug))
+        //    .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description ?? dest.Description))
+        //    .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image ?? dest.Image))
+        //    .ForMember(dest => dest.ContactEmail, opt => opt.MapFrom(src => src.ContactEmail ?? dest.ContactEmail))
+        //    .ForMember(dest => dest.ContactPhone, opt => opt.MapFrom(src => src.ContactPhone ?? dest.ContactPhone))
+        //    .ForMember(dest => dest.Address, opt => opt.MapFrom(src => new AddressVO(
+        //        src.AddressRegion ?? dest.Address.Region,
+        //        src.AddressCity ?? dest.Address.City,
+        //        src.AddressStreet ?? dest.Address.Street,
+        //        src.AddressPostalCode ?? dest.Address.PostalCode)))
+        //    .ForMember(dest => dest.Meta, opt => opt.MapFrom(src => new Meta(
+        //        src.MetaTitle ?? dest.Meta.Title,
+        //        src.MetaDescription ?? dest.Meta.Description,
+        //        src.MetaImage ?? dest.Meta.Image)))
+        //    .ForMember(dest => dest.IsApproved, opt => opt.MapFrom(src => dest.IsApproved)) // Дата схвалення не змінюється
+        //    .ForMember(dest => dest.ApprovedAt, opt => opt.MapFrom(src => dest.ApprovedAt)) // Дата схвалення не змінюється
+        //    .ForMember(dest => dest.ApprovedById, opt => opt.MapFrom(src => dest.ApprovedById)); // Автор схвалення не змінюється
     }
 }
-
