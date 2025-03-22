@@ -21,6 +21,12 @@ public class UpdateAddressCommandHandler : IRequestHandler<UpdateAddressCommand,
         if (item == null)
             throw new InvalidOperationException($"Address with ID {command.Id} not found.");
 
+        item.Update(
+                region: command.Region,
+                city: command.City,
+                street: command.Street,
+                postalCode: command.PostalCode
+            );
         // Викликаємо метод Update із доменної моделі
         //item.Update(
         //    name: command.Name,

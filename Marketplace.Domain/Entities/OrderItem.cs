@@ -37,10 +37,17 @@ public class OrderItem : IEntity
 
     public void Update(
         uint? quantity = null,
-        Money price = null)
+        Currency? priceCurrency = null,
+        decimal? priceAmount = null)
     {
         if (quantity != null) UpdateQuantity(quantity.Value);
-        if (price != null) UpdatePrice(price);
+        if (priceCurrency != null || priceAmount != null)
+        {
+            UpdatePrice(
+                new Money(
+                    priceAmount ?? Price.Amount,
+                    priceCurrency ?? Price.Currency));
+        }
         UpdatedAt = DateTime.Now;
     }
 

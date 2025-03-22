@@ -21,6 +21,14 @@ public class UpdateCouponCommandHandler : IRequestHandler<UpdateCouponCommand, U
         if (item == null)
             throw new InvalidOperationException($"Coupon with ID {command.Id} not found.");
 
+        item.Update(
+            code: command.Code,
+            discount: command.Discount,
+            discountType: command.DiscountType,
+            usageLimit: command.UsageLimit,
+            expiresAt: command.ExpiresAt
+        );
+
         // Викликаємо метод Update із доменної моделі
         //item.Update(
         //    name: command.Name,

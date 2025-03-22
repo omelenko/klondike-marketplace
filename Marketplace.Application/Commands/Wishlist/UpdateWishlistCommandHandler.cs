@@ -21,17 +21,10 @@ public class UpdateWishlistCommandHandler : IRequestHandler<UpdateWishlistComman
         if (item == null)
             throw new InvalidOperationException($"Wishlist with ID {command.Id} not found.");
 
-        // Викликаємо метод Update із доменної моделі
-        //item.Update(
-        //    name: command.Name,
-        //    slug: command.Slug != null ? new Slug(command.Slug) : null,
-        //    description: command.Description,
-        //    image: command.Image != null ? new Url(command.Image) : null,
-        //    parentId: command.ParentId,
-        //    metaTitle: command.MetaTitle,
-        //    metaDescription: command.MetaDescription,
-        //    metaImage: command.MetaImage != null ? new Url(command.MetaImage) : null
-        //);
+        item.Update(
+            name: command.Name
+        );
+
 
         await _repository.UpdateAsync(item);
         return Unit.Value;

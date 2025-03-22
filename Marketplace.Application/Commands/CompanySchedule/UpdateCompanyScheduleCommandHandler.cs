@@ -21,6 +21,13 @@ public class UpdateCompanyScheduleCommandHandler : IRequestHandler<UpdateCompany
         if (item == null)
             throw new InvalidOperationException($"CompanySchedule with ID {command.Id} not found.");
 
+        item.Update(
+            openTime: command.OpenTime,
+            closeTime: command.CloseTime,
+            isClosed: command.IsClosed,
+            day: command.Day
+        );
+
         // Викликаємо метод Update із доменної моделі
         //item.Update(
         //    name: command.Name,

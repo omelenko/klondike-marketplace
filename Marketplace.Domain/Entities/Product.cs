@@ -78,7 +78,9 @@ public class Product : IEntity
         uint? stock = null,
         Guid? categoryId = null,
         Dictionary<string, string>? attributes = null,
-        Meta? meta = null
+        string? metaTitle = null,
+        string? metaDescription = null,
+        Url? metaImage = null
     )
     {
         if (name != null) UpdateName(name);
@@ -93,7 +95,13 @@ public class Product : IEntity
         if (stock != null) UpdateStock((uint)stock);
         if (categoryId != null) UpdateCategoryId(categoryId.Value);
         if (attributes != null) UpdateAttributes(attributes);
-        if (meta != null) UpdateMeta(meta);
+        if (metaTitle != null || metaDescription != null || metaImage != null)
+        {
+            UpdateMeta(new Meta(
+                metaTitle ?? Meta.Title,
+                metaDescription ?? Meta.Description,
+                metaImage ?? Meta.Image));
+        }
 
         UpdatedAt = DateTime.Now;
     }

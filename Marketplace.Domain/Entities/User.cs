@@ -37,13 +37,13 @@ public class User : IdentityUser<Guid>, IEntity
     }
 
     public void Update(
-        string? email = null,
-        string? password = null,
+        Email? email = null,
+        Password? password = null,
         Role? role = null
         )
     {
-        if (email != null) UpdateEmail(new Email(email));
-        if (password != null) UpdatePassword(new Password(password));
+        if (email != null) UpdateEmail(email);
+        if (password != null) UpdatePassword(password);
         if (role != null) UpdateRole((Role)role);
     }
     public void UpdateRole(Role role)
