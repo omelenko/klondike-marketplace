@@ -38,7 +38,7 @@ public class ShippingMethod : IEntity
         Name name
     )
     {
-        ValidateCreation(new Money(priceAmount, priceCurrency), estimatedDays, name)
+        ValidateCreation(new Money(priceAmount, priceCurrency), estimatedDays, name);
 
         Price = new Money(priceAmount, priceCurrency);
         EstimatedDays = estimatedDays;

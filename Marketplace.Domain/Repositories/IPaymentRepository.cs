@@ -4,4 +4,5 @@ namespace Marketplace.Domain.Repositories;
 
 public interface IPaymentRepository : IRepository<Payment>
 {
+}
 

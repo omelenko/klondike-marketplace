@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using FluentValidation;
+﻿using FluentValidation;
 using Marketplace.Application.Commands.Product;
 using Marketplace.Application.Extensions;
 using Marketplace.Domain.ValueObjects;
@@ -110,7 +108,7 @@ public class UpdateProductRequestValidator : AbstractValidator<UpdateProductComm
 
         RuleFor(x => x.MetaImage)
             .MustBeValueObject(value => new Url(value))
-            .WithName("MetaImage")
+            .WithName("MetaImage");
     }
 }
 
