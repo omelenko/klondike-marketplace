@@ -1,18 +1,12 @@
-﻿using MediatR;
+﻿using FluentValidation;
+using Marketplace.Application.Behaviors;
+using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
 namespace Marketplace.Application;
 /*
     TODO:
-    додати id в update реквести
-    додати : IRequest<Guid> до store реквестів
-    додати : IRequest<Unit> до update реквестів
-    розбіратись з address
-    зарефакторити всі ентіті (як Category)
-    перенести всі реквести в папку Commands.НазваКласу та розбити їх на окремі файли
-    зробити маппінги для всіх класів,
-    класи command для store/update,
     класи query
  */
 public static class ApplicationServiceExtensions

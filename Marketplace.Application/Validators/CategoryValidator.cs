@@ -1,6 +1,6 @@
 ﻿using FluentValidation;
+using Marketplace.Application.Commands.Category;
 using Marketplace.Application.Extensions;
-using Marketplace.Application.Requests;
 using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Validators;

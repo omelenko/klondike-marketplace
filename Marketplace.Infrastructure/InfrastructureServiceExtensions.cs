@@ -1,6 +1,7 @@
-﻿using Marketplace.Domain.Entities;
+﻿using Marketplace.Domain.Repositories;
 using Marketplace.Infrastructure.Persistence;
-using Microsoft.AspNet.Identity.EntityFramework;
+using Marketplace.Infrastructure.Persistence.Implementation;
+using Marketplace.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,7 +22,28 @@ public static class InfrastructureServiceExtensions
         // Реєстрація репозиторіїв або інших сервісів інфраструктури
         //services.AddScoped<IUserRepository, UserRepository>();
         //services.AddScoped<IOrderService, OrderService>();
-
+        services.AddScoped<IAddressRepository, AddressRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IChatRepository, ChatRepository>();
+        services.AddScoped<ICompanyRepository, CompanyRepository>();
+        services.AddScoped<ICompanyScheduleRepository, CompanyScheduleRepository>();
+        services.AddScoped<ICompanyUserRepository, CompanyUserRepository>();
+        services.AddScoped<ICouponRepository, CouponRepository>();
+        services.AddScoped<IFavoriteRepository, FavoriteRepository>();
+        services.AddScoped<IMessageRepository, MessageRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IOrderCouponRepository, OrderCouponRepository>();
+        services.AddScoped<IOrderItemRepository, OrderItemRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<IProductImageRepository, ProductImageRepository>();
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IRatingRepository, RatingRepository>();
+        services.AddScoped<IReviewRepository, ReviewRepository>();
+        services.AddScoped<IShippingMethodRepository, ShippingMethodRepository>();
+        services.AddScoped<IWishlistItemRepository, WishlistItemRepository>();
+        services.AddScoped<IWishlistRepository, WishlistRepository>();
         // Додавання логування (як приклад)
         services.AddLogging();
 
