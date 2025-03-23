@@ -5,7 +5,7 @@ namespace Marketplace.Domain.Entities;
 public class Company : IEntity
 {
     public Guid Id { get; set; }
-    public string Name { get; set; }
+    public string Name { get; set/* => UpdateName(value)*/; }
     public Slug Slug { get; set; }
     public string Description { get; set; }
     public Url Image { get; set; }
