@@ -8,12 +8,10 @@ public class StoreShippingMethodRequestValidator : AbstractValidator<StoreShippi
     public StoreShippingMethodRequestValidator()
     {
         RuleFor(x => x.PriceCurrency)
-            .NotEmpty().WithMessage("Валюта ціни не може бути пустою.")
-            .MaximumLength(10).WithMessage("Валюта ціни не може перевищувати 10 символів.");
+            .NotEmpty().WithMessage("Валюта ціни не може бути пустою.");
 
         RuleFor(x => x.PriceAmount)
-            .NotEmpty().WithMessage("Сума ціни не може бути пустою.")
-            .Matches(@"^\d+(\.\d{1,2})?$").WithMessage("Невірний формат суми ціни (наприклад: 123.45).");
+            .NotEmpty().WithMessage("Сума ціни не може бути пустою.");
 
         //RuleFor(x => x.EstimatedDays)
         //    .GreaterThan(0).WithMessage("Приблизний час доставки має бути більшим за 0.");

@@ -38,7 +38,7 @@ public class UpdateCompanyUserCommandHandler : IRequestHandler<UpdateCompanyUser
         //    metaImage: command.MetaImage != null ? new Url(command.MetaImage) : null
         //);
 
-        await _repository.UpdateAsync(item);
+        //await _repository.UpdateAsync(item);
         return Unit.Value;
     }
 }

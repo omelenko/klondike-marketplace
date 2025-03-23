@@ -11,12 +11,10 @@ public class StoreOrderRequestValidator : AbstractValidator<StoreOrderCommand>
             .NotEmpty().WithMessage("Ідентифікатор клієнта не може бути пустим.");
 
         RuleFor(x => x.TotalPriceCurrency)
-            .NotEmpty().WithMessage("Валюта загальної суми не може бути пустою.")
-            .MaximumLength(10).WithMessage("Валюта загальної суми не може перевищувати 10 символів.");
+            .NotEmpty().WithMessage("Валюта загальної суми не може бути пустою.");
 
         RuleFor(x => x.TotalPriceAmount)
-            .NotEmpty().WithMessage("Сума замовлення не може бути пустою.")
-            .Matches(@"^\d+(\.\d{1,2})?$").WithMessage("Невірний формат суми замовлення (наприклад: 123.45).");
+            .NotEmpty().WithMessage("Сума замовлення не може бути пустою.");
 
         RuleFor(x => x.ShippingAddressId)
             .NotEmpty().WithMessage("Ідентифікатор адреси доставки не може бути пустим.");

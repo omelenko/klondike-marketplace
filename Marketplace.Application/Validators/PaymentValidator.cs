@@ -1,6 +1,5 @@
 ﻿using FluentValidation;
 using Marketplace.Application.Commands.Payment;
-using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Application.Validators;
 
@@ -15,12 +14,10 @@ public class StorePaymentRequestValidator : AbstractValidator<StorePaymentComman
             .IsInEnum().WithMessage("Невірний метод оплати.");
 
         RuleFor(x => x.AmountCurrency)
-            .NotEmpty().WithMessage("Валюта суми не може бути пустою.")
-            .MaximumLength(10).WithMessage("Валюта суми не може перевищувати 10 символів.");
+            .NotEmpty().WithMessage("Валюта суми не може бути пустою.");
 
         RuleFor(x => x.AmountAmount)
-            .NotEmpty().WithMessage("Сума не може бути пустою.")
-            .Matches(@"^\d+(\.\d{1,2})?$").WithMessage("Невірний формат суми (наприклад: 123.45).");
+            .NotEmpty().WithMessage("Сума не може бути пустою.");
 
         RuleFor(x => x.Status)
             .IsInEnum().WithMessage("Невірний статус оплати.");

@@ -19,7 +19,7 @@ public class StoreCompanyUserCommandHandler : IRequestHandler<StoreCompanyUserCo
     {
         var item = _mapper.Map<Domain.Entities.CompanyUser>(request);
         await _repository.AddAsync(item);
-        return item.Id;
+        return item.UserId;
     }
 }
 
