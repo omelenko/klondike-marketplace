@@ -44,10 +44,9 @@ public class AddressController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateAddressCommand command)
+    public async Task<IActionResult> Update([FromBody] UpdateAddressCommand command)
     {
-        var commandWithId = new UpdateAddressCommand(id, command.Region, command.City, command.Street, command.PostalCode);
-        var response = await _mediator.Send(commandWithId);
+        var response = await _mediator.Send(command);
 
         return response != null ? Ok(response) : BadRequest();
     }
