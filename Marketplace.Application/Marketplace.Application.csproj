@@ -11,6 +11,7 @@
     <PackageReference Include="FluentValidation" Version="11.11.0" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.11.0" />
     <PackageReference Include="MediatR" Version="12.4.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.2" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.2">
       <PrivateAssets>all</PrivateAssets>
@@ -24,31 +25,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Marketplace.Infrastructure\Marketplace.Infrastructure.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Queries\Address\" />
-    <Folder Include="Queries\Category\" />
-    <Folder Include="Queries\Chat\" />
-    <Folder Include="Queries\CompanySchedule\" />
-    <Folder Include="Queries\CompanyUser\" />
-    <Folder Include="Queries\Company\" />
-    <Folder Include="Queries\Coupon\" />
-    <Folder Include="Queries\Favorite\" />
-    <Folder Include="Queries\Message\" />
-    <Folder Include="Queries\Notification\" />
-    <Folder Include="Queries\OrderCoupon\" />
-    <Folder Include="Queries\OrderItem\" />
-    <Folder Include="Queries\Order\" />
-    <Folder Include="Queries\Payment\" />
-    <Folder Include="Queries\ProductImage\" />
-    <Folder Include="Queries\Product\" />
-    <Folder Include="Queries\Rating\" />
-    <Folder Include="Queries\Review\" />
-    <Folder Include="Queries\ShippingMethod\" />
-    <Folder Include="Queries\User\" />
-    <Folder Include="Queries\WishlistItem\" />
-    <Folder Include="Queries\Wishlist\" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,21 @@
+﻿using Marketplace.Domain.Entities;
+namespace Marketplace.Application.Responses;
+
+public record ProductResponse(
+    Guid Id,
+    string Name,
+    string Slug,
+    string Description,
+    string PriceCurrency,
+    string PriceAmount,
+    uint Stock,
+    Guid CategoryId,
+    Dictionary<string, string> Attributes,
+    ProductStatus Status,
+    bool IsApproved,
+    DateTime ApprovedAt,
+    Guid ApprovedByUserId,
+    string MetaTitle,
+    string MetaDescription,
+    string MetaImage
+);
