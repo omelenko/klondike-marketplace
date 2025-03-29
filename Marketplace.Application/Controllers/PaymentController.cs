@@ -1,0 +1,62 @@
+﻿
+using Marketplace.Application.Commands.Payment;
+using Marketplace.Application.Queries.Payment;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Marketplace.Application.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class PaymentController : ControllerBase
+{
+    private readonly IMediator _mediator;
+
+    public PaymentController(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var query = new GetAllPaymentQuery();
+        var response = await _mediator.Send(query);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById([FromRoute] Guid id)
+    {
+        var query = new GetPaymentQuery(id);
+        var response = await _mediator.Send(query);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] StorePaymentCommand command)
+    {
+        var response = await _mediator.Send(command);
+
+        return response != null ? CreatedAtAction(nameof(GetById), new { id = response }, response) : BadRequest();
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update([FromBody] UpdatePaymentCommand command)
+    {
+        var response = await _mediator.Send(command);
+
+        return response != null ? Ok(response) : BadRequest();
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete([FromRoute] Guid id)
+    {
+        var command = new DeletePaymentCommand(id);
+        var result = await _mediator.Send(command);
+
+        return result ? NoContent() : NotFound();
+    }
+}
