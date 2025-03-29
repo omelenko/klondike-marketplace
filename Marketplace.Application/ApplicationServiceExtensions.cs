@@ -5,10 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
 namespace Marketplace.Application;
-/*
-    TODO:
-    класи query
- */
 public static class ApplicationServiceExtensions
 {
     public static IServiceCollection AddApplication(this IServiceCollection services, string connectionString)
