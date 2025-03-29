@@ -4,15 +4,36 @@ namespace Marketplace.Domain.Entities;
 
 public class Rating : IEntity
 {
+    private int _service;
+    private int _deliveryTime;
+    private int _accuracy;
+    private string? _comment;
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public User User { get; set; }
     public Guid ProductId { get; set; }
     public Product Product { get; set; }
-    public int Service { get; set; }
-    public int DeliveryTime { get; set; }
-    public int Accuracy { get; set; }
-    public string? Comment { get; set; } = null;
+    public int Service
+    {
+        get => _service;
+        set => UpdateService(value);
+    }
+    public int DeliveryTime
+    {
+        get => _deliveryTime;
+        set => UpdateDeliveryTime(value);
+    }
+    public int Accuracy
+    {
+        get => _accuracy;
+        set => UpdateAccuracy(value);
+    }
+    public string? Comment
+    {
+        get => _comment;
+        set => UpdateComment(value);
+    }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
@@ -55,25 +76,25 @@ public class Rating : IEntity
     public void UpdateService(int service)
     {
         if (service > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
-        Service = service;
+        _service = service;
     }
 
     public void UpdateDeliveryTime(int deliveryTime)
     {
         if (deliveryTime > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
-        DeliveryTime = deliveryTime;
+        _deliveryTime = deliveryTime;
     }
 
     public void UpdateAccuracy(int accuracy)
     {
         if (accuracy > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
-        Accuracy = accuracy;
+        _accuracy = accuracy;
     }
 
     public void UpdateComment(string comment)
     {
         if (comment.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(comment));
-        Comment = comment;
+        _comment = comment;
     }
 
     private void ValidateCreation(

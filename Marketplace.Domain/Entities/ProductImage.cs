@@ -4,10 +4,15 @@ namespace Marketplace.Domain.Entities;
 
 public class ProductImage : IEntity
 {
+    private Url _image;
     public Guid Id { get; set; }
     public Guid ProductId { get; set; }
     public Product Product { get; set; }
-    public Url Image { get; set; }
+    public Url Image
+    {
+        get => _image;
+        set => UpdateImage(value);
+    }
 
     private ProductImage() { }
 
@@ -27,7 +32,7 @@ public class ProductImage : IEntity
 
     private void UpdateImage(Url image)
     {
-        Image = image ?? throw new ArgumentNullException(nameof(image));
+        _image = image ?? throw new ArgumentNullException(nameof(image));
     }
 
     private void ValidateCreation(Guid productId, Url image)

@@ -2,6 +2,7 @@
 
 public class Review : IEntity
 {
+    private string _comment;
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public User User { get; set; }
@@ -10,7 +11,11 @@ public class Review : IEntity
     public Guid RatingId { get; set; }
     public Rating Rating { get; set; }
     public Guid ParentId { get; set; }
-    public string Comment { get; set; }
+    public string Comment
+    {
+        get => _comment;
+        set => UpdateComment(value);
+    }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
@@ -46,7 +51,7 @@ public class Review : IEntity
     public void UpdateComment(string comment)
     {
         if (comment.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(comment));
-        Comment = comment;
+        _comment = comment;
     }
 
     private void ValidateCreation(

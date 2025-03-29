@@ -2,11 +2,16 @@
 
 public class CompanyUser
 {
+    private bool _isOwner;
     public Guid CompanyId { get; set; }
     public Company Company { get; set; }
     public Guid UserId { get; set; }
     public User User { get; set; }
-    public bool IsOwner { get; set; }
+    public bool IsOwner
+    {
+        get => _isOwner;
+        set => Update(value);
+    }
 
     private CompanyUser() { } // Для EF Core
 
@@ -25,10 +30,11 @@ public class CompanyUser
     public void Update(
         bool? isOwner = null)
     {
-        if (isOwner.HasValue)
-        {
-            IsOwner = isOwner.Value;
-        }
+        if (isOwner != null) UpdateIsOwner((bool)isOwner);
+    }
+    public void UpdateIsOwner(bool isOwner)
+    {
+        _isOwner = isOwner;
     }
 
     private void ValidateCreation(Guid companyId, Guid userId)

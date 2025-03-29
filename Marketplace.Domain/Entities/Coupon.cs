@@ -8,12 +8,37 @@ public enum DiscountType
 
 public class Coupon : IEntity
 {
+    private string _code;
+    private double _discount;
+    private DiscountType _discountType;
+    private uint? _usageLimit;
+    private DateTime? _expiresAt;
     public Guid Id { get; set; }
-    public string Code { get; set; }
-    public double Discount { get; set; }
-    public DiscountType DiscountType { get; set; }
-    public uint? UsageLimit { get; set; }
-    public DateTime? ExpiresAt { get; set; }
+    public string Code
+    {
+        get => _code;
+        set => UpdateCode(value);
+    }
+    public double Discount
+    {
+        get => _discount;
+        set => UpdateDiscount(value);
+    }
+    public DiscountType DiscountType
+    {
+        get => _discountType;
+        set => UpdateDiscountType(value);
+    }
+    public uint? UsageLimit
+    {
+        get => _usageLimit;
+        set => UpdateUsageLimit(value);
+    }
+    public DateTime? ExpiresAt
+    {
+        get => _expiresAt;
+        set => UpdateExpiration(value);
+    }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
@@ -48,37 +73,37 @@ public class Coupon : IEntity
         if (code != null) UpdateCode(code);
         if (discount.HasValue) UpdateDiscount(discount.Value);
         if (discountType.HasValue) UpdateDiscountType(discountType.Value);
-        if (usageLimit.HasValue) SetUsageLimit(usageLimit.Value);
-        if (expiresAt.HasValue) SetExpiration(expiresAt.Value);
+        if (usageLimit.HasValue) UpdateUsageLimit(usageLimit.Value);
+        if (expiresAt.HasValue) UpdateExpiration(expiresAt.Value);
         UpdatedAt = DateTime.UtcNow;
     }
 
     private void UpdateCode(string code)
     {
         if (string.IsNullOrWhiteSpace(code)) throw new ArgumentNullException(nameof(code), "Код купона не може бути порожнім.");
-        Code = code;
+        _code = code;
     }
 
     private void UpdateDiscount(double discount)
     {
         if (discount <= 0) throw new ArgumentException("Знижка повинна бути більшою за 0.", nameof(discount));
-        Discount = discount;
+        _discount = discount;
     }
 
     private void UpdateDiscountType(DiscountType discountType)
     {
-        DiscountType = discountType;
+        _discountType = discountType;
     }
 
-    public void SetUsageLimit(uint usageLimit)
+    public void UpdateUsageLimit(uint? usageLimit)
     {
-        UsageLimit = usageLimit;
+        _usageLimit = usageLimit;
     }
 
-    public void SetExpiration(DateTime expiresAt)
+    public void UpdateExpiration(DateTime? expiresAt)
     {
         if (expiresAt <= DateTime.UtcNow) throw new ArgumentException("Дата закінчення повинна бути в майбутньому.", nameof(expiresAt));
-        ExpiresAt = expiresAt;
+        _expiresAt = expiresAt;
     }
 
     private void ValidateCreation(string code, double discount)

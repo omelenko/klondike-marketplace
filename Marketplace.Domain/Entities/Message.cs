@@ -2,12 +2,17 @@
 
 public class Message : IEntity
 {
+    private string _messageText;
     public Guid Id { get; set; }
     public Guid ChatId { get; set; }
     public Chat Chat { get; set; }
     public Guid SenderId { get; set; }
     public User Sender { get; set; }
-    public string MessageText { get; set; }
+    public string MessageText
+    {
+        get => _messageText;
+        set => UpdateMessageText(value);
+    }
     public bool IsRead { get; set; }
     public DateTime CreatedAt { get; set; }
 

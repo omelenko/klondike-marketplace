@@ -11,16 +11,48 @@ public enum ProductStatus
 
 public class Product : IEntity
 {
+    private string _name;
+    private Slug _slug;
+    private string _description;
+    private Money _price;
+    private uint _stock;
+    private Guid _categoryId;
+    private Meta _meta;
     public Guid Id { get; set; }
     public Guid CompanyId { get; set; }
     public Chat Company { get; set; }
-    public string Name { get; set; }
-    public Slug Slug { get; set; }
-    public string Description { get; set; }
-    public Money Price { get; set; }
-    public uint Stock { get; set; }
+    public string Name
+    {
+        get => _name;
+        set => UpdateName(value);
+    }
+    public Slug Slug
+    {
+        get => _slug;
+        set => UpdateSlug(value);
+    }
+    public string Description
+    {
+        get => _description;
+        set => UpdateDescription(value);
+    }
+    public Money Price
+    {
+        get => _price;
+        set => UpdatePrice(value);
+    }
+    public uint Stock
+    {
+        get => _stock;
+        set => UpdateStock(value);
+    }
     public ProductStatus Status { get; set; }
-    public Guid CategoryId { get; set; }
+    public Guid CategoryId
+    {
+        get => _categoryId;
+        set => UpdateCategoryId(value);
+    }
+
     public Category Category { get; set; }
     public Dictionary<string, string>? Attributes { get; set; }
     public bool IsApproved { get; set; }
@@ -29,7 +61,11 @@ public class Product : IEntity
     public User ApprovedByUser { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
-    public Meta Meta { get; set; }
+    public Meta Meta
+    {
+        get => _meta;
+        set => UpdateMeta(value);
+    }
 
     private Product() { }
 
@@ -110,36 +146,36 @@ public class Product : IEntity
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name), "Ім'я не може бути порожнім.");
         if (name.Length > 100) throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
-        Name = name;
+        _name = name;
     }
 
     public void UpdateSlug(Slug slug)
     {
-        Slug = slug ?? throw new ArgumentNullException(nameof(slug), "Slug не може бути порожнім.");
+        _slug = slug ?? throw new ArgumentNullException(nameof(slug), "Slug не може бути порожнім.");
     }
 
     public void UpdateDescription(string description)
     {
         if (string.IsNullOrWhiteSpace(description)) throw new ArgumentNullException(nameof(description), "Опис не може бути порожнім.");
         if (description.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(description));
-        Description = description;
+        _description = description;
     }
 
     public void UpdatePrice(Money price)
     {
-        Price = price ?? throw new ArgumentNullException(nameof(price), "Ціна не може бути порожньою.");
+        _price = price ?? throw new ArgumentNullException(nameof(price), "Ціна не може бути порожньою.");
     }
 
     public void UpdateStock(uint stock)
     {
         if (stock == 0) throw new ArgumentException("Кількість має бути більшою за 0.", nameof(stock));
-        Stock = stock;
+        _stock = stock;
     }
 
     public void UpdateCategoryId(Guid categoryId)
     {
         if (categoryId == Guid.Empty) throw new ArgumentNullException(nameof(categoryId), "Категорія не може бути порожньою.");
-        CategoryId = categoryId;
+        _categoryId = categoryId;
     }
 
     public void UpdateAttributes(Dictionary<string, string>? attributes)
@@ -149,7 +185,7 @@ public class Product : IEntity
 
     public void UpdateMeta(Meta? meta)
     {
-        Meta = meta ?? throw new ArgumentNullException(nameof(meta), "Метадані не можуть бути порожніми.");
+        _meta = meta ?? throw new ArgumentNullException(nameof(meta), "Метадані не можуть бути порожніми.");
     }
 
     private void ValidateCreation(Guid companyId, string name, string description, Guid categoryId)

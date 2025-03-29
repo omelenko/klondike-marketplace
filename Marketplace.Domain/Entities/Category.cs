@@ -4,15 +4,45 @@ namespace Marketplace.Domain.Entities;
 
 public class Category : IEntity
 {
+    private string _name;
+    private Slug _slug;
+    private string _description;
+    private Url? _image;
+    private Guid? _parentId;
+    private Meta _meta;
     public Guid Id { get; set; }
-    public string Name { get; set; }
-    public Slug Slug { get; set; }
-    public string Description { get; set; }
-    public Url? Image { get; set; }
-    public Guid? ParentId { get; set; }
+    public string Name
+    {
+        get => _name;
+        set => UpdateName(value);
+    }
+    public Slug Slug
+    {
+        get => _slug;
+        set => UpdateSlug(value);
+    }
+    public string Description
+    {
+        get => _description;
+        set => UpdateDescription(value);
+    }
+    public Url? Image
+    {
+        get => _image;
+        set => UpdateImage(value);
+    }
+    public Guid? ParentId
+    {
+        get => _parentId;
+        set => UpdateParentId(value);
+    }
     public Category? Parent { get; set; }
     public ICollection<Category>? Children { get; set; }
-    public Meta Meta { get; set; }
+    public Meta Meta
+    {
+        get => _meta;
+        set => UpdateMeta(value);
+    }
 
     private Category() { } // Для EF Core
 
@@ -42,7 +72,7 @@ public class Category : IEntity
         if (name != null) UpdateName(name);
         if (slug != null) UpdateSlug(slug);
         if (description != null) UpdateDescription(description);
-        if (image != null) SetImage(image);
+        if (image != null) UpdateImage(image);
         if (parentId.HasValue) UpdateParentId(parentId.Value);
 
         if (metaTitle != null || metaDescription != null || metaImage != null)
@@ -59,34 +89,34 @@ public class Category : IEntity
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name));
         if (name.Length > 100) throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
-        Name = name;
+        _name = name;
     }
 
     public void UpdateSlug(Slug slug)
     {
-        Slug = slug ?? throw new ArgumentNullException(nameof(slug));
+        _slug = slug ?? throw new ArgumentNullException(nameof(slug));
     }
 
     public void UpdateDescription(string description)
     {
         if (string.IsNullOrWhiteSpace(description)) throw new ArgumentNullException(nameof(description));
         if (description.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(description));
-        Description = description;
+        _description = description;
     }
 
-    public void SetImage(Url image)
+    public void UpdateImage(Url image)
     {
-        Image = image ?? throw new ArgumentNullException(nameof(image)); ;
+        _image = image ?? throw new ArgumentNullException(nameof(image)); ;
     }
 
     public void UpdateParentId(Guid? parentId)
     {
-        ParentId = parentId ?? throw new ArgumentNullException(nameof(parentId));
+        _parentId = parentId ?? throw new ArgumentNullException(nameof(parentId));
     }
 
     public void UpdateMeta(Meta meta)
     {
-        Meta = meta ?? throw new ArgumentNullException(nameof(meta));
+        _meta = meta ?? throw new ArgumentNullException(nameof(meta));
     }
 
     public void ValidateCreation(string name, Slug slug, string description, Meta meta)

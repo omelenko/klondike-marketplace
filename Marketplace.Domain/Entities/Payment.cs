@@ -18,14 +18,19 @@ public enum PaymentStatus
 
 public class Payment : IEntity
 {
-    public Guid Id { get; private set; }
-    public Guid OrderId { get; private set; }
-    public Order Order { get; private set; }
-    public PaymentMethod PaymentMethod { get; private set; }
-    public Money Amount { get; private set; }
-    public PaymentStatus Status { get; private set; }
-    public DateTime CreatedAt { get; private set; }
-    public DateTime? UpdatedAt { get; private set; }
+    private Money _amount;
+    public Guid Id { get; set; }
+    public Guid OrderId { get; set; }
+    public Order Order { get; set; }
+    public PaymentMethod PaymentMethod { get; set; }
+    public Money Amount
+    {
+        get => _amount;
+        set => UpdateAmount(value);
+    }
+    public PaymentStatus Status { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 
     private Payment() { }
 
@@ -68,7 +73,7 @@ public class Payment : IEntity
 
     public void UpdateAmount(Money amount)
     {
-        Amount = amount ?? throw new ArgumentNullException(nameof(amount));
+        _amount = amount ?? throw new ArgumentNullException(nameof(amount));
     }
 
     public void UpdateStatus(PaymentStatus status)

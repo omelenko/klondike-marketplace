@@ -4,18 +4,58 @@ namespace Marketplace.Domain.Entities;
 
 public class Company : IEntity
 {
+    private string _name;
+    private Slug _slug;
+    private string _description;
+    private Url _image;
+    private Email _contactEmail;
+    private Phone _contactPhone;
+    private AddressVO _addressVO;
+    private Meta _meta;
     public Guid Id { get; set; }
-    public string Name { get; set/* => UpdateName(value)*/; }
-    public Slug Slug { get; set; }
-    public string Description { get; set; }
-    public Url Image { get; set; }
-    public Email ContactEmail { get; set; }
-    public Phone ContactPhone { get; set; }
-    public AddressVO Address { get; set; }
+    public string Name
+    {
+        get => _name;
+        set => UpdateName(value);
+    }
+    public Slug Slug
+    {
+        get => _slug;
+        set => UpdateSlug(value);
+    }
+    public string Description
+    {
+        get => _description;
+        set => UpdateDescription(value);
+    }
+    public Url Image
+    {
+        get => _image;
+        set => UpdateImage(value);
+    }
+    public Email ContactEmail
+    {
+        get => _contactEmail;
+        set => UpdateContactEmail(value);
+    }
+    public Phone ContactPhone
+    {
+        get => _contactPhone;
+        set => UpdateContactPhone(value);
+    }
+    public AddressVO Address
+    {
+        get => _addressVO;
+        set => UpdateAddress(value);
+    }
     public bool IsApproved { get; set; }
     public DateTime? ApprovedAt { get; set; }
     public Guid? ApprovedById { get; set; }
-    public Meta Meta { get; set; }
+    public Meta Meta
+    {
+        get => _meta;
+        set => UpdateMeta(value);
+    }
 
     private Company() { } // Для EF Core
 
@@ -93,44 +133,44 @@ public class Company : IEntity
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name));
         if (name.Length > 100) throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
-        Name = name;
+        _name = name;
     }
 
     public void UpdateSlug(Slug slug)
     {
-        Slug = slug ?? throw new ArgumentNullException(nameof(slug));
+        _slug = slug ?? throw new ArgumentNullException(nameof(slug));
     }
 
     public void UpdateDescription(string description)
     {
         if (string.IsNullOrWhiteSpace(description)) throw new ArgumentNullException(nameof(description));
         if (description.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(description));
-        Description = description;
+        _description = description;
     }
 
     public void UpdateImage(Url image)
     {
-        Image = image ?? throw new ArgumentNullException(nameof(image)); ;
+        _image = image ?? throw new ArgumentNullException(nameof(image)); ;
     }
 
     public void UpdateContactEmail(Email contactEmail)
     {
-        ContactEmail = contactEmail ?? throw new ArgumentNullException(nameof(contactEmail));
+        _contactEmail = contactEmail ?? throw new ArgumentNullException(nameof(contactEmail));
     }
 
     public void UpdateContactPhone(Phone contactPhone)
     {
-        ContactPhone = contactPhone ?? throw new ArgumentNullException(nameof(contactPhone));
+        _contactPhone = contactPhone ?? throw new ArgumentNullException(nameof(contactPhone));
     }
 
     public void UpdateAddress(AddressVO address)
     {
-        Address = address ?? throw new ArgumentNullException(nameof(address));
+        _addressVO = address ?? throw new ArgumentNullException(nameof(address));
     }
 
     public void UpdateMeta(Meta meta)
     {
-        Meta = meta ?? throw new ArgumentNullException(nameof(meta));
+        _meta = meta ?? throw new ArgumentNullException(nameof(meta));
     }
 
     public void ValidateCreation(

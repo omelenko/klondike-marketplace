@@ -3,10 +3,15 @@
 namespace Marketplace.Domain.Entities;
 public class Favorite : IEntity
 {
+    private AddressVO _address;
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public User User { get; set; }
-    public AddressVO Address { get; set; }
+    public AddressVO Address
+    {
+        get => _address;
+        set => UpdateAddress(value);
+    }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
@@ -44,7 +49,7 @@ public class Favorite : IEntity
     }
     public void UpdateAddress(AddressVO newAddress)
     {
-        Address = newAddress;
+        _address = newAddress;
         UpdatedAt = DateTime.UtcNow;
     }
 

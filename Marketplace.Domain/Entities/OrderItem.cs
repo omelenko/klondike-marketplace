@@ -5,13 +5,23 @@ namespace Marketplace.Domain.Entities;
 
 public class OrderItem : IEntity
 {
+    private uint _quantity;
+    private Money _price;
     public Guid Id { get; set; }
     public Guid OrderId { get; set; }
     public Order Order { get; set; }
     public Guid ProductId { get; set; }
     public Product Product { get; set; }
-    public uint Quantity { get; set; }
-    public Money Price { get; set; }
+    public uint Quantity
+    {
+        get => _quantity;
+        set => UpdateQuantity(value);
+    }
+    public Money Price
+    {
+        get => _price;
+        set => UpdatePrice(value);
+    }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
@@ -54,14 +64,14 @@ public class OrderItem : IEntity
     public void UpdateQuantity(uint quantity)
     {
         if (quantity == 0) throw new DomainException("Кількість повинна бути більшою за 0.");
-        Quantity = quantity;
+        _quantity = quantity;
     }
 
     public void UpdatePrice(Money price)
     {
         if (price == null) throw new ArgumentNullException(nameof(price));
         if (price.Amount <= 0) throw new DomainException("Ціна повинна бути більшою за 0.");
-        Price = price;
+        _price = price;
     }
 
     private void ValidateCreation(Guid orderId, Guid productId, uint quantity, Money price)

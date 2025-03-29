@@ -13,14 +13,34 @@ public enum OrderStatus
 
 public class Order : IEntity
 {
+    private Money _totalPrice;
+    private OrderStatus _orderStatus;
+    private Guid _shippingAddressId;
+    private Guid _shippingMethodId;
     public Guid Id { get; set; }
     public Guid CustomerId { get; set; }
     public User Customer { get; set; }
-    public Money TotalPrice { get; set; }
-    public OrderStatus Status { get; set; }
-    public Guid ShippingAddressId { get; set; }
+    public Money TotalPrice
+    {
+        get => _totalPrice;
+        set => UpdateTotalPrice(value);
+    }
+    public OrderStatus Status
+    {
+        get => _orderStatus;
+        set => UpdateOrderStatus(value);
+    }
+    public Guid ShippingAddressId
+    {
+        get => _shippingAddressId;
+        set => UpdateShippingAddressId(value);
+    }
     public Address ShippingAddress { get; set; }
-    public Guid ShippingMethodId { get; set; }
+    public Guid ShippingMethodId
+    {
+        get => _shippingMethodId;
+        set => UpdateShippingMethodId(value);
+    }
     public ShippingMethod ShippingMethod { get; set; }
     public DateTime CreatedAt { get; set; }
 
@@ -46,6 +66,7 @@ public class Order : IEntity
     public void Update(
         Currency? totalPriceCurrency = null,
         decimal? totalPriceAmount = null,
+        OrderStatus? orderStatus = null,
         Guid? shippingAddressId = null,
         Guid? shippingMethodId = null)
     {
@@ -57,26 +78,33 @@ public class Order : IEntity
                 ));
         }
 
+        if (orderStatus != null) UpdateOrderStatus((OrderStatus)orderStatus);
+
         if (shippingAddressId != null) UpdateShippingAddressId(shippingAddressId.Value);
 
         if (shippingMethodId != null) UpdateShippingMethodId(shippingMethodId.Value);
     }
 
+    public void UpdateOrderStatus(OrderStatus orderStatus)
+    {
+        _orderStatus = orderStatus;
+    }
+
     public void UpdateTotalPrice(Money totalPrice)
     {
-        TotalPrice = totalPrice ?? throw new ArgumentNullException(nameof(totalPrice));
+        _totalPrice = totalPrice ?? throw new ArgumentNullException(nameof(totalPrice));
     }
 
     public void UpdateShippingAddressId(Guid shippingAddressId)
     {
         if (shippingAddressId == Guid.Empty) throw new ArgumentNullException(nameof(shippingAddressId));
-        ShippingAddressId = shippingAddressId;
+        _shippingAddressId = shippingAddressId;
     }
 
     public void UpdateShippingMethodId(Guid shippingMethodId)
     {
         if (shippingMethodId == Guid.Empty) throw new ArgumentNullException(nameof(shippingMethodId));
-        ShippingMethodId = shippingMethodId;
+        _shippingMethodId = shippingMethodId;
     }
 
     private void ValidateCreation(

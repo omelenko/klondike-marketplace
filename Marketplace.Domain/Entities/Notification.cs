@@ -2,10 +2,15 @@
 
 public class Notification : IEntity
 {
+    private string _title;
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public User User { get; set; }
-    public string Title { get; set; }
+    public string Title
+    {
+        get => _title;
+        set => UpdateTitle(value);
+    }
     public bool IsRead { get; set; }
     public DateTime CreatedAt { get; set; }
 
@@ -41,7 +46,7 @@ public class Notification : IEntity
     {
         if (string.IsNullOrWhiteSpace(title)) throw new ArgumentNullException(nameof(title));
         if (title.Length > 100) throw new ArgumentException("Довжина назви не має перевищувати 100 символів.", nameof(title));
-        Title = title;
+        _title = title;
     }
 
     private void ValidateCreation(Guid userId, string title)

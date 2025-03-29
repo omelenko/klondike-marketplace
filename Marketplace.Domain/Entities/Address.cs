@@ -1,10 +1,14 @@
 ﻿using Marketplace.Domain.ValueObjects;
-
 namespace Marketplace.Domain.Entities;
 public class Address : IEntity
 {
+    private AddressVO _addressVO;
     public Guid Id { get; set; }
-    public AddressVO AddressVO { get; set; }
+    public AddressVO AddressVO
+    {
+        get => _addressVO;
+        set => UpdateAddress(value);
+    }
     private Address() { }
     public Address(AddressVO addresVO)
     {
@@ -29,6 +33,6 @@ public class Address : IEntity
 
     public void UpdateAddress(AddressVO address)
     {
-        AddressVO = address;
+        _addressVO = address;
     }
 }

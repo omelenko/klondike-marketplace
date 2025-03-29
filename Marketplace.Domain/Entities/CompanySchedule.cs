@@ -15,13 +15,33 @@ public enum Day
 
 public class CompanySchedule : IEntity
 {
+    private TimeSpan _openTime;
+    private TimeSpan _closeTime;
+    private bool _isClosed;
+    private Day _day;
     public Guid Id { get; set; }
     public Guid CompanyId { get; set; }
     public Company Company { get; set; }
-    public TimeSpan OpenTime { get; set; }
-    public TimeSpan CloseTime { get; set; }
-    public bool IsClosed { get; set; }
-    public Day Day { get; set; }
+    public TimeSpan OpenTime
+    {
+        get => _openTime;
+        set => UpdateOpenTime(value);
+    }
+    public TimeSpan CloseTime
+    {
+        get => _closeTime;
+        set => UpdateCloseTime(value);
+    }
+    public bool IsClosed
+    {
+        get => _isClosed;
+        set => UpdateIsClosed(value);
+    }
+    public Day Day
+    {
+        get => _day;
+        set => UpdateDay(value);
+    }
 
     private CompanySchedule() { } // Для EF Core
 
@@ -57,23 +77,23 @@ public class CompanySchedule : IEntity
     public void UpdateOpenTime(TimeSpan openTime)
     {
         if (CloseTime <= openTime) throw new DomainException("Час закриття не може бути меншим за час відкриття.");
-        OpenTime = openTime;
+        _openTime = openTime;
     }
 
     public void UpdateCloseTime(TimeSpan closeTime)
     {
         if (closeTime <= OpenTime) throw new DomainException("Час закриття не може бути меншим за час відкриття.");
-        CloseTime = closeTime;
+        _closeTime = closeTime;
     }
 
     public void UpdateIsClosed(bool isClosed)
     {
-        IsClosed = isClosed;
+        _isClosed = isClosed;
     }
 
     public void UpdateDay(Day day)
     {
-        Day = day;
+        _day = day;
     }
 
     private void ValidateCreation(Guid companyId, TimeSpan openTime, TimeSpan closeTime, bool isClosed)

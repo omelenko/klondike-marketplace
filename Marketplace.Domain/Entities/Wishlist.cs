@@ -1,12 +1,17 @@
 ﻿namespace Marketplace.Domain.Entities;
 public class Wishlist : IEntity
 {
-    public Guid Id { get; private set; }
-    public Guid UserId { get; private set; }
-    public User User { get; private set; }
-    public string Name { get; private set; }
-    public DateTime CreatedAt { get; private set; }
-    public DateTime? UpdatedAt { get; private set; }
+    private string _name;
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public User User { get; set; }
+    public string Name
+    {
+        get => _name;
+        set => UpdateName(value);
+    }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 
     private Wishlist() { }
     public Wishlist(
