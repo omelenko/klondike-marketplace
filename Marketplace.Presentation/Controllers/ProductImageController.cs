@@ -1,18 +1,18 @@
 ﻿
-using Marketplace.Application.Commands.Review;
-using Marketplace.Application.Queries.Review;
+using Marketplace.Application.Commands.ProductImage;
+using Marketplace.Application.Queries.ProductImage;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Application.Controllers;
+namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
-public class ReviewController : ControllerBase
+[Route("api/[controller]s")]
+public class ProductImageController : ControllerBase
 {
     private readonly IMediator _mediator;
 
-    public ReviewController(IMediator mediator)
+    public ProductImageController(IMediator mediator)
     {
         _mediator = mediator;
     }
@@ -20,7 +20,7 @@ public class ReviewController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var query = new GetAllReviewQuery();
+        var query = new GetAllProductImageQuery();
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
@@ -29,14 +29,14 @@ public class ReviewController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
-        var query = new GetReviewQuery(id);
+        var query = new GetProductImageQuery(id);
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] StoreReviewCommand command)
+    public async Task<IActionResult> Create([FromBody] StoreProductImageCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -44,7 +44,7 @@ public class ReviewController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromBody] UpdateReviewCommand command)
+    public async Task<IActionResult> Update([FromBody] UpdateProductImageCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -54,7 +54,7 @@ public class ReviewController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var command = new DeleteReviewCommand(id);
+        var command = new DeleteProductImageCommand(id);
         var result = await _mediator.Send(command);
 
         return result ? NoContent() : NotFound();

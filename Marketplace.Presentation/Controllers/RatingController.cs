@@ -1,18 +1,18 @@
 ﻿
-using Marketplace.Application.Commands.Notification;
-using Marketplace.Application.Queries.Notification;
+using Marketplace.Application.Commands.Rating;
+using Marketplace.Application.Queries.Rating;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Application.Controllers;
+namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
-public class NotificationController : ControllerBase
+[Route("api/[controller]s")]
+public class RatingController : ControllerBase
 {
     private readonly IMediator _mediator;
 
-    public NotificationController(IMediator mediator)
+    public RatingController(IMediator mediator)
     {
         _mediator = mediator;
     }
@@ -20,7 +20,7 @@ public class NotificationController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var query = new GetAllNotificationQuery();
+        var query = new GetAllRatingQuery();
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
@@ -29,14 +29,14 @@ public class NotificationController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
-        var query = new GetNotificationQuery(id);
+        var query = new GetRatingQuery(id);
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] StoreNotificationCommand command)
+    public async Task<IActionResult> Create([FromBody] StoreRatingCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -44,7 +44,7 @@ public class NotificationController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromBody] UpdateNotificationCommand command)
+    public async Task<IActionResult> Update([FromBody] UpdateRatingCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -54,7 +54,7 @@ public class NotificationController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var command = new DeleteNotificationCommand(id);
+        var command = new DeleteRatingCommand(id);
         var result = await _mediator.Send(command);
 
         return result ? NoContent() : NotFound();

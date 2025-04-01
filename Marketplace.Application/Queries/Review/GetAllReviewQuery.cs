@@ -3,4 +3,10 @@ using MediatR;
 
 namespace Marketplace.Application.Queries.Review;
 
-public record GetAllReviewQuery() : IRequest<List<ReviewResponse>>;
+public record GetAllReviewQuery(
+    string? Filter = null,
+    string? OrderBy = null,
+    bool Descending = false,
+    int? Page = null,
+    int? PageSize = null
+    ) : IRequest<PaginatedResponse<ReviewResponse>>;

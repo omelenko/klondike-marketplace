@@ -1,42 +1,46 @@
-﻿
-using Marketplace.Application.Commands.Favorite;
-using Marketplace.Application.Queries.Favorite;
+﻿using Marketplace.Application.Commands.Address;
+using Marketplace.Application.Queries.Address;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Application.Controllers;
+namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
-public class FavoriteController : ControllerBase
+[Route("api/[controller]es")]
+public class AddressController : ControllerBase
 {
     private readonly IMediator _mediator;
 
-    public FavoriteController(IMediator mediator)
+    public AddressController(IMediator mediator)
     {
         _mediator = mediator;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
-        var query = new GetAllFavoriteQuery();
+        var query = new GetAllAddressQuery(filter, orderBy, descending, page, pageSize);
         var response = await _mediator.Send(query);
 
-        return response != null ? Ok(response) : NotFound();
+        return Ok(response);
     }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
-        var query = new GetFavoriteQuery(id);
+        var query = new GetAddressQuery(id);
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] StoreFavoriteCommand command)
+    public async Task<IActionResult> Create([FromBody] StoreAddressCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -44,7 +48,7 @@ public class FavoriteController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromBody] UpdateFavoriteCommand command)
+    public async Task<IActionResult> Update([FromBody] UpdateAddressCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -54,7 +58,7 @@ public class FavoriteController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var command = new DeleteFavoriteCommand(id);
+        var command = new DeleteAddressCommand(id);
         var result = await _mediator.Send(command);
 
         return result ? NoContent() : NotFound();

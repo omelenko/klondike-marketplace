@@ -1,18 +1,18 @@
 ﻿
-using Marketplace.Application.Commands.CompanyUser;
-using Marketplace.Application.Queries.CompanyUser;
+using Marketplace.Application.Commands.Company;
+using Marketplace.Application.Queries.Company;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Application.Controllers;
+namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
-public class CompanyUserController : ControllerBase
+[Route("api/companies")]
+public class CompanyController : ControllerBase
 {
     private readonly IMediator _mediator;
 
-    public CompanyUserController(IMediator mediator)
+    public CompanyController(IMediator mediator)
     {
         _mediator = mediator;
     }
@@ -20,7 +20,7 @@ public class CompanyUserController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var query = new GetAllCompanyUserQuery();
+        var query = new GetAllCompanyQuery();
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
@@ -29,14 +29,14 @@ public class CompanyUserController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
-        var query = new GetCompanyUserQuery(id);
+        var query = new GetCompanyQuery(id);
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] StoreCompanyUserCommand command)
+    public async Task<IActionResult> Create([FromBody] StoreCompanyCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -44,7 +44,7 @@ public class CompanyUserController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromBody] UpdateCompanyUserCommand command)
+    public async Task<IActionResult> Update([FromBody] UpdateCompanyCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -54,7 +54,7 @@ public class CompanyUserController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var command = new DeleteCompanyUserCommand(id);
+        var command = new DeleteCompanyCommand(id);
         var result = await _mediator.Send(command);
 
         return result ? NoContent() : NotFound();

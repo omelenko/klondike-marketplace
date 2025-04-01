@@ -1,17 +1,25 @@
 using Marketplace.Infrastructure;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
-using Marketplace.Presentation.Pages;
 using Marketplace.Infrastructure.Persistence;
+using Marketplace.Presentation.Configs;
+using Marketplace.Presentation.Pages;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 internal class Program
 {
     private static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+
+        builder.Services.Configure<RouteOptions>(options =>
+        {
+            options.LowercaseUrls = true; // робить усі URL в нижньому регістрі
+        });
+
+        builder.Services.Configure<FrontendConfig>(
+            builder.Configuration.GetSection("Frontend"));
+
         string connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         builder.Services.AddInfrastructure(connectionString);
 

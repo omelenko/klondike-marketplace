@@ -3,4 +3,10 @@ using MediatR;
 
 namespace Marketplace.Application.Queries.ShippingMethod;
 
-public record GetAllShippingMethodQuery() : IRequest<List<ShippingMethodResponse>>;
+public record GetAllShippingMethodQuery(
+    string? Filter = null,
+    string? OrderBy = null,
+    bool Descending = false,
+    int? Page = null,
+    int? PageSize = null
+    ) : IRequest<PaginatedResponse<ShippingMethodResponse>>;

@@ -20,7 +20,7 @@ public class Product : IEntity
     private Meta _meta;
     public Guid Id { get; set; }
     public Guid CompanyId { get; set; }
-    public Chat Company { get; set; }
+    public Company Company { get; set; }
     public string Name
     {
         get => _name;

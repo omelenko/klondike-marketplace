@@ -3,4 +3,10 @@ using MediatR;
 
 namespace Marketplace.Application.Queries.Product;
 
-public record GetAllProductQuery() : IRequest<List<ProductResponse>>;
+public record GetAllProductQuery(
+    string? Filter = null,
+    string? OrderBy = null,
+    bool Descending = false,
+    int? Page = null,
+    int? PageSize = null
+    ) : IRequest<PaginatedResponse<ProductResponse>>;

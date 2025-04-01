@@ -3,4 +3,10 @@ using MediatR;
 
 namespace Marketplace.Application.Queries.Address;
 
-public record GetAllAddressQuery() : IRequest<List<AddressResponse>>;
+public record GetAllAddressQuery(
+    string? Filter = null,
+    string? OrderBy = null,
+    bool Descending = false,
+    int? Page = null,
+    int? PageSize = null
+    ) : IRequest<PaginatedResponse<AddressResponse>>;

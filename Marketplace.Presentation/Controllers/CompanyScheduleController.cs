@@ -1,18 +1,18 @@
 ﻿
-using Marketplace.Application.Commands.ShippingMethod;
-using Marketplace.Application.Queries.ShippingMethod;
+using Marketplace.Application.Commands.CompanySchedule;
+using Marketplace.Application.Queries.CompanySchedule;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Application.Controllers;
+namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
-public class ShippingMethodController : ControllerBase
+[Route("api/[controller]s")]
+public class CompanyScheduleController : ControllerBase
 {
     private readonly IMediator _mediator;
 
-    public ShippingMethodController(IMediator mediator)
+    public CompanyScheduleController(IMediator mediator)
     {
         _mediator = mediator;
     }
@@ -20,7 +20,7 @@ public class ShippingMethodController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var query = new GetAllShippingMethodQuery();
+        var query = new GetAllCompanyScheduleQuery();
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
@@ -29,14 +29,14 @@ public class ShippingMethodController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
-        var query = new GetShippingMethodQuery(id);
+        var query = new GetCompanyScheduleQuery(id);
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] StoreShippingMethodCommand command)
+    public async Task<IActionResult> Create([FromBody] StoreCompanyScheduleCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -44,7 +44,7 @@ public class ShippingMethodController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromBody] UpdateShippingMethodCommand command)
+    public async Task<IActionResult> Update([FromBody] UpdateCompanyScheduleCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -54,7 +54,7 @@ public class ShippingMethodController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var command = new DeleteShippingMethodCommand(id);
+        var command = new DeleteCompanyScheduleCommand(id);
         var result = await _mediator.Send(command);
 
         return result ? NoContent() : NotFound();

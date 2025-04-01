@@ -1,24 +1,89 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
+using Marketplace.Presentation.Configs;
 using MediatR;
+using Microsoft.Extensions.Options;
+using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.Category;
 
-public class GetAllCategoryQueryHandler : IRequestHandler<GetAllCategoryQuery, List<CategoryResponse>>
+public class GetAllCategoryQueryHandler : IRequestHandler<GetAllCategoryQuery, PaginatedResponse<CategoryResponse>>
 {
     private readonly ICategoryRepository _repository;
     private readonly IMapper _mapper;
+    private readonly FrontendConfig _frontendConfig;
 
-    public GetAllCategoryQueryHandler(ICategoryRepository repository, IMapper mapper)
+    public GetAllCategoryQueryHandler(
+        ICategoryRepository repository,
+        IMapper mapper,
+        IOptions<FrontendConfig> frontendConfig)
     {
         _repository = repository;
         _mapper = mapper;
+        _frontendConfig = frontendConfig.Value;
     }
 
-    public async Task<List<CategoryResponse>> Handle(GetAllCategoryQuery request, CancellationToken cancellationToken)
+    public async Task<PaginatedResponse<CategoryResponse>> Handle(GetAllCategoryQuery request, CancellationToken cancellationToken)
     {
-        var items = await _repository.GetAllAsync();
-        return _mapper.Map<List<CategoryResponse>>(items);
+        // Отримання загальної кількості записів
+        var totalCountQuery = await _repository.GetAllAsync(); // Прибрано await, бо це IQueryable
+        int total = totalCountQuery.Count(); // Додано асинхронність
+
+        // Побудова фільтра
+        Expression<Func<Domain.Entities.Category, bool>>? filter = null;
+        if (!string.IsNullOrEmpty(request.Filter))
+        {
+            filter = a => a.Name.Contains(request.Filter) ||
+                          a.Slug.Value.Contains(request.Filter);
+        }
+
+        // Отримання пагінованих даних
+        var addresses = await _repository.GetAllAsync(
+            filter: filter,
+            orderBy: request.OrderBy,
+            descending: request.Descending,
+            page: request.Page, // Залишаємо nullable, метод GetAllAsync підтримує це
+            pageSize: request.PageSize // Залишаємо nullable
+        );
+
+        var mappedData = _mapper.Map<List<CategoryResponse>>(addresses);
+
+        // Обчислення метаданих пагінації
+        int page = request.Page ?? 1; // Використовуємо значення за замовчуванням, якщо null
+        int pageSize = request.PageSize ?? 15; // Використовуємо значення за замовчуванням, якщо null
+        int lastPage = (int)Math.Ceiling(total / (double)pageSize); // Приводимо до double для коректного ділення
+        int from = ((page - 1) * pageSize) + 1; // Використовуємо локальні не-null змінні
+        int to = Math.Min(from + pageSize - 1, total); // Без проблем із типами
+
+        // Формування URL-адрес
+        var queryParams = new Dictionary<string, string?>
+        {
+            { "filter", request.Filter },
+            { "orderBy", request.OrderBy },
+            { "descending", request.Descending.ToString().ToLower() },
+            { "pageSize", pageSize.ToString() } // Використовуємо локальну змінну
+        };
+
+        string BuildUrl(int pageNum) =>
+            $"{_frontendConfig.BaseUrl}/addresses?{string.Join("&", queryParams
+                .Where(kvp => kvp.Value != null)
+                .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
+
+        return new PaginatedResponse<CategoryResponse>
+        {
+            Total = total,
+            PerPage = pageSize, // Використовуємо локальну змінну
+            CurrentPage = page, // Використовуємо локальну змінну
+            LastPage = lastPage,
+            FirstPageUrl = BuildUrl(1),
+            LastPageUrl = BuildUrl(lastPage),
+            NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
+            PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
+            Path = $"{_frontendConfig.BaseUrl}/addresses",
+            From = from,
+            To = to,
+            Data = mappedData
+        };
     }
 }

@@ -1,18 +1,18 @@
 ﻿
-using Marketplace.Application.Commands.Wishlist;
-using Marketplace.Application.Queries.Wishlist;
+using Marketplace.Application.Commands.OrderItem;
+using Marketplace.Application.Queries.OrderItem;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Application.Controllers;
+namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
-public class WishlistController : ControllerBase
+[Route("api/[controller]s")]
+public class OrderItemController : ControllerBase
 {
     private readonly IMediator _mediator;
 
-    public WishlistController(IMediator mediator)
+    public OrderItemController(IMediator mediator)
     {
         _mediator = mediator;
     }
@@ -20,7 +20,7 @@ public class WishlistController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var query = new GetAllWishlistQuery();
+        var query = new GetAllOrderItemQuery();
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
@@ -29,14 +29,14 @@ public class WishlistController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
-        var query = new GetWishlistQuery(id);
+        var query = new GetOrderItemQuery(id);
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] StoreWishlistCommand command)
+    public async Task<IActionResult> Create([FromBody] StoreOrderItemCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -44,7 +44,7 @@ public class WishlistController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromBody] UpdateWishlistCommand command)
+    public async Task<IActionResult> Update([FromBody] UpdateOrderItemCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -54,7 +54,7 @@ public class WishlistController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var command = new DeleteWishlistCommand(id);
+        var command = new DeleteOrderItemCommand(id);
         var result = await _mediator.Send(command);
 
         return result ? NoContent() : NotFound();

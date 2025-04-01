@@ -1,18 +1,18 @@
 ﻿
-using Marketplace.Application.Commands.Rating;
-using Marketplace.Application.Queries.Rating;
+using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Queries.Category;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Application.Controllers;
+namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
-public class RatingController : ControllerBase
+[Route("api/categories")]
+public class CategoryController : ControllerBase
 {
     private readonly IMediator _mediator;
 
-    public RatingController(IMediator mediator)
+    public CategoryController(IMediator mediator)
     {
         _mediator = mediator;
     }
@@ -20,7 +20,7 @@ public class RatingController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var query = new GetAllRatingQuery();
+        var query = new GetAllCategoryQuery();
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
@@ -29,14 +29,14 @@ public class RatingController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
-        var query = new GetRatingQuery(id);
+        var query = new GetCategoryQuery(id);
         var response = await _mediator.Send(query);
 
         return response != null ? Ok(response) : NotFound();
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] StoreRatingCommand command)
+    public async Task<IActionResult> Create([FromBody] StoreCategoryCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -44,7 +44,7 @@ public class RatingController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromBody] UpdateRatingCommand command)
+    public async Task<IActionResult> Update([FromBody] UpdateCategoryCommand command)
     {
         var response = await _mediator.Send(command);
 
@@ -54,7 +54,7 @@ public class RatingController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var command = new DeleteRatingCommand(id);
+        var command = new DeleteCategoryCommand(id);
         var result = await _mediator.Send(command);
 
         return result ? NoContent() : NotFound();
