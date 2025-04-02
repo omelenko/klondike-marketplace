@@ -18,12 +18,17 @@ public class ProductController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
-        var query = new GetAllProductQuery();
+        var query = new GetAllProductQuery(filter, orderBy, descending, page, pageSize);
         var response = await _mediator.Send(query);
 
-        return response != null ? Ok(response) : NotFound();
+        return Ok(response);
     }
 
     [HttpGet("{id}")]
