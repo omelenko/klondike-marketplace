@@ -4,6 +4,7 @@ using Marketplace.Presentation.Configs;
 using Marketplace.Presentation.Pages;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 using System.Security.Claims;
 
 internal class Program
@@ -19,6 +20,40 @@ internal class Program
 
         builder.Services.Configure<FrontendConfig>(
             builder.Configuration.GetSection("Frontend"));
+
+        builder.Services.AddControllers();
+        //builder.Services.AddScoped<AddressController>();
+        //builder.Services.AddScoped<CategoryController>();
+        //builder.Services.AddScoped<UserController>();
+        //builder.Services.AddScoped<ChatController>();
+        //builder.Services.AddScoped<CompanyController>();
+        //builder.Services.AddScoped<CompanyScheduleController>();
+        //builder.Services.AddScoped<CompanyUserController>();
+        //builder.Services.AddScoped<CouponController>();
+        //builder.Services.AddScoped<FavoriteController>();
+        //builder.Services.AddScoped<MessageController>();
+        //builder.Services.AddScoped<NotificationController>();
+        //builder.Services.AddScoped<OrderCouponController>();
+        //builder.Services.AddScoped<OrderItemController>();
+        //builder.Services.AddScoped<OrderController>();
+        //builder.Services.AddScoped<PaymentController>();
+        //builder.Services.AddScoped<ProductImageController>();
+        //builder.Services.AddScoped<ProductController>();
+        //builder.Services.AddScoped<RatingController>();
+        //builder.Services.AddScoped<ReviewController>();
+        //builder.Services.AddScoped<ShippingMethodController>();
+        //builder.Services.AddScoped<WishlistItemController>();
+        //builder.Services.AddScoped<WishlistController>();
+
+        builder.Services.AddSwaggerGen(c =>
+        {
+            c.SwaggerDoc("v1", new OpenApiInfo
+            {
+                Title = "Marketplace API",
+                Version = "v1",
+                Description = "API для Marketplace"
+            });
+        });
 
         string connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         builder.Services.AddInfrastructure(connectionString);
@@ -37,6 +72,15 @@ internal class Program
 
         var app = builder.Build();
 
+        app.UseRouting();
+
+        app.UseSwagger();
+        app.UseSwaggerUI(c =>
+        {
+            c.SwaggerEndpoint("/swagger/v1/swagger.json", "Marketplace API v1");
+            c.RoutePrefix = string.Empty; // Доступ до Swagger за кореневим URL (наприклад, http://localhost:5000/)
+        });
+
         app.Use(async (context, next) =>
         {
             var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
@@ -51,6 +95,7 @@ internal class Program
 
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseEndpoints(endpoints => endpoints.MapControllers());
 
         app.MapRazorPages();
         app.Run();
