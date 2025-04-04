@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
-[Route("api/[controller]es")]
+[Route("api/[controller]es")] //api/addresses
 public class AddressController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -16,7 +16,7 @@ public class AddressController : ControllerBase
         _mediator = mediator;
     }
 
-    [HttpGet]
+    [HttpGet("all")]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? filter = null,
         [FromQuery] string? orderBy = null,

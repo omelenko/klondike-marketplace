@@ -1,4 +1,5 @@
 using Marketplace.Infrastructure;
+using Marketplace.Infrastructure.DatabaseSeeder;
 using Marketplace.Infrastructure.Persistence;
 using Marketplace.Presentation.Configs;
 using Marketplace.Presentation.Pages;
@@ -20,6 +21,9 @@ internal class Program
 
         builder.Services.Configure<FrontendConfig>(
             builder.Configuration.GetSection("Frontend"));
+
+        builder.Services.AddMediatR(cfg =>
+            cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
 
         builder.Services.AddControllers();
         //builder.Services.AddScoped<AddressController>();
@@ -68,18 +72,26 @@ internal class Program
             options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
         });
 
+        builder.Services.AddScoped<DatabaseSeeder>();
         builder.Services.AddRazorPages();
 
         var app = builder.Build();
 
         app.UseRouting();
 
+
         app.UseSwagger();
         app.UseSwaggerUI(c =>
         {
             c.SwaggerEndpoint("/swagger/v1/swagger.json", "Marketplace API v1");
-            c.RoutePrefix = string.Empty; // ƒоступ до Swagger за кореневим URL (наприклад, http://localhost:5000/)
+            c.RoutePrefix = string.Empty; // Swagger доступний за /swagger
         });
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+            seeder.Seed(15);
+        }
 
         app.Use(async (context, next) =>
         {
@@ -95,7 +107,6 @@ internal class Program
 
         app.UseAuthentication();
         app.UseAuthorization();
-        app.UseEndpoints(endpoints => endpoints.MapControllers());
 
         app.MapRazorPages();
         app.Run();

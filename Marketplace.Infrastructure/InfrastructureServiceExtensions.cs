@@ -44,6 +44,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IShippingMethodRepository, ShippingMethodRepository>();
         services.AddScoped<IWishlistItemRepository, WishlistItemRepository>();
         services.AddScoped<IWishlistRepository, WishlistRepository>();
+
         // Додавання логування (як приклад)
         services.AddLogging();
 
