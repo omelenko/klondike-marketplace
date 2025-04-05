@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.Product;
+using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 
@@ -23,6 +24,21 @@ namespace Marketplace.Application.Mappings
                 .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid())) // генеруємо новий Id
                 .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now)) // генеруємо час створення
                 .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => (DateTime?)null));
+
+
+            CreateMap<Product, ProductResponse>()
+                .ForMember(dest => dest.CompanyId, opt => opt.MapFrom(src => src.CompanyId))
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
+                .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => src.Slug))
+                .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
+                .ForMember(dest => dest.PriceAmount, opt => opt.MapFrom(src => src.Price.Amount))
+                .ForMember(dest => dest.PriceCurrency, opt => opt.MapFrom(src => src.Price.Currency))
+                .ForMember(dest => dest.Stock, opt => opt.MapFrom(src => src.Stock))
+                .ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
+                .ForMember(dest => dest.Attributes, opt => opt.MapFrom(src => src.Attributes))
+                .ForMember(dest => dest.MetaTitle, opt => opt.MapFrom(src => src.Meta.Title))
+                .ForMember(dest => dest.MetaImage, opt => opt.MapFrom(src => src.Meta.Image))
+                .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description));
 
             // Мапінг для оновлення продукту (UpdateProductCommand -> Product)
             //CreateMap<UpdateProductCommand, Product>()

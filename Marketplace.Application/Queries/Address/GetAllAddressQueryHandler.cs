@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
+using Marketplace.Application.Configs;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Presentation.Configs;
 using MediatR;
 using Microsoft.Extensions.Options;
 using System.Linq.Expressions;

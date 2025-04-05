@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Presentation.Configs;
+using Marketplace.Application.Configs;
 using MediatR;
 using Microsoft.Extensions.Options;
 using System.Linq.Expressions;
@@ -35,7 +35,7 @@ public class GetAllFavoriteQueryHandler : IRequestHandler<GetAllFavoriteQuery, P
             filter = null;
         }
 
-        var addresses = await _repository.GetAllAsync(
+        var favorites = await _repository.GetAllAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
@@ -43,7 +43,7 @@ public class GetAllFavoriteQueryHandler : IRequestHandler<GetAllFavoriteQuery, P
             pageSize: request.PageSize
         );
 
-        var mappedData = _mapper.Map<List<FavoriteResponse>>(addresses);
+        var mappedData = _mapper.Map<List<FavoriteResponse>>(favorites);
 
         int page = request.Page ?? 1;
         int pageSize = request.PageSize ?? 15;
@@ -60,7 +60,7 @@ public class GetAllFavoriteQueryHandler : IRequestHandler<GetAllFavoriteQuery, P
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/addresses?{string.Join("&", queryParams
+            $"{_frontendConfig.BaseUrl}/favorites?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -74,7 +74,7 @@ public class GetAllFavoriteQueryHandler : IRequestHandler<GetAllFavoriteQuery, P
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/addresses",
+            Path = $"{_frontendConfig.BaseUrl}/favorites",
             From = from,
             To = to,
             Data = mappedData

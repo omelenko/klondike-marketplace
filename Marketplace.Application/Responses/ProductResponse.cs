@@ -1,21 +1,52 @@
 ﻿using Marketplace.Domain.Entities;
 namespace Marketplace.Application.Responses;
 
-public record ProductResponse(
-    Guid Id,
-    string Name,
-    string Slug,
-    string Description,
-    string PriceCurrency,
-    string PriceAmount,
-    uint Stock,
-    Guid CategoryId,
-    Dictionary<string, string> Attributes,
-    ProductStatus Status,
-    bool IsApproved,
-    DateTime ApprovedAt,
-    Guid ApprovedByUserId,
-    string MetaTitle,
-    string MetaDescription,
-    string MetaImage
-);
+public class ProductResponse
+{
+    public Guid Id { get; set; }
+    public Guid CompanyId { get; set; }
+    public string Name { get; set; }
+    public string Slug { get; set; }
+    public string Description { get; set; }
+    public string PriceCurrency { get; set; }
+    public string PriceAmount { get; set; }
+    public uint Stock { get; set; }
+    public Guid CategoryId { get; set; }
+    public Dictionary<string, string> Attributes { get; set; }
+    public ProductStatus Status { get; set; }
+    public string MetaTitle { get; set; }
+    public string MetaDescription { get; set; }
+    public string MetaImage { get; set; }
+    public ProductResponse() { }
+    public ProductResponse(
+        Guid id,
+        Guid companyId,
+        string name,
+        string slug,
+        string description,
+        string priceCurrency,
+        string priceAmount,
+        uint stock,
+        Guid categoryId,
+        Dictionary<string, string> attributes,
+        ProductStatus status,
+        string metaTitle,
+        string metaDescription,
+        string metaImage)
+    {
+        Id = id;
+        CompanyId = companyId;
+        Name = name;
+        Slug = slug;
+        Description = description;
+        PriceCurrency = priceCurrency;
+        PriceAmount = priceAmount;
+        Stock = stock;
+        CategoryId = categoryId;
+        Attributes = attributes;
+        Status = status;
+        MetaTitle = metaTitle;
+        MetaDescription = metaDescription;
+        MetaImage = metaImage;
+    }
+}

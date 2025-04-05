@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Presentation.Configs;
+using Marketplace.Application.Configs;
 using MediatR;
 using Microsoft.Extensions.Options;
 using System.Linq.Expressions;
@@ -38,7 +38,7 @@ public class GetAllWishlistQueryHandler : IRequestHandler<GetAllWishlistQuery, P
                           a.User.Birthday.ToString()!.Contains(request.Filter);
         }
 
-        var addresses = await _repository.GetAllAsync(
+        var wishlists = await _repository.GetAllAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
@@ -46,7 +46,7 @@ public class GetAllWishlistQueryHandler : IRequestHandler<GetAllWishlistQuery, P
             pageSize: request.PageSize
         );
 
-        var mappedData = _mapper.Map<List<WishlistResponse>>(addresses);
+        var mappedData = _mapper.Map<List<WishlistResponse>>(wishlists);
 
         int page = request.Page ?? 1;
         int pageSize = request.PageSize ?? 15;
@@ -63,7 +63,7 @@ public class GetAllWishlistQueryHandler : IRequestHandler<GetAllWishlistQuery, P
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/addresses?{string.Join("&", queryParams
+            $"{_frontendConfig.BaseUrl}/wishlists?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -77,7 +77,7 @@ public class GetAllWishlistQueryHandler : IRequestHandler<GetAllWishlistQuery, P
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/addresses",
+            Path = $"{_frontendConfig.BaseUrl}/wishlists",
             From = from,
             To = to,
             Data = mappedData

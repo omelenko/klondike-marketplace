@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.ProductImage;
+using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 
@@ -14,6 +15,10 @@ public class ProductImageMappingProfile : Profile
             .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
             .ForMember(dest => dest.Image, opt => opt.MapFrom(src => new Url(src.Image)))
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid())); // генеруємо новий Id
+
+        CreateMap<ProductImage, ProductImageResponse>()
+            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => new Url(src.Image)))
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()));
 
         // Мапінг для оновлення зображення продукту (UpdateProductImageCommand -> ProductImage)
         //CreateMap<UpdateProductImageCommand, ProductImage>()

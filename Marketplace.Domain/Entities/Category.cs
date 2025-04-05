@@ -8,7 +8,7 @@ public class Category : IEntity
     private Slug _slug;
     private string _description;
     private Url? _image;
-    private Guid? _parentId;
+    private Guid? _parentId = null;
     private Meta _meta;
     public Guid Id { get; set; }
     public string Name
@@ -45,6 +45,17 @@ public class Category : IEntity
     }
 
     private Category() { } // Для EF Core
+
+    public Category(string name, Slug slug, string description, Meta meta)
+    {
+        ValidateCreation(name, slug, description, meta);
+
+        Id = Guid.NewGuid();
+        Name = name;
+        Slug = slug;
+        Description = description;
+        Meta = meta;
+    }
 
     public Category(string name, Slug slug, string description, Guid? parentId, Meta meta)
     {

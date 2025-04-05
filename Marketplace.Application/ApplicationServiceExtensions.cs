@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Marketplace.Application.Behaviors;
+using Marketplace.Infrastructure.DatabaseSeeder;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
@@ -7,10 +8,12 @@ using System.Reflection;
 namespace Marketplace.Application;
 public static class ApplicationServiceExtensions
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
+
+        services.AddScoped<DatabaseSeeder>();
 
         // Реєстрація AutoMapper
         services.AddAutoMapper(Assembly.GetExecutingAssembly());

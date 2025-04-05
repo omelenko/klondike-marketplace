@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.OrderItem;
+using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 
@@ -17,6 +18,14 @@ public class OrderItemMappingProfile : Profile
             .ForMember(dest => dest.Price, opt => opt.MapFrom(src => new Money(src.PriceAmount, src.PriceCurrency)))
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now))
             .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => (DateTime?)null));
+
+
+        CreateMap<OrderItem, OrderItemResponse>()
+            .ForMember(dest => dest.OrderId, opt => opt.MapFrom(src => src.OrderId))
+            .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
+            .ForMember(dest => dest.Quantity, opt => opt.MapFrom(src => src.Quantity))
+            .ForMember(dest => dest.PriceAmount, opt => opt.MapFrom(src => src.Price.Amount))
+            .ForMember(dest => dest.PriceCurrency, opt => opt.MapFrom(src => src.Price.Currency));
 
         // Мапінг для оновлення OrderItem (UpdateOrderItemCommand -> OrderItem)
         //CreateMap<UpdateOrderItemCommand, OrderItem>()

@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.Review;
+using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
 
 namespace Marketplace.Application.Mappings;
@@ -18,6 +19,10 @@ public class ReviewMappingProfile : Profile
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid())) // генеруємо новий Id
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now)) // генеруємо час створення
             .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => (DateTime?)null));
+
+        CreateMap<Review, ReviewResponse>()
+            .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()));
 
         // Мапінг для оновлення відгуку (UpdateReviewCommand -> Review)
         //CreateMap<UpdateReviewCommand, Review>()

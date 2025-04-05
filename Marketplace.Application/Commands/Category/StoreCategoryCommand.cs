@@ -7,9 +7,9 @@ public record StoreCategoryCommand(
     string Slug,
     string Description,
     string? Image,
-    Guid? ParentId,
     string MetaTitle,
     string MetaImage,
-    string MetaDescription
+    string MetaDescription,
+    Guid? ParentId = null
     ) : IRequest<Guid>;
 

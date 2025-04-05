@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 
@@ -18,6 +19,16 @@ public class CategoryMappingProfile : Profile
             .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
             .ForMember(dest => dest.Meta, opt => opt.MapFrom(src =>
                 new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)));
+
+        CreateMap<Category, CategoryResponse>()
+            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
+            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
+            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
+            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? new Url(src.Image) : null))
+            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId))
+            .ForMember(dest => dest.MetaTitle, opt => opt.MapFrom(src => src.Meta.Title))
+            .ForMember(dest => dest.MetaImage, opt => opt.MapFrom(src => src.Meta.Image))
+            .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description));
 
     }
 }

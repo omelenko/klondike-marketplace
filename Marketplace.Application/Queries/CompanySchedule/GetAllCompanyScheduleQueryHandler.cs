@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
+using Marketplace.Application.Configs;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Presentation.Configs;
 using MediatR;
 using Microsoft.Extensions.Options;
 using System.Linq.Expressions;
@@ -36,7 +36,7 @@ public class GetAllCompanyScheduleQueryHandler : IRequestHandler<GetAllCompanySc
                           a.Day.ToString().Contains(request.Filter);
         }
 
-        var addresses = await _repository.GetAllAsync(
+        var companyschedules = await _repository.GetAllAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
@@ -44,7 +44,7 @@ public class GetAllCompanyScheduleQueryHandler : IRequestHandler<GetAllCompanySc
             pageSize: request.PageSize
         );
 
-        var mappedData = _mapper.Map<List<CompanyScheduleResponse>>(addresses);
+        var mappedData = _mapper.Map<List<CompanyScheduleResponse>>(companyschedules);
 
         int page = request.Page ?? 1;
         int pageSize = request.PageSize ?? 15;
@@ -61,7 +61,7 @@ public class GetAllCompanyScheduleQueryHandler : IRequestHandler<GetAllCompanySc
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/addresses?{string.Join("&", queryParams
+            $"{_frontendConfig.BaseUrl}/companyschedules?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -75,7 +75,7 @@ public class GetAllCompanyScheduleQueryHandler : IRequestHandler<GetAllCompanySc
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/addresses",
+            Path = $"{_frontendConfig.BaseUrl}/companyschedules",
             From = from,
             To = to,
             Data = mappedData

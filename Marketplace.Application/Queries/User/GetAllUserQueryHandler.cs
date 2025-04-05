@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Presentation.Configs;
+using Marketplace.Application.Configs;
 using MediatR;
 using Microsoft.Extensions.Options;
 using System.Linq.Expressions;
@@ -26,9 +26,6 @@ public class GetAllUserQueryHandler : IRequestHandler<GetAllUserQuery, Paginated
 
     public async Task<PaginatedResponse<UserResponse>> Handle(GetAllUserQuery request, CancellationToken cancellationToken)
     {
-        var totalCountQuery = await _repository.GetAllAsync();
-        int total = totalCountQuery.Count();
-
         Expression<Func<Domain.Entities.User, bool>>? filter = null;
         if (!string.IsNullOrEmpty(request.Filter))
         {
@@ -37,15 +34,16 @@ public class GetAllUserQueryHandler : IRequestHandler<GetAllUserQuery, Paginated
                           a.Birthday.ToString()!.Contains(request.Filter);
         }
 
-        var addresses = await _repository.GetAllAsync(
+        var users = await _repository.GetAllAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
             page: request.Page,
             pageSize: request.PageSize
         );
+        int total = users.Count();
 
-        var mappedData = _mapper.Map<List<UserResponse>>(addresses);
+        var mappedData = _mapper.Map<List<UserResponse>>(users);
 
         int page = request.Page ?? 1;
         int pageSize = request.PageSize ?? 15;
@@ -62,7 +60,7 @@ public class GetAllUserQueryHandler : IRequestHandler<GetAllUserQuery, Paginated
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/addresses?{string.Join("&", queryParams
+            $"{_frontendConfig.BaseUrl}/users?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -76,7 +74,7 @@ public class GetAllUserQueryHandler : IRequestHandler<GetAllUserQuery, Paginated
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/addresses",
+            Path = $"{_frontendConfig.BaseUrl}/users",
             From = from,
             To = to,
             Data = mappedData

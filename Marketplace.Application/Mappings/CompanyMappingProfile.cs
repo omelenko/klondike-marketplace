@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.Company;
+using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 
@@ -20,6 +21,22 @@ public class CompanyMappingProfile : Profile
             .ForMember(dest => dest.IsApproved, opt => opt.MapFrom(src => false))
             .ForMember(dest => dest.ApprovedAt, opt => opt.MapFrom(src => (DateTime?)null))
             .ForMember(dest => dest.ApprovedById, opt => opt.MapFrom(src => (Guid?)null));
+
+        CreateMap<Company, CompanyResponse>()
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()))
+            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
+            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
+            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
+            .ForMember(dest => dest.ImageUrl, opt => opt.MapFrom(src => new Url(src.Image)))
+            .ForMember(dest => dest.ContactEmail, opt => opt.MapFrom(src => new Email(src.ContactEmail)))
+            .ForMember(dest => dest.ContactPhone, opt => opt.MapFrom(src => new Phone(src.ContactPhone)))
+            .ForMember(dest => dest.AddressRegion, opt => opt.MapFrom(src => src.Address.Region))
+            .ForMember(dest => dest.AddressCity, opt => opt.MapFrom(src => src.Address.City))
+            .ForMember(dest => dest.AddressStreet, opt => opt.MapFrom(src => src.Address.Street))
+            .ForMember(dest => dest.AddressPostalCode, opt => opt.MapFrom(src => src.Address.PostalCode))
+            .ForMember(dest => dest.MetaTitle, opt => opt.MapFrom(src => src.Meta.Title))
+            .ForMember(dest => dest.MetaImage, opt => opt.MapFrom(src => src.Meta.Image))
+            .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description));
 
         //CreateMap<UpdateCompanyCommand, Company>()
         //    .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name ?? dest.Name))

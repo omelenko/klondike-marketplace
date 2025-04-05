@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Presentation.Configs;
+using Marketplace.Application.Configs;
 using MediatR;
 using Microsoft.Extensions.Options;
 using System.Linq.Expressions;
@@ -36,7 +36,7 @@ public class GetAllOrderQueryHandler : IRequestHandler<GetAllOrderQuery, Paginat
                           a.TotalPrice.Amount.ToString().Contains(request.Filter);
         }
 
-        var addresses = await _repository.GetAllAsync(
+        var orders = await _repository.GetAllAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
@@ -44,7 +44,7 @@ public class GetAllOrderQueryHandler : IRequestHandler<GetAllOrderQuery, Paginat
             pageSize: request.PageSize
         );
 
-        var mappedData = _mapper.Map<List<OrderResponse>>(addresses);
+        var mappedData = _mapper.Map<List<OrderResponse>>(orders);
 
         int page = request.Page ?? 1;
         int pageSize = request.PageSize ?? 15;
@@ -61,7 +61,7 @@ public class GetAllOrderQueryHandler : IRequestHandler<GetAllOrderQuery, Paginat
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/addresses?{string.Join("&", queryParams
+            $"{_frontendConfig.BaseUrl}/orders?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -75,7 +75,7 @@ public class GetAllOrderQueryHandler : IRequestHandler<GetAllOrderQuery, Paginat
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/addresses",
+            Path = $"{_frontendConfig.BaseUrl}/orders",
             From = from,
             To = to,
             Data = mappedData

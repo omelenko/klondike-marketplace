@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Presentation.Configs;
+using Marketplace.Application.Configs;
 using MediatR;
 using Microsoft.Extensions.Options;
 using System.Linq.Expressions;
@@ -54,7 +54,7 @@ public class GetAllRatingQueryHandler : IRequestHandler<GetAllRatingQuery, Pagin
                           a.Comment!.Contains(request.Filter);
         }
 
-        var addresses = await _repository.GetAllAsync(
+        var ratings = await _repository.GetAllAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
@@ -62,7 +62,7 @@ public class GetAllRatingQueryHandler : IRequestHandler<GetAllRatingQuery, Pagin
             pageSize: request.PageSize
         );
 
-        var mappedData = _mapper.Map<List<RatingResponse>>(addresses);
+        var mappedData = _mapper.Map<List<RatingResponse>>(ratings);
 
         int page = request.Page ?? 1;
         int pageSize = request.PageSize ?? 15;
@@ -79,7 +79,7 @@ public class GetAllRatingQueryHandler : IRequestHandler<GetAllRatingQuery, Pagin
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/addresses?{string.Join("&", queryParams
+            $"{_frontendConfig.BaseUrl}/ratings?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -93,7 +93,7 @@ public class GetAllRatingQueryHandler : IRequestHandler<GetAllRatingQuery, Pagin
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/addresses",
+            Path = $"{_frontendConfig.BaseUrl}/ratings",
             From = from,
             To = to,
             Data = mappedData

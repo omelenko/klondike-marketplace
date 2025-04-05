@@ -16,7 +16,7 @@ public class AddressController : ControllerBase
         _mediator = mediator;
     }
 
-    [HttpGet("all")]
+    [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? filter = null,
         [FromQuery] string? orderBy = null,

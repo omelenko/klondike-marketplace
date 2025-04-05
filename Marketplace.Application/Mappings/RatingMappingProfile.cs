@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.Rating;
+using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
 
 namespace Marketplace.Application.Mappings;
@@ -18,6 +19,12 @@ public class RatingMappingProfile : Profile
             .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid())) // генеруємо новий Id
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now)); // генеруємо час створення
+
+        CreateMap<Rating, RatingResponse>()
+            .ForMember(dest => dest.Service, opt => opt.MapFrom(src => src.Service))
+            .ForMember(dest => dest.DeliveryTime, opt => opt.MapFrom(src => src.DeliveryTime))
+            .ForMember(dest => dest.Accuracy, opt => opt.MapFrom(src => src.Accuracy))
+            .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment));
 
         // Мапінг для оновлення рейтингу (UpdateRatingCommand -> Rating)
         //CreateMap<UpdateRatingCommand, Rating>()

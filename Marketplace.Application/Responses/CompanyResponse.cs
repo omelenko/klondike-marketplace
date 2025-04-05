@@ -1,19 +1,54 @@
 ﻿namespace Marketplace.Application.Responses;
 
-public record CompanyResponse(
-    Guid Id,
-    string Name,
-    string Slug,
-    string Description,
-    string ImageUrl,
-    string ContactEmail,
-    string ContactPhone,
-    string AddressRegion,
-    string AddressStreet,
-    string AddressCity,
-    string AddressPostalCode,
-    string MetaTitle,
-    string MetaDescription,
-    string MetaImage
-);
+public class CompanyResponse
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; }
+    public string Slug { get; set; }
+    public string Description { get; set; }
+    public string ImageUrl { get; set; }
+    public string ContactEmail { get; set; }
+    public string ContactPhone { get; set; }
+    public string AddressRegion { get; set; }
+    public string AddressStreet { get; set; }
+    public string AddressCity { get; set; }
+    public string AddressPostalCode { get; set; }
+    public string MetaTitle { get; set; }
+    public string MetaDescription { get; set; }
+    public string MetaImage { get; set; }
+
+    public CompanyResponse() { }
+    public CompanyResponse(
+        Guid id,
+        string name,
+        string slug,
+        string description,
+        string imageUrl,
+        string contactEmail,
+        string contactPhone,
+        string addressRegion,
+        string addressStreet,
+        string addressCity,
+        string addressPostalCode,
+        string metaTitle,
+        string metaDescription,
+        string metaImage
+        )
+    {
+        Id = id;
+        Name = name;
+        Slug = slug;
+        Description = description;
+        ImageUrl = imageUrl;
+        ContactEmail = contactEmail;
+        ContactPhone = contactPhone;
+        AddressRegion = addressRegion;
+        AddressStreet = addressStreet;
+        AddressCity = addressCity;
+        AddressPostalCode = addressPostalCode;
+        MetaTitle = metaTitle;
+        MetaDescription = metaDescription;
+        MetaImage = metaImage;
+    }
+}
 

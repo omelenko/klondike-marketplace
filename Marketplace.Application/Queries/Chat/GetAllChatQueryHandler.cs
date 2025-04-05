@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
+using Marketplace.Application.Configs;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Presentation.Configs;
 using MediatR;
 using Microsoft.Extensions.Options;
 using System.Linq.Expressions;
@@ -38,7 +38,7 @@ public class GetAllChatQueryHandler : IRequestHandler<GetAllChatQuery, Paginated
         }
 
         // Отримання пагінованих даних
-        var addresses = await _repository.GetAllAsync(
+        var chats = await _repository.GetAllAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
@@ -46,7 +46,7 @@ public class GetAllChatQueryHandler : IRequestHandler<GetAllChatQuery, Paginated
             pageSize: request.PageSize // Залишаємо nullable
         );
 
-        var mappedData = _mapper.Map<List<ChatResponse>>(addresses);
+        var mappedData = _mapper.Map<List<ChatResponse>>(chats);
 
         // Обчислення метаданих пагінації
         int page = request.Page ?? 1; // Використовуємо значення за замовчуванням, якщо null
@@ -65,7 +65,7 @@ public class GetAllChatQueryHandler : IRequestHandler<GetAllChatQuery, Paginated
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/addresses?{string.Join("&", queryParams
+            $"{_frontendConfig.BaseUrl}/chats?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -79,7 +79,7 @@ public class GetAllChatQueryHandler : IRequestHandler<GetAllChatQuery, Paginated
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/addresses",
+            Path = $"{_frontendConfig.BaseUrl}/chats",
             From = from,
             To = to,
             Data = mappedData

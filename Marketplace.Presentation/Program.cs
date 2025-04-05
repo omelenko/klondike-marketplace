@@ -1,12 +1,11 @@
+using Marketplace.Application;
+using Marketplace.Application.Configs;
 using Marketplace.Infrastructure;
 using Marketplace.Infrastructure.DatabaseSeeder;
-using Marketplace.Infrastructure.Persistence;
-using Marketplace.Presentation.Configs;
 using Marketplace.Presentation.Pages;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
-using System.Security.Claims;
 
 internal class Program
 {
@@ -14,41 +13,32 @@ internal class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        builder.Services.Configure<RouteOptions>(options =>
-        {
-            options.LowercaseUrls = true; // робить усі URL в нижньому регістрі
-        });
+        // Конфігурація сервісів
+        ConfigureServices(builder);
 
-        builder.Services.Configure<FrontendConfig>(
-            builder.Configuration.GetSection("Frontend"));
+        var app = builder.Build();
 
-        builder.Services.AddMediatR(cfg =>
-            cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
+        // Конфігурація middleware
+        ConfigureMiddleware(app);
 
+        // Ініціалізація даних
+        SeedDatabase(app);
+
+        app.Run();
+    }
+
+    private static void ConfigureServices(WebApplicationBuilder builder)
+    {
+        // Налаштування маршрутів
+        builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true);
+
+        // Конфігурація з appsettings.json
+        builder.Services.Configure<FrontendConfig>(builder.Configuration.GetSection("Frontend"));
+
+        // Додавання контролерів
         builder.Services.AddControllers();
-        //builder.Services.AddScoped<AddressController>();
-        //builder.Services.AddScoped<CategoryController>();
-        //builder.Services.AddScoped<UserController>();
-        //builder.Services.AddScoped<ChatController>();
-        //builder.Services.AddScoped<CompanyController>();
-        //builder.Services.AddScoped<CompanyScheduleController>();
-        //builder.Services.AddScoped<CompanyUserController>();
-        //builder.Services.AddScoped<CouponController>();
-        //builder.Services.AddScoped<FavoriteController>();
-        //builder.Services.AddScoped<MessageController>();
-        //builder.Services.AddScoped<NotificationController>();
-        //builder.Services.AddScoped<OrderCouponController>();
-        //builder.Services.AddScoped<OrderItemController>();
-        //builder.Services.AddScoped<OrderController>();
-        //builder.Services.AddScoped<PaymentController>();
-        //builder.Services.AddScoped<ProductImageController>();
-        //builder.Services.AddScoped<ProductController>();
-        //builder.Services.AddScoped<RatingController>();
-        //builder.Services.AddScoped<ReviewController>();
-        //builder.Services.AddScoped<ShippingMethodController>();
-        //builder.Services.AddScoped<WishlistItemController>();
-        //builder.Services.AddScoped<WishlistController>();
 
+        // Swagger
         builder.Services.AddSwaggerGen(c =>
         {
             c.SwaggerDoc("v1", new OpenApiInfo
@@ -59,56 +49,78 @@ internal class Program
             });
         });
 
-        string connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+        // Підключення до бази даних та інфраструктури
+        string connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
         builder.Services.AddInfrastructure(connectionString);
 
-        builder.Services.AddDbContext<MarketplaceDbContext>(options =>
-               options.UseNpgsql(connectionString));
+        // Реєстрація прикладного шару
+        builder.Services.AddApplication();
+
+        // Аутентифікація JWT
+        //builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        //    .AddJwtBearer(options =>
+        //    {
+        //        options.TokenValidationParameters = new TokenValidationParameters
+        //        {
+        //            ValidateIssuer = true,
+        //            ValidateAudience = true,
+        //            ValidateLifetime = true,
+        //            ValidateIssuerSigningKey = true,
+        //            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        //            ValidAudience = builder.Configuration["Jwt:Audience"],
+        //            IssuerSigningKey = new SymmetricSecurityKey(
+        //                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? "default-secret-key"))
+        //        };
+        //    });
 
         builder.Services.AddAuthentication()
-            .AddScheme<AuthenticationSchemeOptions, MockAuthenticationHandler>("MockAuthentication", options => { });
+                    .AddScheme<AuthenticationSchemeOptions, MockAuthenticationHandler>("MockAuthentication", options => { });
         builder.Services.AddAuthorization(options =>
         {
             options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
         });
 
-        builder.Services.AddScoped<DatabaseSeeder>();
-        builder.Services.AddRazorPages();
-
-        var app = builder.Build();
-
-        app.UseRouting();
-
-
-        app.UseSwagger();
-        app.UseSwaggerUI(c =>
+        // Авторизація
+        builder.Services.AddAuthorization(options =>
         {
-            c.SwaggerEndpoint("/swagger/v1/swagger.json", "Marketplace API v1");
-            c.RoutePrefix = string.Empty; // Swagger доступний за /swagger
+            options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
         });
 
-        using (var scope = app.Services.CreateScope())
+        // Razor Pages
+        builder.Services.AddRazorPages();
+    }
+
+    private static void ConfigureMiddleware(WebApplication app)
+    {
+        // Увімкнення Swagger лише в режимі розробки
+        if (app.Environment.IsDevelopment())
         {
-            var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
-            seeder.Seed(15);
+            app.UseSwagger();
+            app.UseSwaggerUI(c =>
+            {
+                c.SwaggerEndpoint("/swagger/v1/swagger.json", "Marketplace API v1");
+                c.RoutePrefix = string.Empty;
+            });
         }
 
-        app.Use(async (context, next) =>
-        {
-            var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
-            {
-                new Claim(ClaimTypes.Name, "Admin"),
-                new Claim(ClaimTypes.Role, "Admin")
-            }, "MockAuthentication"));
-
-            context.User = user;
-            await next();
-        });
-
+        // Основний порядок middleware
+        app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapRazorPages();
-        app.Run();
+        // Налаштування ендпоінтів
+        app.UseEndpoints(endpoints =>
+        {
+            endpoints.MapControllers();
+            endpoints.MapRazorPages();
+        });
+    }
+
+    private static void SeedDatabase(WebApplication app)
+    {
+        using var scope = app.Services.CreateScope();
+        var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+        seeder.Seed(15);
     }
 }
