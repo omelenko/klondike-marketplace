@@ -1,5 +1,4 @@
-﻿
-using Marketplace.Application.Commands.Order;
+﻿using Marketplace.Application.Commands.Order;
 using Marketplace.Application.Queries.Order;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
