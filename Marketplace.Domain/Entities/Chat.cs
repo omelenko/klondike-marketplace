@@ -7,7 +7,8 @@ public class Chat : IEntity
     public Guid BuyerId { get; set; } //(fk -> users) 
     public User Buyer { get; set; }
     public ICollection<Message> Messages { get; set; } = new List<Message>();
-    public Chat? Company;
+    public Guid? CompanyId { get; set; }
+    public Company? Company;
     public DateTime CreatedAt { get; set; }
     private Chat() { }
     public Chat(
@@ -15,11 +16,26 @@ public class Chat : IEntity
         Guid buyerId
         )
     {
-        ValidateCreation(sellerId, buyerId);
+        ValidateCreation(sellerId, buyerId, null);
 
         Id = Guid.NewGuid();
         SellerId = sellerId;
         BuyerId = buyerId;
+        CompanyId = null;
+        CreatedAt = DateTime.Now;
+    }
+    public Chat(
+        Guid sellerId,
+        Guid buyerId,
+        Guid companyId
+        )
+    {
+        ValidateCreation(sellerId, buyerId, companyId);
+
+        Id = Guid.NewGuid();
+        SellerId = sellerId;
+        BuyerId = buyerId;
+        CompanyId = companyId;
         CreatedAt = DateTime.Now;
     }
     //public void Update(
@@ -42,9 +58,13 @@ public class Chat : IEntity
     //    BuyerId = buyerId;
     //}
 
-    public void ValidateCreation(Guid sellerId, Guid buyerId)
+    public void ValidateCreation(Guid sellerId, Guid buyerId, Guid? companyId)
     {
         if (sellerId == Guid.Empty) throw new ArgumentNullException(nameof(sellerId));
         if (buyerId == Guid.Empty) throw new ArgumentNullException(nameof(buyerId));
+        if (companyId != null)
+        {
+            if (companyId == Guid.Empty) throw new ArgumentNullException(nameof(companyId));
+        }
     }
 }

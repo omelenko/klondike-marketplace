@@ -51,6 +51,7 @@ public class Company : IEntity
     public bool IsApproved { get; set; }
     public DateTime? ApprovedAt { get; set; }
     public Guid? ApprovedById { get; set; }
+    public User? ApprovedByUser { get; set; }
     public Meta Meta
     {
         get => _meta;
