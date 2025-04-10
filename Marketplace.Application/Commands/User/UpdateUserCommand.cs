@@ -5,6 +5,7 @@ namespace Marketplace.Application.Commands.User;
 
 public record UpdateUserCommand(
     Guid Id,
+    string? Username,
     string? Email,
     string? Password,
     DateTime? Birthday,

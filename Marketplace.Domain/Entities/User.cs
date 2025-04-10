@@ -37,14 +37,21 @@ public class User : IdentityUser<Guid>, IEntity
     }
 
     public void Update(
+        string? username = null,
         Email? email = null,
         Password? password = null,
         Role? role = null
         )
     {
+        if (username != null) UpdateUsername(username);
         if (email != null) UpdateEmail(email);
         if (password != null) UpdatePassword(password);
         if (role != null) UpdateRole((Role)role);
+    }
+
+    public void UpdateUsername(string username)
+    {
+        UserName = username;
     }
     public void UpdateRole(Role role)
     {
@@ -60,7 +67,6 @@ public class User : IdentityUser<Guid>, IEntity
     {
         Email = email;
     }
-
     public void UpdateBirthday(DateTime birthday)
     {
         Birthday = birthday;

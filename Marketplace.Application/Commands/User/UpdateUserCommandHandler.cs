@@ -23,6 +23,7 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
             throw new InvalidOperationException($"User with ID {command.Id} not found.");
 
         item.Update(
+            username: command.Username ?? command.Username,
             email: command.Email != null ? new Email(command.Email) : null,
             password: command.Password != null ? new Password(command.Password) : null,
             role: command.Role

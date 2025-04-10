@@ -20,7 +20,6 @@ public class UserMappingProfile : Profile
             .ForMember(dest => dest.ApprovedAt, opt => opt.MapFrom(src => (DateTime?)null))
             .ForMember(dest => dest.ApprovedByUserId, opt => opt.MapFrom(src => (Guid?)null));
 
-
         CreateMap<User, UserResponse>()
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => new Email(src.Email)))
             .ForMember(dest => dest.Password, opt => opt.MapFrom(src => src.Password.Value))
