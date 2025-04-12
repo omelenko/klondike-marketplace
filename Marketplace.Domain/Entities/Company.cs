@@ -50,7 +50,7 @@ public class Company : IEntity
     }
     public bool IsApproved { get; set; }
     public DateTime? ApprovedAt { get; set; }
-    public Guid? ApprovedById { get; set; }
+    public Guid? ApprovedByUserId { get; set; }
     public User? ApprovedByUser { get; set; }
     public Meta Meta
     {
@@ -127,7 +127,7 @@ public class Company : IEntity
     {
         IsApproved = true;
         ApprovedAt = DateTime.UtcNow;
-        ApprovedById = approvedById;
+        ApprovedByUserId = approvedById;
     }
 
     public void UpdateName(string name)

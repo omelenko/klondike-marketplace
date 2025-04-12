@@ -81,5 +81,18 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
                     .HasMaxLength(255);
             });
         });
+
+        builder.Property(c => c.IsApproved)
+               .HasDefaultValue(false);
+
+        builder.Property(c => c.ApprovedByUserId)
+            .IsRequired(false);
+
+        builder.HasOne(c => c.ApprovedByUser)
+            .WithMany()
+            .HasForeignKey(c => c.ApprovedByUserId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_Company_AspNetUsers_ApprovedByUserId");
+
     }
 }

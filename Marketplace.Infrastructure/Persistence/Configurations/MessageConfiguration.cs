@@ -19,7 +19,8 @@ namespace Marketplace.Infrastructure.Persistence.Configurations
             builder.HasOne(m => m.Chat)
                 .WithMany(c => c.Messages)  // Chat може мати багато повідомлень
                 .HasForeignKey(m => m.ChatId)
-                .OnDelete(DeleteBehavior.Cascade);  // Видаляти всі повідомлення, якщо видаляється чат
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_Messages_Chat_ChatId");  // Видаляти всі повідомлення, якщо видаляється чат
 
             // Визначаємо обов'язковий зовнішній ключ для SenderId
             builder.Property(m => m.SenderId)

@@ -14,8 +14,9 @@ public static class InfrastructureServiceExtensions
     {
         // Додавання DbContext
         services.AddDbContext<MarketplaceDbContext>(options =>
-            options.UseNpgsql(connectionString, sqlOptions =>
-                sqlOptions.MigrationsAssembly("Marketplace.Infrastructure")));
+            options.EnableSensitiveDataLogging()
+                   .UseNpgsql(connectionString, sqlOptions =>
+                        sqlOptions.MigrationsAssembly("Marketplace.Infrastructure")));
 
         //TODO: зареєструвати всі репозиторії, придумати кастомні методи для репозиторіїв (при потребі)
 

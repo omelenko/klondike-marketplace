@@ -11,6 +11,11 @@ public enum Role
 }
 public class User : IdentityUser<Guid>, IEntity
 {
+    public string Username
+    {
+        get => UserName!;
+        set => UpdateUsername(value);
+    }
     public Email Email { get; private set; }
     public Password Password { get; private set; }
     public DateTime? Birthday { get; private set; }
@@ -51,6 +56,8 @@ public class User : IdentityUser<Guid>, IEntity
 
     public void UpdateUsername(string username)
     {
+        if (string.IsNullOrWhiteSpace(username)) throw new ArgumentNullException(nameof(username));
+        if (username.Length > 100) throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(username));
         UserName = username;
     }
     public void UpdateRole(Role role)

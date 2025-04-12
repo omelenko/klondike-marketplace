@@ -20,7 +20,7 @@ public class CompanyMappingProfile : Profile
             .ForMember(dest => dest.Meta, opt => opt.MapFrom(src => new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)))
             .ForMember(dest => dest.IsApproved, opt => opt.MapFrom(src => false))
             .ForMember(dest => dest.ApprovedAt, opt => opt.MapFrom(src => (DateTime?)null))
-            .ForMember(dest => dest.ApprovedById, opt => opt.MapFrom(src => (Guid?)null));
+            .ForMember(dest => dest.ApprovedByUserId, opt => opt.MapFrom(src => (Guid?)null));
 
         CreateMap<Company, CompanyResponse>()
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()))

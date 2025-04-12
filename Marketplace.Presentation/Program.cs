@@ -14,15 +14,12 @@ internal class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        // Конфігурація сервісів
         ConfigureServices(builder);
 
         var app = builder.Build();
 
-        // Конфігурація middleware
         ConfigureMiddleware(app);
 
-        // Ініціалізація даних
         SeedDatabase(app);
 
         app.Run();
@@ -30,16 +27,12 @@ internal class Program
 
     private static void ConfigureServices(WebApplicationBuilder builder)
     {
-        // Налаштування маршрутів
         builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true);
 
-        // Конфігурація з appsettings.json
         builder.Services.Configure<FrontendConfig>(builder.Configuration.GetSection("Frontend"));
 
-        // Додавання контролерів
         builder.Services.AddControllers();
 
-        // Swagger
         builder.Services.AddSwaggerGen(c =>
         {
             c.SwaggerDoc("v1", new OpenApiInfo
@@ -68,15 +61,12 @@ internal class Program
             });
         });
 
-        // Підключення до бази даних та інфраструктури
         string connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
         builder.Services.AddInfrastructure(connectionString);
 
-        // Реєстрація прикладного шару
         builder.Services.AddApplication();
 
-        // Аутентифікація JWT
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
@@ -93,26 +83,16 @@ internal class Program
                 };
             });
 
-        //builder.Services.AddAuthentication()
-        //            .AddScheme<AuthenticationSchemeOptions, MockAuthenticationHandler>("MockAuthentication", options => { });
         builder.Services.AddAuthorization(options =>
         {
             options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
         });
 
-        // Авторизація
-        builder.Services.AddAuthorization(options =>
-        {
-            options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
-        });
-
-        // Razor Pages
         builder.Services.AddRazorPages();
     }
 
     private static void ConfigureMiddleware(WebApplication app)
     {
-        // Увімкнення Swagger лише в режимі розробки
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
@@ -123,12 +103,10 @@ internal class Program
             });
         }
 
-        // Основний порядок middleware
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
 
-        // Налаштування ендпоінтів
         app.UseEndpoints(endpoints =>
         {
             endpoints.MapControllers();

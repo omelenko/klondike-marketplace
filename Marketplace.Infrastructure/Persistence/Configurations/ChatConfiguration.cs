@@ -1,11 +1,6 @@
 ﻿using Marketplace.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Marketplace.Infrastructure.Persistence.Configurations;
 public class ChatConfiguration : IEntityTypeConfiguration<Chat>
@@ -30,6 +25,12 @@ public class ChatConfiguration : IEntityTypeConfiguration<Chat>
             .WithMany(/*c => c.Chat*/)
             .HasForeignKey(c => c.BuyerId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasMany(c => c.Messages)
+            .WithOne(m => m.Chat)
+            .HasForeignKey(m => m.ChatId)
+            .OnDelete(DeleteBehavior.SetNull)
+            .HasConstraintName("FK_Messages_Chats_ChatId1");
 
         //builder.Property(c => c.CompanyId)
         //    .IsRequired(false);
