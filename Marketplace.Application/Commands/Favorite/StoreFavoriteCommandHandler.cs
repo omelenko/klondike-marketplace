@@ -18,7 +18,7 @@ public class StoreFavoriteCommandHandler : IRequestHandler<StoreFavoriteCommand,
     public async Task<Guid> Handle(StoreFavoriteCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Favorite>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

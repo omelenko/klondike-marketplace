@@ -18,7 +18,7 @@ public class StoreCouponCommandHandler : IRequestHandler<StoreCouponCommand, Gui
     public async Task<Guid> Handle(StoreCouponCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Coupon>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

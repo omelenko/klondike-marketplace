@@ -18,7 +18,7 @@ public class StoreProductImageCommandHandler : IRequestHandler<StoreProductImage
     public async Task<Guid> Handle(StoreProductImageCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.ProductImage>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

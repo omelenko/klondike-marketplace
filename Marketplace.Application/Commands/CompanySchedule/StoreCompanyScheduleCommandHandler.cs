@@ -18,7 +18,7 @@ public class StoreCompanyScheduleCommandHandler : IRequestHandler<StoreCompanySc
     public async Task<Guid> Handle(StoreCompanyScheduleCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.CompanySchedule>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

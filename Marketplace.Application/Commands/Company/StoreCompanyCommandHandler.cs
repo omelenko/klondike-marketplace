@@ -18,7 +18,7 @@ public class StoreCompanyCommandHandler : IRequestHandler<StoreCompanyCommand, G
     public async Task<Guid> Handle(StoreCompanyCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Company>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

@@ -18,7 +18,7 @@ public class GetFavoriteQueryHandler : IRequestHandler<GetFavoriteQuery, Favorit
 
     public async Task<FavoriteResponse> Handle(GetFavoriteQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

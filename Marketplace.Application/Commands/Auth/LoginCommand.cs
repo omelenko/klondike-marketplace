@@ -7,4 +7,4 @@ public record LoginCommand
 (
     string Username,
     string Password
-) : IRequest<UserResponse>;
+) : IRequest<AuthResponse>;

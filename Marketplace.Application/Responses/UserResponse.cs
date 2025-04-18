@@ -10,11 +10,15 @@ public class UserResponse
     public string Password { get; set; }
     public DateTime Birthday { get; set; }
     public Role Role { get; set; }
+    public DateTime LastSeenAt { get; set; }
+    public string EmailConfirmationToken { get; set; }
+    public string PasswordResetToken { get; set; }
+    public DateTime EmailConfirmedAt { get; set; }
     public bool IsApproved { get; set; }
     public DateTime ApprovedAt { get; set; }
     public Guid ApprovedByUserId { get; set; }
     public UserResponse() { }
-    public UserResponse(Guid id, string username, string email, string password, DateTime birthday, Role role, bool isApproved, DateTime approvedAt, Guid approvedByUserId)
+    public UserResponse(Guid id, string username, string email, string password, DateTime birthday, Role role, DateTime lastSeenAt, string emailConfirmationToken, string passwordResetToken, DateTime emailConfirmedAt, bool isApproved, DateTime approvedAt, Guid approvedByUserId)
     {
         Id = id;
         Username = username;
@@ -22,6 +26,10 @@ public class UserResponse
         Password = password;
         Birthday = birthday;
         Role = role;
+        LastSeenAt = lastSeenAt;
+        EmailConfirmationToken = emailConfirmationToken;
+        PasswordResetToken = passwordResetToken;
+        EmailConfirmedAt = emailConfirmedAt;
         IsApproved = isApproved;
         ApprovedAt = approvedAt;
         ApprovedByUserId = approvedByUserId;

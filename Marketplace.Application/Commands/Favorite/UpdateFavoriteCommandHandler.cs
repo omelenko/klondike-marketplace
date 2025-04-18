@@ -17,7 +17,7 @@ public class UpdateFavoriteCommandHandler : IRequestHandler<UpdateFavoriteComman
 
     public async Task<Unit> Handle(UpdateFavoriteCommand command, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(command.Id);
+        var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
             throw new InvalidOperationException($"Favorite with ID {command.Id} not found.");
 
@@ -29,7 +29,7 @@ public class UpdateFavoriteCommandHandler : IRequestHandler<UpdateFavoriteComman
         );
 
 
-        await _repository.UpdateAsync(item);
+        await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }

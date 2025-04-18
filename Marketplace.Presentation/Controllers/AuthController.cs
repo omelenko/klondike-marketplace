@@ -1,10 +1,5 @@
-﻿using Marketplace.Application.Commands.Auth;
-using MediatR;
+﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 
 namespace Marketplace.Presentation.Controllers;
 
@@ -21,33 +16,39 @@ public class AuthController : ControllerBase
         _configuration = configuration;
     }
 
-    [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginCommand command)
-    {
-        // Перевірка логіну (наприклад, через MediatR)
-        var user = await _mediator.Send(command); // Припускаємо, що повертає User або null
-        if (user == null)
-            return Unauthorized("Invalid credentials");
+    //[HttpPost("login")]
+    //public async Task<IActionResult> Login([FromBody] LoginCommand command)
+    //{
+    //    // Перевірка логіну (наприклад, через MediatR)
+    //    var user = await _mediator.Send(command); // Припускаємо, що повертає User або null
+    //    if (user == null)
+    //        return Unauthorized("Invalid credentials");
 
-        // Генерація JWT-токена
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]);
-        var tokenDescriptor = new SecurityTokenDescriptor
-        {
-            Subject = new ClaimsIdentity(new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role.ToString() ?? "User")
-            }),
-            Expires = DateTime.UtcNow.AddHours(1),
-            Issuer = _configuration["Jwt:Issuer"],
-            Audience = _configuration["Jwt:Audience"],
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
-        };
-        var token = tokenHandler.CreateToken(tokenDescriptor);
-        var tokenString = tokenHandler.WriteToken(token);
+    //    // Генерація JWT-токена
+    //    var tokenHandler = new JwtSecurityTokenHandler();
+    //    var key = Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]);
+    //    var tokenDescriptor = new SecurityTokenDescriptor
+    //    {
+    //        Subject = new ClaimsIdentity(new[]
+    //        {
+    //            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+    //            new Claim(ClaimTypes.Name, user.Username),
+    //            new Claim(ClaimTypes.Role, user.Role.ToString() ?? "User")
+    //        }),
+    //        Expires = DateTime.UtcNow.AddHours(1),
+    //        Issuer = _configuration["Jwt:Issuer"],
+    //        Audience = _configuration["Jwt:Audience"],
+    //        SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+    //    };
+    //    var token = tokenHandler.CreateToken(tokenDescriptor);
+    //    var tokenString = tokenHandler.WriteToken(token);
 
-        return Ok(new { Token = tokenString });
-    }
+    //    return Ok(new { Token = tokenString });
+    //}
+
+    //[HttpPost("register")]
+    //public async Task<IActionResult> Register([FromBody] RegisterCommand command)
+    //{
+
+    //}
 }

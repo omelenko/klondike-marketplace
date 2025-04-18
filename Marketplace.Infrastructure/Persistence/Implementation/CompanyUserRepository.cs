@@ -9,4 +9,14 @@ public class CompanyUserRepository : Repository<CompanyUser>, ICompanyUserReposi
     public CompanyUserRepository(MarketplaceDbContext context) : base(context)
     {
     }
+
+    public Task AddAsync(CompanyUser companyUser)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task UpdateAsync(CompanyUser companyUser)
+    {
+        throw new NotImplementedException();
+    }
 }

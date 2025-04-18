@@ -18,7 +18,7 @@ public class GetProductQueryHandler : IRequestHandler<GetProductQuery, ProductRe
 
     public async Task<ProductResponse> Handle(GetProductQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

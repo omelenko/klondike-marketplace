@@ -18,7 +18,7 @@ public class GetWishlistQueryHandler : IRequestHandler<GetWishlistQuery, Wishlis
 
     public async Task<WishlistResponse> Handle(GetWishlistQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

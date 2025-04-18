@@ -18,7 +18,7 @@ public class UpdateCompanyCommandHandler : IRequestHandler<UpdateCompanyCommand,
 
     public async Task<Unit> Handle(UpdateCompanyCommand command, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(command.Id);
+        var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
             throw new InvalidOperationException($"Company with ID {command.Id} not found.");
 
@@ -35,7 +35,7 @@ public class UpdateCompanyCommandHandler : IRequestHandler<UpdateCompanyCommand,
             addressPostalCode: command.AddressPostalCode
             );
 
-        await _repository.UpdateAsync(item);
+        await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }

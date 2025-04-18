@@ -18,7 +18,7 @@ public class GetChatQueryHandler : IRequestHandler<GetChatQuery, ChatResponse>
 
     public async Task<ChatResponse> Handle(GetChatQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

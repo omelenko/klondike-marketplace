@@ -18,7 +18,7 @@ public class GetPaymentQueryHandler : IRequestHandler<GetPaymentQuery, PaymentRe
 
     public async Task<PaymentResponse> Handle(GetPaymentQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

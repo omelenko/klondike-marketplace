@@ -18,7 +18,7 @@ public class GetOrderItemQueryHandler : IRequestHandler<GetOrderItemQuery, Order
 
     public async Task<OrderItemResponse> Handle(GetOrderItemQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

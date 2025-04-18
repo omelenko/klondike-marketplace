@@ -18,7 +18,7 @@ public class StoreRatingCommandHandler : IRequestHandler<StoreRatingCommand, Gui
     public async Task<Guid> Handle(StoreRatingCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Rating>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

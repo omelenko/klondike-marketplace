@@ -18,7 +18,7 @@ public class StoreOrderCommandHandler : IRequestHandler<StoreOrderCommand, Guid>
     public async Task<Guid> Handle(StoreOrderCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Order>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

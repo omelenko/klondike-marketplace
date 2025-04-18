@@ -18,7 +18,7 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
 
     public async Task<Unit> Handle(UpdateProductCommand command, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(command.Id);
+        var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
             throw new InvalidOperationException($"Product with ID {command.Id} not found.");
 
@@ -37,7 +37,7 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
         );
 
 
-        await _repository.UpdateAsync(item);
+        await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }

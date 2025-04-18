@@ -18,7 +18,7 @@ public class StoreAddressCommandHandler : IRequestHandler<StoreAddressCommand, G
     public async Task<Guid> Handle(StoreAddressCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Address>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

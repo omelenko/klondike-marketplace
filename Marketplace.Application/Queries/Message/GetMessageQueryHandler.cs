@@ -18,7 +18,7 @@ public class GetMessageQueryHandler : IRequestHandler<GetMessageQuery, MessageRe
 
     public async Task<MessageResponse> Handle(GetMessageQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

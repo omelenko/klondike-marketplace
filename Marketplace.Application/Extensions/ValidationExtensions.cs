@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Marketplace.Domain.Exceptions;
+using System.Text.RegularExpressions;
 
 namespace Marketplace.Application.Extensions;
 
@@ -26,6 +27,15 @@ public static class ValidationExtensions
                     context.AddFailure(ex.Message); // Додаємо помилку з DomainException
                 }
             });
+    }
+    public static bool IsValidPassword(string password)
+    {
+        var hasNumber = new Regex(@"[0-9]+"); //мінімум одна цифра
+        var hasUpperChar = new Regex(@"[A-Z]+"); //мінімум одна велика літера
+        var hasMinimum8Chars = new Regex(@".{8,}"); //мінімум 8 символів
+
+        var isValidated = hasNumber.IsMatch(password) && hasUpperChar.IsMatch(password) && hasMinimum8Chars.IsMatch(password);
+        return isValidated;
     }
     public static bool BeAValidUrl(string? url)
     {

@@ -18,7 +18,7 @@ public class StoreShippingMethodCommandHandler : IRequestHandler<StoreShippingMe
     public async Task<Guid> Handle(StoreShippingMethodCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.ShippingMethod>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

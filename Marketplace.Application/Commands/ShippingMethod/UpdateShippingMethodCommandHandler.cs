@@ -18,7 +18,7 @@ public class UpdateShippingMethodCommandHandler : IRequestHandler<UpdateShipping
 
     public async Task<Unit> Handle(UpdateShippingMethodCommand command, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(command.Id);
+        var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
             throw new InvalidOperationException($"ShippingMethod with ID {command.Id} not found.");
 
@@ -30,7 +30,7 @@ public class UpdateShippingMethodCommandHandler : IRequestHandler<UpdateShipping
         );
 
 
-        await _repository.UpdateAsync(item);
+        await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }

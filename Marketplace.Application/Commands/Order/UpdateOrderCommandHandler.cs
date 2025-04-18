@@ -20,7 +20,7 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Uni
 
     public async Task<Unit> Handle(UpdateOrderCommand command, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(command.Id);
+        var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
             throw new InvalidOperationException($"Order with ID {command.Id} not found.");
 
@@ -34,7 +34,7 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Uni
                 "Вітання! Один з наших адміністраторів змінив статус вашого замолення з " + oldOrderStatus + " на " + newOrderStatus + ".");
 
             var notificationItem = _mapper.Map<Domain.Entities.Notification>(notification);
-            await _notificationRepository.AddAsync(notificationItem);
+            await _notificationRepository.AddAsync(notificationItem, cancellationToken);
         }
 
         item.Update(
@@ -45,7 +45,7 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Uni
             shippingMethodId: command.ShippingMethodId
         );
 
-        await _repository.UpdateAsync(item);
+        await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }

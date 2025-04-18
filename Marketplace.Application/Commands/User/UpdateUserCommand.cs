@@ -10,6 +10,10 @@ public record UpdateUserCommand(
     string? Password,
     DateTime? Birthday,
     Role? Role,
+    DateTime? LastSeenAt,
+    string? EmailConfirmationToken,
+    string? PasswordResetToken,
+    DateTime? EmailConfirmedAt,
     bool? IsApproved,
     DateTime? ApprovedAt,
     Guid? ApprovedByUserId

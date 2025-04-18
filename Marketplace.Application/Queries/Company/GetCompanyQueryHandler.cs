@@ -18,7 +18,7 @@ public class GetCompanyQueryHandler : IRequestHandler<GetCompanyQuery, CompanyRe
 
     public async Task<CompanyResponse> Handle(GetCompanyQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

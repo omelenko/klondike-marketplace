@@ -18,7 +18,7 @@ public class StoreCategoryCommandHandler : IRequestHandler<StoreCategoryCommand,
     public async Task<Guid> Handle(StoreCategoryCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Category>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

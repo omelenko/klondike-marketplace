@@ -18,7 +18,7 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
 
     public async Task<Unit> Handle(UpdateUserCommand command, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(command.Id);
+        var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
             throw new InvalidOperationException($"User with ID {command.Id} not found.");
 
@@ -26,11 +26,16 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
             username: command.Username ?? command.Username,
             email: command.Email != null ? new Email(command.Email) : null,
             password: command.Password != null ? new Password(command.Password) : null,
-            role: command.Role
+            role: command.Role,
+            birthday: command.Birthday,
+            lastSeenAt: command.LastSeenAt,
+            emailConfirmationToken: command.EmailConfirmationToken,
+            passwordResetToken: command.PasswordResetToken,
+            emailConfirmedAt: command.EmailConfirmedAt
         );
 
 
-        await _repository.UpdateAsync(item);
+        await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }

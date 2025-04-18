@@ -18,7 +18,7 @@ public class GetCompanyScheduleQueryHandler : IRequestHandler<GetCompanySchedule
 
     public async Task<CompanyScheduleResponse> Handle(GetCompanyScheduleQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

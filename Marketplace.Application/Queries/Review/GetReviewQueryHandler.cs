@@ -18,7 +18,7 @@ public class GetReviewQueryHandler : IRequestHandler<GetReviewQuery, ReviewRespo
 
     public async Task<ReviewResponse> Handle(GetReviewQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

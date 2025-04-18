@@ -14,11 +14,11 @@ public class DeleteProductImageCommandHandler : IRequestHandler<DeleteProductIma
 
     public async Task<bool> Handle(DeleteProductImageCommand request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return false;
 
-        await _repository.DeleteAsync(item.Id);
+        await _repository.DeleteAsync(item.Id, cancellationToken);
         return true;
     }
 }

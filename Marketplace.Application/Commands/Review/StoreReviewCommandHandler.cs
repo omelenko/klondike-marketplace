@@ -18,7 +18,7 @@ public class StoreReviewCommandHandler : IRequestHandler<StoreReviewCommand, Gui
     public async Task<Guid> Handle(StoreReviewCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Review>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

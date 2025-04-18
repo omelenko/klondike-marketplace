@@ -18,7 +18,7 @@ public class StoreWishlistItemCommandHandler : IRequestHandler<StoreWishlistItem
     public async Task<Guid> Handle(StoreWishlistItemCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.WishlistItem>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

@@ -18,7 +18,7 @@ public class StoreChatCommandHandler : IRequestHandler<StoreChatCommand, Guid>
     public async Task<Guid> Handle(StoreChatCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Chat>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

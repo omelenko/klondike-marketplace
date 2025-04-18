@@ -17,7 +17,7 @@ public class UpdateWishlistItemCommandHandler : IRequestHandler<UpdateWishlistIt
 
     public async Task<Unit> Handle(UpdateWishlistItemCommand command, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(command.Id);
+        var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
             throw new InvalidOperationException($"WishlistItem with ID {command.Id} not found.");
 
@@ -33,7 +33,7 @@ public class UpdateWishlistItemCommandHandler : IRequestHandler<UpdateWishlistIt
         //    metaImage: command.MetaImage != null ? new Url(command.MetaImage) : null
         //);
 
-        await _repository.UpdateAsync(item);
+        await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }

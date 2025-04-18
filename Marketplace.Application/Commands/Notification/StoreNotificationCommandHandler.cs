@@ -18,7 +18,7 @@ public class StoreNotificationCommandHandler : IRequestHandler<StoreNotification
     public async Task<Guid> Handle(StoreNotificationCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Notification>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

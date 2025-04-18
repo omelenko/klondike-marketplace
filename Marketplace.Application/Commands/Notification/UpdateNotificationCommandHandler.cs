@@ -17,7 +17,7 @@ public class UpdateNotificationCommandHandler : IRequestHandler<UpdateNotificati
 
     public async Task<Unit> Handle(UpdateNotificationCommand command, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(command.Id);
+        var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
             throw new InvalidOperationException($"Notification with ID {command.Id} not found.");
 
@@ -26,7 +26,7 @@ public class UpdateNotificationCommandHandler : IRequestHandler<UpdateNotificati
         );
 
 
-        await _repository.UpdateAsync(item);
+        await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }

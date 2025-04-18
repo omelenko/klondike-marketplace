@@ -14,13 +14,22 @@ public class UserRepository : Repository<User>, IUserRepository
         _dbSet = context.Set<User>();
     }
 
-    public async Task<User?> GetByUsernameAsync(string Username, params Expression<Func<User, object>>[] includes)
+    public async Task<User?> GetByUsernameAsync(string Username, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
     {
         IQueryable<User> query = _dbSet;
         foreach (var include in includes)
         {
             query = query.Include(include);
         }
-        return await query.FirstOrDefaultAsync(e => EF.Property<string>(e, "Username") == Username);
+        return await query.FirstOrDefaultAsync(e => EF.Property<string>(e, "Username") == Username, cancellationToken);
+    }
+    public async Task<User?> GetByEmailAsync(string Email, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
+    {
+        IQueryable<User> query = _dbSet;
+        foreach (var include in includes)
+        {
+            query = query.Include(include);
+        }
+        return await query.FirstOrDefaultAsync(e => EF.Property<string>(e, "Email") == Email, cancellationToken);
     }
 }

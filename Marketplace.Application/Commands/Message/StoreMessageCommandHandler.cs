@@ -18,7 +18,7 @@ public class StoreMessageCommandHandler : IRequestHandler<StoreMessageCommand, G
     public async Task<Guid> Handle(StoreMessageCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Message>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

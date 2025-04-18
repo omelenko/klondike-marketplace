@@ -18,7 +18,7 @@ public class GetProductImageQueryHandler : IRequestHandler<GetProductImageQuery,
 
     public async Task<ProductImageResponse> Handle(GetProductImageQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

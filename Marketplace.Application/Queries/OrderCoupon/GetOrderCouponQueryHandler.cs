@@ -18,7 +18,7 @@ public class GetOrderCouponQueryHandler : IRequestHandler<GetOrderCouponQuery, O
 
     public async Task<OrderCouponResponse> Handle(GetOrderCouponQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id);
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
             return null;
 

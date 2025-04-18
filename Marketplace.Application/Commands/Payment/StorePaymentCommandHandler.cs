@@ -18,7 +18,7 @@ public class StorePaymentCommandHandler : IRequestHandler<StorePaymentCommand, G
     public async Task<Guid> Handle(StorePaymentCommand request, CancellationToken cancellationToken)
     {
         var item = _mapper.Map<Domain.Entities.Payment>(request);
-        await _repository.AddAsync(item);
+        await _repository.AddAsync(item, cancellationToken);
         return item.Id;
     }
 }

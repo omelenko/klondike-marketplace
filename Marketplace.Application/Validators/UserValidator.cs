@@ -12,6 +12,8 @@ public class StoreUserRequestValidator : AbstractValidator<StoreUserCommand>
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("Електронна пошта не може бути пустою.")
             .MustBeValueObject(value => new Email(value));
+        RuleFor(x => x.Username)
+            .NotEmpty().WithMessage("Ім'я користувача не може бути пустим!");
         RuleFor(x => x.Password)
             .NotEmpty().WithMessage("Пароль не може бути пустим.")
             .MustBeValueObject(value => new Password(value));
@@ -28,6 +30,10 @@ public class UpdateUserRequestValidator : AbstractValidator<UpdateUserCommand>
         RuleFor(x => x.Email)
             .MustBeValueObject(value => new Email(value))
             .When(x => !string.IsNullOrEmpty(x.Email));
+
+        RuleFor(x => x.Username)
+            .NotEmpty().WithMessage("Ім'я користувача не може бути пустим!")
+            .When(x => !string.IsNullOrEmpty(x.Username));
 
         RuleFor(x => x.Password)
             .MustBeValueObject(value => new Password(value))
