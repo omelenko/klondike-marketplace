@@ -1,9 +1,8 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Application.Configs;
 using MediatR;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.Product;
@@ -12,16 +11,17 @@ public class GetAllProductQueryHandler : IRequestHandler<GetAllProductQuery, Pag
 {
     private readonly IProductRepository _repository;
     private readonly IMapper _mapper;
-    private readonly FrontendConfig _frontendConfig;
+    private readonly string _baseUrl;
 
     public GetAllProductQueryHandler(
         IProductRepository repository,
-        IMapper mapper,
-        IOptions<FrontendConfig> frontendConfig)
+        IConfiguration configuration,
+        IMapper mapper)
     {
         _repository = repository;
         _mapper = mapper;
-        _frontendConfig = frontendConfig.Value;
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
 
     public async Task<PaginatedResponse<ProductResponse>> Handle(GetAllProductQuery request, CancellationToken cancellationToken)
@@ -75,7 +75,7 @@ public class GetAllProductQueryHandler : IRequestHandler<GetAllProductQuery, Pag
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/products?{string.Join("&", queryParams
+            $"{_baseUrl}/products?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -89,7 +89,7 @@ public class GetAllProductQueryHandler : IRequestHandler<GetAllProductQuery, Pag
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/products",
+            Path = $"{_baseUrl}/products",
             From = from,
             To = to,
             Data = mappedData

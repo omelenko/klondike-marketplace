@@ -1,9 +1,8 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Application.Configs;
 using MediatR;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.Message;
@@ -12,16 +11,17 @@ public class GetAllMessageQueryHandler : IRequestHandler<GetAllMessageQuery, Pag
 {
     private readonly IMessageRepository _repository;
     private readonly IMapper _mapper;
-    private readonly FrontendConfig _frontendConfig;
+    private readonly string _baseUrl;
 
     public GetAllMessageQueryHandler(
         IMessageRepository repository,
-        IMapper mapper,
-        IOptions<FrontendConfig> frontendConfig)
+        IConfiguration configuration,
+        IMapper mapper)
     {
         _repository = repository;
         _mapper = mapper;
-        _frontendConfig = frontendConfig.Value;
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
 
     public async Task<PaginatedResponse<MessageResponse>> Handle(GetAllMessageQuery request, CancellationToken cancellationToken)
@@ -60,7 +60,7 @@ public class GetAllMessageQueryHandler : IRequestHandler<GetAllMessageQuery, Pag
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/messages?{string.Join("&", queryParams
+            $"{_baseUrl}/messages?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -74,7 +74,7 @@ public class GetAllMessageQueryHandler : IRequestHandler<GetAllMessageQuery, Pag
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/messages",
+            Path = $"{_baseUrl}/messages",
             From = from,
             To = to,
             Data = mappedData

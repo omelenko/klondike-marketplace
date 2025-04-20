@@ -1,7 +1,6 @@
 ﻿using AutoMapper;
 using Google.Apis.Auth;
 using Marketplace.Application.Commands.Auth;
-using Marketplace.Application.Configs;
 using Marketplace.Application.Responses;
 using Marketplace.Application.Services.Auth;
 using Marketplace.Domain.Entities;
@@ -14,7 +13,6 @@ public class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginCommand, Aut
 {
     private readonly IUserRepository _userRepository;
     private readonly IJwtTokenService _jwtTokenService;
-    private readonly FrontendConfig _frontendConfig;
     private readonly string _googleClientId;
     private readonly IMapper _mapper;
 

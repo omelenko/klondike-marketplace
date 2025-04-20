@@ -1,26 +1,27 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.Auth;
-using Marketplace.Application.Configs;
 using Marketplace.Application.Responses;
 using Marketplace.Application.Services.Auth;
 using Marketplace.Domain.Repositories;
 using Marketplace.Domain.ValueObjects;
 using MediatR;
+using Microsoft.Extensions.Configuration;
 
 public class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileCommand, UserResponse>
 {
     private readonly IUserRepository _userRepository;
     private readonly ITokenService _tokenService;
     private readonly IMapper _mapper;
-    private readonly FrontendConfig _config;
+    private readonly string _baseUrl;
     private readonly IEmailService _emailService;
 
-    public UpdateProfileCommandHandler(IUserRepository userRepository, ITokenService tokenService, IMapper mapper, FrontendConfig config)
+    public UpdateProfileCommandHandler(IUserRepository userRepository, IConfiguration configuration, ITokenService tokenService, IMapper mapper)
     {
         _userRepository = userRepository;
         _tokenService = tokenService;
         _mapper = mapper;
-        _config = config;
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
 
     public async Task<UserResponse> Handle(UpdateProfileCommand request, CancellationToken cancellationToken)
@@ -38,7 +39,7 @@ public class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileCommand,
             user.EmailConfirmationToken = _tokenService.GenerateToken();
             user.EmailConfirmedAt = null;
 
-            var confirmationLink = $"{_config.BaseUrl}/confirm-email?userId={user.Id}&token={Uri.EscapeDataString(user.EmailConfirmationToken)}";
+            var confirmationLink = $"{_baseUrl}/confirm-email?userId={user.Id}&token={Uri.EscapeDataString(user.EmailConfirmationToken)}";
             await _emailService.SendEmailAsync(
             user.Email,
             "Підтвердження нової електронної пошти",

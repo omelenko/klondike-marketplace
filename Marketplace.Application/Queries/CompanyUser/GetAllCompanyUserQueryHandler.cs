@@ -1,9 +1,8 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Configs;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using MediatR;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 
 namespace Marketplace.Application.Queries.CompanyUser;
 
@@ -11,16 +10,17 @@ public class GetAllCompanyUserQueryHandler : IRequestHandler<GetAllCompanyUserQu
 {
     private readonly ICompanyUserRepository _repository;
     private readonly IMapper _mapper;
-    private readonly FrontendConfig _frontendConfig;
+    private readonly string _baseUrl;
 
     public GetAllCompanyUserQueryHandler(
         ICompanyUserRepository repository,
-        IMapper mapper,
-        IOptions<FrontendConfig> frontendConfig)
+        IConfiguration configuration,
+        IMapper mapper)
     {
         _repository = repository;
         _mapper = mapper;
-        _frontendConfig = frontendConfig.Value;
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
 
     public async Task<PaginatedResponse<CompanyUserResponse>> Handle(GetAllCompanyUserQuery request, CancellationToken cancellationToken)

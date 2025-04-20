@@ -1,5 +1,6 @@
 ﻿using Marketplace.Domain.Entities;
 using Marketplace.Domain.Repositories;
+using Marketplace.Domain.ValueObjects;
 using Marketplace.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
@@ -30,6 +31,6 @@ public class UserRepository : Repository<User>, IUserRepository
         {
             query = query.Include(include);
         }
-        return await query.FirstOrDefaultAsync(e => EF.Property<string>(e, "Email") == Email, cancellationToken);
+        return await query.FirstOrDefaultAsync(e => EF.Property<Email>(e, "Email") == Email, cancellationToken);
     }
 }

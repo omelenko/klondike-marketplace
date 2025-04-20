@@ -9,7 +9,7 @@ namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
 [Route("api/[controller]s")]
-public class CompanyUserController : ControllerBase
+public class CompanyUserController : BasicApiController
 {
     private readonly IMediator _mediator;
 
@@ -24,44 +24,45 @@ public class CompanyUserController : ControllerBase
         [FromQuery] string? orderBy = null,
         [FromQuery] bool descending = false,
         [FromQuery] int? page = null,
-        [FromQuery] int? pageSize = null)
+        [FromQuery] int? pageSize = null,
+        CancellationToken cancellationToken = default)
     {
         var query = new GetAllAddressQuery(filter, orderBy, descending, page, pageSize);
-        var response = await _mediator.Send(query);
+        var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(response);
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById([FromRoute] Guid id)
+    public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         var query = new GetCompanyUserQuery(id);
-        var response = await _mediator.Send(query);
+        var response = await _mediator.Send(query, cancellationToken);
 
         return response != null ? Ok(response) : NotFound();
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] StoreCompanyUserCommand command)
+    public async Task<IActionResult> Create([FromBody] StoreCompanyUserCommand command, CancellationToken cancellationToken)
     {
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         return response != null ? CreatedAtAction(nameof(GetById), new { id = response }, response) : BadRequest();
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromBody] UpdateCompanyUserCommand command)
+    public async Task<IActionResult> Update([FromBody] UpdateCompanyUserCommand command, CancellationToken cancellationToken)
     {
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         return response != null ? Ok(response) : BadRequest();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete([FromRoute] Guid id)
+    public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         var command = new DeleteCompanyUserCommand(id);
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         return result ? NoContent() : NotFound();
     }

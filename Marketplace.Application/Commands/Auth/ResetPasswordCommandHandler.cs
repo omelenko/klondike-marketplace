@@ -1,7 +1,4 @@
-﻿using AutoMapper;
-using Marketplace.Application.Configs;
-using Marketplace.Application.Services.Auth;
-using Marketplace.Domain.Repositories;
+﻿using Marketplace.Domain.Repositories;
 using MediatR;
 
 namespace Marketplace.Application.Commands.Auth;
@@ -9,18 +6,9 @@ namespace Marketplace.Application.Commands.Auth;
 public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand>
 {
     private readonly IUserRepository _userRepository;
-    private readonly FrontendConfig _config;
-    private readonly ITokenService _tokenService;
-    private readonly IEmailService _emailService;
-    private readonly IMapper _mapper;
-
-    public ResetPasswordCommandHandler(IUserRepository userRepository, FrontendConfig frontendConfig, IMapper mapper, IEmailService emailService, ITokenService tokenService)
+    public ResetPasswordCommandHandler(IUserRepository userRepository)
     {
         _userRepository = userRepository;
-        _config = frontendConfig;
-        _emailService = emailService;
-        _tokenService = tokenService;
-        _mapper = mapper;
     }
 
     public async Task Handle(ResetPasswordCommand request, CancellationToken cancellationToken)

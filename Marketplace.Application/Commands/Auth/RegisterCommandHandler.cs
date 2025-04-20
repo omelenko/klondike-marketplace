@@ -1,6 +1,5 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.Auth;
-using Marketplace.Application.Configs;
 using Marketplace.Application.Extensions;
 using Marketplace.Application.Responses;
 using Marketplace.Application.Services.Auth;
@@ -8,19 +7,22 @@ using Marketplace.Domain.Entities;
 using Marketplace.Domain.Exceptions;
 using Marketplace.Domain.Repositories;
 using MediatR;
+using Microsoft.Extensions.Configuration;
 
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, UserResponse>
 {
     private readonly IUserRepository _userRepository;
     private readonly IMapper _mapper;
-    private readonly FrontendConfig _config;
+    private readonly string _baseUrl;
     private readonly IEmailService _emailService;
 
-    public RegisterCommandHandler(IUserRepository userRepository, IMapper mapper, FrontendConfig config)
+    public RegisterCommandHandler(IUserRepository userRepository, IMapper mapper, IConfiguration configuration, IEmailService emailService)
     {
         _userRepository = userRepository;
         _mapper = mapper;
-        _config = config;
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
+        _emailService = emailService;
     }
 
     public async Task<UserResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
@@ -34,7 +36,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, UserRespo
         if (user == null || !VerifyPassword(request.Password, user.Password.Value))
             return null;
 
-        var confirmationLink = $"{_config.BaseUrl}/confirm-email?userId={user.Id}&token={Uri.EscapeDataString(user.EmailConfirmationToken)}";
+        var confirmationLink = $"{_baseUrl}/confirm-email?userId={user.Id}&token={Uri.EscapeDataString(user.EmailConfirmationToken)}";
         await _emailService.SendEmailAsync(
         user.Email,
         "Підтвердження електронної пошти",

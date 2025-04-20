@@ -1,9 +1,8 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Application.Configs;
 using MediatR;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.Coupon;
@@ -12,16 +11,17 @@ public class GetAllCouponQueryHandler : IRequestHandler<GetAllCouponQuery, Pagin
 {
     private readonly ICouponRepository _repository;
     private readonly IMapper _mapper;
-    private readonly FrontendConfig _frontendConfig;
+    private readonly string _baseUrl;
 
     public GetAllCouponQueryHandler(
         ICouponRepository repository,
-        IMapper mapper,
-        IOptions<FrontendConfig> frontendConfig)
+        IConfiguration configuration,
+        IMapper mapper)
     {
         _repository = repository;
         _mapper = mapper;
-        _frontendConfig = frontendConfig.Value;
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
 
     public async Task<PaginatedResponse<CouponResponse>> Handle(GetAllCouponQuery request, CancellationToken cancellationToken)
@@ -61,7 +61,7 @@ public class GetAllCouponQueryHandler : IRequestHandler<GetAllCouponQuery, Pagin
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/coupons?{string.Join("&", queryParams
+            $"{_baseUrl}/coupons?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -75,7 +75,7 @@ public class GetAllCouponQueryHandler : IRequestHandler<GetAllCouponQuery, Pagin
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/coupons",
+            Path = $"{_baseUrl}/coupons",
             From = from,
             To = to,
             Data = mappedData

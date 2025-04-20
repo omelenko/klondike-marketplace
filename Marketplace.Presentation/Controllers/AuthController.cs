@@ -1,11 +1,13 @@
-﻿using MediatR;
+﻿using Marketplace.Application.Commands.Auth;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController : ControllerBase
+public class AuthController : BasicApiController
 {
     private readonly IMediator _mediator;
     private readonly IConfiguration _configuration;
@@ -16,39 +18,74 @@ public class AuthController : ControllerBase
         _configuration = configuration;
     }
 
-    //[HttpPost("login")]
-    //public async Task<IActionResult> Login([FromBody] LoginCommand command)
-    //{
-    //    // Перевірка логіну (наприклад, через MediatR)
-    //    var user = await _mediator.Send(command); // Припускаємо, що повертає User або null
-    //    if (user == null)
-    //        return Unauthorized("Invalid credentials");
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] RegisterCommand command, CancellationToken cancellationToken)
+    {
+        var user = await _mediator.Send(command, cancellationToken);
+        return CreatedAtAction(nameof(Register), user);
+    }
 
-    //    // Генерація JWT-токена
-    //    var tokenHandler = new JwtSecurityTokenHandler();
-    //    var key = Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]);
-    //    var tokenDescriptor = new SecurityTokenDescriptor
-    //    {
-    //        Subject = new ClaimsIdentity(new[]
-    //        {
-    //            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-    //            new Claim(ClaimTypes.Name, user.Username),
-    //            new Claim(ClaimTypes.Role, user.Role.ToString() ?? "User")
-    //        }),
-    //        Expires = DateTime.UtcNow.AddHours(1),
-    //        Issuer = _configuration["Jwt:Issuer"],
-    //        Audience = _configuration["Jwt:Audience"],
-    //        SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
-    //    };
-    //    var token = tokenHandler.CreateToken(tokenDescriptor);
-    //    var tokenString = tokenHandler.WriteToken(token);
+    [HttpPost("login")]
+    public async Task<IActionResult> Login([FromBody] LoginCommand command, CancellationToken cancellationToken)
+    {
+        var response = await _mediator.Send(command, cancellationToken);
+        return Ok(response);
+    }
 
-    //    return Ok(new { Token = tokenString });
-    //}
+    [HttpGet("confirm-email")]
+    public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailCommand command, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(command, cancellationToken);
+        return Ok(new { message = "Email confirmed successfully" });
+    }
 
-    //[HttpPost("register")]
-    //public async Task<IActionResult> Register([FromBody] RegisterCommand command)
-    //{
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword([FromBody] RequestPasswordResetCommand command, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(command, cancellationToken);
+        return Ok(new { message = "Password reset email sent" });
+    }
 
-    //}
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordCommand command, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(command, cancellationToken);
+        return Ok(new { message = "Password reset successfully" });
+    }
+
+    [HttpPost("google-login")]
+    public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginCommand command, CancellationToken cancellationToken)
+    {
+        var response = await _mediator.Send(command, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpPut("password")]
+    [Authorize]
+    public async Task<IActionResult> UpdatePassword([FromBody] UpdatePasswordCommand command, CancellationToken cancellationToken)
+    {
+        //var userGuid = GetCurrentUserId();
+        //if (!userGuid.HasValue)
+        //{
+        //    return Unauthorized();
+        //}
+        await _mediator.Send(command, cancellationToken);
+        return Ok(new { message = "Password updated successfully" });
+    }
+
+    [HttpPut("profile")]
+    [Authorize]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileCommand command, CancellationToken cancellationToken)
+    {
+        //var userGuid = GetCurrentUserId();
+        //if (!userGuid.HasValue)
+        //{
+        //    return Unauthorized();
+        //}
+
+        var user = await _mediator.Send(command, cancellationToken);
+        return Ok(user);
+    }
+
+
 }

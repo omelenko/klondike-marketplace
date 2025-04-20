@@ -7,7 +7,7 @@ namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
 [Route("api/[controller]es")] //api/addresses
-public class AddressController : ControllerBase
+public class AddressController : BasicApiController
 {
     private readonly IMediator _mediator;
 

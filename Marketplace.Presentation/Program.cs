@@ -1,5 +1,4 @@
 using Marketplace.Application;
-using Marketplace.Application.Configs;
 using Marketplace.Infrastructure;
 using Marketplace.Infrastructure.DatabaseSeeder;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -28,8 +27,6 @@ internal class Program
     private static void ConfigureServices(WebApplicationBuilder builder)
     {
         builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true);
-
-        builder.Services.Configure<FrontendConfig>(builder.Configuration.GetSection("Frontend"));
 
         builder.Services.AddControllers();
 

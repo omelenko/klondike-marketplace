@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Marketplace.Application.Behaviors;
+using Marketplace.Application.Services.Auth;
 using Marketplace.Infrastructure.DatabaseSeeder;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,9 @@ public static class ApplicationServiceExtensions
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
 
         services.AddScoped<DatabaseSeeder>();
+        services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<ITokenService, TokenService>();
 
         // Реєстрація AutoMapper
         services.AddAutoMapper(Assembly.GetExecutingAssembly());

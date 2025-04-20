@@ -1,9 +1,8 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
-using Marketplace.Application.Configs;
 using MediatR;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.WishlistItem;
@@ -12,16 +11,17 @@ public class GetAllWishlistItemQueryHandler : IRequestHandler<GetAllWishlistItem
 {
     private readonly IWishlistItemRepository _repository;
     private readonly IMapper _mapper;
-    private readonly FrontendConfig _frontendConfig;
+    private readonly string _baseUrl;
 
     public GetAllWishlistItemQueryHandler(
         IWishlistItemRepository repository,
-        IMapper mapper,
-        IOptions<FrontendConfig> frontendConfig)
+        IConfiguration configuration,
+        IMapper mapper)
     {
         _repository = repository;
         _mapper = mapper;
-        _frontendConfig = frontendConfig.Value;
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
 
     public async Task<PaginatedResponse<WishlistItemResponse>> Handle(GetAllWishlistItemQuery request, CancellationToken cancellationToken)
@@ -79,7 +79,7 @@ public class GetAllWishlistItemQueryHandler : IRequestHandler<GetAllWishlistItem
         };
 
         string BuildUrl(int pageNum) =>
-            $"{_frontendConfig.BaseUrl}/wishlistitems?{string.Join("&", queryParams
+            $"{_baseUrl}/wishlistitems?{string.Join("&", queryParams
                 .Where(kvp => kvp.Value != null)
                 .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
@@ -93,7 +93,7 @@ public class GetAllWishlistItemQueryHandler : IRequestHandler<GetAllWishlistItem
             LastPageUrl = BuildUrl(lastPage),
             NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
             PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_frontendConfig.BaseUrl}/wishlistitems",
+            Path = $"{_baseUrl}/wishlistitems",
             From = from,
             To = to,
             Data = mappedData

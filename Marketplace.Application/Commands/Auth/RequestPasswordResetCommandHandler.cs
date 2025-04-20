@@ -1,23 +1,24 @@
 ﻿using AutoMapper;
-using Marketplace.Application.Configs;
 using Marketplace.Application.Services.Auth;
 using Marketplace.Domain.Repositories;
 using MediatR;
+using Microsoft.Extensions.Configuration;
 
 namespace Marketplace.Application.Commands.Auth;
 
 public class RequestPasswordResetCommandHandler : IRequestHandler<RequestPasswordResetCommand>
 {
     private readonly IUserRepository _userRepository;
-    private readonly FrontendConfig _config;
     private readonly ITokenService _tokenService;
     private readonly IEmailService _emailService;
     private readonly IMapper _mapper;
+    private readonly string _baseUrl;
 
-    public RequestPasswordResetCommandHandler(IUserRepository userRepository, FrontendConfig frontendConfig, IMapper mapper, IEmailService emailService, ITokenService tokenService)
+    public RequestPasswordResetCommandHandler(IUserRepository userRepository, IConfiguration configuration, IMapper mapper, IEmailService emailService, ITokenService tokenService)
     {
         _userRepository = userRepository;
-        _config = frontendConfig;
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
         _emailService = emailService;
         _tokenService = tokenService;
         _mapper = mapper;
@@ -32,7 +33,7 @@ public class RequestPasswordResetCommandHandler : IRequestHandler<RequestPasswor
         user.PasswordResetToken = _tokenService.GenerateToken();
         await _userRepository.UpdateAsync(user, cancellationToken);
 
-        var resetLink = $"{_config.BaseUrl}/reset-password?userId={user.Id}&token={Uri.EscapeDataString(user.PasswordResetToken)}";
+        var resetLink = $"{_baseUrl}/reset-password?userId={user.Id}&token={Uri.EscapeDataString(user.PasswordResetToken)}";
         await _emailService.SendEmailAsync(
             user.Email,
             "Скидання пароля",
