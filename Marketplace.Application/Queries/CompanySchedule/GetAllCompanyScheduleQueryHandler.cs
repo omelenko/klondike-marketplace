@@ -26,7 +26,7 @@ public class GetAllCompanyScheduleQueryHandler : IRequestHandler<GetAllCompanySc
 
     public async Task<PaginatedResponse<CompanyScheduleResponse>> Handle(GetAllCompanyScheduleQuery request, CancellationToken cancellationToken)
     {
-        var totalCountQuery = await _repository.GetAllAsync();
+        var totalCountQuery = await _repository.GetAllAsync(cancellationToken: cancellationToken);
         int total = totalCountQuery.Count();
 
         Expression<Func<Domain.Entities.CompanySchedule, bool>>? filter = null;
@@ -41,7 +41,8 @@ public class GetAllCompanyScheduleQueryHandler : IRequestHandler<GetAllCompanySc
             orderBy: request.OrderBy,
             descending: request.Descending,
             page: request.Page,
-            pageSize: request.PageSize
+            pageSize: request.PageSize,
+            cancellationToken: cancellationToken
         );
 
         var mappedData = _mapper.Map<List<CompanyScheduleResponse>>(companyschedules);

@@ -28,6 +28,18 @@ internal class Program
     {
         builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true);
 
+        // Add CORS
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy("VueCorsPolicy", policy =>
+            {
+                policy.WithOrigins("http://localhost:3000")
+                      .AllowAnyHeader()
+                      .AllowAnyMethod()
+                      .AllowCredentials();
+            });
+        });
+
         builder.Services.AddControllers();
 
         builder.Services.AddSwaggerGen(c =>
@@ -36,7 +48,7 @@ internal class Program
             {
                 Title = "Marketplace API",
                 Version = "v1",
-                Description = "API для Marketplace"
+                Description = "API пїЅпїЅпїЅ Marketplace"
             });
             c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
@@ -84,8 +96,6 @@ internal class Program
         {
             options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
         });
-
-        builder.Services.AddRazorPages();
     }
 
     private static void ConfigureMiddleware(WebApplication app)
@@ -101,13 +111,16 @@ internal class Program
         }
 
         app.UseRouting();
+
+        // Use CORS before authentication
+        app.UseCors("VueCorsPolicy");
+
         app.UseAuthentication();
         app.UseAuthorization();
 
         app.UseEndpoints(endpoints =>
         {
             endpoints.MapControllers();
-            endpoints.MapRazorPages();
         });
     }
 

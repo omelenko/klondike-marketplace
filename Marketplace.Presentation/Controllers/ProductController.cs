@@ -41,6 +41,15 @@ public class ProductController : BasicApiController
         return response != null ? Ok(response) : NotFound();
     }
 
+    [HttpGet("slug/{slug}")]
+    public async Task<IActionResult> GetBySlug([FromRoute] string Slug, CancellationToken cancellationToken)
+    {
+        var query = new GetProductBySlugQuery(Slug);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] StoreProductCommand command, CancellationToken cancellationToken)
     {

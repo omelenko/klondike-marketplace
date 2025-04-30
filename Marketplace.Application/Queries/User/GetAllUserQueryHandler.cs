@@ -39,7 +39,8 @@ public class GetAllUserQueryHandler : IRequestHandler<GetAllUserQuery, Paginated
             orderBy: request.OrderBy,
             descending: request.Descending,
             page: request.Page,
-            pageSize: request.PageSize
+            pageSize: request.PageSize,
+            cancellationToken: cancellationToken
         );
         int total = users.Count();
 

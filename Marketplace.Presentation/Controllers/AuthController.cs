@@ -29,7 +29,28 @@ public class AuthController : BasicApiController
     public async Task<IActionResult> Login([FromBody] LoginCommand command, CancellationToken cancellationToken)
     {
         var response = await _mediator.Send(command, cancellationToken);
-        return Ok(response);
+
+        // If response is null, it means authentication failed
+        if (response == null)
+        {
+            return Unauthorized(new { message = "Invalid username or password" });
+        }
+
+        // Log the response for debugging
+        Console.WriteLine($"Login successful for user: {command.Username}");
+        Console.WriteLine($"Token generated: {response.Token != null}");
+        Console.WriteLine($"User data present: {response.User != null}");
+
+        if (response.User != null)
+        {
+            Console.WriteLine($"User role: {response.User.Role}");
+        }
+
+        // Return a properly structured response
+        return Ok(new {
+            token = response.Token,
+            user = response.User
+        });
     }
 
     [HttpGet("confirm-email")]

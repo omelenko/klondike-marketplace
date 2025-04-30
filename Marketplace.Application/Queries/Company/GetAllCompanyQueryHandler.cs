@@ -27,8 +27,8 @@ public class GetAllCompanyQueryHandler : IRequestHandler<GetAllCompanyQuery, Pag
     public async Task<PaginatedResponse<CompanyResponse>> Handle(GetAllCompanyQuery request, CancellationToken cancellationToken)
     {
         // Отримання загальної кількості записів
-        var totalCountQuery = await _repository.GetAllAsync(); // Прибрано await, бо це IQueryable
-        int total = totalCountQuery.Count(); // Додано асинхронність
+        var totalCountQuery = await _repository.GetAllAsync(cancellationToken: cancellationToken);
+        int total = totalCountQuery.Count();
 
         // Побудова фільтра
         Expression<Func<Domain.Entities.Company, bool>>? filter = null;
@@ -50,8 +50,9 @@ public class GetAllCompanyQueryHandler : IRequestHandler<GetAllCompanyQuery, Pag
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
-            page: request.Page, // Залишаємо nullable, метод GetAllAsync підтримує це
-            pageSize: request.PageSize // Залишаємо nullable
+            page: request.Page,
+            pageSize: request.PageSize,
+            cancellationToken: cancellationToken
         );
 
         var mappedData = _mapper.Map<List<CompanyResponse>>(companies);
