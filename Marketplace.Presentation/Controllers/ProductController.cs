@@ -32,6 +32,22 @@ public class ProductController : BasicApiController
         return Ok(response);
     }
 
+    [HttpGet("category/{categoryId}")]
+    public async Task<IActionResult> GetProductsByCategory(
+        [FromRoute] Guid categoryId,
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetProductsByCategoryQuery(categoryId, filter, orderBy, descending, page, pageSize);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
     {

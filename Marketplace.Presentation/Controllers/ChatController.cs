@@ -1,6 +1,7 @@
 ﻿
 using Marketplace.Application.Commands.Chat;
 using Marketplace.Application.Queries.Chat;
+using Marketplace.Application.Queries.Message;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -64,5 +65,21 @@ public class ChatController : BasicApiController
         var result = await _mediator.Send(command, cancellationToken);
 
         return result ? NoContent() : NotFound();
+    }
+
+    [HttpGet("{id}/messages")]
+    public async Task<IActionResult> GetChatMessages(
+    [FromRoute] Guid id,
+    [FromQuery] string? filter = null,
+    [FromQuery] string? orderBy = null,
+    [FromQuery] bool descending = false,
+    [FromQuery] int? page = null,
+    [FromQuery] int? pageSize = null,
+    CancellationToken cancellationToken = default)
+    {
+        var query = new GetMessagesByChatQuery(id, filter, orderBy, descending, page, pageSize);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(response);
     }
 }

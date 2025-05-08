@@ -26,4 +26,14 @@ public class ProductRepository : Repository<Product>, IProductRepository
 
         return products.FirstOrDefault(c => c.Slug.Value == slug);
     }
+    public async Task<IEnumerable<Product>> GetProductsByCategoryAsync(Guid categoryId, CancellationToken cancellationToken, params Expression<Func<Product, object>>[] includes)
+    {
+        IQueryable<Product> query = _dbSet;
+        foreach (var include in includes)
+        {
+            query = query.Include(include);
+        }
+
+        return await query.Where(p => p.CategoryId == categoryId).ToListAsync(cancellationToken);
+    }
 }

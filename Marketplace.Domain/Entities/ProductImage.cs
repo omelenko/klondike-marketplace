@@ -8,6 +8,7 @@ public class ProductImage : IEntity
     public Guid Id { get; set; }
     public Guid ProductId { get; set; }
     public Product Product { get; set; }
+    public int Order { get; set; }
     public Url Image
     {
         get => _image;
@@ -25,11 +26,17 @@ public class ProductImage : IEntity
         Image = image;
     }
 
-    public void Update(Url? image = null)
+    public void Update(Url? image = null, int? order = null)
     {
         if (image != null) UpdateImage(image);
+        if (order != null) UpdateOrder(order.Value);
     }
 
+
+    private void UpdateOrder(int order)
+    {
+        Order = order;
+    }
     private void UpdateImage(Url image)
     {
         _image = image ?? throw new ArgumentNullException(nameof(image));
