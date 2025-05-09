@@ -1,4 +1,5 @@
 ﻿using Marketplace.Application.Commands.Auth;
+using Marketplace.Application.Queries.User;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,7 +30,46 @@ public class AuthController : BasicApiController
     public async Task<IActionResult> Login([FromBody] LoginCommand command, CancellationToken cancellationToken)
     {
         var response = await _mediator.Send(command, cancellationToken);
-        return Ok(response);
+
+        // If response is null, it means authentication failed
+        if (response == null)
+        {
+            Console.WriteLine($"Authentication failed for user with email: {command.Email}");
+
+            // Try to determine if the user exists but password is wrong
+            var user = await _mediator.Send(new GetUserByEmailQuery(command.Email), cancellationToken);
+
+            if (user == null)
+            {
+                return Unauthorized(new {
+                    message = "Користувача з такою електронною поштою не знайдено.",
+                    code = "user_not_found"
+                });
+            }
+            else
+            {
+                return Unauthorized(new {
+                    message = "Невірний пароль. Перевірте правильність введених даних.",
+                    code = "invalid_password"
+                });
+            }
+        }
+
+        // Log the response for debugging
+        Console.WriteLine($"Login successful for user with email: {command.Email}");
+        Console.WriteLine($"Token generated: {response.Token != null}");
+        Console.WriteLine($"User data present: {response.User != null}");
+
+        if (response.User != null)
+        {
+            Console.WriteLine($"User role: {response.User.Role}");
+        }
+
+        // Return a properly structured response
+        return Ok(new {
+            token = response.Token,
+            user = response.User
+        });
     }
 
     [HttpGet("confirm-email")]

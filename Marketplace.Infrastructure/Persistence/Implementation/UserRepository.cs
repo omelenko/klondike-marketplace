@@ -31,6 +31,28 @@ public class UserRepository : Repository<User>, IUserRepository
         {
             query = query.Include(include);
         }
-        return await query.FirstOrDefaultAsync(e => EF.Property<Email>(e, "Email") == Email, cancellationToken);
+        return await query.FirstOrDefaultAsync(e => EF.Property<Email>(e, "Email").Value == Email, cancellationToken);
+    }
+
+    public async Task<User?> GetByEmailOrUsernameAsync(string email, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
+    {
+        IQueryable<User> query = _dbSet;
+        foreach (var include in includes)
+        {
+            query = query.Include(include);
+        }
+
+        // First try to find by username
+        var user = await query
+            .Where(u => u.UserName == email)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (user != null)
+            return user;
+
+        // If not found by username, try to find by email
+        // We need to load users and filter in memory because of the Email value object
+        var users = await query.ToListAsync(cancellationToken);
+        return users.FirstOrDefault(u => u.Email.Value == email);
     }
 }

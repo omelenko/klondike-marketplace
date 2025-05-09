@@ -33,7 +33,13 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, UserRespo
 
         var user = _mapper.Map<User>(request);
         await _userRepository.AddAsync(user, cancellationToken);
-        if (user == null || !VerifyPassword(request.Password, user.Password.Value))
+
+        Console.WriteLine($"User registered: {user.Username}, Email: {user.Email}");
+
+        bool passwordVerified = VerifyPassword(request.Password, user.Password.Value);
+        Console.WriteLine($"Password verification during registration: {passwordVerified}");
+
+        if (user == null || !passwordVerified)
             return null;
 
         var confirmationLink = $"{_baseUrl}/confirm-email?userId={user.Id}&token={Uri.EscapeDataString(user.EmailConfirmationToken)}";
@@ -48,13 +54,10 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, UserRespo
 
     private bool VerifyPassword(string password, string password1)
     {
-        if (ValidationExtensions.IsValidPassword(password) == ValidationExtensions.IsValidPassword(password1))
-        {
-            return password == password1;
-        }
-        else
-        {
-            return false;
-        }
+        // Simply compare the passwords directly
+        return password == password1;
+
+        // Note: In a production environment, passwords should be hashed
+        // and compared using a secure password hashing library
     }
 }

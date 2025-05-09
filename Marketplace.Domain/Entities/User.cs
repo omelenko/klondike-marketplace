@@ -38,7 +38,6 @@ public class User : IdentityUser<Guid>, IEntity
         Role role
         )
     {
-
         Email = email ?? throw new ArgumentNullException(nameof(email));
         Password = password;
         Birthday = null;
@@ -88,6 +87,8 @@ public class User : IdentityUser<Guid>, IEntity
     {
         Email = email;
     }
+
+
     public void UpdateBirthday(DateTime birthday)
     {
         if (birthday > DateTime.UtcNow) throw new DomainException("Дата народження не може бути в майбутньому!");

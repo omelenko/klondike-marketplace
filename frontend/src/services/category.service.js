@@ -1,0 +1,107 @@
+import apiClient from './api.service';
+
+class CategoryService {
+  // Get all categories with optional filtering and pagination
+  async getAll(params = {}) {
+    try {
+      return await apiClient.get('/categories', { params });
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+
+      // If the endpoint doesn't exist, try the admin endpoint
+      if (error.response && error.response.status === 404) {
+        console.warn('Categories endpoint not found, trying admin endpoint');
+        return await apiClient.get('/admin/categories', { params });
+      }
+
+      throw error;
+    }
+  }
+
+  // Get category by ID
+  async getById(id) {
+    try {
+      return await apiClient.get(`/categories/${id}`);
+    } catch (error) {
+      console.error(`Error fetching category ${id}:`, error);
+
+      // If the endpoint doesn't exist, try the admin endpoint
+      if (error.response && error.response.status === 404) {
+        console.warn('Category endpoint not found, trying admin endpoint');
+        return await apiClient.get(`/admin/categories/${id}`);
+      }
+
+      throw error;
+    }
+  }
+
+  // Create new category
+  async create(categoryData) {
+    try {
+      return await apiClient.post('/categories', categoryData);
+    } catch (error) {
+      console.error('Error creating category:', error);
+
+      // If the endpoint doesn't exist, try the admin endpoint
+      if (error.response && error.response.status === 404) {
+        console.warn('Categories endpoint not found, trying admin endpoint');
+        return await apiClient.post('/admin/categories', categoryData);
+      }
+
+      throw error;
+    }
+  }
+
+  // Update existing category
+  async update(id, categoryData) {
+    try {
+      return await apiClient.put(`/categories/${id}`, categoryData);
+    } catch (error) {
+      console.error(`Error updating category ${id}:`, error);
+
+      // If the endpoint doesn't exist, try the admin endpoint
+      if (error.response && error.response.status === 404) {
+        console.warn('Category endpoint not found, trying admin endpoint');
+        return await apiClient.put(`/admin/categories/${id}`, categoryData);
+      }
+
+      throw error;
+    }
+  }
+
+  // Delete category
+  async delete(id) {
+    try {
+      return await apiClient.delete(`/categories/${id}`);
+    } catch (error) {
+      console.error(`Error deleting category ${id}:`, error);
+
+      // If the endpoint doesn't exist, try the admin endpoint
+      if (error.response && error.response.status === 404) {
+        console.warn('Category endpoint not found, trying admin endpoint');
+        return await apiClient.delete(`/admin/categories/${id}`);
+      }
+
+      throw error;
+    }
+  }
+
+  // Get category statistics
+  async getStats() {
+    try {
+      return await apiClient.get('/categories/stats');
+    } catch (error) {
+      console.error('Error fetching category stats:', error);
+
+      // If the endpoint doesn't exist, try the admin endpoint
+      if (error.response && error.response.status === 404) {
+        console.warn('Category stats endpoint not found, trying admin endpoint');
+        return await apiClient.get('/admin/categories/stats');
+      }
+
+      throw error;
+    }
+  }
+}
+
+export default new CategoryService();
