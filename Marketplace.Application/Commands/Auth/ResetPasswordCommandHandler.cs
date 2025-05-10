@@ -1,14 +1,17 @@
 ﻿using Marketplace.Domain.Repositories;
 using MediatR;
+using Microsoft.AspNetCore.Identity;
 
 namespace Marketplace.Application.Commands.Auth;
 
 public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand>
 {
     private readonly IUserRepository _userRepository;
-    public ResetPasswordCommandHandler(IUserRepository userRepository)
+    private readonly IPasswordHasher<Domain.Entities.User> _passwordHasher;
+    public ResetPasswordCommandHandler(IUserRepository userRepository, IPasswordHasher<Domain.Entities.User> passwordHasher)
     {
         _userRepository = userRepository;
+        _passwordHasher = passwordHasher;
     }
 
     public async Task Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
@@ -20,7 +23,7 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand>
             throw new InvalidOperationException("Неправильний токен оновлення паролю.");
 
         //user.Password = _passwordHasher.HashPassword(user, dto.NewPassword);
-        user.Password = new Domain.ValueObjects.Password(request.NewPassword);
+        user.Password = new Domain.ValueObjects.Password(_passwordHasher.HashPassword(user, request.NewPassword));
         user.PasswordResetToken = null;
         await _userRepository.UpdateAsync(user, cancellationToken);
     }

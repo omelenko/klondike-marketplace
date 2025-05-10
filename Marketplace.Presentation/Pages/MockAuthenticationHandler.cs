@@ -6,11 +6,9 @@
     using System.Text.Encodings.Web;
     using System.Threading.Tasks;
 
-    // This is a mock authentication handler that is not used in the application.
-    // It's kept here for reference purposes only.
-    public class MockAuthenticationHandler_NotUsed : AuthenticationHandler<AuthenticationSchemeOptions>
+    public class MockAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {
-        public MockAuthenticationHandler_NotUsed(IOptionsMonitor<AuthenticationSchemeOptions> options,
+        public MockAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options,
                                          ILoggerFactory logger,
                                          UrlEncoder encoder,
                                          ISystemClock clock)

@@ -26,7 +26,7 @@ public class GetAllOrderQueryHandler : IRequestHandler<GetAllOrderQuery, Paginat
 
     public async Task<PaginatedResponse<OrderResponse>> Handle(GetAllOrderQuery request, CancellationToken cancellationToken)
     {
-        var totalCountQuery = await _repository.GetAllAsync();
+        var totalCountQuery = await _repository.GetAllAsync(cancellationToken: cancellationToken);
         int total = totalCountQuery.Count();
 
         Expression<Func<Domain.Entities.Order, bool>>? filter = null;
@@ -41,7 +41,8 @@ public class GetAllOrderQueryHandler : IRequestHandler<GetAllOrderQuery, Paginat
             orderBy: request.OrderBy,
             descending: request.Descending,
             page: request.Page,
-            pageSize: request.PageSize
+            pageSize: request.PageSize,
+            cancellationToken: cancellationToken
         );
 
         var mappedData = _mapper.Map<List<OrderResponse>>(orders);

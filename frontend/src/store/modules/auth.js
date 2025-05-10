@@ -96,10 +96,35 @@ export default {
     },
     async register({ commit }, user) {
       try {
+        console.log('Register action in Vuex with user data:', user);
+
+        // Ensure required fields are present
+        if (!user.email || !user.password) {
+          throw new Error('Email and password are required');
+        }
+
+        // If username is not provided, generate it from email
+        if (!user.username) {
+          user.username = user.email.split('@')[0];
+        }
+
+        // If role is not provided, default to Buyer (0)
+        if (user.role === undefined) {
+          user.role = 0;
+        }
+
         const response = await AuthService.register(user);
+        console.log('Register response in Vuex:', response);
+
         commit('registerSuccess');
         return Promise.resolve(response.data);
       } catch (error) {
+        console.error('Register error in Vuex:', error);
+        if (error.response) {
+          console.error('Error response in Vuex:', error.response);
+          console.error('Error response data in Vuex:', error.response.data);
+        }
+
         commit('registerFailure');
         return Promise.reject(error);
       }

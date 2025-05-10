@@ -26,7 +26,7 @@ public class GetAllWishlistItemQueryHandler : IRequestHandler<GetAllWishlistItem
 
     public async Task<PaginatedResponse<WishlistItemResponse>> Handle(GetAllWishlistItemQuery request, CancellationToken cancellationToken)
     {
-        var totalCountQuery = await _repository.GetAllAsync();
+        var totalCountQuery = await _repository.GetAllAsync(cancellationToken: cancellationToken);
         int total = totalCountQuery.Count();
 
         Expression<Func<Domain.Entities.WishlistItem, bool>>? filter = null;
@@ -59,8 +59,8 @@ public class GetAllWishlistItemQueryHandler : IRequestHandler<GetAllWishlistItem
             orderBy: request.OrderBy,
             descending: request.Descending,
             page: request.Page,
-            pageSize: request.PageSize
-        );
+            pageSize: request.PageSize,
+            cancellationToken: cancellationToken);
 
         var mappedData = _mapper.Map<List<WishlistItemResponse>>(wishlistitems);
 

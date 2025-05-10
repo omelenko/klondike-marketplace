@@ -407,7 +407,9 @@ export default {
         .matches(/[A-Z]/, 'Пароль повинен містити хоча б одну велику літеру')
         .matches(/[0-9]/, 'Пароль повинен містити хоча б одну цифру')
         .matches(/[!@#$%^&*]/, 'Пароль повинен містити хоча б один спеціальний символ (!@#$%^&*)'),
-      newsletter: yup.boolean()
+      newsletter: yup.boolean(),
+      // Username is optional in the form as we'll generate it from email if not provided
+      username: yup.string()
     });
 
     const handleRegister = async (user) => {
@@ -415,13 +417,51 @@ export default {
       message.value = '';
 
       try {
-        await store.dispatch('auth/register', user);
+        console.log('Submitting registration form with data:', user);
+
+        // Add username if not present (use email prefix)
+        if (!user.username) {
+          user.username = user.email.split('@')[0];
+        }
+
+        // Add role if not present (default to Buyer - 0)
+        if (user.role === undefined) {
+          user.role = 0;
+        }
+
+        const response = await store.dispatch('auth/register', user);
+        console.log('Registration response:', response);
+
         successful.value = true;
         message.value = 'Registration successful! Please check your email to verify your account.';
       } catch (error) {
+        console.error('Registration error:', error);
+        if (error.response) {
+          console.error('Error response:', error.response);
+          console.error('Error response data:', error.response.data);
+        }
+
         successful.value = false;
-        message.value = (error.response && error.response.data && error.response.data.message) ||
-                        'Registration failed. Please try again.';
+
+        // Provide more specific error messages based on the error
+        if (error.response && error.response.data) {
+          if (error.response.data.message) {
+            message.value = error.response.data.message;
+          } else if (error.response.data.errors) {
+            // Handle validation errors
+            const errors = error.response.data.errors;
+            const errorMessages = Object.values(errors).flat();
+            message.value = errorMessages.join(', ');
+          } else if (typeof error.response.data === 'string') {
+            message.value = error.response.data;
+          } else {
+            message.value = 'Registration failed. Please try again.';
+          }
+        } else if (error.message) {
+          message.value = error.message;
+        } else {
+          message.value = 'Registration failed. Please try again.';
+        }
       } finally {
         loading.value = false;
       }

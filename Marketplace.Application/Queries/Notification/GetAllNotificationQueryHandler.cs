@@ -26,7 +26,7 @@ public class GetAllNotificationQueryHandler : IRequestHandler<GetAllNotification
 
     public async Task<PaginatedResponse<NotificationResponse>> Handle(GetAllNotificationQuery request, CancellationToken cancellationToken)
     {
-        var totalCountQuery = await _repository.GetAllAsync();
+        var totalCountQuery = await _repository.GetAllAsync(cancellationToken: cancellationToken);
         int total = totalCountQuery.Count();
 
         Expression<Func<Domain.Entities.Notification, bool>>? filter = null;
@@ -40,7 +40,8 @@ public class GetAllNotificationQueryHandler : IRequestHandler<GetAllNotification
             orderBy: request.OrderBy,
             descending: request.Descending,
             page: request.Page,
-            pageSize: request.PageSize
+            pageSize: request.PageSize,
+            cancellationToken: cancellationToken
         );
 
         var mappedData = _mapper.Map<List<NotificationResponse>>(notifications);

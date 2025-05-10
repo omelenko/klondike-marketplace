@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using MediatR;
@@ -18,10 +18,10 @@ public class GetUserByEmailQueryHandler : IRequestHandler<GetUserByEmailQuery, U
 
     public async Task<UserResponse> Handle(GetUserByEmailQuery request, CancellationToken cancellationToken)
     {
-        var user = await _repository.GetByEmailOrUsernameAsync(request.Email, cancellationToken);
-        if (user == null)
+        var item = await _repository.GetByEmailAsync(request.email, cancellationToken);
+        if (item == null)
             return null;
 
-        return _mapper.Map<UserResponse>(user);
+        return _mapper.Map<UserResponse>(item);
     }
 }
