@@ -35,7 +35,6 @@ const AdminOrderDetail = () => import('../admin/views/orders/OrderDetail.vue');
 // Admin Seller Requests
 const AdminSellerRequests = () => import('../admin/views/seller-requests/SellerRequestList.vue');
 const AdminSellerRequestDetail = () => import('../admin/views/seller-requests/SellerRequestDetail.vue');
-
 const AdminSettings = () => import('../admin/views/Settings.vue');
 const AdminReports = () => import('../admin/views/Reports.vue');
 
@@ -198,7 +197,6 @@ router.beforeEach(async (to, from, next) => {
     const apiService = (await import('@/services/api')).default;
     apiService.cancelRequestsForRoute(from.path);
   }
-
   const isLoggedIn = store.getters['auth/isLoggedIn'];
   const isAdmin = store.getters['auth/isAdmin'];
 
@@ -268,6 +266,5 @@ router.afterEach(() => {
   // End loading state
   store.dispatch('loading/finishRouteChange');
 });
-
 export default router;
 

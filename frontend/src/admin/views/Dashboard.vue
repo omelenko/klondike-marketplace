@@ -157,7 +157,6 @@ const formatCurrency = (value) => {
 const hasSellerRequests = computed(() => sellerRequests.value.length > 0);
 const pendingSellerRequestsCount = computed(() => sellerRequests.value.length);
 
-// Fetch dashboard data
 // Fetch dashboard data with debounce
 let fetchDataTimeout = null;
 const fetchDashboardData = async () => {

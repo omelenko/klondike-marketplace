@@ -136,7 +136,6 @@ export default {
       // Hide footer on login and register pages
       return !['Login', 'Register'].includes(route.name);
     });
-
     const dashboardLink = computed(() => {
       if (!currentUser.value) return '/';
 
@@ -173,7 +172,6 @@ export default {
 
 <style>
 @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css');
-
 .app-container {
   min-height: 100vh;
   display: flex;
