@@ -26,7 +26,7 @@ public class GetAllCouponQueryHandler : IRequestHandler<GetAllCouponQuery, Pagin
 
     public async Task<PaginatedResponse<CouponResponse>> Handle(GetAllCouponQuery request, CancellationToken cancellationToken)
     {
-        var totalCountQuery = await _repository.GetAllAsync();
+        var totalCountQuery = await _repository.GetAllAsync(cancellationToken: cancellationToken);
         int total = totalCountQuery.Count();
 
         Expression<Func<Domain.Entities.Coupon, bool>>? filter = null;
@@ -41,7 +41,8 @@ public class GetAllCouponQueryHandler : IRequestHandler<GetAllCouponQuery, Pagin
             orderBy: request.OrderBy,
             descending: request.Descending,
             page: request.Page,
-            pageSize: request.PageSize
+            pageSize: request.PageSize,
+            cancellationToken: cancellationToken
         );
 
         var mappedData = _mapper.Map<List<CouponResponse>>(coupons);

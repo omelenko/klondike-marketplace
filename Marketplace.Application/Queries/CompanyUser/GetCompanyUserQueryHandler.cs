@@ -18,11 +18,10 @@ public class GetCompanyUserQueryHandler : IRequestHandler<GetCompanyUserQuery, C
 
     public async Task<CompanyUserResponse> Handle(GetCompanyUserQuery request, CancellationToken cancellationToken)
     {
-        //var item = await _repository.GetByIdAsync(request.Id);
-        //if (item == null)
-        //    return null;
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
+        if (item == null)
+            return null;
 
-        //return _mapper.Map<CompanyUserResponse>(item);
-        return null;
+        return _mapper.Map<CompanyUserResponse>(item);
     }
 }

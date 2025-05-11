@@ -14,6 +14,7 @@ public class Message : IEntity
         set => UpdateMessageText(value);
     }
     public bool IsRead { get; set; }
+    public DateTime UpdatedAt { get; set; }
     public DateTime CreatedAt { get; set; }
 
     private Message() { } // Для EF Core
@@ -32,6 +33,7 @@ public class Message : IEntity
         MessageText = messageText;
         IsRead = false;
         CreatedAt = DateTime.Now;
+        UpdatedAt = DateTime.Now;
     }
 
     public void Update(
@@ -39,6 +41,7 @@ public class Message : IEntity
     )
     {
         if (messageText != null) UpdateMessageText(messageText);
+        UpdatedAt = DateTime.Now;
     }
 
     public void Read()

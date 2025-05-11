@@ -76,6 +76,9 @@ internal class Program
 
         builder.Services.AddApplication();
 
+        // Add Identity password hasher
+        builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<Marketplace.Domain.Entities.User>, Microsoft.AspNetCore.Identity.PasswordHasher<Marketplace.Domain.Entities.User>>();
+
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {

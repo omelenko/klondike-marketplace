@@ -41,6 +41,15 @@ public class CategoryController : BasicApiController
         return response != null ? Ok(response) : NotFound();
     }
 
+    [HttpGet("slug/{slug}")]
+    public async Task<IActionResult> GetBySlug([FromRoute] string slug, CancellationToken cancellationToken)
+    {
+        var query = new GetCategoryBySlugQuery(slug);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] StoreCategoryCommand command, CancellationToken cancellationToken)
     {

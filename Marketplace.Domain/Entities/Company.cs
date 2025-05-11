@@ -48,6 +48,7 @@ public class Company : IEntity
         get => _addressVO;
         set => UpdateAddress(value);
     }
+    public bool IsFeatured { get; set; }
     public bool IsApproved { get; set; }
     public DateTime? ApprovedAt { get; set; }
     public Guid? ApprovedByUserId { get; set; }
@@ -82,6 +83,7 @@ public class Company : IEntity
         Address = address;
         Meta = meta;
         IsApproved = false;
+        IsFeatured = false;
     }
 
     public void Update(
@@ -121,6 +123,11 @@ public class Company : IEntity
                 metaDescription ?? Meta.Description,
                 metaImage ?? Meta.Image));
         }
+    }
+
+    public void MakeFeatured()
+    {
+        IsFeatured = true;
     }
 
     public void Approve(Guid approvedById)

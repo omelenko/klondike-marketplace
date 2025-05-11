@@ -3,6 +3,7 @@
 public class CompanyUser
 {
     private bool _isOwner;
+    public Guid Id { get; set; }
     public Guid CompanyId { get; set; }
     public Company Company { get; set; }
     public Guid UserId { get; set; }
@@ -22,6 +23,7 @@ public class CompanyUser
     {
         ValidateCreation(companyId, userId);
 
+        Id = Guid.NewGuid();
         CompanyId = companyId;
         UserId = userId;
         IsOwner = isOwner;

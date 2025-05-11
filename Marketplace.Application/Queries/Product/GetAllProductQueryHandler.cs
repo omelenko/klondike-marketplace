@@ -26,7 +26,7 @@ public class GetAllProductQueryHandler : IRequestHandler<GetAllProductQuery, Pag
 
     public async Task<PaginatedResponse<ProductResponse>> Handle(GetAllProductQuery request, CancellationToken cancellationToken)
     {
-        var totalCountQuery = await _repository.GetAllAsync();
+        var totalCountQuery = await _repository.GetAllAsync(cancellationToken: cancellationToken);
         int total = totalCountQuery.Count();
 
         Expression<Func<Domain.Entities.Product, bool>>? filter = null;
@@ -55,7 +55,8 @@ public class GetAllProductQueryHandler : IRequestHandler<GetAllProductQuery, Pag
             orderBy: request.OrderBy,
             descending: request.Descending,
             page: request.Page,
-            pageSize: request.PageSize
+            pageSize: request.PageSize,
+            cancellationToken: cancellationToken
         );
 
         var mappedData = _mapper.Map<List<ProductResponse>>(products);

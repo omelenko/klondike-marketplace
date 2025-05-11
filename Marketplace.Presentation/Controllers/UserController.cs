@@ -41,6 +41,24 @@ public class UserController : BasicApiController
         return response != null ? Ok(response) : NotFound();
     }
 
+    [HttpGet("email/{email}")]
+    public async Task<IActionResult> GetByEmail([FromRoute] string email, CancellationToken cancellationToken)
+    {
+        var query = new GetUserByEmailQuery(email);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
+    [HttpGet("username/{username}")]
+    public async Task<IActionResult> GetByUsername([FromRoute] string username, CancellationToken cancellationToken)
+    {
+        var query = new GetUserByUsernameQuery(username);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] StoreUserCommand command, CancellationToken cancellationToken)
     {

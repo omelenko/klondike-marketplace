@@ -26,7 +26,7 @@ public class ProductImageController : BasicApiController
         [FromQuery] int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        var query = new GetAllProductImageQuery(filter, orderBy, descending, page, pageSize);
+        var query = new GetAllSellerRequestQuery(filter, orderBy, descending, page, pageSize);
         var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(response);
@@ -35,7 +35,7 @@ public class ProductImageController : BasicApiController
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        var query = new GetProductImageQuery(id);
+        var query = new GetSellerRequestQuery(id);
         var response = await _mediator.Send(query, cancellationToken);
 
         return response != null ? Ok(response) : NotFound();

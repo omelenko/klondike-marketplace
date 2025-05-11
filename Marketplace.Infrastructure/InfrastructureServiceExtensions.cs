@@ -49,6 +49,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IRatingRepository, RatingRepository>();
         services.AddScoped<IReviewRepository, ReviewRepository>();
+        services.AddScoped<ISellerRequestRepository, SellerRequestRepository>();
         services.AddScoped<IShippingMethodRepository, ShippingMethodRepository>();
         services.AddScoped<IWishlistItemRepository, WishlistItemRepository>();
         services.AddScoped<IWishlistRepository, WishlistRepository>();

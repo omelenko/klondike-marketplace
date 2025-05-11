@@ -27,6 +27,7 @@ public class MarketplaceDbContext : IdentityDbContext<User, IdentityRole<Guid>, 
     public DbSet<ProductImage> ProductImages { get; set; }
     public DbSet<Rating> Ratings { get; set; }
     public DbSet<Review> Reviews { get; set; }
+    public DbSet<SellerRequest> SellerRequests { get; set; }
     public DbSet<ShippingMethod> ShippingMethods { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<Wishlist> Wishlists { get; set; }

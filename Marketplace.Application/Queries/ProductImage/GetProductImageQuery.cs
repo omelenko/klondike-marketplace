@@ -1,5 +1,5 @@
-﻿using MediatR;
-using Marketplace.Application.Responses;
+﻿using Marketplace.Application.Responses;
+using MediatR;
 
 namespace Marketplace.Application.Queries.ProductImage;
 

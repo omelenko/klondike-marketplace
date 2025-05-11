@@ -1,4 +1,5 @@
-﻿using Marketplace.Domain.ValueObjects;
+﻿using Marketplace.Domain.Entities;
+using Marketplace.Domain.ValueObjects;
 using MediatR;
 
 namespace Marketplace.Application.Commands.Product;
@@ -12,6 +13,7 @@ public record StoreProductCommand(
     decimal PriceAmount,
     uint Stock,
     Guid CategoryId,
+    ProductStatus Status,
     Dictionary<string, string>? Attributes,
     string MetaTitle,
     string MetaDescription,

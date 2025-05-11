@@ -3,6 +3,7 @@ using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using MediatR;
 using Microsoft.Extensions.Configuration;
+using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.CompanyUser;
 
@@ -25,60 +26,66 @@ public class GetAllCompanyUserQueryHandler : IRequestHandler<GetAllCompanyUserQu
 
     public async Task<PaginatedResponse<CompanyUserResponse>> Handle(GetAllCompanyUserQuery request, CancellationToken cancellationToken)
     {
-        //var totalCountQuery = await _repository.GetAllAsync();
-        //int total = totalCountQuery.Count();
+        var totalCountQuery = await _repository.GetAllAsync();
+        int total = totalCountQuery.Count();
 
-        //Expression<Func<Domain.Entities.CompanyUser, bool>>? filter = null;
-        //if (!string.IsNullOrEmpty(request.Filter))
-        //{
-        //    filter = a => a.Company.Name.Contains(request.Filter) ||
-        //                  a.Day.ToString().Contains(request.Filter);
-        //}
+        Expression<Func<Domain.Entities.CompanyUser, bool>>? filter = null;
+        if (!string.IsNullOrEmpty(request.Filter))
+        {
+            filter = a => a.Company.Name.Contains(request.Filter) ||
+                          a.Company.Slug.Value.Contains(request.Filter) ||
+                          a.Company.Address.City.Contains(request.Filter) ||
+                          a.Company.Address.Region.Contains(request.Filter) ||
+                          a.Company.Address.Street.Contains(request.Filter) ||
+                          a.Company.Address.PostalCode.Contains(request.Filter) ||
+                          a.Company.ContactEmail.Value.Contains(request.Filter) ||
+                          a.Company.ContactPhone.Value.Contains(request.Filter) ||
+                          a.Company.Description.Contains(request.Filter);
+        }
 
-        //var addresses = await _repository.GetAllAsync(
-        //    filter: filter,
-        //    orderBy: request.OrderBy,
-        //    descending: request.Descending,
-        //    page: request.Page,
-        //    pageSize: request.PageSize
-        //);
+        var addresses = await _repository.GetAllAsync(
+            filter: filter,
+            orderBy: request.OrderBy,
+            descending: request.Descending,
+            page: request.Page,
+            pageSize: request.PageSize
+        );
 
-        //var mappedData = _mapper.Map<List<CompanyUserResponse>>(addresses);
+        var mappedData = _mapper.Map<List<CompanyUserResponse>>(addresses);
 
-        //int page = request.Page ?? 1;
-        //int pageSize = request.PageSize ?? 15;
-        //int lastPage = (int)Math.Ceiling(total / (double)pageSize);
-        //int from = ((page - 1) * pageSize) + 1;
-        //int to = Math.Min(from + pageSize - 1, total);
+        int page = request.Page ?? 1;
+        int pageSize = request.PageSize ?? 15;
+        int lastPage = (int)Math.Ceiling(total / (double)pageSize);
+        int from = ((page - 1) * pageSize) + 1;
+        int to = Math.Min(from + pageSize - 1, total);
 
-        //var queryParams = new Dictionary<string, string?>
-        //{
-        //    { "filter", request.Filter },
-        //    { "orderBy", request.OrderBy },
-        //    { "descending", request.Descending.ToString().ToLower() },
-        //    { "pageSize", pageSize.ToString() }
-        //};
+        var queryParams = new Dictionary<string, string?>
+        {
+            { "filter", request.Filter },
+            { "orderBy", request.OrderBy },
+            { "descending", request.Descending.ToString().ToLower() },
+            { "pageSize", pageSize.ToString() }
+        };
 
-        //string BuildUrl(int pageNum) =>
-        //    $"{_frontendConfig.BaseUrl}/addresses?{string.Join("&", queryParams
-        //        .Where(kvp => kvp.Value != null)
-        //        .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
+        string BuildUrl(int pageNum) =>
+            $"{_baseUrl}/addresses?{string.Join("&", queryParams
+                .Where(kvp => kvp.Value != null)
+                .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
 
-        //return new PaginatedResponse<CompanyUserResponse>
-        //{
-        //    Total = total,
-        //    PerPage = pageSize,
-        //    CurrentPage = page,
-        //    LastPage = lastPage,
-        //    FirstPageUrl = BuildUrl(1),
-        //    LastPageUrl = BuildUrl(lastPage),
-        //    NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
-        //    PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-        //    Path = $"{_frontendConfig.BaseUrl}/addresses",
-        //    From = from,
-        //    To = to,
-        //    Data = mappedData
-        //};
-        return null;
+        return new PaginatedResponse<CompanyUserResponse>
+        {
+            Total = total,
+            PerPage = pageSize,
+            CurrentPage = page,
+            LastPage = lastPage,
+            FirstPageUrl = BuildUrl(1),
+            LastPageUrl = BuildUrl(lastPage),
+            NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
+            PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
+            Path = $"{_baseUrl}/addresses",
+            From = from,
+            To = to,
+            Data = mappedData
+        };
     }
 }

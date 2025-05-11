@@ -91,6 +91,7 @@ public class Product : IEntity
         Price = price;
         Stock = stock;
         CategoryId = categoryId;
+        Status = ProductStatus.Pending;
         Attributes = attributes;
         CreatedAt = DateTime.Now;
         UpdatedAt = null;
@@ -113,6 +114,7 @@ public class Product : IEntity
         decimal? priceAmount = null,
         uint? stock = null,
         Guid? categoryId = null,
+        ProductStatus? status = null,
         Dictionary<string, string>? attributes = null,
         string? metaTitle = null,
         string? metaDescription = null,
@@ -130,6 +132,7 @@ public class Product : IEntity
         }
         if (stock != null) UpdateStock((uint)stock);
         if (categoryId != null) UpdateCategoryId(categoryId.Value);
+        if (status != null) UpdateStatus(status.Value);
         if (attributes != null) UpdateAttributes(attributes);
         if (metaTitle != null || metaDescription != null || metaImage != null)
         {
@@ -176,6 +179,11 @@ public class Product : IEntity
     {
         if (categoryId == Guid.Empty) throw new ArgumentNullException(nameof(categoryId), "Категорія не може бути порожньою.");
         _categoryId = categoryId;
+    }
+
+    public void UpdateStatus(ProductStatus status)
+    {
+        Status = status;
     }
 
     public void UpdateAttributes(Dictionary<string, string>? attributes)

@@ -46,7 +46,7 @@ public class Notification : IEntity
         if (title != null) UpdateTitle(title);
     }
 
-    public void Read()
+    public void MarkAsRead()
     {
         IsRead = true;
     }

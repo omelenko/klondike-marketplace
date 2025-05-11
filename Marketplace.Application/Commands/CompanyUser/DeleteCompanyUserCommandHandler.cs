@@ -14,13 +14,12 @@ public class DeleteCompanyUserCommandHandler : IRequestHandler<DeleteCompanyUser
 
     public async Task<bool> Handle(DeleteCompanyUserCommand request, CancellationToken cancellationToken)
     {
-        //var item = await _repository.GetByIdAsync(request.Id);
-        //if (item == null)
-        //    return false;
+        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
+        if (item == null)
+            return false;
 
-        //await _repository.DeleteAsync(item.Id);
-        //return true;
-        return false;
+        await _repository.DeleteAsync(item.Id, cancellationToken);
+        return true;
     }
 }
 

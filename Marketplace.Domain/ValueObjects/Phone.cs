@@ -11,17 +11,6 @@ public record Phone
     {
         if (string.IsNullOrWhiteSpace(value))
             throw new DomainException("Телефон не може бути пустим.");
-
-        // Normalize the phone number to ensure it starts with +380
-        if (value.StartsWith("0") && value.Length == 10) // 0XXXXXXXXX format
-        {
-            value = "+38" + value;
-        }
-        else if (value.StartsWith("380") && value.Length == 12) // 380XXXXXXXXX format
-        {
-            value = "+" + value;
-        }
-
         if (!IsValidUkrainianPhone(value))
             throw new DomainException("Неправильний формат Українського телефонного номеру. Очікується: +380XXYYYYYYY");
 

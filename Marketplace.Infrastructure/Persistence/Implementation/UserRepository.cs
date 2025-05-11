@@ -24,14 +24,17 @@ public class UserRepository : Repository<User>, IUserRepository
         }
         return await query.FirstOrDefaultAsync(e => EF.Property<string>(e, "Username") == Username, cancellationToken);
     }
-    public async Task<User?> GetByEmailAsync(string Email, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
+    public async Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
     {
         IQueryable<User> query = _dbSet;
         foreach (var include in includes)
         {
             query = query.Include(include);
         }
-        return await query.FirstOrDefaultAsync(e => EF.Property<Email>(e, "Email").Value == Email, cancellationToken);
+
+        // Load users and filter in memory because of the Email value object
+        var users = await query.ToListAsync(cancellationToken);
+        return users.FirstOrDefault(u => u.Email.Value == email);
     }
 
     public async Task<User?> GetByEmailOrUsernameAsync(string email, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)

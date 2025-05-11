@@ -27,7 +27,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponse>
             Console.WriteLine($"Login attempt for email: {request.Email}");
 
             // Try to find user by email or username
-            var user = await _userRepository.GetByEmailOrUsernameAsync(request.Email, cancellationToken);
+            var user = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
 
             if (user == null)
             {

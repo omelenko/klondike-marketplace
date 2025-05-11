@@ -17,28 +17,16 @@ public class UpdateCompanyUserCommandHandler : IRequestHandler<UpdateCompanyUser
 
     public async Task<Unit> Handle(UpdateCompanyUserCommand command, CancellationToken cancellationToken)
     {
-        //var item = await _repository.GetByIdAsync(command.Id);
-        //if (item == null)
-        //    throw new InvalidOperationException($"CompanyUser with ID {command.Id} not found.");
+        var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
+        if (item == null)
+            throw new InvalidOperationException($"CompanyUser with ID {command.Id} not found.");
 
 
-        //item.Update(
-        //    isOwner: command.IsOwner
-        //);
+        item.Update(
+            isOwner: command.IsOwner
+        );
 
-        // Викликаємо метод Update із доменної моделі
-        //item.Update(
-        //    name: command.Name,
-        //    slug: command.Slug != null ? new Slug(command.Slug) : null,
-        //    description: command.Description,
-        //    image: command.Image != null ? new Url(command.Image) : null,
-        //    parentId: command.ParentId,
-        //    metaTitle: command.MetaTitle,
-        //    metaDescription: command.MetaDescription,
-        //    metaImage: command.MetaImage != null ? new Url(command.MetaImage) : null
-        //);
-
-        //await _repository.UpdateAsync(item);
+        await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }
