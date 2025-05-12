@@ -2,4 +2,4 @@
 
 namespace Marketplace.Application.Commands.SellerRequest;
 
-public record DeleteSellerRequestCommand(Guid Id) : IRequest<bool>;
+public record DeleteSellerRequestCommand(Guid Id) : IRequest<Unit>;

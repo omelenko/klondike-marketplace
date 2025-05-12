@@ -16,7 +16,7 @@ public class DeleteSellerRequestCommandHandler : IRequestHandler<DeleteSellerReq
     {
         var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
-            return false;
+            throw new InvalidOperationException($"Seller Request with ID {request.Id} not found.");
 
         await _repository.DeleteAsync(item.Id, cancellationToken);
         return Unit.Value;
