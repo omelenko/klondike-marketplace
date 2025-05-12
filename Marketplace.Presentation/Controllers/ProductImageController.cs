@@ -1,6 +1,6 @@
 ﻿
 using Marketplace.Application.Commands.ProductImage;
-using Marketplace.Application.Queries.ProductImage;
+using Marketplace.Application.Queries.SellerRequest;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 

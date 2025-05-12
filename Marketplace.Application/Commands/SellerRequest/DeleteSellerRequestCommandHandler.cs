@@ -3,7 +3,7 @@ using MediatR;
 
 namespace Marketplace.Application.Commands.SellerRequest;
 
-public class DeleteSellerRequestCommandHandler : IRequestHandler<DeleteSellerRequestCommand, Unit>
+public class DeleteSellerRequestCommandHandler : IRequestHandler<DeleteSellerRequestCommand, bool>
 {
     private readonly ISellerRequestRepository _repository;
 
@@ -12,14 +12,14 @@ public class DeleteSellerRequestCommandHandler : IRequestHandler<DeleteSellerReq
         _repository = repository;
     }
 
-    public async Task<Unit> Handle(DeleteSellerRequestCommand request, CancellationToken cancellationToken)
+    public async Task<bool> Handle(DeleteSellerRequestCommand request, CancellationToken cancellationToken)
     {
         var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
-            throw new InvalidOperationException($"Seller Request with ID {request.Id} not found.");
+            return false;
 
         await _repository.DeleteAsync(item.Id, cancellationToken);
-        return Unit.Value;
+        return true;
     }
 }
 
