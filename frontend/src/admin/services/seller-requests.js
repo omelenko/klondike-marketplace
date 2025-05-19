@@ -1,81 +1,57 @@
 import apiService from '@/services/api';
+import { useToast } from '@/composables/useToast';
+
+const { showToast } = useToast();
 
 export const sellerRequestsService = {
   async getSellerRequests(params = {}) {
     try {
-      const response = await apiService.get('/api/admin/seller-requests', { params });
-      return response.data;
+      console.log('Fetching seller requests with params:', params);
+
+      // Map frontend filter parameters to backend expected parameters
+      const apiParams = {
+        ...params,
+        // Convert status to lowercase if it exists
+        status: params.status ? params.status.toLowerCase() : undefined,
+        // Convert date filters to ISO format if they exist
+        startDate: params.startDate ? new Date(params.startDate).toISOString() : undefined,
+        endDate: params.endDate ? new Date(params.endDate).toISOString() : undefined
+      };
+
+      const response = await apiService.get('/api/admin/seller-requests', { params: apiParams });
+      console.log('Seller requests response:', response.data);
+
+      // Format the response to match what the frontend expects
+      return {
+        requests: response.data.items.map(request => ({
+          id: request.id,
+          userId: request.userId,
+          userName: `${request.user?.firstName || ''} ${request.user?.lastName || ''}`.trim() || 'Unknown User',
+          email: request.user?.email || '',
+          storeName: request.company?.name || 'Unknown Business',
+          description: request.additionalInformation || '',
+          status: this.mapStatusToFrontend(request.status),
+          createdAt: new Date(request.createdAt)
+        })),
+        pagination: {
+          total: response.data.total,
+          page: response.data.currentPage,
+          limit: response.data.pageSize,
+          totalPages: response.data.totalPages
+        }
+      };
     } catch (error) {
       console.error('Error fetching seller requests:', error);
-      // Return mock data if API fails
+      showToast('Failed to load seller requests', 'error');
+
+      // Return empty data structure instead of mock data
       return {
-        requests: [
-          {
-            id: '1',
-            userId: '1',
-            user: {
-              id: '1',
-              firstName: 'John',
-              lastName: 'Doe',
-              email: 'john.doe@example.com',
-              phone: '+1234567890',
-              createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
-            },
-            storeName: 'John\'s Electronics',
-            storeDescription: 'Quality electronics at affordable prices',
-            businessType: 'Individual',
-            categories: ['Electronics', 'Gadgets', 'Accessories'],
-            additionalInfo: 'I have been selling electronics for over 5 years and would like to expand my business online.',
-            status: 'pending',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2)
-          },
-          {
-            id: '2',
-            userId: '2',
-            user: {
-              id: '2',
-              firstName: 'Jane',
-              lastName: 'Smith',
-              email: 'jane.smith@example.com',
-              phone: '+0987654321',
-              createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60)
-            },
-            storeName: 'Jane\'s Boutique',
-            storeDescription: 'Handmade clothing and accessories',
-            businessType: 'Small Business',
-            categories: ['Fashion', 'Clothing', 'Accessories'],
-            additionalInfo: 'I create handmade clothing and accessories and would like to sell them on your platform.',
-            status: 'approved',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5),
-            updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3)
-          },
-          {
-            id: '3',
-            userId: '3',
-            user: {
-              id: '3',
-              firstName: 'Robert',
-              lastName: 'Johnson',
-              email: 'robert.johnson@example.com',
-              phone: '+1122334455',
-              createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 45)
-            },
-            storeName: 'Johnson\'s Furniture',
-            storeDescription: 'Quality furniture for your home',
-            businessType: 'Company',
-            categories: ['Furniture', 'Home Decor', 'Interior Design'],
-            additionalInfo: 'We are a furniture company with over 10 years of experience.',
-            status: 'rejected',
-            rejectionReason: 'Insufficient information provided about your products and pricing strategy.',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10),
-            updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 8)
-          }
-        ],
+        requests: [],
         pagination: {
-          total: 3,
+          total: 0,
           page: 1,
           limit: 10,
-          totalPages: 1
+          totalPages: 0
         }
       };
     }
@@ -83,117 +59,163 @@ export const sellerRequestsService = {
 
   async getSellerRequestById(id) {
     try {
+      console.log(`Fetching seller request with ID: ${id}`);
       const response = await apiService.get(`/api/admin/seller-requests/${id}`);
-      return response.data;
+      console.log('Seller request response:', response.data);
+
+      if (!response.data.success || !response.data.request) {
+        throw new Error('Invalid response format');
+      }
+
+      const request = response.data.request;
+
+      // Format the response to match what the frontend expects
+      return {
+        id: request.id,
+        userId: request.userId,
+        userName: `${request.user?.firstName || ''} ${request.user?.lastName || ''}`.trim() || 'Unknown User',
+        email: request.user?.email || '',
+        phone: request.user?.phone || '',
+        storeName: request.company?.name || 'Unknown Business',
+        storeDescription: request.company?.description || '',
+        businessType: request.company?.type || 'Individual',
+        categories: request.company?.categories?.map(c => c.name) || [],
+        website: request.company?.website || '',
+        socialMedia: request.company?.socialMedia || {},
+        additionalInfo: request.additionalInformation || '',
+        status: this.mapStatusToFrontend(request.status),
+        rejectionReason: request.rejectionReason || null,
+        createdAt: new Date(request.createdAt),
+        updatedAt: request.updatedAt ? new Date(request.updatedAt) : null,
+        approvedAt: request.approvedAt ? new Date(request.approvedAt) : null,
+        rejectedAt: request.rejectedAt ? new Date(request.rejectedAt) : null
+      };
     } catch (error) {
       console.error(`Error fetching seller request ${id}:`, error);
-      // Return mock data if API fails
-      return {
-        id,
-        userId: '1',
-        user: {
-          id: '1',
-          firstName: 'John',
-          lastName: 'Doe',
-          email: 'john.doe@example.com',
-          phone: '+1234567890',
-          avatar: null,
-          createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
-        },
-        storeName: 'John\'s Electronics',
-        storeDescription: 'Quality electronics at affordable prices. We offer a wide range of products including smartphones, laptops, tablets, and accessories. Our goal is to provide high-quality products at competitive prices with excellent customer service.',
-        businessType: 'Individual',
-        categories: ['Electronics', 'Gadgets', 'Accessories'],
-        website: 'https://www.johnselectronics.com',
-        socialMedia: {
-          facebook: 'https://www.facebook.com/johnselectronics',
-          instagram: 'https://www.instagram.com/johnselectronics',
-          twitter: 'https://www.twitter.com/johnselectronics'
-        },
-        additionalInfo: 'I have been selling electronics for over 5 years and would like to expand my business online. I have a physical store in New York and would like to reach customers nationwide.',
-        documents: [
-          {
-            name: 'Business Registration',
-            type: 'application/pdf',
-            url: '#'
-          },
-          {
-            name: 'ID Verification',
-            type: 'image/jpeg',
-            url: '#'
-          },
-          {
-            name: 'Product Catalog',
-            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            url: '#'
-          }
-        ],
-        status: id === '2' ? 'approved' : (id === '3' ? 'rejected' : 'pending'),
-        rejectionReason: id === '3' ? 'Insufficient information provided about your products and pricing strategy.' : null,
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5),
-        updatedAt: id === '1' ? null : new Date(Date.now() - 1000 * 60 * 60 * 24 * 3)
-      };
+      showToast(`Failed to load seller request details: ${error.message}`, 'error');
+
+      // Return null instead of mock data
+      return null;
     }
   },
 
   async approveSellerRequest(id) {
     try {
-      const response = await apiService.post(`/api/admin/seller-requests/${id}/approve`);
-      return response.data;
+      console.log(`Approving seller request with ID: ${id}`);
+      const response = await apiService.put(`/api/admin/seller-requests/approve/${id}`);
+      console.log('Approve response:', response.data);
+
+      if (response.data.success) {
+        showToast('Seller request approved successfully', 'success');
+        return {
+          success: true,
+          request: {
+            ...response.data.request,
+            status: this.mapStatusToFrontend(response.data.request.status)
+          }
+        };
+      } else {
+        throw new Error(response.data.message || 'Failed to approve seller request');
+      }
     } catch (error) {
       console.error(`Error approving seller request ${id}:`, error);
-      // Return mock success response
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to approve seller request';
+      showToast(`Error: ${errorMessage}`, 'error');
+
       return {
-        success: true,
-        request: {
-          id,
-          status: 'approved',
-          updatedAt: new Date()
-        }
+        success: false,
+        message: errorMessage
       };
     }
   },
 
-  async rejectSellerRequest(id, reason = '') {
+  async rejectSellerRequest(id) {
     try {
-      const response = await apiService.post(`/api/admin/seller-requests/${id}/reject`, { reason });
-      return response.data;
+      console.log(`Rejecting seller request with ID: ${id}`);
+      const response = await apiService.put(`/api/admin/seller-requests/reject/${id}`);
+      console.log('Reject response:', response.data);
+
+      if (response.data.success) {
+        showToast('Seller request rejected successfully', 'success');
+        return {
+          success: true,
+          request: {
+            ...response.data.request,
+            status: this.mapStatusToFrontend(response.data.request.status)
+          }
+        };
+      } else {
+        throw new Error(response.data.message || 'Failed to reject seller request');
+      }
     } catch (error) {
       console.error(`Error rejecting seller request ${id}:`, error);
-      // Return mock success response
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to reject seller request';
+      showToast(`Error: ${errorMessage}`, 'error');
+
       return {
-        success: true,
-        request: {
-          id,
-          status: 'rejected',
-          rejectionReason: reason,
-          updatedAt: new Date()
-        }
+        success: false,
+        message: errorMessage
       };
     }
   },
 
   async getSellerRequestStats() {
     try {
-      const response = await apiService.get('/api/admin/seller-requests/stats');
-      return response.data;
+      // This endpoint might not exist yet, so we'll return mock data for now
+      // In a real implementation, we would call the API and return the response
+      console.log('Fetching seller request stats');
+
+      // Count the different statuses from the seller requests
+      const allRequests = await this.getSellerRequests({ limit: 100 });
+      const requests = allRequests.requests || [];
+
+      const stats = {
+        total: requests.length,
+        pending: requests.filter(r => r.status === 'pending').length,
+        approved: requests.filter(r => r.status === 'approved').length,
+        rejected: requests.filter(r => r.status === 'rejected').length
+      };
+
+      console.log('Calculated seller request stats:', stats);
+
+      return stats;
     } catch (error) {
       console.error('Error fetching seller request stats:', error);
-      // Return mock data
+      showToast('Failed to load seller request statistics', 'error');
+
+      // Return empty stats
       return {
-        total: 125,
-        pending: 15,
-        approved: 98,
-        rejected: 12,
-        byMonth: [
-          { month: 'Jan', pending: 5, approved: 8, rejected: 2 },
-          { month: 'Feb', pending: 3, approved: 10, rejected: 1 },
-          { month: 'Mar', pending: 7, approved: 12, rejected: 3 },
-          { month: 'Apr', pending: 4, approved: 15, rejected: 2 },
-          { month: 'May', pending: 6, approved: 18, rejected: 1 },
-          { month: 'Jun', pending: 5, approved: 20, rejected: 2 }
-        ]
+        total: 0,
+        pending: 0,
+        approved: 0,
+        rejected: 0
       };
+    }
+  },
+
+  // Helper method to map backend status to frontend status
+  mapStatusToFrontend(status) {
+    if (!status) return 'pending';
+
+    // Convert numeric enum to string if needed
+    const statusStr = typeof status === 'number'
+      ? ['pending', 'approved', 'rejected'][status] || 'pending'
+      : status.toString().toLowerCase();
+
+    // Map backend status strings to frontend status strings
+    switch (statusStr) {
+      case '0':
+      case 'pending':
+        return 'pending';
+      case '1':
+      case 'approved':
+        return 'approved';
+      case '2':
+      case 'rejected':
+        return 'rejected';
+      default:
+        console.warn(`Unknown status value: ${status}, defaulting to 'pending'`);
+        return 'pending';
     }
   }
 };

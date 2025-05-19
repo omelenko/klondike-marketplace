@@ -16,27 +16,27 @@
           <tr v-for="request in requests" :key="request.id">
             <td>{{ request.id }}</td>
             <td>{{ request.userName }}</td>
-            <td>{{ request.businessName }}</td>
-            <td>{{ formatDate(request.submittedAt) }}</td>
+            <td>{{ request.storeName }}</td>
+            <td>{{ formatDate(request.createdAt) }}</td>
             <td>
               <status-badge :status="request.status" />
             </td>
             <td>
               <div class="buttons are-small">
-                <button 
-                  class="button is-info" 
+                <button
+                  class="button is-info"
                   @click="$emit('view', request.id)">
                   <span class="icon"><i class="fas fa-eye"></i></span>
                 </button>
-                <button 
-                  v-if="request.status === 'Pending'"
-                  class="button is-success" 
+                <button
+                  v-if="request.status.toLowerCase() === 'pending'"
+                  class="button is-success"
                   @click="$emit('approve', request.id)">
                   <span class="icon"><i class="fas fa-check"></i></span>
                 </button>
-                <button 
-                  v-if="request.status === 'Pending'"
-                  class="button is-danger" 
+                <button
+                  v-if="request.status.toLowerCase() === 'pending'"
+                  class="button is-danger"
                   @click="$emit('reject', request.id)">
                   <span class="icon"><i class="fas fa-times"></i></span>
                 </button>

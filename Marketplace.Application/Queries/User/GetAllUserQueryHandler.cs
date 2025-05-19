@@ -26,28 +26,36 @@ public class GetAllUserQueryHandler : IRequestHandler<GetAllUserQuery, Paginated
 
     public async Task<PaginatedResponse<UserResponse>> Handle(GetAllUserQuery request, CancellationToken cancellationToken)
     {
-        Expression<Func<Domain.Entities.User, bool>>? filter = null;
-        if (!string.IsNullOrEmpty(request.Filter))
-        {
-            filter = a => a.UserName!.Contains(request.Filter) ||
-                          a.Email.Value.Contains(request.Filter) ||
-                          a.Birthday.ToString()!.Contains(request.Filter);
-        }
-
-        var users = await _repository.GetAllAsync(
-            filter: filter,
+        // Get all users first without filtering
+        var allUsers = await _repository.GetAllAsync(
+            filter: null, // No filter initially
             orderBy: request.OrderBy,
             descending: request.Descending,
-            page: request.Page,
-            pageSize: request.PageSize,
             cancellationToken: cancellationToken
         );
-        int total = users.Count();
 
-        var mappedData = _mapper.Map<List<UserResponse>>(users);
+        // Apply filtering in memory
+        var filteredUsers = allUsers;
+        if (!string.IsNullOrEmpty(request.Filter))
+        {
+            string filter = request.Filter.ToLower();
+            filteredUsers = allUsers.Where(u =>
+                (u.UserName != null && u.UserName.ToLower().Contains(filter)) ||
+                (u.Email != null && u.Email.Value.ToLower().Contains(filter))
+            ).ToList();
+        }
 
+        // Apply pagination in memory
+        int total = filteredUsers.Count();
         int page = request.Page ?? 1;
         int pageSize = request.PageSize ?? 15;
+
+        var pagedUsers = filteredUsers
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        var mappedData = _mapper.Map<List<UserResponse>>(pagedUsers);
         int lastPage = (int)Math.Ceiling(total / (double)pageSize);
         int from = ((page - 1) * pageSize) + 1;
         int to = Math.Min(from + pageSize - 1, total);

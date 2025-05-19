@@ -53,6 +53,12 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IShippingMethodRepository, ShippingMethodRepository>();
         services.AddScoped<IWishlistItemRepository, WishlistItemRepository>();
         services.AddScoped<IWishlistRepository, WishlistRepository>();
+        services.AddScoped<ISellerRequestRepository, SellerRequestRepository>();
+
+        // Register seeders
+        services.AddScoped<Persistence.Seeders.UserSeeder>();
+        services.AddScoped<Persistence.Seeders.CompanySeeder>();
+        services.AddScoped<Persistence.Seeders.SellerRequestSeeder>();
 
 
         // Додавання логування (як приклад)

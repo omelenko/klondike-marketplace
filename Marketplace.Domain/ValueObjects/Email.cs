@@ -29,5 +29,8 @@ public record Email
         }
     }
 
+    // Override ToString to return just the email value
+    public override string ToString() => Value;
+
     public static implicit operator string(Email email) => email.Value;
 }

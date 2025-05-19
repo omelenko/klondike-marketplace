@@ -41,26 +41,49 @@
       </div>
 
       <!-- Filter Controls -->
-      <div class="filter-controls">
+      <div class="filter-box">
         <div class="columns is-vcentered">
           <div class="column is-4">
-            <label class="filter-label">Business customers only</label>
-            <div class="select is-fullwidth">
-              <select>
-                <option value="">-</option>
-                <option value="yes">Yes</option>
-                <option value="no">No</option>
-              </select>
+            <div class="field">
+              <label class="label">Business customers only</label>
+              <div class="control">
+                <div class="select is-fullwidth">
+                  <select>
+                    <option value="">All Customers</option>
+                    <option value="yes">Business Only</option>
+                    <option value="no">Non-Business Only</option>
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
           <div class="column is-4">
-            <label class="filter-label">Start date</label>
-            <input type="date" class="date-picker" value="2023-01-01">
+            <div class="field">
+              <label class="label">Start date</label>
+              <div class="control">
+                <input type="date" class="input" value="2023-01-01">
+              </div>
+            </div>
           </div>
           <div class="column is-4">
-            <label class="filter-label">End date</label>
-            <input type="date" class="date-picker" value="2023-04-30">
+            <div class="field">
+              <label class="label">End date</label>
+              <div class="control">
+                <input type="date" class="input" value="2023-04-30">
+              </div>
+            </div>
           </div>
+        </div>
+
+        <div class="filter-buttons">
+          <button class="button is-light" type="button">
+            <span class="icon"><i class="fas fa-undo"></i></span>
+            <span>Reset</span>
+          </button>
+          <button class="button is-primary" type="button">
+            <span class="icon"><i class="fas fa-filter"></i></span>
+            <span>Apply Filters</span>
+          </button>
         </div>
       </div>
     </div>
@@ -600,20 +623,22 @@ onMounted(() => {
   border-color: var(--accent-color);
 }
 
-.date-picker {
-  width: 100%;
-  background-color: var(--darker-bg);
-  color: var(--text-primary);
+.filter-box {
+  background-color: var(--card-bg);
+  border-radius: 8px;
+  padding: var(--space-5, 1.25rem);
+  margin-bottom: var(--space-5, 1.25rem);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
-  padding: 0.5rem 1rem;
-  height: 2.5rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
-.date-picker:hover {
-  border-color: var(--accent-color);
+.filter-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3, 0.75rem);
+  margin-top: var(--space-4, 1rem);
+  padding-top: var(--space-4, 1rem);
+  border-top: 1px solid var(--border-color);
 }
 
 /* Welcome card */

@@ -20,8 +20,8 @@
               </div>
             </div>
             <div class="control">
-              <button 
-                class="button is-primary" 
+              <button
+                class="button is-primary"
                 @click="fetchRequests"
                 :class="{ 'is-loading': loading }">
                 Filter
@@ -49,29 +49,29 @@
         </div>
         <div v-else>
           <div class="columns is-multiline">
-            <div 
-              v-for="request in requests" 
-              :key="request.id" 
+            <div
+              v-for="request in requests"
+              :key="request.id"
               class="column is-12-tablet is-6-desktop">
               <div class="card seller-request-card">
                 <div class="card-content">
                   <div class="media">
                     <div class="media-left">
                       <figure class="image is-64x64">
-                        <img 
-                          :src="request.user.avatar || 'https://via.placeholder.com/64'" 
-                          :alt="request.user.firstName + ' ' + request.user.lastName"
+                        <img
+                          src="https://via.placeholder.com/64?text=User"
+                          :alt="request.userName || 'User'"
                           @error="handleImageError">
                       </figure>
                     </div>
                     <div class="media-content">
-                      <p class="title is-4">{{ request.user.firstName }} {{ request.user.lastName }}</p>
+                      <p class="title is-4">{{ request.userName || 'Unknown User' }}</p>
                       <p class="subtitle is-6">
-                        <a :href="`mailto:${request.user.email}`">{{ request.user.email }}</a>
+                        <a :href="`mailto:${request.email}`">{{ request.email }}</a>
                       </p>
                       <p class="subtitle is-6">
-                        <status-badge 
-                          :status="request.status" 
+                        <status-badge
+                          :status="request.status"
                           type="default" />
                         <span class="ml-2">{{ formatDate(request.createdAt) }}</span>
                       </p>
@@ -83,38 +83,38 @@
                       <label class="label">Store Name</label>
                       <p>{{ request.storeName }}</p>
                     </div>
-                    
+
                     <div class="field">
                       <label class="label">Store Description</label>
-                      <p>{{ request.storeDescription }}</p>
+                      <p>{{ request.storeDescription || 'No description provided' }}</p>
                     </div>
-                    
-                    <div class="field">
+
+                    <div v-if="request.businessType" class="field">
                       <label class="label">Business Type</label>
                       <p>{{ request.businessType }}</p>
                     </div>
-                    
-                    <div class="field">
+
+                    <div v-if="request.categories && request.categories.length > 0" class="field">
                       <label class="label">Categories</label>
                       <div class="tags">
-                        <span 
-                          v-for="(category, index) in request.categories" 
-                          :key="index" 
+                        <span
+                          v-for="(category, index) in request.categories"
+                          :key="index"
                           class="tag is-primary is-light">
                           {{ category }}
                         </span>
                       </div>
                     </div>
-                    
+
                     <div v-if="request.additionalInfo" class="field">
                       <label class="label">Additional Information</label>
                       <p>{{ request.additionalInfo }}</p>
                     </div>
-                    
+
                     <div v-if="request.status === 'pending'" class="field is-grouped mt-4">
                       <div class="control">
-                        <button 
-                          class="button is-success" 
+                        <button
+                          class="button is-success"
                           @click="confirmApprove(request)"
                           :class="{ 'is-loading': request.processing }">
                           <span class="icon">
@@ -124,8 +124,8 @@
                         </button>
                       </div>
                       <div class="control">
-                        <button 
-                          class="button is-danger" 
+                        <button
+                          class="button is-danger"
                           @click="confirmReject(request)"
                           :class="{ 'is-loading': request.processing }">
                           <span class="icon">
@@ -135,10 +135,10 @@
                         </button>
                       </div>
                     </div>
-                    
+
                     <div v-else-if="request.status === 'approved'" class="field mt-4">
-                      <router-link 
-                        :to="`/admin/users/${request.userId}`" 
+                      <router-link
+                        :to="`/admin/users/${request.userId}`"
                         class="button is-info">
                         <span class="icon">
                           <i class="fas fa-user"></i>
@@ -146,7 +146,7 @@
                         <span>View Seller Profile</span>
                       </router-link>
                     </div>
-                    
+
                     <div v-else-if="request.status === 'rejected'" class="field mt-4">
                       <p class="has-text-danger">
                         <span class="icon">
@@ -163,10 +163,10 @@
               </div>
             </div>
           </div>
-          
+
           <!-- Pagination -->
-          <pagination 
-            :current-page="currentPage" 
+          <pagination
+            :current-page="currentPage"
             :total-pages="totalPages"
             @page-changed="handlePageChange" />
         </div>
@@ -177,7 +177,7 @@
     <confirm-dialog
       :is-open="showApproveModal"
       title="Approve Seller Request"
-      :message="`Are you sure you want to approve ${requestToProcess?.user?.firstName} ${requestToProcess?.user?.lastName}'s seller request?`"
+      :message="`Are you sure you want to approve ${requestToProcess?.userName || 'this user'}'s seller request?`"
       confirm-text="Approve"
       cancel-text="Cancel"
       confirm-button-class="is-success"
@@ -193,22 +193,22 @@
           <button class="delete" aria-label="close" @click="cancelProcess"></button>
         </header>
         <section class="modal-card-body">
-          <p>Are you sure you want to reject {{ requestToProcess?.user?.firstName }} {{ requestToProcess?.user?.lastName }}'s seller request?</p>
-          
+          <p>Are you sure you want to reject {{ requestToProcess?.userName || 'this user' }}'s seller request?</p>
+
           <div class="field mt-4">
             <label class="label">Reason for Rejection (Optional)</label>
             <div class="control">
-              <textarea 
-                class="textarea" 
-                v-model="rejectionReason" 
+              <textarea
+                class="textarea"
+                v-model="rejectionReason"
                 placeholder="Provide a reason for rejection">
               </textarea>
             </div>
           </div>
         </section>
         <footer class="modal-card-foot">
-          <button 
-            class="button is-danger" 
+          <button
+            class="button is-danger"
             @click="rejectRequest"
             :class="{ 'is-loading': processing }">
             Reject
@@ -251,14 +251,14 @@ const filters = reactive({
 const fetchRequests = async (page = 1) => {
   loading.value = true;
   currentPage.value = page;
-  
+
   try {
     const response = await sellerRequestsService.getSellerRequests({
       page: currentPage.value,
       limit: itemsPerPage.value,
       status: filters.status
     });
-    
+
     if (response.requests) {
       requests.value = response.requests.map(request => ({
         ...request,
@@ -267,7 +267,7 @@ const fetchRequests = async (page = 1) => {
     } else {
       requests.value = [];
     }
-    
+
     if (response.pagination) {
       totalPages.value = response.pagination.totalPages;
       totalItems.value = response.pagination.total;
@@ -288,7 +288,7 @@ const handlePageChange = (page) => {
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return '';
-  
+
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -325,29 +325,44 @@ const cancelProcess = () => {
 // Approve request
 const approveRequest = async () => {
   if (!requestToProcess.value) return;
-  
+
   // Set processing flag
   const index = requests.value.findIndex(r => r.id === requestToProcess.value.id);
   if (index !== -1) {
     requests.value[index].processing = true;
   }
-  
+
   try {
-    await sellerRequestsService.approveSellerRequest(requestToProcess.value.id);
-    
-    // Update request in list
-    if (index !== -1) {
-      requests.value[index].status = 'approved';
-      requests.value[index].updatedAt = new Date();
-      requests.value[index].processing = false;
+    console.log(`Approving seller request with ID: ${requestToProcess.value.id}`);
+    const result = await sellerRequestsService.approveSellerRequest(requestToProcess.value.id);
+
+    if (result.success) {
+      console.log('Seller request approved successfully:', result);
+
+      // Update request in list
+      if (index !== -1) {
+        requests.value[index].status = 'approved';
+        requests.value[index].updatedAt = new Date();
+        requests.value[index].processing = false;
+      }
+
+      // Close modal
+      showApproveModal.value = false;
+      requestToProcess.value = null;
+
+      // Refresh the list to get updated data
+      await fetchRequests(currentPage.value);
+    } else {
+      console.error('Failed to approve seller request:', result.message);
+
+      // Reset processing flag
+      if (index !== -1) {
+        requests.value[index].processing = false;
+      }
     }
-    
-    // Close modal
-    showApproveModal.value = false;
-    requestToProcess.value = null;
   } catch (error) {
     console.error('Error approving seller request:', error);
-    
+
     // Reset processing flag
     if (index !== -1) {
       requests.value[index].processing = false;
@@ -358,36 +373,47 @@ const approveRequest = async () => {
 // Reject request
 const rejectRequest = async () => {
   if (!requestToProcess.value) return;
-  
+
   processing.value = true;
-  
+
   // Set processing flag
   const index = requests.value.findIndex(r => r.id === requestToProcess.value.id);
   if (index !== -1) {
     requests.value[index].processing = true;
   }
-  
+
   try {
-    await sellerRequestsService.rejectSellerRequest(
-      requestToProcess.value.id, 
-      rejectionReason.value
-    );
-    
-    // Update request in list
-    if (index !== -1) {
-      requests.value[index].status = 'rejected';
-      requests.value[index].updatedAt = new Date();
-      requests.value[index].rejectionReason = rejectionReason.value;
-      requests.value[index].processing = false;
+    console.log(`Rejecting seller request with ID: ${requestToProcess.value.id}`);
+    const result = await sellerRequestsService.rejectSellerRequest(requestToProcess.value.id);
+
+    if (result.success) {
+      console.log('Seller request rejected successfully:', result);
+
+      // Update request in list
+      if (index !== -1) {
+        requests.value[index].status = 'rejected';
+        requests.value[index].updatedAt = new Date();
+        requests.value[index].processing = false;
+      }
+
+      // Close modal
+      showRejectModal.value = false;
+      requestToProcess.value = null;
+      rejectionReason.value = '';
+
+      // Refresh the list to get updated data
+      await fetchRequests(currentPage.value);
+    } else {
+      console.error('Failed to reject seller request:', result.message);
+
+      // Reset processing flag
+      if (index !== -1) {
+        requests.value[index].processing = false;
+      }
     }
-    
-    // Close modal
-    showRejectModal.value = false;
-    requestToProcess.value = null;
-    rejectionReason.value = '';
   } catch (error) {
     console.error('Error rejecting seller request:', error);
-    
+
     // Reset processing flag
     if (index !== -1) {
       requests.value[index].processing = false;

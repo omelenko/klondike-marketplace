@@ -57,15 +57,21 @@ const selectedRequest = ref(null);
 // Fetch seller requests with pagination and filters
 const fetchSellerRequests = async () => {
   loading.value = true;
+  sellerRequests.value = [];
+
   try {
     const response = await sellerRequestsService.getSellerRequests({
       page: currentPage.value,
       ...filters.value
     });
-    sellerRequests.value = response.items;
-    totalPages.value = response.totalPages;
+    sellerRequests.value = response.requests;
+    totalPages.value = response.pagination.totalPages;
+    currentPage.value = response.pagination.page;
   } catch (error) {
     console.error('Error fetching seller requests:', error);
+    // Reset pagination to avoid issues
+    totalPages.value = 1;
+    currentPage.value = 1;
   } finally {
     loading.value = false;
   }
@@ -87,12 +93,15 @@ const applyFilters = (newFilters) => {
 // View request details
 const viewRequestDetails = async (requestId) => {
   loading.value = true;
+  selectedRequest.value = null;
+
   try {
     const requestDetails = await sellerRequestsService.getSellerRequestById(requestId);
     selectedRequest.value = requestDetails;
     isRequestDetailsModalOpen.value = true;
   } catch (error) {
     console.error('Error fetching seller request details:', error);
+    // Don't open the modal if there's an error
   } finally {
     loading.value = false;
   }
@@ -108,12 +117,15 @@ const closeRequestDetailsModal = () => {
 const approveRequest = async (requestId) => {
   loading.value = true;
   try {
-    await sellerRequestsService.approveSellerRequest(requestId);
-    fetchSellerRequests();
+    const result = await sellerRequestsService.approveSellerRequest(requestId);
+    if (result.success) {
+      // Refresh the list after successful approval
+      fetchSellerRequests();
 
-    // Close the modal if it's open
-    if (isRequestDetailsModalOpen.value) {
-      closeRequestDetailsModal();
+      // Close the modal if it's open
+      if (isRequestDetailsModalOpen.value) {
+        closeRequestDetailsModal();
+      }
     }
   } catch (error) {
     console.error('Error approving seller request:', error);
@@ -124,14 +136,22 @@ const approveRequest = async (requestId) => {
 
 // Reject seller request
 const rejectRequest = async (requestId, reason) => {
+  if (!reason || reason.trim() === '') {
+    alert('Please provide a reason for rejection');
+    return;
+  }
+
   loading.value = true;
   try {
-    await sellerRequestsService.rejectSellerRequest(requestId, reason);
-    fetchSellerRequests();
+    const result = await sellerRequestsService.rejectSellerRequest(requestId, reason);
+    if (result.success) {
+      // Refresh the list after successful rejection
+      fetchSellerRequests();
 
-    // Close the modal if it's open
-    if (isRequestDetailsModalOpen.value) {
-      closeRequestDetailsModal();
+      // Close the modal if it's open
+      if (isRequestDetailsModalOpen.value) {
+        closeRequestDetailsModal();
+      }
     }
   } catch (error) {
     console.error('Error rejecting seller request:', error);
