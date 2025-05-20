@@ -45,34 +45,17 @@
             </div>
             <div class="column is-4 has-text-right">
               <div class="buttons is-right">
-                <button 
-                  class="button is-primary" 
+                <button
+                  class="button is-primary"
                   @click="openEditModal">
                   <span class="icon">
                     <i class="fas fa-edit"></i>
                   </span>
                   <span>Edit</span>
                 </button>
-                <button 
-                  v-if="user.status !== 'banned'"
-                  class="button is-warning" 
-                  @click="confirmBan">
-                  <span class="icon">
-                    <i class="fas fa-ban"></i>
-                  </span>
-                  <span>Ban User</span>
-                </button>
-                <button 
-                  v-else
-                  class="button is-success" 
-                  @click="confirmUnban">
-                  <span class="icon">
-                    <i class="fas fa-check"></i>
-                  </span>
-                  <span>Unban User</span>
-                </button>
-                <button 
-                  class="button is-danger" 
+
+                <button
+                  class="button is-danger"
                   @click="confirmDelete">
                   <span class="icon">
                     <i class="fas fa-trash"></i>
@@ -94,17 +77,17 @@
             </div>
             <div class="card-content">
               <div class="user-avatar">
-                <img 
-                  :src="user.avatar || 'https://via.placeholder.com/150'" 
+                <img
+                  :src="user.avatar || 'https://via.placeholder.com/150'"
                   :alt="`${user.firstName} ${user.lastName}`"
                   @error="handleImageError">
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Username</h3>
                 <p class="info-value">{{ user.username }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Role</h3>
                 <p class="info-value">
@@ -113,21 +96,21 @@
                   </span>
                 </p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Status</h3>
                 <p class="info-value">
-                  <status-badge 
-                    :status="user.status" 
+                  <status-badge
+                    :status="user.status"
                     type="user" />
                 </p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Registered</h3>
                 <p class="info-value">{{ formatDate(user.createdAt) }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Last Login</h3>
                 <p class="info-value">{{ user.lastLogin ? formatDate(user.lastLogin) : 'Never' }}</p>
@@ -146,12 +129,12 @@
                   <a :href="`mailto:${user.email}`">{{ user.email }}</a>
                 </p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Phone</h3>
                 <p class="info-value">{{ user.phone || 'Not provided' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Address</h3>
                 <address class="address">
@@ -177,8 +160,8 @@
             <div class="card-header">
               <p class="card-header-title">Orders</p>
               <div class="card-header-icon">
-                <router-link 
-                  :to="`/admin/orders?userId=${user.id}`" 
+                <router-link
+                  :to="`/admin/orders?userId=${user.id}`"
                   class="button is-small is-primary is-outlined">
                   <span>View All</span>
                   <span class="icon is-small">
@@ -219,20 +202,20 @@
                         <td>{{ formatDate(order.createdAt) }}</td>
                         <td>{{ formatCurrency(order.total) }}</td>
                         <td>
-                          <status-badge 
-                            :status="order.status" 
+                          <status-badge
+                            :status="order.status"
                             type="order" />
                         </td>
                         <td>
-                          <status-badge 
-                            :status="order.paymentStatus" 
+                          <status-badge
+                            :status="order.paymentStatus"
                             type="payment" />
                         </td>
                         <td>
                           <div class="buttons are-small">
-                            <router-link 
-                              :to="`/admin/orders/${order.id}`" 
-                              class="button is-info" 
+                            <router-link
+                              :to="`/admin/orders/${order.id}`"
+                              class="button is-info"
                               title="View">
                               <span class="icon is-small">
                                 <i class="fas fa-eye"></i>
@@ -257,22 +240,22 @@
                 <h3 class="info-label">Store Name</h3>
                 <p class="info-value">{{ user.sellerInfo?.storeName || 'Not set' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Store Description</h3>
                 <p class="info-value">{{ user.sellerInfo?.storeDescription || 'Not provided' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Products</h3>
                 <p class="info-value">{{ user.sellerInfo?.productCount || 0 }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Sales</h3>
                 <p class="info-value">{{ user.sellerInfo?.salesCount || 0 }} orders</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Revenue</h3>
                 <p class="info-value">{{ formatCurrency(user.sellerInfo?.totalRevenue || 0) }}</p>
@@ -315,145 +298,13 @@
     </div>
 
     <!-- Edit User Modal -->
-    <div class="modal" :class="{ 'is-active': showEditModal }">
-      <div class="modal-background" @click="closeEditModal"></div>
-      <div class="modal-card">
-        <header class="modal-card-head">
-          <p class="modal-card-title">Edit User</p>
-          <button class="delete" aria-label="close" @click="closeEditModal"></button>
-        </header>
-        <section class="modal-card-body">
-          <div class="field">
-            <label class="label">First Name*</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="text" 
-                v-model="userForm.firstName" 
-                required
-                placeholder="Enter first name">
-            </div>
-          </div>
-          
-          <div class="field">
-            <label class="label">Last Name*</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="text" 
-                v-model="userForm.lastName" 
-                required
-                placeholder="Enter last name">
-            </div>
-          </div>
-          
-          <div class="field">
-            <label class="label">Username*</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="text" 
-                v-model="userForm.username" 
-                required
-                placeholder="Enter username">
-            </div>
-          </div>
-          
-          <div class="field">
-            <label class="label">Email*</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="email" 
-                v-model="userForm.email" 
-                required
-                placeholder="Enter email">
-            </div>
-          </div>
-          
-          <div class="field">
-            <label class="label">Phone</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="tel" 
-                v-model="userForm.phone" 
-                placeholder="Enter phone number">
-            </div>
-          </div>
-          
-          <div class="field">
-            <label class="label">Role*</label>
-            <div class="control">
-              <div class="select is-fullwidth">
-                <select v-model="userForm.role" required>
-                  <option value="admin">Admin</option>
-                  <option value="seller">Seller</option>
-                  <option value="customer">Customer</option>
-                </select>
-              </div>
-            </div>
-          </div>
-          
-          <div class="field">
-            <label class="label">Status*</label>
-            <div class="control">
-              <div class="select is-fullwidth">
-                <select v-model="userForm.status" required>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                  <option value="banned">Banned</option>
-                  <option value="pending">Pending</option>
-                </select>
-              </div>
-            </div>
-          </div>
-          
-          <div class="field">
-            <label class="label">New Password</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="password" 
-                v-model="userForm.password" 
-                placeholder="Leave blank to keep current password">
-            </div>
-          </div>
-        </section>
-        <footer class="modal-card-foot">
-          <button 
-            class="button is-primary" 
-            @click="updateUser"
-            :class="{ 'is-loading': saving }"
-            :disabled="!isFormValid">
-            Update User
-          </button>
-          <button class="button" @click="closeEditModal">Cancel</button>
-        </footer>
-      </div>
-    </div>
+    <user-form-modal
+      :is-open="showEditModal"
+      :user="user.value"
+      @close="closeEditModal"
+      @save="updateUser" />
 
-    <!-- Ban Confirmation Modal -->
-    <confirm-dialog
-      :is-open="showBanModal"
-      title="Ban User"
-      :message="`Are you sure you want to ban ${user.firstName} ${user.lastName}? This will prevent them from logging in.`"
-      confirm-text="Ban User"
-      cancel-text="Cancel"
-      confirm-button-class="is-warning"
-      @confirm="banUser"
-      @cancel="cancelBan" />
 
-    <!-- Unban Confirmation Modal -->
-    <confirm-dialog
-      :is-open="showUnbanModal"
-      title="Unban User"
-      :message="`Are you sure you want to unban ${user.firstName} ${user.lastName}? This will allow them to log in again.`"
-      confirm-text="Unban User"
-      cancel-text="Cancel"
-      confirm-button-class="is-success"
-      @confirm="unbanUser"
-      @cancel="cancelUnban" />
 
     <!-- Delete Confirmation Modal -->
     <confirm-dialog
@@ -468,15 +319,18 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { usersService } from '@/admin/services/users';
 import { ordersService } from '@/admin/services/orders';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
+import UserFormModal from '@/admin/components/users/UserFormModal.vue';
+import { useToast } from '@/composables/useToast';
 
 const route = useRoute();
 const router = useRouter();
+const { showToast } = useToast();
 
 // State
 const loading = ref(true);
@@ -489,21 +343,6 @@ const userActivity = ref([]);
 
 // Edit user state
 const showEditModal = ref(false);
-const saving = ref(false);
-const userForm = reactive({
-  firstName: '',
-  lastName: '',
-  username: '',
-  email: '',
-  phone: '',
-  role: '',
-  status: '',
-  password: ''
-});
-
-// Ban/Unban state
-const showBanModal = ref(false);
-const showUnbanModal = ref(false);
 
 // Delete state
 const showDeleteModal = ref(false);
@@ -511,18 +350,26 @@ const showDeleteModal = ref(false);
 // Computed properties
 const userId = computed(() => route.params.id);
 
-const isFormValid = computed(() => {
-  return userForm.firstName && userForm.lastName && userForm.username && userForm.email && userForm.role && userForm.status;
-});
-
 // Fetch user data
 const fetchUser = async () => {
   loading.value = true;
   error.value = null;
-  
+
   try {
     const data = await usersService.getUserById(userId.value);
     user.value = data;
+
+    // If the user data doesn't have firstName/lastName (backend might return username only),
+    // try to extract them from the username
+    if (!user.value.firstName && !user.value.lastName && user.value.username) {
+      const nameParts = user.value.username.split(' ');
+      if (nameParts.length > 0) {
+        user.value.firstName = nameParts[0];
+        if (nameParts.length > 1) {
+          user.value.lastName = nameParts.slice(1).join(' ');
+        }
+      }
+    }
   } catch (err) {
     console.error('Error fetching user:', err);
     error.value = 'Failed to load user data. Please try again.';
@@ -534,10 +381,10 @@ const fetchUser = async () => {
 // Fetch user orders
 const fetchUserOrders = async () => {
   loadingOrders.value = true;
-  
+
   try {
     const response = await ordersService.getOrdersByCustomer(userId.value, { limit: 5 });
-    
+
     if (response.orders) {
       userOrders.value = response.orders;
     } else {
@@ -553,7 +400,7 @@ const fetchUserOrders = async () => {
 // Fetch user activity
 const fetchUserActivity = async () => {
   loadingActivity.value = true;
-  
+
   try {
     const activity = await usersService.getUserActivity(userId.value);
     userActivity.value = activity;
@@ -567,7 +414,7 @@ const fetchUserActivity = async () => {
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return '';
-  
+
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -578,7 +425,7 @@ const formatDate = (dateString) => {
 // Format date and time
 const formatDateTime = (dateString) => {
   if (!dateString) return '';
-  
+
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -599,13 +446,13 @@ const formatCurrency = (value) => {
 // Get role class
 const getRoleClass = (role) => {
   if (!role) return 'is-light';
-  
+
   switch (role.toLowerCase()) {
     case 'admin':
       return 'is-danger';
     case 'seller':
       return 'is-info';
-    case 'customer':
+    case 'buyer':
       return 'is-success';
     default:
       return 'is-light';
@@ -659,17 +506,6 @@ const handleImageError = (event) => {
 
 // Open edit modal
 const openEditModal = () => {
-  // Fill form with user data
-  userForm.id = user.value.id;
-  userForm.firstName = user.value.firstName;
-  userForm.lastName = user.value.lastName;
-  userForm.username = user.value.username;
-  userForm.email = user.value.email;
-  userForm.phone = user.value.phone || '';
-  userForm.role = user.value.role;
-  userForm.status = user.value.status;
-  userForm.password = '';
-  
   showEditModal.value = true;
 };
 
@@ -679,76 +515,52 @@ const closeEditModal = () => {
 };
 
 // Update user
-const updateUser = async () => {
-  if (!isFormValid.value) return;
-  
-  saving.value = true;
-  
+const updateUser = async (userData) => {
   try {
-    await usersService.updateUser(userForm.id, userForm);
-    
-    // Update user data
-    user.value = {
-      ...user.value,
-      firstName: userForm.firstName,
-      lastName: userForm.lastName,
-      username: userForm.username,
-      email: userForm.email,
-      phone: userForm.phone,
-      role: userForm.role,
-      status: userForm.status
-    };
-    
-    // Close modal
+    // Log the user data being updated (without password)
+    const debugPayload = { ...userData };
+    if (debugPayload.password) {
+      debugPayload.password = '[REDACTED]';
+    }
+    console.log('Updating user with data:', debugPayload);
+    console.log('Password field included in payload:', Object.prototype.hasOwnProperty.call(userData, 'password'));
+
+    const updatedUser = await usersService.updateUser(userData.id, userData);
+    showToast('✅ User updated successfully', 'success');
+
+    console.log('Updated user data received from server:', updatedUser);
+
+    // Refresh user data from the server
+    await fetchUser();
+
+    // Close modal only after successful update
     closeEditModal();
-  } catch (err) {
-    console.error('Error updating user:', err);
-  } finally {
-    saving.value = false;
+  } catch (error) {
+    console.error('Error updating user:', error);
+
+    // Get detailed error message
+    let errorMessage = 'An unexpected error occurred';
+
+    if (error.message) {
+      errorMessage = error.message;
+    } else if (error.response?.data?.message) {
+      errorMessage = error.response.data.message;
+    }
+
+    // Check for specific error about password field
+    if (errorMessage.includes('Password field')) {
+      errorMessage = 'Password field should be removed when not updating password. Please try again.';
+      console.error('Password field error detected. This should not happen with the current implementation.');
+    }
+
+    // Show error toast
+    showToast(`❌ ${errorMessage}`, 'error');
+
+    // Don't close the modal on error so the user can fix the issue
   }
 };
 
-// Confirm ban
-const confirmBan = () => {
-  showBanModal.value = true;
-};
 
-// Cancel ban
-const cancelBan = () => {
-  showBanModal.value = false;
-};
-
-// Ban user
-const banUser = async () => {
-  try {
-    await usersService.banUser(userId.value);
-    user.value.status = 'banned';
-    showBanModal.value = false;
-  } catch (err) {
-    console.error('Error banning user:', err);
-  }
-};
-
-// Confirm unban
-const confirmUnban = () => {
-  showUnbanModal.value = true;
-};
-
-// Cancel unban
-const cancelUnban = () => {
-  showUnbanModal.value = false;
-};
-
-// Unban user
-const unbanUser = async () => {
-  try {
-    await usersService.unbanUser(userId.value);
-    user.value.status = 'active';
-    showUnbanModal.value = false;
-  } catch (err) {
-    console.error('Error unbanning user:', err);
-  }
-};
 
 // Confirm delete
 const confirmDelete = () => {
@@ -764,9 +576,12 @@ const cancelDelete = () => {
 const deleteUser = async () => {
   try {
     await usersService.deleteUser(userId.value);
+
+    // Navigate back to the users list
     router.push('/admin/users');
   } catch (err) {
     console.error('Error deleting user:', err);
+    // Error handling is done in the service
   }
 };
 

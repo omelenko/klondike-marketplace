@@ -20,7 +20,7 @@
       </div>
 
       <!-- Filters -->
-      <div class="card mb-4">
+      <div class="card mb-4 filter-box">
         <div class="card-content">
           <div class="columns">
             <div class="column is-4">
@@ -60,26 +60,37 @@
             </div>
             <div class="column is-4">
               <div class="field">
-                <label class="label">&nbsp;</label>
-                <div class="field is-grouped">
-                  <div class="control">
-                    <button
-                      class="button is-light"
-                      @click="resetFilters">
-                      Reset
-                    </button>
-                  </div>
-                  <div class="control">
-                    <button
-                      class="button is-primary"
-                      @click="fetchCategories"
-                      :class="{ 'is-loading': loading }">
-                      Apply Filters
-                    </button>
+                <label class="label">Sort By</label>
+                <div class="control">
+                  <div class="select is-fullwidth">
+                    <select v-model="sortBy" @change="fetchCategories">
+                      <option value="name">Name</option>
+                      <option value="createdAt">Date Created</option>
+                      <option value="updatedAt">Date Updated</option>
+                      <option value="productCount">Product Count</option>
+                    </select>
                   </div>
                 </div>
               </div>
             </div>
+          </div>
+
+          <div class="filter-buttons">
+            <button
+              class="button is-light"
+              @click="resetFilters"
+              type="button">
+              <span class="icon"><i class="fas fa-undo"></i></span>
+              <span>Reset</span>
+            </button>
+            <button
+              class="button is-primary"
+              @click="fetchCategories"
+              :class="{ 'is-loading': loading }"
+              type="button">
+              <span class="icon"><i class="fas fa-filter"></i></span>
+              <span>Apply Filters</span>
+            </button>
           </div>
         </div>
       </div>

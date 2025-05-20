@@ -30,34 +30,44 @@
       <p class="mt-3">Loading dashboard data...</p>
     </div>
 
+    <div v-else-if="error">
+      <div class="notification is-danger">
+        <p>{{ error }}</p>
+        <button class="button is-danger is-light mt-3" @click="fetchDashboardData">
+          <span class="icon"><i class="fas fa-sync-alt"></i></span>
+          <span>Try Again</span>
+        </button>
+      </div>
+    </div>
+
     <div v-else>
       <!-- Stats Cards -->
       <div class="columns is-multiline">
         <div class="column is-3">
           <admin-stat-card
             title="Products"
-            :value="stats.products"
+            :value="stats.products || 0"
             icon="box"
             color="is-info" />
         </div>
         <div class="column is-3">
           <admin-stat-card
             title="Users"
-            :value="stats.users"
+            :value="stats.users || 0"
             icon="users"
             color="is-success" />
         </div>
         <div class="column is-3">
           <admin-stat-card
             title="Orders"
-            :value="stats.orders"
+            :value="stats.orders || 0"
             icon="shopping-cart"
             color="is-warning" />
         </div>
         <div class="column is-3">
           <admin-stat-card
             title="Revenue"
-            :value="formatCurrency(stats.revenue)"
+            :value="formatCurrency(stats.revenue || 0)"
             icon="hryvnia"
             color="is-primary" />
         </div>
@@ -68,20 +78,29 @@
         <div class="column is-8">
           <sales-chart
             :data="salesData"
+            :loading="salesChartLoading"
             @period-changed="handlePeriodChange" />
         </div>
         <div class="column is-4">
-          <orders-by-status-chart :data="ordersByStatus" />
+          <orders-by-status-chart
+            :data="ordersByStatus"
+            :loading="loading" />
         </div>
       </div>
 
       <!-- Recent Activity -->
       <div class="columns">
         <div class="column is-6">
-          <recent-orders :orders="recentOrders" />
+          <recent-orders
+            :orders="recentOrders"
+            :loading="loadingOrders" />
         </div>
         <div class="column is-6">
-          <pending-seller-requests :requests="sellerRequests" />
+          <pending-seller-requests
+            :requests="sellerRequests"
+            :loading="loadingSellerRequests"
+            @approve="approveSellerRequest"
+            @reject="rejectSellerRequest" />
 
           <!-- Quick Actions Card -->
           <div class="card mt-4">
@@ -124,8 +143,11 @@ import RecentOrders from '@/admin/components/dashboard/RecentOrders.vue';
 import PendingSellerRequests from '@/admin/components/dashboard/PendingSellerRequests.vue';
 import { dashboardService } from '@/admin/services/dashboard';
 
-// Loading state
+// Loading states
 const loading = ref(true);
+const loadingSellerRequests = ref(false);
+const loadingOrders = ref(false);
+const salesChartLoading = ref(false);
 const error = ref(null);
 
 // Stats data
@@ -165,27 +187,70 @@ const fetchDashboardData = async () => {
     clearTimeout(fetchDataTimeout);
   }
 
-  // Set loading state immediately
+  // Set loading states immediately
   loading.value = true;
+  loadingOrders.value = true;
+  loadingSellerRequests.value = true;
   error.value = null;
 
   // Use a small timeout to debounce rapid calls
   fetchDataTimeout = setTimeout(async () => {
     try {
+      // Fetch main dashboard data
       const data = await dashboardService.getDashboardData();
-      stats.value = data.stats;
-      salesData.value = data.salesData;
-      ordersByStatus.value = data.ordersByStatus;
-      recentOrders.value = data.recentOrders;
-      sellerRequests.value = data.sellerRequests;
+
+      // Update stats
+      stats.value = data.stats || {
+        products: 0,
+        users: 0,
+        orders: 0,
+        revenue: 0
+      };
+
+      // Update sales data
+      salesData.value = data.salesData || [];
+
+      // Update orders by status
+      ordersByStatus.value = data.ordersByStatus || [];
+
+      // Update recent orders
+      recentOrders.value = data.recentOrders || [];
+      loadingOrders.value = false;
+
+      // Update seller requests
+      sellerRequests.value = data.sellerRequests || [];
+      loadingSellerRequests.value = false;
     } catch (err) {
       // Only show error if it's not a cancelled request
       if (!err.message?.includes('canceled') && !err.message?.includes('aborted')) {
         console.error('Error fetching dashboard data:', err);
-        error.value = 'Failed to load dashboard data. Please try again later.';
+
+        // Set a user-friendly error message
+        if (err.response) {
+          // Server responded with an error status
+          if (err.response.status === 401) {
+            error.value = 'You are not authorized to view this data. Please log in again.';
+          } else if (err.response.status === 403) {
+            error.value = 'You do not have permission to access this data.';
+          } else if (err.response.status === 404) {
+            error.value = 'The requested data could not be found.';
+          } else if (err.response.status >= 500) {
+            error.value = 'A server error occurred. Please try again later.';
+          } else {
+            error.value = err.response.data?.message || 'Failed to load dashboard data. Please try again later.';
+          }
+        } else if (err.request) {
+          // Request was made but no response received
+          error.value = 'Could not connect to the server. Please check your internet connection.';
+        } else {
+          // Something else happened
+          error.value = 'Failed to load dashboard data. Please try again later.';
+        }
       }
     } finally {
       loading.value = false;
+      loadingOrders.value = false;
+      loadingSellerRequests.value = false;
       fetchDataTimeout = null;
     }
   }, 100); // Small delay to prevent multiple rapid calls
@@ -201,18 +266,38 @@ const handlePeriodChange = async (period) => {
 
   selectedPeriod.value = period;
 
+  // Set loading state for sales chart
+  salesChartLoading.value = true;
+  error.value = null;
+
   // Use a small timeout to debounce rapid calls
   periodChangeTimeout = setTimeout(async () => {
     try {
       const data = await dashboardService.getSalesData(period);
-      salesData.value = data;
+      salesData.value = data || [];
     } catch (err) {
       // Only show error if it's not a cancelled request
       if (!err.message?.includes('canceled') && !err.message?.includes('aborted')) {
         console.error('Error fetching sales data:', err);
-        error.value = err.message || `Failed to load sales data for period: ${period}`;
+
+        // Set a user-friendly error message
+        if (err.response) {
+          // Server responded with an error status
+          if (err.response.status >= 500) {
+            error.value = 'A server error occurred while loading sales data. Please try again later.';
+          } else {
+            error.value = err.response.data?.message || `Failed to load sales data for period: ${period}`;
+          }
+        } else if (err.request) {
+          // Request was made but no response received
+          error.value = 'Could not connect to the server. Please check your internet connection.';
+        } else {
+          // Something else happened
+          error.value = `Failed to load sales data for period: ${period}`;
+        }
       }
     } finally {
+      salesChartLoading.value = false;
       periodChangeTimeout = null;
     }
   }, 100); // Small delay to prevent multiple rapid calls
@@ -221,6 +306,99 @@ const handlePeriodChange = async (period) => {
 onMounted(() => {
   fetchDashboardData();
 });
+
+// Handle seller request approval
+const approveSellerRequest = async (id) => {
+  try {
+    loadingSellerRequests.value = true;
+    error.value = null;
+
+    // Call the API to approve the seller request
+    await dashboardService.approveSellerRequest(id);
+
+    // Remove the approved request from the list
+    sellerRequests.value = sellerRequests.value.filter(request => request.id !== id);
+
+    // Show success message (you could add a toast notification here)
+    console.log(`Seller request ${id} approved successfully`);
+  } catch (err) {
+    console.error(`Error approving seller request ${id}:`, err);
+
+    // Set a user-friendly error message
+    if (err.response) {
+      // Server responded with an error status
+      if (err.response.status === 401) {
+        error.value = 'You are not authorized to approve seller requests. Please log in again.';
+      } else if (err.response.status === 403) {
+        error.value = 'You do not have permission to approve seller requests.';
+      } else if (err.response.status === 404) {
+        error.value = 'The seller request could not be found.';
+        // Remove the request from the list since it doesn't exist
+        sellerRequests.value = sellerRequests.value.filter(request => request.id !== id);
+      } else if (err.response.status >= 500) {
+        error.value = 'A server error occurred. Please try again later.';
+      } else {
+        error.value = err.response.data?.message || 'Failed to approve seller request.';
+      }
+    } else if (err.request) {
+      // Request was made but no response received
+      error.value = 'Could not connect to the server. Please check your internet connection.';
+    } else {
+      // Something else happened
+      error.value = 'Failed to approve seller request.';
+    }
+  } finally {
+    loadingSellerRequests.value = false;
+  }
+};
+
+// Handle seller request rejection
+const rejectSellerRequest = async (id) => {
+  try {
+    loadingSellerRequests.value = true;
+    error.value = null;
+
+    // In a real implementation, you might want to show a modal to get the rejection reason
+    const reason = "Application rejected by admin";
+
+    // Call the API to reject the seller request
+    await dashboardService.rejectSellerRequest(id, reason);
+
+    // Remove the rejected request from the list
+    sellerRequests.value = sellerRequests.value.filter(request => request.id !== id);
+
+    // Show success message (you could add a toast notification here)
+    console.log(`Seller request ${id} rejected successfully`);
+  } catch (err) {
+    console.error(`Error rejecting seller request ${id}:`, err);
+
+    // Set a user-friendly error message
+    if (err.response) {
+      // Server responded with an error status
+      if (err.response.status === 401) {
+        error.value = 'You are not authorized to reject seller requests. Please log in again.';
+      } else if (err.response.status === 403) {
+        error.value = 'You do not have permission to reject seller requests.';
+      } else if (err.response.status === 404) {
+        error.value = 'The seller request could not be found.';
+        // Remove the request from the list since it doesn't exist
+        sellerRequests.value = sellerRequests.value.filter(request => request.id !== id);
+      } else if (err.response.status >= 500) {
+        error.value = 'A server error occurred. Please try again later.';
+      } else {
+        error.value = err.response.data?.message || 'Failed to reject seller request.';
+      }
+    } else if (err.request) {
+      // Request was made but no response received
+      error.value = 'Could not connect to the server. Please check your internet connection.';
+    } else {
+      // Something else happened
+      error.value = 'Failed to reject seller request.';
+    }
+  } finally {
+    loadingSellerRequests.value = false;
+  }
+};
 
 // Clean up resources when component is unmounted
 onUnmounted(() => {

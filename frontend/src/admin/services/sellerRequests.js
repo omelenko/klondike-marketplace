@@ -1,235 +1,155 @@
 import apiService from '@/services/api';
+import { showToast } from '@/utils/toast';
 
 export const sellerRequestsService = {
   async getSellerRequests(params = {}) {
     try {
-      const response = await apiService.get('/api/admin/seller-requests', { params });
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching seller requests:', error);
-      // Return mock data if API fails
+      // Map frontend filter parameters to backend expected parameters
+      const apiParams = {
+        ...params,
+        // Convert status to lowercase if it exists
+        status: params.status ? params.status.toLowerCase() : undefined,
+        // Convert date filters to ISO format if they exist
+        startDate: params.startDate ? new Date(params.startDate).toISOString() : undefined,
+        endDate: params.endDate ? new Date(params.endDate).toISOString() : undefined
+      };
+
+      // Make the API request
+      const response = await apiService.get('/api/sellerrequests', { params: apiParams });
+
+      // Format the response to match what the frontend expects
       return {
-        requests: [
-          {
-            id: 'SR-123',
-            userId: '1',
-            userName: 'David Brown',
-            email: 'david.brown@example.com',
-            storeName: 'Tech Gadgets',
-            description: 'Selling the latest tech gadgets and accessories',
-            status: 'Pending',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2)
-          },
-          {
-            id: 'SR-122',
-            userId: '2',
-            userName: 'Sarah Miller',
-            email: 'sarah.miller@example.com',
-            storeName: 'Fashion Hub',
-            description: 'Trendy fashion items for all ages',
-            status: 'Pending',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 5)
-          },
-          {
-            id: 'SR-121',
-            userId: '3',
-            userName: 'James Wilson',
-            email: 'james.wilson@example.com',
-            storeName: 'Home Decor',
-            description: 'Beautiful home decoration items',
-            status: 'Approved',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 12),
-            approvedAt: new Date(Date.now() - 1000 * 60 * 60 * 6),
-            approvedBy: 'Admin'
-          },
-          {
-            id: 'SR-120',
-            userId: '4',
-            userName: 'Emily Davis',
-            email: 'emily.davis@example.com',
-            storeName: 'Handmade Crafts',
-            description: 'Unique handmade crafts and gifts',
-            status: 'Rejected',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
-            rejectedAt: new Date(Date.now() - 1000 * 60 * 60 * 18),
-            rejectedBy: 'Admin',
-            rejectionReason: 'Insufficient information provided'
-          },
-          {
-            id: 'SR-119',
-            userId: '5',
-            userName: 'Michael Wilson',
-            email: 'michael.wilson@example.com',
-            storeName: 'Sports Gear',
-            description: 'Quality sports equipment and apparel',
-            status: 'Approved',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 36),
-            approvedAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
-            approvedBy: 'Admin'
-          }
-        ],
+        requests: response.data.data.map(request => ({
+          id: request.id,
+          userId: request.userId,
+          userName: `${request.user?.firstName || ''} ${request.user?.lastName || ''}`.trim() || 'Unknown User',
+          email: request.user?.email || '',
+          storeName: request.company?.name || 'Unknown Business',
+          description: request.additionalInformation || '',
+          status: request.status.toLowerCase(),
+          rejectionReason: request.rejectionReason || '',
+          createdAt: new Date(request.createdAt)
+        })),
         pagination: {
-          total: 5,
-          page: 1,
-          limit: 10,
-          totalPages: 1
+          total: response.data.total,
+          page: response.data.currentPage,
+          limit: response.data.perPage,
+          totalPages: response.data.lastPage
         }
       };
+    } catch (error) {
+      console.error('Error fetching seller requests:', error);
+      showToast('Failed to load seller requests. Please try again.', 'error');
+      throw error;
     }
   },
 
   async getSellerRequestById(id) {
     try {
-      const response = await apiService.get(`/api/admin/seller-requests/${id}`);
-      return response.data;
+      const response = await apiService.get(`/api/sellerrequests/${id}`);
+
+      // Format the response to match what the frontend expects
+      return {
+        id: response.data.id,
+        userId: response.data.userId,
+        userName: `${response.data.user?.firstName || ''} ${response.data.user?.lastName || ''}`.trim() || 'Unknown User',
+        email: response.data.user?.email || '',
+        storeName: response.data.company?.name || 'Unknown Business',
+        description: response.data.additionalInformation || '',
+        phoneNumber: response.data.user?.phone || '',
+        address: response.data.company?.address || '',
+        website: response.data.company?.website || '',
+        socialMedia: response.data.company?.socialMedia || {},
+        businessType: response.data.company?.type || 'Individual',
+        categories: response.data.company?.categories?.map(c => c.name) || [],
+        documents: response.data.documents?.map(doc => ({
+          id: doc.id,
+          name: doc.name,
+          url: doc.url
+        })) || [],
+        status: response.data.status.toLowerCase(),
+        rejectionReason: response.data.rejectionReason || '',
+        createdAt: new Date(response.data.createdAt)
+      };
     } catch (error) {
       console.error(`Error fetching seller request ${id}:`, error);
-      // Return mock data if API fails
-      return {
-        id,
-        userId: '1',
-        userName: 'David Brown',
-        email: 'david.brown@example.com',
-        storeName: 'Tech Gadgets',
-        description: 'Selling the latest tech gadgets and accessories',
-        phoneNumber: '555-123-4567',
-        address: '123 Main St, New York, NY 10001',
-        website: 'https://techgadgets.example.com',
-        socialMedia: {
-          facebook: 'https://facebook.com/techgadgets',
-          instagram: 'https://instagram.com/techgadgets',
-          twitter: 'https://twitter.com/techgadgets'
-        },
-        businessType: 'Individual',
-        categories: ['Electronics', 'Accessories'],
-        documents: [
-          {
-            id: '1',
-            name: 'Business Registration',
-            url: 'https://example.com/documents/business-registration.pdf'
-          },
-          {
-            id: '2',
-            name: 'ID Proof',
-            url: 'https://example.com/documents/id-proof.pdf'
-          }
-        ],
-        status: 'Pending',
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2)
-      };
+      showToast('Failed to load seller request details. Please try again.', 'error');
+      throw error;
     }
   },
 
-  async approveSellerRequest(id, notes = '') {
+  async approveSellerRequest(id) {
     try {
-      const response = await apiService.post(`/api/admin/seller-requests/${id}/approve`, { notes });
-      return response.data;
+      // Get the current user ID from auth store or session
+      const currentUserId = localStorage.getItem('userId') || '00000000-0000-0000-0000-000000000000';
+
+      const response = await apiService.put(`/api/sellerrequests/approve/${id}`, {
+        id: id,
+        userId: currentUserId
+      });
+
+      showToast('Seller request approved successfully', 'success');
+
+      return {
+        success: true,
+        request: {
+          id: id,
+          status: 'approved',
+          updatedAt: new Date()
+        }
+      };
     } catch (error) {
       console.error(`Error approving seller request ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        request: {
-          id,
-          status: 'Approved',
-          approvedAt: new Date(),
-          approvedBy: 'Admin',
-          notes
-        }
-      };
+      showToast('Failed to approve seller request. Please try again.', 'error');
+      throw error;
     }
   },
 
-  async rejectSellerRequest(id, reason, notes = '') {
+  async rejectSellerRequest(id, reason = '') {
     try {
-      const response = await apiService.post(`/api/admin/seller-requests/${id}/reject`, { reason, notes });
-      return response.data;
+      // Get the current user ID from auth store or session
+      const currentUserId = localStorage.getItem('userId') || '00000000-0000-0000-0000-000000000000';
+
+      const response = await apiService.put(`/api/sellerrequests/reject/${id}`, {
+        id: id,
+        userId: currentUserId,
+        reason: reason
+      });
+
+      showToast('Seller request rejected successfully', 'success');
+
+      return {
+        success: true,
+        request: {
+          id: id,
+          status: 'rejected',
+          rejectionReason: reason,
+          updatedAt: new Date()
+        }
+      };
     } catch (error) {
       console.error(`Error rejecting seller request ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        request: {
-          id,
-          status: 'Rejected',
-          rejectedAt: new Date(),
-          rejectedBy: 'Admin',
-          rejectionReason: reason,
-          notes
-        }
-      };
+      showToast('Failed to reject seller request. Please try again.', 'error');
+      throw error;
     }
   },
 
+  // These methods are not implemented in the backend
   async addSellerRequestNote(id, note) {
-    try {
-      const response = await apiService.post(`/api/admin/seller-requests/${id}/notes`, { note });
-      return response.data;
-    } catch (error) {
-      console.error(`Error adding note to seller request ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        note: {
-          id: Math.floor(Math.random() * 1000).toString(),
-          content: note,
-          createdAt: new Date(),
-          createdBy: 'Admin'
-        }
-      };
-    }
+    throw new Error('addSellerRequestNote is not implemented in the backend');
   },
 
   async getSellerRequestNotes(id) {
-    try {
-      const response = await apiService.get(`/api/admin/seller-requests/${id}/notes`);
-      return response.data;
-    } catch (error) {
-      console.error(`Error fetching notes for seller request ${id}:`, error);
-      // Return mock data
-      return [
-        {
-          id: '1',
-          content: 'Application received and under review',
-          createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2),
-          createdBy: 'System'
-        },
-        {
-          id: '2',
-          content: 'Documents verified',
-          createdAt: new Date(Date.now() - 1000 * 60 * 60),
-          createdBy: 'Admin'
-        },
-        {
-          id: '3',
-          content: 'Waiting for final approval',
-          createdAt: new Date(Date.now() - 1000 * 60 * 30),
-          createdBy: 'Admin'
-        }
-      ];
-    }
+    throw new Error('getSellerRequestNotes is not implemented in the backend');
   },
 
   async getSellerRequestStats() {
     try {
-      const response = await apiService.get('/api/admin/seller-requests/stats');
+      const response = await apiService.get('/api/sellerrequests/stats');
       return response.data;
     } catch (error) {
       console.error('Error fetching seller request stats:', error);
-      // Return mock data
-      return {
-        total: 124,
-        pending: 45,
-        approved: 68,
-        rejected: 11,
-        byPeriod: [
-          { date: '2023-01-01', count: 5 },
-          { date: '2023-01-02', count: 8 },
-          { date: '2023-01-03', count: 3 },
-          { date: '2023-01-04', count: 10 },
-          { date: '2023-01-05', count: 7 }
-        ]
-      };
+      throw error;
     }
   }
 };

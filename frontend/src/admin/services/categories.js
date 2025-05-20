@@ -28,39 +28,64 @@ export const categoriesService = {
     }
 
     try {
-      // First try the admin endpoint
+      console.log('Fetching categories with params:', params);
+
+      // Try the regular categories endpoint
       try {
-        const response = await apiService.get('/api/admin/categories', { params });
+        const response = await apiService.get('/api/categories', { params });
+        console.log('Categories response:', response.data);
+
+        // Transform the response to match the expected format
+        let transformedData;
+
+        if (response.data && Array.isArray(response.data)) {
+          // Handle case where API returns array directly
+          transformedData = {
+            categories: response.data,
+            totalCount: response.data.length
+          };
+        } else if (response.data && response.data.items) {
+          // Handle case where API returns items property
+          transformedData = {
+            categories: response.data.items,
+            totalCount: response.data.totalCount || response.data.items.length
+          };
+        } else if (response.data && response.data.categories) {
+          // Handle case where API already returns categories property
+          transformedData = response.data;
+        } else {
+          // Default empty response
+          transformedData = {
+            categories: [],
+            totalCount: 0
+          };
+        }
 
         // Cache the response if no filters were applied
         if (!hasFilters) {
-          cache.categories = response.data;
+          cache.categories = transformedData;
           cache.lastFetched.categories = new Date().getTime();
         }
 
-        return response.data;
-      } catch (adminError) {
-        // If admin endpoint fails with 404, try the regular endpoint
-        if (adminError.response && adminError.response.status === 404) {
-          console.warn('Admin categories endpoint not found, falling back to regular endpoint');
-          const fallbackResponse = await apiService.get('/api/categories', { params });
+        return transformedData;
+      } catch (error) {
+        console.error('Error fetching categories:', error);
 
-          // Transform the response to match the expected format
-          const transformedData = {
-            categories: fallbackResponse.data.items || [],
-            totalCount: fallbackResponse.data.totalCount || 0
-          };
+        // If regular endpoint fails with 404, try the admin endpoint
+        if (error.response && error.response.status === 404) {
+          console.warn('Regular categories endpoint not found, trying admin endpoint');
+          const adminResponse = await apiService.get('/api/admin/categories', { params });
 
-          // Cache the transformed response
+          // Cache the response if no filters were applied
           if (!hasFilters) {
-            cache.categories = transformedData;
+            cache.categories = adminResponse.data;
             cache.lastFetched.categories = new Date().getTime();
           }
 
-          return transformedData;
+          return adminResponse.data;
         } else {
           // If it's not a 404, rethrow the original error
-          throw adminError;
+          throw error;
         }
       }
     } catch (error) {

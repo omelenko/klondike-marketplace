@@ -139,57 +139,72 @@ const statusClass = computed(() => {
 <style scoped>
 .tag {
   text-transform: capitalize;
-  font-weight: 500;
+  font-weight: var(--font-medium, 500);
+  font-size: var(--font-sm, 0.875rem);
+  padding: var(--space-1, 0.25rem) var(--space-3, 0.75rem);
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
 }
 
+/* Status colors with improved contrast */
 .tag.is-success {
-  background-color: #48c774;
+  background-color: var(--status-success-bg, #0d6e32);
+  color: var(--status-success-text, #ffffff);
 }
 
 .tag.is-warning {
-  background-color: #ffdd57;
-  color: rgba(0, 0, 0, 0.7);
+  background-color: var(--status-warning-bg, #cc8a00);
+  color: var(--status-warning-text, #ffffff);
 }
 
 .tag.is-danger {
-  background-color: #ff3860;
+  background-color: var(--status-danger-bg, #b71c1c);
+  color: var(--status-danger-text, #ffffff);
 }
 
 .tag.is-info {
-  background-color: #3298dc;
+  background-color: var(--status-info-bg, #0a58ca);
+  color: var(--status-info-text, #ffffff);
 }
 
 .tag.is-primary {
-  background-color: #ff7700;
+  background-color: var(--status-primary-bg, #0d6efd);
+  color: var(--status-primary-text, #ffffff);
 }
 
 .tag.is-light {
   background-color: #f5f5f5;
-  color: #363636;
+  color: #333333 !important; /* Darker text for better readability */
+  font-weight: 500;
 }
 
+/* Light variants with better contrast */
 .tag.is-success.is-light {
-  background-color: #effaf3;
-  color: #257942;
+  background-color: var(--status-success-light-bg, #d1e7dd);
+  color: var(--status-success-light-text, #0d6e32);
 }
 
 .tag.is-warning.is-light {
-  background-color: #fffbeb;
-  color: #947600;
+  background-color: var(--status-warning-light-bg, #fff3cd);
+  color: var(--status-warning-light-text, #664400);
 }
 
 .tag.is-danger.is-light {
-  background-color: #feecf0;
-  color: #cc0f35;
+  background-color: var(--status-danger-light-bg, #f8d7da);
+  color: var(--status-danger-light-text, #842029);
 }
 
 .tag.is-info.is-light {
-  background-color: #eef6fc;
-  color: #1d72aa;
+  background-color: var(--status-info-light-bg, #cfe2ff);
+  color: var(--status-info-light-text, #0a3977);
 }
 
 .tag.is-primary.is-light {
-  background-color: #fff0e6;
-  color: #cc5f00;
+  background-color: var(--status-primary-light-bg, #cfe2ff);
+  color: var(--status-primary-light-text, #084298);
 }
 </style>
