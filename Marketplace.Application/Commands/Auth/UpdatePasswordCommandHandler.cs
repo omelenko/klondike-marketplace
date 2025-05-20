@@ -1,18 +1,18 @@
 ﻿using AutoMapper;
 using Marketplace.Domain.Repositories;
 using Marketplace.Domain.ValueObjects;
+using Marketplace.Infrastructure.Services.Auth;
 using MediatR;
-using Microsoft.AspNetCore.Identity;
 
 namespace Marketplace.Application.Commands.Auth;
 
 public class UpdatePasswordCommandHandler : IRequestHandler<UpdatePasswordCommand>
 {
     private readonly IUserRepository _userRepository;
-    private readonly IPasswordHasher<Domain.Entities.User> _passwordHasher;
+    private readonly IPasswordHasher _passwordHasher;
     private readonly IMapper _mapper;
 
-    public UpdatePasswordCommandHandler(IUserRepository userRepository, IMapper mapper, IPasswordHasher<Domain.Entities.User> passwordHasher)
+    public UpdatePasswordCommandHandler(IUserRepository userRepository, IMapper mapper, IPasswordHasher passwordHasher)
     {
         _userRepository = userRepository;
         _mapper = mapper;
@@ -26,12 +26,14 @@ public class UpdatePasswordCommandHandler : IRequestHandler<UpdatePasswordComman
 
         if (!string.IsNullOrEmpty(user.Password.Value))
         {
-            var verificationResult = _passwordHasher.VerifyHashedPassword(user, user.Password.Value, request.CurrentPassword);
-            if (verificationResult != PasswordVerificationResult.Success)
+            bool passwordVerified = _passwordHasher.VerifyPassword(user.Password.Value, request.CurrentPassword);
+            if (!passwordVerified)
                 throw new UnauthorizedAccessException("Невірний пароль!");
         }
 
-        user.Password = new Password(_passwordHasher.HashPassword(user, request.NewPassword));
+        // Hash the new password
+        string hashedPassword = _passwordHasher.HashPassword(request.NewPassword);
+        user.Password = new Password(hashedPassword);
         await _userRepository.UpdateAsync(user, cancellationToken);
     }
 }

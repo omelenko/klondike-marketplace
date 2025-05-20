@@ -32,8 +32,8 @@ public class Message : IEntity
         SenderId = senderId;
         MessageText = messageText;
         IsRead = false;
-        CreatedAt = DateTime.Now;
-        UpdatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void Update(
@@ -41,7 +41,7 @@ public class Message : IEntity
     )
     {
         if (messageText != null) UpdateMessageText(messageText);
-        UpdatedAt = DateTime.Now;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void Read()
@@ -52,8 +52,8 @@ public class Message : IEntity
     public void UpdateMessageText(string messageText)
     {
         if (string.IsNullOrWhiteSpace(messageText)) throw new ArgumentNullException(nameof(messageText));
-        if (messageText.Length > 100) throw new ArgumentException("Довжина повідомлення не має перевищувати 100 символів.", nameof(messageText));
-        MessageText = messageText;
+        if (messageText.Length > 1000) throw new ArgumentException("Довжина повідомлення не має перевищувати 1000 символів.", nameof(messageText));
+        _messageText = messageText;
     }
 
     private void ValidateCreation(Guid chatId, Guid senderId, string messageText)
@@ -61,6 +61,6 @@ public class Message : IEntity
         if (chatId == Guid.Empty) throw new ArgumentNullException(nameof(chatId));
         if (senderId == Guid.Empty) throw new ArgumentNullException(nameof(senderId));
         if (string.IsNullOrWhiteSpace(messageText)) throw new ArgumentNullException(nameof(messageText));
-        if (messageText.Length > 100) throw new ArgumentException("Довжина повідомлення не має перевищувати 100 символів.", nameof(messageText));
+        if (messageText.Length > 1000) throw new ArgumentException("Довжина повідомлення не має перевищувати 1000 символів.", nameof(messageText));
     }
 }

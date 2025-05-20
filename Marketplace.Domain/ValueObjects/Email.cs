@@ -30,4 +30,6 @@ public record Email
     }
 
     public static implicit operator string(Email email) => email.Value;
+
+    public override string ToString() => Value;
 }

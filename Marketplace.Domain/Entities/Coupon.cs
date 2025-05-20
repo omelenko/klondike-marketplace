@@ -102,7 +102,8 @@ public class Coupon : IEntity
 
     public void UpdateExpiration(DateTime? expiresAt)
     {
-        if (expiresAt <= DateTime.UtcNow) throw new ArgumentException("Дата закінчення повинна бути в майбутньому.", nameof(expiresAt));
+        if (expiresAt.HasValue && expiresAt <= DateTime.UtcNow)
+            throw new ArgumentException("Дата закінчення повинна бути в майбутньому.", nameof(expiresAt));
         _expiresAt = expiresAt;
     }
 

@@ -43,4 +43,6 @@ public record AddressVO
         // Приклад валідації, можна адаптувати під конкретний формат
         return postalCode.Length >= 5 && postalCode.All(char.IsLetterOrDigit);
     }
+
+    public override string ToString() => $"{Street}, {City}, {Region}, {PostalCode}";
 }

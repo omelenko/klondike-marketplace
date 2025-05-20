@@ -1,4 +1,5 @@
-﻿using Marketplace.Domain.Entities;
+﻿using Humanizer;
+using Marketplace.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -24,20 +25,12 @@ public class JwtTokenService : IJwtTokenService
     {
         try
         {
-            Console.WriteLine($"Generating token for user: {user.Username}, Role: {user.Role}");
-
             var claims = new List<Claim>
             {
                 new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new(JwtRegisteredClaimNames.Email, user.Email),
-                new(ClaimTypes.Role, user.Role.ToString())
+                new(JwtRegisteredClaimNames.Email, user.Email.Value),
+                new(ClaimTypes.Role, user.Role.Humanize(LetterCasing.Sentence))
             };
-
-            // Log JWT configuration
-            Console.WriteLine($"JWT Key configured: {!string.IsNullOrEmpty(_configuration["Jwt:Key"])}");
-            Console.WriteLine($"JWT Issuer: {_configuration["Jwt:Issuer"]}");
-            Console.WriteLine($"JWT Audience: {_configuration["Jwt:Audience"]}");
-            Console.WriteLine($"JWT Expiry Days: {_configuration["Jwt:ExpiryInDays"]}");
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]
                 ?? throw new InvalidOperationException("JWT Key is not configured.")));
@@ -53,16 +46,10 @@ public class JwtTokenService : IJwtTokenService
 
             var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
 
-            // Log token generation success
-            Console.WriteLine($"Token generated successfully. Length: {tokenString.Length}");
-
             return Task.FromResult(tokenString);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            // Log any errors during token generation
-            Console.WriteLine($"Error generating token: {ex.Message}");
-            Console.WriteLine($"Stack trace: {ex.StackTrace}");
             throw;
         }
     }

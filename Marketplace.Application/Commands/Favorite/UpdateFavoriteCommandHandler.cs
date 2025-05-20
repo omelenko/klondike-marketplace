@@ -19,18 +19,20 @@ public class UpdateFavoriteCommandHandler : IRequestHandler<UpdateFavoriteComman
     {
         var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
-            throw new InvalidOperationException($"Favorite with ID {command.Id} not found.");
+            throw new InvalidOperationException($"Улюблений товар з ID {command.Id} не знайдено.");
 
-        item.Update(
-            region: command.Region,
-            city: command.City,
-            street: command.Street,
-            postalCode: command.PostalCode
-        );
+        // Перевіряємо, чи улюблений товар належить користувачу, якщо UserId вказано
+        if (command.UserId.HasValue && item.UserId != command.UserId.Value)
+        {
+            throw new UnauthorizedAccessException($"Користувач з ID {command.UserId} не має доступу до цього улюбленого товару.");
+        }
 
+        if (command.ProductId.HasValue)
+        {
+            item.Update(productId: command.ProductId.Value);
+        }
 
         await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }
 }
-

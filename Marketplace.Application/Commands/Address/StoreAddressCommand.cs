@@ -6,5 +6,6 @@ public record StoreAddressCommand(
         string Region,
         string City,
         string Street,
-        string PostalCode
+        string PostalCode,
+        Guid? UserId = null
     ) : IRequest<Guid>;

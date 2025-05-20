@@ -33,11 +33,19 @@ public class RequestPasswordResetCommandHandler : IRequestHandler<RequestPasswor
         user.PasswordResetToken = _tokenService.GenerateToken();
         await _userRepository.UpdateAsync(user, cancellationToken);
 
-        var resetLink = $"{_baseUrl}/reset-password?userId={user.Id}&token={Uri.EscapeDataString(user.PasswordResetToken)}";
-        await _emailService.SendEmailAsync(
-            user.Email,
-            "Скидання пароля",
-            $"Скиньте пароль, перейшовши за посиланням: <a href='{resetLink}'>Скинути пароль</a>",
-            cancellationToken);
+        try
+        {
+            var resetLink = $"{_baseUrl}/reset-password?id={user.Id}&token={Uri.EscapeDataString(user.PasswordResetToken)}";
+            await _emailService.SendEmailAsync(
+                user.Email,
+                "Скидання пароля",
+                $"Скиньте пароль, перейшовши за посиланням: <a href='{resetLink}'>Скинути пароль</a>",
+                cancellationToken);
+        }
+        catch (Exception)
+        {
+            // Ігноруємо помилку, але не перериваємо процес
+            // Можна додати код для повторної спроби або запису в чергу для подальшої обробки
+        }
     }
 }

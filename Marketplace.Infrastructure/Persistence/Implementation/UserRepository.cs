@@ -15,14 +15,14 @@ public class UserRepository : Repository<User>, IUserRepository
         _dbSet = context.Set<User>();
     }
 
-    public async Task<User?> GetByUsernameAsync(string Username, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
+    public async Task<User?> GetByUsernameAsync(string username, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
     {
         IQueryable<User> query = _dbSet;
         foreach (var include in includes)
         {
             query = query.Include(include);
         }
-        return await query.FirstOrDefaultAsync(e => EF.Property<string>(e, "Username") == Username, cancellationToken);
+        return await query.FirstOrDefaultAsync(e => e.Username == username, cancellationToken);
     }
     public async Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
     {
@@ -37,7 +37,7 @@ public class UserRepository : Repository<User>, IUserRepository
         return users.FirstOrDefault(u => u.Email.Value == email);
     }
 
-    public async Task<User?> GetByEmailOrUsernameAsync(string email, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
+    public async Task<User?> GetByEmailOrUsernameAsync(string emailOrUsername, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
     {
         IQueryable<User> query = _dbSet;
         foreach (var include in includes)
@@ -47,7 +47,7 @@ public class UserRepository : Repository<User>, IUserRepository
 
         // First try to find by username
         var user = await query
-            .Where(u => u.UserName == email)
+            .Where(u => u.Username == emailOrUsername)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (user != null)
@@ -56,6 +56,6 @@ public class UserRepository : Repository<User>, IUserRepository
         // If not found by username, try to find by email
         // We need to load users and filter in memory because of the Email value object
         var users = await query.ToListAsync(cancellationToken);
-        return users.FirstOrDefault(u => u.Email.Value == email);
+        return users.FirstOrDefault(u => u.Email.Value == emailOrUsername);
     }
 }

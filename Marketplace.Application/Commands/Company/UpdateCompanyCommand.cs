@@ -17,5 +17,8 @@ public record UpdateCompanyCommand(
     string? MetaTitle,
     string? MetaDescription,
     string? MetaImage
-) : IRequest<Unit>;
+) : IRequest<Unit>
+{
+    public bool? IsFeatured { get; init; }
+};
 

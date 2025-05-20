@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Marketplace.Application.Services.UserRole;
 using Marketplace.Domain.Repositories;
 using MediatR;
 
@@ -8,11 +9,16 @@ public class UpdateCompanyUserCommandHandler : IRequestHandler<UpdateCompanyUser
 {
     private readonly ICompanyUserRepository _repository;
     private readonly IMapper _mapper;
+    private readonly IUserRoleService _userRoleService;
 
-    public UpdateCompanyUserCommandHandler(ICompanyUserRepository repository, IMapper mapper)
+    public UpdateCompanyUserCommandHandler(
+        ICompanyUserRepository repository,
+        IMapper mapper,
+        IUserRoleService userRoleService)
     {
         _repository = repository;
         _mapper = mapper;
+        _userRoleService = userRoleService;
     }
 
     public async Task<Unit> Handle(UpdateCompanyUserCommand command, CancellationToken cancellationToken)
@@ -21,12 +27,25 @@ public class UpdateCompanyUserCommandHandler : IRequestHandler<UpdateCompanyUser
         if (item == null)
             throw new InvalidOperationException($"CompanyUser with ID {command.Id} not found.");
 
+        // Зберігаємо попереднє значення IsOwner для порівняння
+        bool wasOwner = item.IsOwner;
 
+        // Оновлюємо статус власника
         item.Update(
             isOwner: command.IsOwner
         );
 
         await _repository.UpdateAsync(item, cancellationToken);
+
+        // Якщо статус власника змінився, оновлюємо роль користувача
+        if (command.IsOwner.HasValue && wasOwner != command.IsOwner.Value)
+        {
+            await _userRoleService.UpdateUserRoleBasedOnCompanyOwnershipAsync(
+                item.UserId,
+                command.IsOwner.Value,
+                cancellationToken);
+        }
+
         return Unit.Value;
     }
 }

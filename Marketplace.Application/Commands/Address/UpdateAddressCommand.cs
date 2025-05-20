@@ -1,4 +1,5 @@
-﻿using MediatR;
+﻿using Marketplace.Application.Responses;
+using MediatR;
 
 namespace Marketplace.Application.Commands.Address;
 
@@ -7,5 +8,6 @@ public record UpdateAddressCommand(
         string? Region,
         string? City,
         string? Street,
-        string? PostalCode
-    ) : IRequest<Unit>;
+        string? PostalCode,
+        Guid? UserId = null
+    ) : IRequest<AddressResponse>;

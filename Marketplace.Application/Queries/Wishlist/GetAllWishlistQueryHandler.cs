@@ -1,87 +1,69 @@
-﻿using AutoMapper;
+﻿using System.Linq.Expressions;
+using AutoMapper;
+using Marketplace.Application.Queries.Common;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using MediatR;
 using Microsoft.Extensions.Configuration;
-using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.Wishlist;
 
-public class GetAllWishlistQueryHandler : IRequestHandler<GetAllWishlistQuery, PaginatedResponse<WishlistResponse>>
+public class GetAllWishlistQueryHandler :
+    PaginatedQueryHandler<GetAllWishlistQuery, Domain.Entities.Wishlist, WishlistResponse>,
+    IRequestHandler<GetAllWishlistQuery, PaginatedResponse<WishlistResponse>>
 {
     private readonly IWishlistRepository _repository;
-    private readonly IMapper _mapper;
-    private readonly string _baseUrl;
 
     public GetAllWishlistQueryHandler(
         IWishlistRepository repository,
         IConfiguration configuration,
-        IMapper mapper)
+        IMapper mapper) : base(configuration, mapper)
     {
         _repository = repository;
-        _mapper = mapper;
-        _baseUrl = configuration["Frontend:BaseUrl"]
-            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
 
     public async Task<PaginatedResponse<WishlistResponse>> Handle(GetAllWishlistQuery request, CancellationToken cancellationToken)
     {
-        var totalCountQuery = await _repository.GetAllAsync(cancellationToken: cancellationToken);
-        int total = totalCountQuery.Count();
-
+        // Створюємо фільтр
         Expression<Func<Domain.Entities.Wishlist, bool>>? filter = null;
-        if (!string.IsNullOrEmpty(request.Filter))
+
+        // Якщо вказано UserId, фільтруємо за ним
+        if (request.UserId.HasValue)
+        {
+            if (!string.IsNullOrEmpty(request.Filter))
+            {
+                filter = a => a.UserId == request.UserId.Value && (
+                    a.Name.Contains(request.Filter) ||
+                    a.User.Username!.Contains(request.Filter) ||
+                    a.User.Email.Value.Contains(request.Filter) ||
+                    a.User.Birthday.ToString()!.Contains(request.Filter)
+                );
+            }
+            else
+            {
+                filter = a => a.UserId == request.UserId.Value;
+            }
+        }
+        else if (!string.IsNullOrEmpty(request.Filter))
         {
             filter = a => a.Name.Contains(request.Filter) ||
-                          a.User.UserName!.Contains(request.Filter) ||
-                          a.User.Email.Value.Contains(request.Filter) ||
-                          a.User.Birthday.ToString()!.Contains(request.Filter);
+                    a.User.Username!.Contains(request.Filter) ||
+                    a.User.Email.Value.Contains(request.Filter) ||
+                    a.User.Birthday.ToString()!.Contains(request.Filter);
         }
 
-        var wishlists = await _repository.GetAllAsync(
+        // Отримуємо пагіновані дані
+        var pagedResult = await _repository.GetPagedAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
-            page: request.Page,
-            pageSize: request.PageSize,
-            cancellationToken: cancellationToken
+            page: request.Page ?? 1,
+            pageSize: request.PageSize ?? 15,
+            cancellationToken: cancellationToken,
+            includes: w => w.User
         );
 
-        var mappedData = _mapper.Map<List<WishlistResponse>>(wishlists);
-
-        int page = request.Page ?? 1;
-        int pageSize = request.PageSize ?? 15;
-        int lastPage = (int)Math.Ceiling(total / (double)pageSize);
-        int from = ((page - 1) * pageSize) + 1;
-        int to = Math.Min(from + pageSize - 1, total);
-
-        var queryParams = new Dictionary<string, string?>
-        {
-            { "filter", request.Filter },
-            { "orderBy", request.OrderBy },
-            { "descending", request.Descending.ToString().ToLower() },
-            { "pageSize", pageSize.ToString() }
-        };
-
-        string BuildUrl(int pageNum) =>
-            $"{_baseUrl}/wishlists?{string.Join("&", queryParams
-                .Where(kvp => kvp.Value != null)
-                .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
-
-        return new PaginatedResponse<WishlistResponse>
-        {
-            Total = total,
-            PerPage = pageSize,
-            CurrentPage = page,
-            LastPage = lastPage,
-            FirstPageUrl = BuildUrl(1),
-            LastPageUrl = BuildUrl(lastPage),
-            NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
-            PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_baseUrl}/wishlists",
-            From = from,
-            To = to,
-            Data = mappedData
-        };
+        // Створюємо пагіновану відповідь
+        return CreatePaginatedResponse(request, pagedResult, "wishlists");
     }
 }

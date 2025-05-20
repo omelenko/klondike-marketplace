@@ -57,7 +57,7 @@ public class Rating : IEntity
         DeliveryTime = deliveryTime;
         Accuracy = accuracy;
         Comment = comment;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
         UpdatedAt = null;
     }
 
@@ -75,18 +75,21 @@ public class Rating : IEntity
 
     public void UpdateService(int service)
     {
+        if (service < 1) throw new DomainException("Оцінка не може бути меншою за 1.");
         if (service > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
         _service = service;
     }
 
     public void UpdateDeliveryTime(int deliveryTime)
     {
+        if (deliveryTime < 1) throw new DomainException("Оцінка не може бути меншою за 1.");
         if (deliveryTime > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
         _deliveryTime = deliveryTime;
     }
 
     public void UpdateAccuracy(int accuracy)
     {
+        if (accuracy < 1) throw new DomainException("Оцінка не може бути меншою за 1.");
         if (accuracy > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
         _accuracy = accuracy;
     }
@@ -108,8 +111,11 @@ public class Rating : IEntity
     {
         if (userId == Guid.Empty) throw new ArgumentNullException(nameof(userId));
         if (productId == Guid.Empty) throw new ArgumentNullException(nameof(productId));
+        if (service < 1) throw new DomainException("Оцінка не може бути меншою за 1.");
         if (service > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
+        if (deliveryTime < 1) throw new DomainException("Оцінка не може бути меншою за 1.");
         if (deliveryTime > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
+        if (accuracy < 1) throw new DomainException("Оцінка не може бути меншою за 1.");
         if (accuracy > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
         if (comment != null && comment.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(comment));
     }

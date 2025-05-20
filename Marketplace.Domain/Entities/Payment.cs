@@ -48,7 +48,7 @@ public class Payment : IEntity
         PaymentMethod = paymentMethod;
         Amount = amount;
         Status = paymentStatus;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
         UpdatedAt = null;
     }
 

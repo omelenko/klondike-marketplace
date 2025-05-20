@@ -20,6 +20,8 @@ public class Password
         Value = value;
     }
 
+    public override string ToString() => "********"; // Не показуємо реальний пароль
+
     private static bool IsValidPassword(string password)
     {
         var hasNumber = new Regex(@"[0-9]+"); //мінімум одна цифра

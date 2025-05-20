@@ -22,31 +22,122 @@ public class CategoryRepository : Repository<Category>, ICategoryRepository
             query = query.Include(include);
         }
 
+        // Оскільки Slug - це ValueObject, нам потрібно завантажити дані і фільтрувати в пам'яті
         var categories = await query.ToListAsync(cancellationToken);
-
         return categories.FirstOrDefault(c => c.Slug.Value == slug);
     }
 
-    public async Task<IEnumerable<Category>> GetSubcategoriesAsync(Guid parentId, CancellationToken cancellationToken = default, params Expression<Func<Category, object>>[] includes)
+    public async Task<IEnumerable<Category>> GetSubcategoriesAsync(
+        Guid parentId,
+        string? filter = null,
+        string? orderBy = null,
+        bool descending = false,
+        int? page = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default,
+        params Expression<Func<Category, object>>[] includes)
     {
-        IQueryable<Category> query = _dbSet;
+        IQueryable<Category> query = _dbSet.Where(c => c.ParentId == parentId);
+
+        // Додаємо включення (includes)
         foreach (var include in includes)
         {
             query = query.Include(include);
         }
 
-        return await query.Where(c => c.ParentId == parentId).ToListAsync(cancellationToken);
+        // Додаємо фільтрацію, якщо потрібно
+        if (!string.IsNullOrEmpty(filter))
+        {
+            // Фільтруємо тільки за Name, оскільки Slug - це ValueObject
+            query = query.Where(c => c.Name.Contains(filter));
+        }
+
+        // Додаємо сортування, якщо потрібно
+        if (!string.IsNullOrEmpty(orderBy))
+        {
+            // Перевіряємо, чи існує властивість для сортування
+            switch (orderBy.ToLower())
+            {
+                case "name":
+                    query = descending
+                        ? query.OrderByDescending(c => c.Name)
+                        : query.OrderBy(c => c.Name);
+                    break;
+                default:
+                    // За замовчуванням сортуємо за ім'ям
+                    query = query.OrderBy(c => c.Name);
+                    break;
+            }
+        }
+        else
+        {
+            // За замовчуванням сортуємо за ім'ям
+            query = query.OrderBy(c => c.Name);
+        }
+
+        // Додаємо пагінацію, якщо потрібно
+        if (page.HasValue && pageSize.HasValue)
+        {
+            query = query.Skip((page.Value - 1) * pageSize.Value).Take(pageSize.Value);
+        }
+
+        return await query.ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<Category>> GetRootCategoriesAsync(CancellationToken cancellationToken = default, params Expression<Func<Category, object>>[] includes)
+    public async Task<IEnumerable<Category>> GetRootCategoriesAsync(
+        string? filter = null,
+        string? orderBy = null,
+        bool descending = false,
+        int? page = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default,
+        params Expression<Func<Category, object>>[] includes)
     {
-        IQueryable<Category> query = _dbSet;
+        IQueryable<Category> query = _dbSet.Where(c => c.ParentId == null);
+
+        // Додаємо включення (includes)
         foreach (var include in includes)
         {
             query = query.Include(include);
         }
 
-        return await query.Where(c => c.ParentId == null).ToListAsync(cancellationToken);
+        // Додаємо фільтрацію, якщо потрібно
+        if (!string.IsNullOrEmpty(filter))
+        {
+            // Фільтруємо тільки за Name, оскільки Slug - це ValueObject
+            query = query.Where(c => c.Name.Contains(filter));
+        }
+
+        // Додаємо сортування, якщо потрібно
+        if (!string.IsNullOrEmpty(orderBy))
+        {
+            // Перевіряємо, чи існує властивість для сортування
+            switch (orderBy.ToLower())
+            {
+                case "name":
+                    query = descending
+                        ? query.OrderByDescending(c => c.Name)
+                        : query.OrderBy(c => c.Name);
+                    break;
+                default:
+                    // За замовчуванням сортуємо за ім'ям
+                    query = query.OrderBy(c => c.Name);
+                    break;
+            }
+        }
+        else
+        {
+            // За замовчуванням сортуємо за ім'ям
+            query = query.OrderBy(c => c.Name);
+        }
+
+        // Додаємо пагінацію, якщо потрібно
+        if (page.HasValue && pageSize.HasValue)
+        {
+            query = query.Skip((page.Value - 1) * pageSize.Value).Take(pageSize.Value);
+        }
+
+        return await query.ToListAsync(cancellationToken);
     }
 
     public async Task<IEnumerable<Category>> GetAllSubcategoriesRecursiveAsync(Guid categoryId, CancellationToken cancellationToken = default)

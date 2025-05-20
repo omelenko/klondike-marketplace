@@ -21,15 +21,15 @@ public class SellerRequest : IEntity
         set => UpdateAdditionalInfo(value);
     }
     public RequestStatus Status { get; set; }
-    public DateTime ApprovedAt { get; set; }
-    public Guid ApprovedByUser { get; set; }
-    public DateTime RejectedAt { get; set; }
-    public Guid RejectedByUser { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public Guid? ApprovedByUser { get; set; }
+    public DateTime? RejectedAt { get; set; }
+    public Guid? RejectedByUser { get; set; }
     public DateTime CreatedAt { get; set; }
 
     SellerRequest() { }
 
-    SellerRequest(Guid userId, Guid companyId, string additionalInfo, RequestStatus status)
+    public SellerRequest(Guid userId, Guid companyId, string additionalInfo)
     {
         ValidateCreation(userId, companyId, additionalInfo);
 
@@ -38,21 +38,39 @@ public class SellerRequest : IEntity
         CompanyId = companyId;
         AdditionalInformation = additionalInfo;
         Status = RequestStatus.Pending;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
+        ApprovedAt = null;
+        ApprovedByUser = null;
+        RejectedAt = null;
+        RejectedByUser = null;
     }
 
     public void Approve(Guid userId)
     {
+        if (Status == RequestStatus.Approved)
+            return;
+
         Status = RequestStatus.Approved;
-        ApprovedAt = DateTime.Now;
+        ApprovedAt = DateTime.UtcNow;
         ApprovedByUser = userId;
+
+        // Скидаємо дані про відхилення, якщо запит був раніше відхилений
+        RejectedAt = null;
+        RejectedByUser = null;
     }
 
     public void Reject(Guid userId)
     {
+        if (Status == RequestStatus.Rejected)
+            return;
+
         Status = RequestStatus.Rejected;
-        RejectedAt = DateTime.Now;
+        RejectedAt = DateTime.UtcNow;
         RejectedByUser = userId;
+
+        // Скидаємо дані про схвалення, якщо запит був раніше схвалений
+        ApprovedAt = null;
+        ApprovedByUser = null;
     }
 
     public void ValidateCreation(

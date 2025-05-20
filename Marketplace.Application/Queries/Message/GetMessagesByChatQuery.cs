@@ -1,5 +1,5 @@
+using Marketplace.Application.Queries.Common;
 using Marketplace.Application.Responses;
-using MediatR;
 
 namespace Marketplace.Application.Queries.Message;
 
@@ -10,4 +10,4 @@ public record GetMessagesByChatQuery(
     bool Descending = false,
     int? Page = null,
     int? PageSize = null
-) : IRequest<PaginatedResponse<MessageResponse>>;
+) : PaginatedQuery<MessageResponse>(Filter, OrderBy, Descending, Page, PageSize);

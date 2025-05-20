@@ -4,7 +4,7 @@ public class Chat : IEntity
     public Guid Id { get; set; }
     public Guid SellerId { get; set; } //(fk -> users) якщо чат з магазином
     public User Seller { get; set; }
-    public Guid BuyerId { get; set; } //(fk -> users) 
+    public Guid BuyerId { get; set; } //(fk -> users)
     public User Buyer { get; set; }
     public ICollection<Message> Messages { get; set; } = new List<Message>();
     public Guid? CompanyId { get; set; }
@@ -22,7 +22,7 @@ public class Chat : IEntity
         SellerId = sellerId;
         BuyerId = buyerId;
         CompanyId = null;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
     }
     public Chat(
         Guid sellerId,
@@ -36,7 +36,7 @@ public class Chat : IEntity
         SellerId = sellerId;
         BuyerId = buyerId;
         CompanyId = companyId;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
     }
     //public void Update(
     //    Guid? sellerId = null,

@@ -23,20 +23,24 @@ public class CompanyMappingProfile : Profile
             .ForMember(dest => dest.ApprovedByUserId, opt => opt.MapFrom(src => (Guid?)null));
 
         CreateMap<Company, CompanyResponse>()
-            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()))
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id)) // Виправлено: використовуємо існуючий Id
             .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
-            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => new Slug(src.Slug)))
+            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => src.Slug.Value))
             .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
-            .ForMember(dest => dest.ImageUrl, opt => opt.MapFrom(src => new Url(src.Image)))
-            .ForMember(dest => dest.ContactEmail, opt => opt.MapFrom(src => new Email(src.ContactEmail)))
-            .ForMember(dest => dest.ContactPhone, opt => opt.MapFrom(src => new Phone(src.ContactPhone)))
+            .ForMember(dest => dest.ImageUrl, opt => opt.MapFrom(src => src.Image.Value))
+            .ForMember(dest => dest.ContactEmail, opt => opt.MapFrom(src => src.ContactEmail.Value))
+            .ForMember(dest => dest.ContactPhone, opt => opt.MapFrom(src => src.ContactPhone.Value))
             .ForMember(dest => dest.AddressRegion, opt => opt.MapFrom(src => src.Address.Region))
             .ForMember(dest => dest.AddressCity, opt => opt.MapFrom(src => src.Address.City))
             .ForMember(dest => dest.AddressStreet, opt => opt.MapFrom(src => src.Address.Street))
             .ForMember(dest => dest.AddressPostalCode, opt => opt.MapFrom(src => src.Address.PostalCode))
             .ForMember(dest => dest.MetaTitle, opt => opt.MapFrom(src => src.Meta.Title))
-            .ForMember(dest => dest.MetaImage, opt => opt.MapFrom(src => src.Meta.Image))
-            .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description));
+            .ForMember(dest => dest.MetaImage, opt => opt.MapFrom(src => src.Meta.Image != null ? src.Meta.Image.Value : null))
+            .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description))
+            .ForMember(dest => dest.IsApproved, opt => opt.MapFrom(src => src.IsApproved))
+            .ForMember(dest => dest.IsFeatured, opt => opt.MapFrom(src => src.IsFeatured))
+            .ForMember(dest => dest.ApprovedAt, opt => opt.MapFrom(src => src.ApprovedAt))
+            .ForMember(dest => dest.ApprovedByUserId, opt => opt.MapFrom(src => src.ApprovedByUserId));
 
         //CreateMap<UpdateCompanyCommand, Company>()
         //    .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name ?? dest.Name))

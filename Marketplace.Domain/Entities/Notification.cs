@@ -35,7 +35,7 @@ public class Notification : IEntity
         Title = title;
         Text = text;
         IsRead = false;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
     }
 
     public void Update(
@@ -69,6 +69,6 @@ public class Notification : IEntity
         if (userId == Guid.Empty) throw new ArgumentNullException(nameof(userId));
         if (string.IsNullOrWhiteSpace(title)) throw new ArgumentNullException(nameof(title));
         if (title.Length > 100) throw new ArgumentException("Довжина назви не має перевищувати 100 символів.", nameof(title));
-        if (text.Length > 100) throw new ArgumentException("Довжина тексту не має перевищувати 500 символів.", nameof(text));
+        if (text.Length > 500) throw new ArgumentException("Довжина тексту не має перевищувати 500 символів.", nameof(text));
     }
 }

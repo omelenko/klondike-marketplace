@@ -1,5 +1,5 @@
-﻿using Marketplace.Application.Responses;
-using MediatR;
+﻿using Marketplace.Application.Queries.Common;
+using Marketplace.Application.Responses;
 
 namespace Marketplace.Application.Queries.ShippingMethod;
 
@@ -9,4 +9,4 @@ public record GetAllShippingMethodQuery(
     bool Descending = false,
     int? Page = null,
     int? PageSize = null
-    ) : IRequest<PaginatedResponse<ShippingMethodResponse>>;
+    ) : PaginatedQuery<ShippingMethodResponse>(Filter, OrderBy, Descending, Page, PageSize);

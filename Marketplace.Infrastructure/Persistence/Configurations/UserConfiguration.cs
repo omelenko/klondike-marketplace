@@ -1,12 +1,12 @@
 ﻿using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Marketplace.Infrastructure.Persistence.Configurations;
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
-    public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<User> builder)
+    public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.HasKey(u => u.Id);
 
@@ -29,6 +29,21 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Role)
             .HasConversion<string>()
             .IsRequired();
+
+        builder.Property(u => u.EmailConfirmed)
+            .HasDefaultValue(false);
+
+        builder.Property(u => u.EmailConfirmedAt)
+            .IsRequired(false);
+
+        builder.Property(u => u.EmailConfirmationToken)
+            .IsRequired(false);
+
+        builder.Property(u => u.PasswordResetToken)
+            .IsRequired(false);
+
+        builder.Property(u => u.LastSeenAt)
+            .IsRequired(false);
 
         builder.Property(u => u.IsApproved)
             .HasDefaultValue(false);

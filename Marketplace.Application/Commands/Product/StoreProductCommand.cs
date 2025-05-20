@@ -18,5 +18,8 @@ public record StoreProductCommand(
     string MetaTitle,
     string MetaDescription,
     string MetaImage
-) : IRequest<Guid>;
+) : IRequest<Guid>
+{
+    public Guid? SellerId { get; init; }
+};
 

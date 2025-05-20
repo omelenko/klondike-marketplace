@@ -14,4 +14,29 @@ public class BasicApiController : ControllerBase
         }
         return userGuid;
     }
+
+    protected bool IsAdmin()
+    {
+        return User.IsInRole("Admin");
+    }
+
+    protected bool IsModerator()
+    {
+        return User.IsInRole("Moderator") || IsAdmin();
+    }
+
+    protected bool IsSeller()
+    {
+        return User.IsInRole("Seller") || IsSellerOwner() || IsModerator();
+    }
+
+    protected bool IsSellerOwner()
+    {
+        return User.IsInRole("SellerOwner") || IsModerator();
+    }
+
+    protected bool IsBuyer()
+    {
+        return User.IsInRole("Buyer") || IsSeller();
+    }
 }

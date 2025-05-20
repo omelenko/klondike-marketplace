@@ -1,6 +1,7 @@
 ﻿
 using Marketplace.Application.Commands.Payment;
 using Marketplace.Application.Queries.Payment;
+using Marketplace.Application.Services;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,10 +12,12 @@ namespace Marketplace.Presentation.Controllers;
 public class PaymentController : BasicApiController
 {
     private readonly IMediator _mediator;
+    private readonly IPaymentProcessingService _paymentService;
 
-    public PaymentController(IMediator mediator)
+    public PaymentController(IMediator mediator, IPaymentProcessingService paymentService)
     {
         _mediator = mediator;
+        _paymentService = paymentService;
     }
 
     [HttpGet]
@@ -64,5 +67,12 @@ public class PaymentController : BasicApiController
         var result = await _mediator.Send(command, cancellationToken);
 
         return result ? NoContent() : NotFound();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ProcessPayment([FromBody] StorePaymentCommand payment)
+    {
+        var result = await _paymentService.ProcessPaymentAsync(payment);
+        return Ok(result);
     }
 }

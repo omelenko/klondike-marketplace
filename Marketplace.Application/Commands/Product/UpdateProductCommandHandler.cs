@@ -5,7 +5,7 @@ using MediatR;
 
 namespace Marketplace.Application.Commands.Product;
 
-public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand, Unit>
+public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand, bool>
 {
     private readonly IProductRepository _repository;
     private readonly IMapper _mapper;
@@ -16,11 +16,17 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
         _mapper = mapper;
     }
 
-    public async Task<Unit> Handle(UpdateProductCommand command, CancellationToken cancellationToken)
+    public async Task<bool> Handle(UpdateProductCommand command, CancellationToken cancellationToken)
     {
         var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
-            throw new InvalidOperationException($"Product with ID {command.Id} not found.");
+            return false;
+
+        // Перевіряємо, чи продукт належить продавцю, якщо SellerId вказано
+        if (command.SellerId.HasValue && item.CompanyId != command.SellerId.Value)
+        {
+            throw new UnauthorizedAccessException($"Продавець з ID {command.SellerId} не має доступу до цього продукту.");
+        }
 
         item.Update(
             name: command.Name,
@@ -36,9 +42,8 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
             metaImage: command.MetaImage != null ? new Url(command.MetaImage) : null
         );
 
-
         await _repository.UpdateAsync(item, cancellationToken);
-        return Unit.Value;
+        return true;
     }
 }
 

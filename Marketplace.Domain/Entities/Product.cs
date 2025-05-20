@@ -93,7 +93,7 @@ public class Product : IEntity
         CategoryId = categoryId;
         Status = ProductStatus.Pending;
         Attributes = attributes;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
         UpdatedAt = null;
         Meta = meta;
     }
@@ -103,6 +103,15 @@ public class Product : IEntity
         IsApproved = true;
         ApprovedAt = DateTime.UtcNow;
         ApprovedByUserId = approvedById;
+        Status = ProductStatus.Approved;
+    }
+
+    public void Reject(string reason)
+    {
+        IsApproved = false;
+        ApprovedAt = null;
+        ApprovedByUserId = null;
+        Status = ProductStatus.Rejected;
     }
 
     public void Update(

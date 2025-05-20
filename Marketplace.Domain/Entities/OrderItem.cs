@@ -41,7 +41,7 @@ public class OrderItem : IEntity
         ProductId = productId;
         Quantity = quantity;
         Price = price;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
         UpdatedAt = null;
     }
 
@@ -58,7 +58,7 @@ public class OrderItem : IEntity
                     priceAmount ?? Price.Amount,
                     priceCurrency ?? Price.Currency));
         }
-        UpdatedAt = DateTime.Now;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void UpdateQuantity(uint quantity)

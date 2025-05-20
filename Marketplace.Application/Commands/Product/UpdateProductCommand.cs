@@ -20,4 +20,7 @@ public record UpdateProductCommand(
     string? MetaTitle,
     string? MetaDescription,
     string? MetaImage
-) : IRequest<Unit>;
+) : IRequest<bool>
+{
+    public Guid? SellerId { get; init; }
+};

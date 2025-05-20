@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Marketplace.Application.Queries.Common;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using MediatR;
@@ -7,78 +8,45 @@ using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.Message;
 
-public class GetAllMessageQueryHandler : IRequestHandler<GetAllMessageQuery, PaginatedResponse<MessageResponse>>
+public class GetAllMessageQueryHandler :
+    PaginatedQueryHandler<GetAllMessageQuery, Domain.Entities.Message, MessageResponse>,
+    IRequestHandler<GetAllMessageQuery, PaginatedResponse<MessageResponse>>
 {
     private readonly IMessageRepository _repository;
-    private readonly IMapper _mapper;
-    private readonly string _baseUrl;
 
     public GetAllMessageQueryHandler(
         IMessageRepository repository,
         IConfiguration configuration,
-        IMapper mapper)
+        IMapper mapper) : base(configuration, mapper)
     {
         _repository = repository;
-        _mapper = mapper;
-        _baseUrl = configuration["Frontend:BaseUrl"]
-            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
 
     public async Task<PaginatedResponse<MessageResponse>> Handle(GetAllMessageQuery request, CancellationToken cancellationToken)
     {
-        var totalCountQuery = await _repository.GetAllAsync(cancellationToken: cancellationToken);
-        int total = totalCountQuery.Count();
-
+        // Створюємо фільтр
         Expression<Func<Domain.Entities.Message, bool>>? filter = null;
+
         if (!string.IsNullOrEmpty(request.Filter))
         {
             filter = a => a.MessageText.Contains(request.Filter);
         }
 
-        var messages = await _repository.GetAllAsync(
+        // Отримуємо пагіновані дані
+        var pagedResult = await _repository.GetPagedAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
-            page: request.Page,
-            pageSize: request.PageSize,
-            cancellationToken: cancellationToken
+            page: request.Page ?? 1,
+            pageSize: request.PageSize ?? 15,
+            cancellationToken: cancellationToken,
+            includes: new Expression<Func<Domain.Entities.Message, object>>[] {
+                m => m.Chat,
+                m => m.Sender
+            }
         );
 
-        var mappedData = _mapper.Map<List<MessageResponse>>(messages);
-
-        int page = request.Page ?? 1;
-        int pageSize = request.PageSize ?? 15;
-        int lastPage = (int)Math.Ceiling(total / (double)pageSize);
-        int from = ((page - 1) * pageSize) + 1;
-        int to = Math.Min(from + pageSize - 1, total);
-
-        var queryParams = new Dictionary<string, string?>
-        {
-            { "filter", request.Filter },
-            { "orderBy", request.OrderBy },
-            { "descending", request.Descending.ToString().ToLower() },
-            { "pageSize", pageSize.ToString() }
-        };
-
-        string BuildUrl(int pageNum) =>
-            $"{_baseUrl}/messages?{string.Join("&", queryParams
-                .Where(kvp => kvp.Value != null)
-                .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"))}&page={pageNum}";
-
-        return new PaginatedResponse<MessageResponse>
-        {
-            Total = total,
-            PerPage = pageSize,
-            CurrentPage = page,
-            LastPage = lastPage,
-            FirstPageUrl = BuildUrl(1),
-            LastPageUrl = BuildUrl(lastPage),
-            NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
-            PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
-            Path = $"{_baseUrl}/messages",
-            From = from,
-            To = to,
-            Data = mappedData
-        };
+        // Створюємо пагіновану відповідь
+        return CreatePaginatedResponse(request, pagedResult, "messages");
     }
 }

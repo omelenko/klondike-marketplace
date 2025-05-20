@@ -24,4 +24,6 @@ public record Phone
     }
 
     public static implicit operator string(Phone phone) => phone.Value;
+
+    public override string ToString() => Value;
 }

@@ -141,10 +141,10 @@ class AuthService {
   async register(user) {
     console.log('Registering user:', user);
     return apiService.post(API_URL + 'register', {
-      username: user.email.split('@')[0], // Generate username from email if not provided
+      username: user.username || user.email.split('@')[0], // Generate username from email if not provided
       email: user.email,
-      password: user.password,
-      role: 0 // Default to Buyer role (0)
+      password: user.password
+      // Role is now set on the server side
     });
   }
 }

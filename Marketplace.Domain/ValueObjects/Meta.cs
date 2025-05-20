@@ -21,4 +21,6 @@ public record Meta
         Description = description;
         Image = image;
     }
+
+    public override string ToString() => $"{Title} - {Description}";
 }

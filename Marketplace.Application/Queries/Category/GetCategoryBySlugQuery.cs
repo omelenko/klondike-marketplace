@@ -3,4 +3,4 @@ using MediatR;
 
 namespace Marketplace.Application.Queries.Category;
 
-public record GetCategoryBySlugQuery(string Slug) : IRequest<CategoryResponse>;
+public record GetCategoryBySlugQuery(string Slug, string? Include = null) : IRequest<CategoryResponse>;

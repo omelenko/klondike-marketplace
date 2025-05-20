@@ -19,27 +19,27 @@ public class WishlistItem : IEntity
         ProductId = productId;
     }
 
-    //public void Update(
-    //    Guid? wishlistId = null,
-    //    Guid? productId = null)
-    //{
-    //    if (wishlistId != null) UpdateWishlistId((Guid)wishlistId);
-    //    if (productId != null) UpdateProductId((Guid)productId);
-    //}
+    public void Update(
+        Guid? wishlistId = null,
+        Guid? productId = null)
+    {
+        if (wishlistId != null) UpdateWishlistId(wishlistId.Value);
+        if (productId != null) UpdateProductId(productId.Value);
+    }
 
-    //public void UpdateWishlistId(Guid wishlistId)
-    //{
-    //    if (wishlistId == Guid.Empty)
-    //        throw new ArgumentNullException(nameof(wishlistId));
-    //    WishlistId = wishlistId;
-    //}
+    public void UpdateWishlistId(Guid wishlistId)
+    {
+        if (wishlistId == Guid.Empty)
+            throw new ArgumentNullException(nameof(wishlistId));
+        WishlistId = wishlistId;
+    }
 
-    //public void UpdateProductId(Guid productId)
-    //{
-    //    if (productId == Guid.Empty)
-    //        throw new ArgumentNullException(nameof(productId));
-    //    ProductId = productId;
-    //}
+    public void UpdateProductId(Guid productId)
+    {
+        if (productId == Guid.Empty)
+            throw new ArgumentNullException(nameof(productId));
+        ProductId = productId;
+    }
 
     private void ValidateCreation(Guid wishlistId, Guid productId)
     {

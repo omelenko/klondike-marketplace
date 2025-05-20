@@ -25,7 +25,7 @@ public class Repository<TEntity> : IRepository<TEntity> where TEntity : class
         return await query.FirstOrDefaultAsync(e => EF.Property<Guid>(e, "Id") == id, cancellationToken);
     }
 
-    public async Task<IEnumerable<TEntity>> GetAllAsync(
+    public virtual async Task<IEnumerable<TEntity>> GetAllAsync(
         Expression<Func<TEntity, bool>>? filter = null,
         string? orderBy = null,
         bool descending = false,
@@ -59,6 +59,70 @@ public class Repository<TEntity> : IRepository<TEntity> where TEntity : class
         }
 
         return await query.ToListAsync(cancellationToken);
+    }
+
+    public virtual async Task<PagedResult<TEntity>> GetPagedAsync(
+        Expression<Func<TEntity, bool>>? filter = null,
+        string? orderBy = null,
+        bool descending = false,
+        int page = 1,
+        int pageSize = 15,
+        CancellationToken cancellationToken = default,
+        params Expression<Func<TEntity, object>>[] includes)
+    {
+        IQueryable<TEntity> query = _dbSet;
+
+        // Застосовуємо фільтр
+        if (filter != null)
+        {
+            query = query.Where(filter);
+        }
+
+        // Включаємо пов'язані сутності
+        foreach (var include in includes)
+        {
+            query = query.Include(include);
+        }
+
+        // Отримуємо загальну кількість записів (ефективний запит COUNT на рівні БД)
+        int totalCount = await query.CountAsync(cancellationToken);
+
+        // Застосовуємо сортування
+        if (!string.IsNullOrEmpty(orderBy))
+        {
+            query = descending
+                ? query.OrderByDescending(e => EF.Property<object>(e, orderBy))
+                : query.OrderBy(e => EF.Property<object>(e, orderBy));
+        }
+
+        // Застосовуємо пагінацію
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        // Повертаємо результат з пагінацією
+        return new PagedResult<TEntity>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize
+        };
+    }
+
+    public virtual async Task<int> CountAsync(
+        Expression<Func<TEntity, bool>>? filter = null,
+        CancellationToken cancellationToken = default)
+    {
+        IQueryable<TEntity> query = _dbSet;
+
+        if (filter != null)
+        {
+            query = query.Where(filter);
+        }
+
+        return await query.CountAsync(cancellationToken);
     }
 
     public async Task AddAsync(TEntity entity, CancellationToken cancellationToken)

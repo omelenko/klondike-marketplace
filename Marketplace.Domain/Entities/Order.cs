@@ -60,7 +60,7 @@ public class Order : IEntity
         TotalPrice = totalPrice;
         ShippingAddressId = shippingAddressId;
         ShippingMethodId = shippingMethodId;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
     }
 
     public void Update(

@@ -17,7 +17,8 @@ public class AddressMappingProfile : Profile
             .ForMember(dest => dest.Region, opt => opt.MapFrom(src => src.AddressVO.Region))
             .ForMember(dest => dest.City, opt => opt.MapFrom(src => src.AddressVO.City))
             .ForMember(dest => dest.Street, opt => opt.MapFrom(src => src.AddressVO.Street))
-            .ForMember(dest => dest.PostalCode, opt => opt.MapFrom(src => src.AddressVO.PostalCode));
+            .ForMember(dest => dest.PostalCode, opt => opt.MapFrom(src => src.AddressVO.PostalCode))
+            .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId));
 
         //CreateMap<AddressResponse, Address>()
         //    .ForMember(dest => dest.AddressVO, opt => opt.MapFrom(src =>

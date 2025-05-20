@@ -1,5 +1,5 @@
-﻿using Marketplace.Application.Responses;
-using MediatR;
+﻿using Marketplace.Application.Queries.Common;
+using Marketplace.Application.Responses;
 
 namespace Marketplace.Application.Queries.User;
 
@@ -9,4 +9,4 @@ public record GetAllUserQuery(
     bool Descending = false,
     int? Page = null,
     int? PageSize = null
-    ) : IRequest<PaginatedResponse<UserResponse>>;
+    ) : PaginatedQuery<UserResponse>(Filter, OrderBy, Descending, Page, PageSize);

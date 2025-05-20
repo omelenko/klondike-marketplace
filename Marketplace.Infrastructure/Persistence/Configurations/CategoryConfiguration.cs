@@ -59,7 +59,8 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
             {
                 mi.Property(i => i.Value)
                     .HasColumnName("MetaImage")
-                    .HasMaxLength(255);
+                    .HasMaxLength(255)
+                    .IsRequired(false);
             });
         });
     }

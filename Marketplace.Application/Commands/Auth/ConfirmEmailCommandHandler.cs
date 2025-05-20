@@ -21,7 +21,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand>
         ?? throw new KeyNotFoundException("Користувача не знайдено!");
 
         if (user.EmailConfirmationToken != request.Token)
-            throw new InvalidOperationException("");
+            throw new InvalidOperationException("Недійсний токен підтвердження електронної пошти.");
 
         user.EmailConfirmationToken = null;
         user.EmailConfirmedAt = DateTime.UtcNow;

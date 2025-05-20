@@ -1,12 +1,14 @@
 ﻿using Marketplace.Application.Commands.Address;
 using Marketplace.Application.Queries.Address;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marketplace.Presentation.Controllers;
 
 [ApiController]
 [Route("api/[controller]es")] //api/addresses
+[Authorize] // Додаємо атрибут авторизації
 public class AddressController : BasicApiController
 {
     private readonly IMediator _mediator;
@@ -24,7 +26,13 @@ public class AddressController : BasicApiController
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null)
     {
-        var query = new GetAllAddressQuery(filter, orderBy, descending, page, pageSize);
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized();
+        }
+
+        var query = new GetAllAddressQuery(filter, orderBy, descending, page, pageSize, userId.Value);
         var response = await _mediator.Send(query);
 
         return Ok(response);
@@ -33,8 +41,20 @@ public class AddressController : BasicApiController
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized();
+        }
+
         var query = new GetAddressQuery(id);
         var response = await _mediator.Send(query);
+
+        // Перевіряємо, чи адреса належить поточному користувачу
+        if (response != null && response.UserId.HasValue && response.UserId.Value != userId.Value)
+        {
+            return Forbid();
+        }
 
         return response != null ? Ok(response) : NotFound();
     }
@@ -42,7 +62,15 @@ public class AddressController : BasicApiController
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] StoreAddressCommand command)
     {
-        var response = await _mediator.Send(command);
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized();
+        }
+
+        // Встановлюємо UserId для команди
+        var commandWithUserId = command with { UserId = userId.Value };
+        var response = await _mediator.Send(commandWithUserId);
 
         return response != null ? CreatedAtAction(nameof(GetById), new { id = response }, response) : BadRequest();
     }
@@ -50,17 +78,45 @@ public class AddressController : BasicApiController
     [HttpPut("{id}")]
     public async Task<IActionResult> Update([FromBody] UpdateAddressCommand command)
     {
-        var response = await _mediator.Send(command);
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized();
+        }
 
-        return response != null ? Ok(response) : BadRequest();
+        // Встановлюємо UserId для команди
+        var commandWithUserId = command with { UserId = userId.Value };
+
+        try
+        {
+            var response = await _mediator.Send(commandWithUserId);
+            return response != null ? Ok(response) : BadRequest();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var command = new DeleteAddressCommand(id);
-        var result = await _mediator.Send(command);
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized();
+        }
 
-        return result ? NoContent() : NotFound();
+        var command = new DeleteAddressCommand(id, userId.Value);
+
+        try
+        {
+            var result = await _mediator.Send(command);
+            return result ? NoContent() : NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
 }

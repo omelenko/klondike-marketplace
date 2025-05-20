@@ -15,6 +15,15 @@ class AddressConfiguration : IEntityTypeConfiguration<Address>
     {
         builder.HasKey(a => a.Id);
 
+        // Додаємо зв'язок з користувачем
+        builder.Property(a => a.UserId)
+            .IsRequired(false);
+
+        builder.HasOne(a => a.User)
+            .WithMany()
+            .HasForeignKey(a => a.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.OwnsOne(c => c.AddressVO, a =>
         {
             a.Property(ad => ad.Region)

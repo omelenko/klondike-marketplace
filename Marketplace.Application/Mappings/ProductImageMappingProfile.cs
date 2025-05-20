@@ -17,8 +17,8 @@ public class ProductImageMappingProfile : Profile
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid())); // генеруємо новий Id
 
         CreateMap<ProductImage, ProductImageResponse>()
-            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => new Url(src.Image)))
-            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()));
+            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image.Value))
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id));
 
         // Мапінг для оновлення зображення продукту (UpdateProductImageCommand -> ProductImage)
         //CreateMap<UpdateProductImageCommand, ProductImage>()

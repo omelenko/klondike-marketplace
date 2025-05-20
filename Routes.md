@@ -1,191 +1,398 @@
-# API Routes for Marketplace Business Logic
+# Публічні маршрути (не потребують автентифікації)
+## Пошук
+- GET /api/search?q={keyword}                     - Пошук продуктів, категорій, компаній [Усі]
 
-## Address
-- GET /api/addresses - Get all addresses with pagination
-- GET /api/addresses/{id} - Get address by ID
-- POST /api/addresses - Create new address
-- PUT /api/addresses/{id} - Update address
-- DELETE /api/addresses/{id} - Delete address
+## Категорії
+- GET /api/categories                             - Список усіх кореневих категорій [Усі]
+- GET /api/categories/{slug}                      - Отримати категорію за slug [Усі]
+- GET /api/categories/{slug}/subcategories        - Отримати підкатегорії категорії [Усі]
+- GET /api/categories/{slug}/products             - Отримати продукти в категорії [Усі]
 
-## Category
-- GET /api/categories - Get all categories with pagination
-- GET /api/categories/{id} - Get category by ID
-- POST /api/categories - Create new category
-- PUT /api/categories/{id} - Update category
-- DELETE /api/categories/{id} - Delete category
-- GET /api/categories/{slug} - Get category by slug
-- GET /api/categories/{id}/products - Get products by category
+## Компанії
+- GET /api/companies                              - Список усіх активних схвалених компаній [Усі]
+- GET /api/companies/{slug}                       - Отримати компанію за slug [Усі]
+- GET /api/companies/{slug}/products              - Отримати продукти компанії [Усі]
+- GET /api/companies/{slug}/schedule              - Отримати розклад компанії [Усі]
 
-## Chat
-- GET /api/chats - Get all chats with pagination
-- GET /api/chats/{id} - Get chat by ID
-- POST /api/chats - Create new chat
-- PUT /api/chats/{id} - Update chat
-- DELETE /api/chats/{id} - Delete chat
-- GET /api/chats/{id}/messages - Get messages for a specific chat
-- POST /api/chats/{id}/messages - Add message to chat
+## Продукти
+- GET /api/products                               - Список усіх схвалених продуктів [Усі]
+- GET /api/products/{slug}                        - Отримати продукт за slug [Усі]
+- GET /api/products/{slug}/images                 - Отримати зображення продукту [Усі]
+- GET /api/products/{slug}/reviews                - Отримати відгуки продукту [Усі]
+- GET /api/products/{slug}/ratings                - Отримати рейтинги продукту [Усі]
+- GET /api/products/{slug}/attributes             - Отримати атрибути продукту [Усі]
 
-## Company
-- GET /api/companies - Get all companies with pagination
-- GET /api/companies/{id} - Get company by ID
-- POST /api/companies - Create new company
-- PUT /api/companies/{id} - Update company
-- DELETE /api/companies/{id} - Delete company
-- GET /api/companies/{id}/products - Get products by company
-- GET /api/companies/{id}/schedule - Get company schedule
-- GET /api/companies/{id}/ratings - Get company ratings
+## Способи доставки
+- GET /api/shipping-methods                       - Список усіх способів доставки [Усі]
 
-## CompanySchedule
-- GET /api/companyschedules - Get all company schedules with pagination
-- GET /api/companyschedules/{id} - Get company schedule by ID
-- POST /api/companyschedules - Create new company schedule
-- PUT /api/companyschedules/{id} - Update company schedule
-- DELETE /api/companyschedules/{id} - Delete company schedule
+## Користувачі
+- GET /api/users/{id}/public                      - Отримати публічний профіль користувача (наприклад, дані продавця) [Усі]
 
-## CompanyUser
-- GET /api/companyusers - Get all company users with pagination
-- GET /api/companyusers/{id} - Get company user by ID
-- POST /api/companyusers - Create new company user
-- PUT /api/companyusers/{id} - Update company user
-- DELETE /api/companyusers/{id} - Delete company user
-- GET /api/companies/{companyId}/users - Get users for a specific company
-- GET /api/users/{userId}/companies - Get companies for a specific user
+# Маршрути користувача (автентифікований, за замовчуванням Buyer)
+## Профіль користувача
+- GET /api/users/me                               - Отримати профіль користувача [Buyer, Seller, SellerOwner]
+- PUT /api/users/me                               - Оновити профіль користувача [Buyer, Seller, SellerOwner]
+- PATCH /api/users/me                             - Частково оновити профіль [Buyer, Seller, SellerOwner]
+- POST /api/users/me/confirm-email                - Підтвердити email [Buyer, Seller, SellerOwner]
+- POST /api/users/me/reset-password               - Запит на скидання пароля [Buyer, Seller, SellerOwner]
+- PUT /api/users/me/password                      - Оновити пароль [Buyer, Seller, SellerOwner]
 
-## Coupon
-- GET /api/coupons - Get all coupons with pagination
-- GET /api/coupons/{id} - Get coupon by ID
-- POST /api/coupons - Create new coupon
-- PUT /api/coupons/{id} - Update coupon
-- DELETE /api/coupons/{id} - Delete coupon
-- GET /api/coupons/validate/{code} - Validate coupon code
-- POST /api/coupons/apply - Apply coupon to order
+## Адреси
+- GET /api/users/me/addresses                     - Список адрес користувача [Buyer, Seller, SellerOwner]
+- GET /api/users/me/addresses/{id}                - Отримати конкретну адресу [Buyer, Seller, SellerOwner]
+- POST /api/users/me/addresses                    - Створити нову адресу [Buyer, Seller, SellerOwner]
+- PUT /api/users/me/addresses/{id}                - Оновити адресу [Buyer, Seller, SellerOwner]
+- DELETE /api/users/me/addresses/{id}             - Видалити адресу [Buyer, Seller, SellerOwner]
 
-## Favorite
-- GET /api/favorites - Get all favorites with pagination
-- GET /api/favorites/{id} - Get favorite by ID
-- POST /api/favorites - Create new favorite
-- DELETE /api/favorites/{id} - Delete favorite
-- GET /api/users/{userId}/favorites - Get favorites for a specific user
+## Обрані адреси
+- GET /api/users/me/favorites                     - Список обраних адрес [Buyer, Seller, SellerOwner]
+- GET /api/users/me/favorites/{id}                - Отримати конкретну обрану адресу [Buyer, Seller, SellerOwner]
+- POST /api/users/me/favorites                    - Додати обрану адресу [Buyer, Seller, SellerOwner]
+- PUT /api/users/me/favorites/{id}                - Оновити обрану адресу [Buyer, Seller, SellerOwner]
+- DELETE /api/users/me/favorites/{id}             - Видалити обрану адресу [Buyer, Seller, SellerOwner]
 
-## Message
-- GET /api/messages - Get all messages with pagination
-- GET /api/messages/{id} - Get message by ID
-- POST /api/messages - Create new message
-- PUT /api/messages/{id} - Update message
-- DELETE /api/messages/{id} - Delete message
-- GET /api/chats/{chatId}/messages - Get messages for a specific chat
+## Списки бажань
+- GET /api/users/me/wishlists                     - Список списків бажань [Buyer, Seller, SellerOwner]
+- GET /api/users/me/wishlists/{id}                - Отримати конкретний список бажань [Buyer, Seller, SellerOwner]
+- POST /api/users/me/wishlists                    - Створити новий список бажань [Buyer, Seller, SellerOwner]
+- PUT /api/users/me/wishlists/{id}                - Оновити список бажань [Buyer, Seller, SellerOwner]
+- DELETE /api/users/me/wishlists/{id}             - Видалити список бажань [Buyer, Seller, SellerOwner]
+- GET /api/users/me/wishlists/{id}/items          - Список елементів списку бажань [Buyer, Seller, SellerOwner]
+- POST /api/users/me/wishlists/{id}/items         - Додати елемент до списку бажань [Buyer, Seller, SellerOwner]
+- DELETE /api/users/me/wishlists/{id}/items/{itemId} - Видалити елемент зі списку бажань [Buyer, Seller, SellerOwner]
 
-## Notification
-- GET /api/notifications - Get all notifications with pagination
-- GET /api/notifications/{id} - Get notification by ID
-- POST /api/notifications - Create new notification
-- PUT /api/notifications/{id} - Update notification
-- DELETE /api/notifications/{id} - Delete notification
-- GET /api/users/{userId}/notifications - Get notifications for a specific user
-- PUT /api/notifications/{id}/read - Mark notification as read
+## Кошик
+- GET /api/users/me/cart                          - Отримати поточний кошик [Buyer]
+- POST /api/users/me/cart/items                   - Додати елемент до кошика [Buyer]
+- PUT /api/users/me/cart/items/{itemId}           - Оновити елемент кошика (наприклад, кількість) [Buyer]
+- DELETE /api/users/me/cart/items/{itemId}        - Видалити елемент з кошика [Buyer]
+- DELETE /api/users/me/cart                       - Очистити кошик [Buyer]
+- POST /api/users/me/cart/checkout                - Перетворити кошик на замовлення [Buyer]
 
-## Order
-- GET /api/orders - Get all orders with pagination
-- GET /api/orders/{id} - Get order by ID
-- POST /api/orders - Create new order
-- PUT /api/orders/{id} - Update order
-- DELETE /api/orders/{id} - Delete order
-- GET /api/users/{userId}/orders - Get orders for a specific user
-- GET /api/orders/{id}/items - Get order items
-- PUT /api/orders/{id}/status - Update order status
-- POST /api/orders/{id}/pay - Process payment for order
+## Замовлення
+- GET /api/users/me/orders                        - Список замовлень користувача [Buyer, Seller, SellerOwner]
+- GET /api/users/me/orders/{id}                   - Отримати конкретне замовлення [Buyer, Seller, SellerOwner]
+- POST /api/users/me/orders                       - Створити нове замовлення [Buyer]
+- PUT /api/users/me/orders/{id}/cancel            - Скасувати замовлення [Buyer]
+- GET /api/users/me/orders/{id}/items             - Список елементів замовлення [Buyer, Seller, SellerOwner]
+- GET /api/users/me/orders/{id}/coupons           - Список застосованих купонів [Buyer, Seller, SellerOwner]
 
-## OrderCoupon
-- GET /api/ordercoupons - Get all order coupons with pagination
-- GET /api/ordercoupons/{id} - Get order coupon by ID
-- POST /api/ordercoupons - Create new order coupon
-- DELETE /api/ordercoupons/{id} - Delete order coupon
-- GET /api/orders/{orderId}/coupons - Get coupons for a specific order
+## Платежі
+- GET /api/users/me/payments                      - Список платежів користувача [Buyer, Seller, SellerOwner]
+- GET /api/users/me/payments/{id}                 - Отримати конкретний платіж [Buyer, Seller, SellerOwner]
+- POST /api/users/me/payments                     - Ініціювати платіж для замовлення [Buyer]
 
-## OrderItem
-- GET /api/orderitems - Get all order items with pagination
-- GET /api/orderitems/{id} - Get order item by ID
-- POST /api/orderitems - Create new order item
-- PUT /api/orderitems/{id} - Update order item
-- DELETE /api/orderitems/{id} - Delete order item
-- GET /api/orders/{orderId}/items - Get items for a specific order
+## Сповіщення
+- GET /api/users/me/notifications                 - Список сповіщень користувача [Buyer, Seller, SellerOwner]
+- GET /api/users/me/notifications/{id}            - Отримати конкретне сповіщення [Buyer, Seller, SellerOwner]
+- PUT /api/users/me/notifications/{id}/read       - Позначити сповіщення як прочитане [Buyer, Seller, SellerOwner]
+- PUT /api/users/me/notifications/read-all        - Позначити всі сповіщення як прочитані [Buyer, Seller, SellerOwner]
 
-## Payment
-- GET /api/payments - Get all payments with pagination
-- GET /api/payments/{id} - Get payment by ID
-- POST /api/payments - Create new payment
-- PUT /api/payments/{id} - Update payment
-- DELETE /api/payments/{id} - Delete payment
-- GET /api/orders/{orderId}/payments - Get payments for a specific order
-- POST /api/payments/process - Process a payment
+## Чати
+- GET /api/users/me/chats                         - Список чатів користувача [Buyer, Seller, SellerOwner]
+- GET /api/users/me/chats/{id}                    - Отримати конкретний чат [Buyer, Seller, SellerOwner]
+- POST /api/users/me/chats                        - Створити новий чат [Buyer, Seller, SellerOwner]
+- GET /api/users/me/chats/{id}/messages           - Список повідомлень чату [Buyer, Seller, SellerOwner]
+- POST /api/users/me/chats/{id}/messages          - Надіслати повідомлення в чат [Buyer, Seller, SellerOwner]
+- PUT /api/users/me/chats/{id}/messages/{messageId}/read - Позначити повідомлення як прочитане [Buyer, Seller, SellerOwner]
 
-## Product
-- GET /api/products - Get all products with pagination
-- GET /api/products/{id} - Get product by ID
-- POST /api/products - Create new product
-- PUT /api/products/{id} - Update product
-- DELETE /api/products/{id} - Delete product
-- GET /api/products/{slug} - Get product by slug
-- GET /api/products/{id}/images - Get product images
-- GET /api/products/{id}/reviews - Get product reviews
-- GET /api/categories/{categoryId}/products - Get products by category
-- GET /api/companies/{companyId}/products - Get products by company
-- GET /api/products/featured - Get featured products
-- GET /api/products/search - Search products
+## Запити на роль продавця
+- POST /api/users/me/seller-requests              - Подати запит на роль продавця [Buyer]
+- GET /api/users/me/seller-requests               - Список запитів на роль продавця [Buyer, Seller, SellerOwner]
+- GET /api/users/me/seller-requests/{id}          - Отримати конкретний запит [Buyer, Seller, SellerOwner]
 
-## ProductImage
-- GET /api/productimages - Get all product images with pagination
-- GET /api/productimages/{id} - Get product image by ID
-- POST /api/productimages - Create new product image
-- PUT /api/productimages/{id} - Update product image
-- DELETE /api/productimages/{id} - Delete product image
-- GET /api/products/{productId}/images - Get images for a specific product
+## Відгуки та рейтинги
+- POST /api/users/me/reviews                      - Створити відгук для продукту [Buyer, Seller, SellerOwner]
+- PUT /api/users/me/reviews/{id}                  - Оновити відгук [Buyer, Seller, SellerOwner]
+- DELETE /api/users/me/reviews/{id}               - Видалити відгук [Buyer, Seller, SellerOwner]
+- POST /api/users/me/ratings                      - Створити рейтинг для продукту [Buyer, Seller, SellerOwner]
+- PUT /api/users/me/ratings/{id}                  - Оновити рейтинг [Buyer, Seller, SellerOwner]
+- DELETE /api/users/me/ratings/{id}               - Видалити рейтинг [Buyer, Seller, SellerOwner]
 
-## Rating
-- GET /api/ratings - Get all ratings with pagination
-- GET /api/ratings/{id} - Get rating by ID
-- POST /api/ratings - Create new rating
-- PUT /api/ratings/{id} - Update rating
-- DELETE /api/ratings/{id} - Delete rating
-- GET /api/companies/{companyId}/ratings - Get ratings for a specific company
-- GET /api/users/{userId}/ratings - Get ratings by a specific user
+## Купони
+- POST /api/users/me/coupons/apply                - Застосувати купон до замовлення [Buyer]
+- GET /api/users/me/coupons/validate?code={code}  - Перевірити валідність купона [Buyer]
 
-## Review
-- GET /api/reviews - Get all reviews with pagination
-- GET /api/reviews/{id} - Get review by ID
-- POST /api/reviews - Create new review
-- PUT /api/reviews/{id} - Update review
-- DELETE /api/reviews/{id} - Delete review
-- GET /api/products/{productId}/reviews - Get reviews for a specific product
-- GET /api/users/{userId}/reviews - Get reviews by a specific user
+# Маршрути продавця (автентифікований, Seller або SellerOwner)
+## Управління компанією
+- GET /api/sellers/me/company                     - Отримати дані компанії продавця [Seller, SellerOwner]
+- PUT /api/sellers/me/company                     - Оновити ключові дані компанії (наприклад, назва, логотип) [SellerOwner] // Обмежено для Seller
+- PATCH /api/sellers/me/company                   - Частково оновити дані компанії [SellerOwner] // Обмежено для Seller
+- POST /api/sellers/me/company/deactivate         - Деактивувати компанію (зміна статусу на неактивний) [SellerOwner] // Змінено
+- POST /api/sellers/me/company/activate           - Активувати компанію (відновлення статусу) [SellerOwner] // Новий
+- GET /api/sellers/me/company/settings            - Отримати налаштування компанії (наприклад, контактні дані) [SellerOwner]
+- PUT /api/sellers/me/company/settings            - Оновити налаштування компанії [SellerOwner]
+- GET /api/sellers/me/company/schedule            - Отримати розклад компанії [Seller, SellerOwner]
+- POST /api/sellers/me/company/schedule           - Створити запис у розкладі [SellerOwner] // Обмежено для Seller
+- PUT /api/sellers/me/company/schedule/{scheduleId} - Оновити запис у розкладі [SellerOwner] // Обмежено для Seller
+- DELETE /api/sellers/me/company/schedule/{scheduleId} - Видалити запис у розкладі [SellerOwner] // Обмежено для Seller
+- POST /api/sellers/me/company/image              - Завантажити зображення компанії [SellerOwner] // Обмежено для Seller
+- POST /api/sellers/me/company/meta-image         - Завантажити мета-зображення компанії [SellerOwner] // Обмежено для Seller
 
-## ShippingMethod
-- GET /api/shippingmethods - Get all shipping methods with pagination
-- GET /api/shippingmethods/{id} - Get shipping method by ID
-- POST /api/shippingmethods - Create new shipping method
-- PUT /api/shippingmethods/{id} - Update shipping method
-- DELETE /api/shippingmethods/{id} - Delete shipping method
+## Користувачі компанії
+- GET /api/sellers/me/company/users               - Список користувачів компанії [SellerOwner]
+- POST /api/sellers/me/company/users              - Додати користувача до компанії [SellerOwner]
+- PUT /api/sellers/me/company/users/{userId}      - Оновити статус користувача (наприклад, _isOwner) [SellerOwner]
+- DELETE /api/sellers/me/company/users/{userId}   - Видалити користувача з компанії [SellerOwner]
 
-## User
-- GET /api/users - Get all users with pagination
-- GET /api/users/{id} - Get user by ID
-- POST /api/users - Create new user
-- PUT /api/users/{id} - Update user
-- DELETE /api/users/{id} - Delete user
-- GET /api/users/me - Get current user profile
-- PUT /api/users/me - Update current user profile
-- GET /api/users/{id}/orders - Get user orders
-- GET /api/users/{id}/reviews - Get user reviews
-- GET /api/users/{id}/favorites - Get user favorites
-- GET /api/users/{id}/notifications - Get user notifications
-- GET /api/users/{id}/companies - Get companies associated with user
+## Фінансові налаштування
+- GET /api/sellers/me/company/finance             - Отримати фінансові налаштування компанії (наприклад, рахунок) [SellerOwner]
+- PUT /api/sellers/me/company/finance             - Оновити фінансові налаштування [SellerOwner]
 
-## Wishlist
-- GET /api/wishlists - Get all wishlists with pagination
-- GET /api/wishlists/{id} - Get wishlist by ID
-- POST /api/wishlists - Create new wishlist
-- PUT /api/wishlists/{id} - Update wishlist
-- DELETE /api/wishlists/{id} - Delete wishlist
-- GET /api/users/{userId}/wishlists - Get wishlists for a specific user
-- POST /api/wishlists/{id}/products - Add product to wishlist
-- DELETE /api/wishlists/{id}/products/{productId} - Remove product from wishlist
+## Продукти
+- GET /api/sellers/me/products                    - Список продуктів продавця [Seller, SellerOwner]
+- POST /api/sellers/me/products                   - Створити новий продукт [Seller, SellerOwner]
+- GET /api/sellers/me/products/{id}               - Отримати конкретний продукт [Seller, SellerOwner]
+- PUT /api/sellers/me/products/{id}               - Оновити продукт [Seller, SellerOwner]
+- PATCH /api/sellers/me/products/{id}             - Частково оновити продукт [Seller, SellerOwner]
+- DELETE /api/sellers/me/products/{id}            - Видалити продукт [Seller, SellerOwner]
+- GET /api/sellers/me/products/{id}/images        - Список зображень продукту [Seller, SellerOwner]
+- POST /api/sellers/me/products/{id}/images       - Додати зображення продукту [Seller, SellerOwner]
+- POST /api/sellers/me/products/{id}/images/upload - Завантажити зображення продукту [Seller, SellerOwner]
+- PUT /api/sellers/me/products/{id}/images/{imageId} - Оновити зображення продукту [Seller, SellerOwner]
+- DELETE /api/sellers/me/products/{id}/images/{imageId} - Видалити зображення продукту [Seller, SellerOwner]
+- POST /api/sellers/me/products/{id}/meta-image   - Завантажити мета-зображення продукту [Seller, SellerOwner]
+- GET /api/sellers/me/products/{id}/attributes    - Отримати атрибути продукту [Seller, SellerOwner]
+- POST /api/sellers/me/products/{id}/attributes   - Додати атрибут продукту [Seller, SellerOwner]
+- PUT /api/sellers/me/products/{id}/attributes/{key} - Оновити атрибут продукту [Seller, SellerOwner]
+- DELETE /api/sellers/me/products/{id}/attributes/{key} - Видалити атрибут продукту [Seller, SellerOwner]
+
+## Замовлення
+- GET /api/sellers/me/orders                      - Список замовлень для продуктів продавця [Seller, SellerOwner]
+- GET /api/sellers/me/orders/{id}                 - Отримати конкретне замовлення [Seller, SellerOwner]
+- GET /api/sellers/me/orders/{id}/items           - Список елементів замовлення [Seller, SellerOwner]
+
+## Аналітика
+- GET /api/sellers/me/analytics/products          - Отримати статистику продуктів продавця [Seller, SellerOwner]
+- GET /api/sellers/me/analytics/orders            - Отримати статистику замовлень продавця [Seller, SellerOwner]
+- GET /api/sellers/me/analytics/company           - Отримати розширену статистику компанії (наприклад, прибуток) [SellerOwner]
+
+# Маршрути модератора (автентифікований, Moderator)
+## Продукти
+- GET /api/moderators/products                    - Список усіх продуктів для модерації [Moderator]
+- GET /api/moderators/products/{id}               - Отримати конкретний продукт [Moderator]
+- POST /api/moderators/products/{id}/approve      - Схвалити продукт [Moderator]
+- POST /api/moderators/products/{id}/reject       - Відхилити продукт [Moderator]
+- POST /api/moderators/products/bulk-approve      - Масово схвалити продукти [Moderator]
+- POST /api/moderators/products/bulk-reject       - Масово відхилити продукти [Moderator]
+
+## Компанії
+- GET /api/moderators/companies                   - Список усіх компаній для модерації [Moderator]
+- GET /api/moderators/companies/{id}              - Отримати конкретну компанію [Moderator]
+- POST /api/moderators/companies/{id}/approve     - Схвалити компанію [Moderator]
+- POST /api/moderators/companies/{id}/reject      - Відхилити компанію [Moderator]
+- POST /api/moderators/companies/bulk-approve     - Масово схвалити компанії [Moderator]
+- POST /api/moderators/companies/bulk-reject      - Масово відхилити компанії [Moderator]
+
+## Запити на роль продавця
+- GET /api/moderators/seller-requests             - Список усіх запитів на роль продавця [Moderator]
+- GET /api/moderators/seller-requests/{id}        - Отримати конкретний запит [Moderator]
+- POST /api/moderators/seller-requests/{id}/approve - Схвалити запит [Moderator]
+- POST /api/moderators/seller-requests/{id}/reject - Відхилити запит [Moderator]
+- POST /api/moderators/seller-requests/bulk-approve - Масово схвалити запити [Moderator]
+- POST /api/moderators/seller-requests/bulk-reject - Масово відхилити запити [Moderator]
+
+## Відгуки
+- GET /api/moderators/reviews                     - Список усіх відгуків для модерації [Moderator]
+- GET /api/moderators/reviews/{id}                - Отримати конкретний відгук [Moderator]
+- PUT /api/moderators/reviews/{id}                - Оновити відгук (наприклад, модерація) [Moderator]
+- DELETE /api/moderators/reviews/{id}             - Видалити відгук [Moderator]
+- POST /api/moderators/reviews/bulk-delete        - Масово видалити відгуки [Moderator]
+
+## Рейтинги
+- GET /api/moderators/ratings                     - Список усіх рейтингів для модерації [Moderator]
+- GET /api/moderators/ratings/{id}                - Отримати конкретний рейтинг [Moderator]
+- PUT /api/moderators/ratings/{id}                - Оновити рейтинг [Moderator]
+- DELETE /api/moderators/ratings/{id}             - Видалити рейтинг [Moderator]
+- POST /api/moderators/ratings/bulk-delete        - Масово видалити рейтинги [Moderator]
+
+## Чати
+- GET /api/moderators/chats                       - Список усіх чатів для модерації [Moderator]
+- GET /api/moderators/chats/{id}                  - Отримати конкретний чат [Moderator]
+- GET /api/moderators/chats/{id}/messages         - Список повідомлень чату [Moderator]
+- PUT /api/moderators/chats/{id}/messages/{messageId} - Оновити повідомлення (наприклад, позначити) [Moderator]
+- DELETE /api/moderators/chats/{id}/messages/{messageId} - Видалити повідомлення [Moderator]
+
+## Користувачі
+- GET /api/moderators/users                       - Список користувачів для модерації [Moderator]
+- GET /api/moderators/users/{id}                  - Отримати конкретного користувача [Moderator]
+
+# Маршрути адміністратора (автентифікований, Admin)
+## Користувачі
+- GET /api/admin/users                            - Список усіх користувачів [Admin]
+- GET /api/admin/users/{id}                       - Отримати конкретного користувача [Admin]
+- PUT /api/admin/users/{id}                       - Оновити користувача (наприклад, роль, схвалення) [Admin]
+- PATCH /api/admin/users/{id}                     - Частково оновити користувача [Admin]
+- DELETE /api/admin/users/{id}                    - Видалити користувача [Admin]
+- POST /api/admin/users/{id}/approve              - Схвалити користувача [Admin]
+- POST /api/admin/users/{id}/send-email-confirmation - Надіслати посилання для підтвердження email [Admin]
+- POST /api/admin/users/bulk-approve              - Масово схвалити користувачів [Admin]
+- POST /api/admin/users/bulk-delete               - Масово видалити користувачів [Admin]
+
+## Категорії
+- GET /api/admin/categories                       - Список усіх категорій [Admin]
+- POST /api/admin/categories                      - Створити нову категорію [Admin]
+- PUT /api/admin/categories/{id}                  - Оновити категорію [Admin]
+- PATCH /api/admin/categories/{id}                - Частково оновити категорію [Admin]
+- DELETE /api/admin/categories/{id}               - Видалити категорію [Admin]
+- POST /api/admin/categories/{id}/image           - Завантажити зображення категорії [Admin]
+- POST /api/admin/categories/{id}/meta-image      - Завантажити мета-зображення категорії [Admin]
+- POST /api/admin/categories/bulk-delete          - Масово видалити категорії [Admin]
+
+## Компанії
+- GET /api/admin/companies                        - Список усіх компаній (включаючи несхвалені) [Admin]
+- GET /api/admin/companies/{id}                   - Отримати конкретну компанію [Admin]
+- POST /api/admin/companies                       - Створити нову компанію [Admin]
+- PUT /api/admin/companies/{id}                   - Оновити компанію [Admin]
+- PATCH /api/admin/companies/{id}                 - Частково оновити компанію [Admin]
+- DELETE /api/admin/companies/{id}                - Видалити компанію [Admin]
+- POST /api/admin/companies/{id}/approve          - Схвалити компанію [Admin]
+- POST /api/admin/companies/{id}/feature          - Позначити компанію як обрану [Admin]
+- POST /api/admin/companies/{id}/unfeature        - Зняти статус обраної компанії [Admin]
+- POST /api/admin/companies/{id}/image            - Завантажити зображення компанії [Admin]
+- POST /api/admin/companies/{id}/meta-image       - Завантажити мета-зображення компанії [Admin]
+- GET /api/admin/companies/{id}/users             - Список користувачів компанії [Admin]
+- POST /api/admin/companies/{id}/users            - Додати користувача до компанії [Admin]
+- PUT /api/admin/companies/{id}/users/{userId}    - Оновити користувача компанії (наприклад, статус власника) [Admin]
+- DELETE /api/admin/companies/{id}/users/{userId} - Видалити користувача з компанії [Admin]
+- GET /api/admin/companies/{id}/schedule          - Отримати розклад компанії [Admin]
+- POST /api/admin/companies/{id}/schedule         - Створити запис у розкладі [Admin]
+- PUT /api/admin/companies/{id}/schedule/{scheduleId} - Оновити запис у розкладі [Admin]
+- DELETE /api/admin/companies/{id}/schedule/{scheduleId} - Видалити запис у розкладі [Admin]
+- POST /api/admin/companies/bulk-approve          - Масово схвалити компанії [Admin]
+- POST /api/admin/companies/bulk-delete           - Масово видалити компанії [Admin]
+
+## Продукти
+- GET /api/admin/products                         - Список усіх продуктів (включаючи несхвалені) [Admin]
+- GET /api/admin/products/{id}                    - Отримати конкретний продукт [Admin]
+- POST /api/admin/products                        - Створити новий продукт [Admin]
+- PUT /api/admin/products/{id}                    - Оновити продукт [Admin]
+- PATCH /api/admin/products/{id}                  - Частково оновити продукт [Admin]
+- DELETE /api/admin/products/{id}                 - Видалити продукт [Admin]
+- POST /api/admin/products/{id}/approve           - Схвалити продукт [Admin]
+- GET /api/admin/products/{id}/images             - Список зображень продукту [Admin]
+- POST /api/admin/products/{id}/images            - Додати зображення продукту [Admin]
+- POST /api/admin/products/{id}/images/upload     - Завантажити зображення продукту [Admin]
+- PUT /api/admin/products/{id}/images/{imageId}   - Оновити зображення продукту [Admin]
+- DELETE /api/admin/products/{id}/images/{imageId} - Видалити зображення продукту [Admin]
+- POST /api/admin/products/{id}/meta-image        - Завантажити мета-зображення продукту [Admin]
+- GET /api/admin/products/{id}/attributes         - Отримати атрибути продукту [Admin]
+- POST /api/admin/products/{id}/attributes        - Додати атрибут продукту [Admin]
+- PUT /api/admin/products/{id}/attributes/{key}   - Оновити атрибут продукту [Admin]
+- DELETE /api/admin/products/{id}/attributes/{key} - Видалити атрибут продукту [Admin]
+- POST /api/admin/products/bulk-approve           - Масово схвалити продукти [Admin]
+- POST /api/admin/products/bulk-delete            - Масово видалити продукти [Admin]
+
+## Замовлення
+- GET /api/admin/orders                           - Список усіх замовлень [Admin]
+- GET /api/admin/orders/{id}                      - Отримати конкретне замовлення [Admin]
+- PUT /api/admin/orders/{id}                      - Оновити замовлення (наприклад, статус) [Admin]
+- PATCH /api/admin/orders/{id}                    - Частково оновити замовлення [Admin]
+- GET /api/admin/orders/{id}/items                - Список елементів замовлення [Admin]
+- POST /api/admin/orders/{id}/items               - Додати елемент до замовлення [Admin]
+- PUT /api/admin/orders/{id}/items/{itemId}       - Оновити елемент замовлення [Admin]
+- DELETE /api/admin/orders/{id}/items/{itemId}    - Видалити елемент замовлення [Admin]
+- GET /api/admin/orders/{id}/coupons              - Список застосованих купонів [Admin]
+- POST /api/admin/orders/{id}/coupons             - Застосувати купон до замовлення [Admin]
+- DELETE /api/admin/orders/{id}/coupons/{couponId} - Видалити купон із замовлення [Admin]
+
+## Платежі
+- GET /api/admin/payments                         - Список усіх платежів [Admin]
+- GET /api/admin/payments/{id}                    - Отримати конкретний платіж [Admin]
+- PUT /api/admin/payments/{id}                    - Оновити платіж (наприклад, статус) [Admin]
+- PATCH /api/admin/payments/{id}                  - Частково оновити платіж [Admin]
+
+## Купони
+- GET /api/admin/coupons                          - Список усіх купонів [Admin]
+- GET /api/admin/coupons/{id}                     - Отримати конкретний купон [Admin]
+- POST /api/admin/coupons                         - Створити новий купон [Admin]
+- PUT /api/admin/coupons/{id}                     - Оновити купон [Admin]
+- PATCH /api/admin/coupons/{id}                   - Частково оновити купон [Admin]
+- DELETE /api/admin/coupons/{id}                  - Видалити купон [Admin]
+- POST /api/admin/coupons/bulk-delete             - Масово видалити купони [Admin]
+
+## Запити на роль продавця
+- GET /api/admin/seller-requests                  - Список усіх запитів на роль продавця [Admin]
+- GET /api/admin/seller-requests/{id}             - Отримати конкретний запит [Admin]
+- POST /api/admin/seller-requests/{id}/approve    - Схвалити запит [Admin]
+- POST /api/admin/seller-requests/{id}/reject     - Відхилити запит [Admin]
+- PUT /api/admin/seller-requests/{id}             - Оновити запит (наприклад, додаткова інформація) [Admin]
+- PATCH /api/admin/seller-requests/{id}           - Частково оновити запит [Admin]
+- POST /api/admin/seller-requests/bulk-approve    - Масово схвалити запити [Admin]
+- POST /api/admin/seller-requests/bulk-reject     - Масово відхилити запити [Admin]
+
+## Способи доставки
+- GET /api/admin/shipping-methods                 - Список усіх способів доставки [Admin]
+- GET /api/admin/shipping-methods/{id}            - Отримати конкретний спосіб доставки [Admin]
+- POST /api/admin/shipping-methods                - Створити новий спосіб доставки [Admin]
+- PUT /api/admin/shipping-methods/{id}            - Оновити спосіб доставки [Admin]
+- PATCH /api/admin/shipping-methods/{id}          - Частково оновити спосіб доставки [Admin]
+- DELETE /api/admin/shipping-methods/{id}         - Видалити спосіб доставки [Admin]
+- POST /api/admin/shipping-methods/bulk-delete    - Масово видалити способи доставки [Admin]
+
+## Сповіщення
+- GET /api/admin/notifications                    - Список усіх сповіщень [Admin]
+- GET /api/admin/notifications/{id}               - Отримати конкретне сповіщення [Admin]
+- POST /api/admin/notifications                   - Створити нове сповіщення [Admin]
+- PUT /api/admin/notifications/{id}               - Оновити сповіщення [Admin]
+- PATCH /api/admin/notifications/{id}             - Частково оновити сповіщення [Admin]
+- DELETE /api/admin/notifications/{id}            - Видалити сповіщення [Admin]
+- POST /api/admin/notifications/bulk-send         - Надіслати сповіщення кільком користувачам [Admin]
+
+## Чати
+- GET /api/admin/chats                            - Список усіх чатів [Admin]
+- GET /api/admin/chats/{id}                       - Отримати конкретний чат [Admin]
+- GET /api/admin/chats/{id}/messages              - Список повідомлень чату [Admin]
+- PUT /api/admin/chats/{id}/messages/{messageId}  - Оновити повідомлення (наприклад, модерація) [Admin]
+- DELETE /api/admin/chats/{id}/messages/{messageId} - Видалити повідомлення [Admin]
+
+## Відгуки та рейтинги
+- GET /api/admin/reviews                          - Список усіх відгуків [Admin]
+- GET /api/admin/reviews/{id}                     - Отримати конкретний відгук [Admin]
+- PUT /api/admin/reviews/{id}                     - Оновити відгук (наприклад, модерація) [Admin]
+- PATCH /api/admin/reviews/{id}                   - Частково оновити відгук [Admin]
+- DELETE /api/admin/reviews/{id}                  - Видалити відгук [Admin]
+- GET /api/admin/ratings                          - Список усіх рейтингів [Admin]
+- GET /api/admin/ratings/{id}                     - Отримати конкретний рейтинг [Admin]
+- PUT /api/admin/ratings/{id}                     - Оновити рейтинг [Admin]
+- PATCH /api/admin/ratings/{id}                   - Частково оновити рейтинг [Admin]
+- DELETE /api/admin/ratings/{id}                  - Видалити рейтинг [Admin]
+- POST /api/admin/reviews/bulk-delete             - Масово видалити відгуки [Admin]
+- POST /api/admin/ratings/bulk-delete             - Масово видалити рейтинги [Admin]
+
+## Аналітика
+- GET /api/admin/analytics/orders                 - Отримати статистику замовлень [Admin]
+- GET /api/admin/analytics/products               - Отримати статистику продуктів [Admin]
+- GET /api/admin/analytics/users                  - Отримати статистику користувачів [Admin]
+
+## Журнал аудиту
+- GET /api/admin/audit-logs                       - Список журналів аудиту [Admin]
+
+## Вебхуки
+- POST /api/admin/webhooks                        - Створити вебхук [Admin]
+- GET /api/admin/webhooks                         - Список вебхуків [Admin]
+- GET /api/admin/webhooks/{id}                    - Отримати конкретний вебхук [Admin]
+- PUT /api/admin/webhooks/{id}                    - Оновити вебхук [Admin]
+- DELETE /api/admin/webhooks/{id}                 - Видалити вебхук [Admin]
+
+## М'яке видалення
+- GET /api/admin/trash/{entityType}               - Список м'яко видалених об'єктів (наприклад, продукти, користувачі) [Admin]
+- POST /api/admin/trash/{entityType}/{id}/restore - Відновити м'яко видалений об'єкт [Admin]
+- DELETE /api/admin/trash/{entityType}/{id}/permanent - Остаточно видалити об'єкт [Admin]
+
+# Маршрути для роботи з файлами
+## Middleware для статичних файлів
+- GET /uploads/**                                 - Отримати статичний файл за шляхом [Усі]
+
+## Зображення для сутностей
+### Категорії
+- POST /api/categories/{slug}/image               - Завантажити зображення категорії [Admin, SellerOwner]
+- POST /api/categories/{slug}/meta-image          - Завантажити мета-зображення категорії [Admin, SellerOwner]
+
+### Компанії
+- POST /api/companies/{slug}/image                - Завантажити зображення компанії [Admin, SellerOwner]
+- POST /api/companies/{slug}/meta-image           - Завантажити мета-зображення компанії [Admin, SellerOwner]
+
+### Продукти
+- POST /api/products/{id}/images/upload           - Завантажити зображення продукту [Admin, Seller, SellerOwner]
+- POST /api/products/{id}/meta-image              - Завантажити мета-зображення продукту [Admin, Seller, SellerOwner]

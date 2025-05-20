@@ -34,7 +34,7 @@ public class StoreCategoryRequestValidator : AbstractValidator<StoreCategoryComm
         RuleFor(x => x.MetaImage)
             .MustBeValueObject(value => new Url(value))
             .WithName("MetaImage")
-            .When(x => !string.IsNullOrEmpty(x.Image));
+            .When(x => !string.IsNullOrEmpty(x.MetaImage));
 
         RuleFor(x => x.MetaDescription)
             .NotEmpty().WithMessage("Мета-опис не може бути пустим.")

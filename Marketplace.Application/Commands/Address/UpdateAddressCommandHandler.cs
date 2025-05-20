@@ -1,10 +1,11 @@
 ﻿using AutoMapper;
+using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using MediatR;
 
 namespace Marketplace.Application.Commands.Address;
 
-public class UpdateAddressCommandHandler : IRequestHandler<UpdateAddressCommand, Unit>
+public class UpdateAddressCommandHandler : IRequestHandler<UpdateAddressCommand, AddressResponse>
 {
     private readonly IAddressRepository _repository;
     private readonly IMapper _mapper;
@@ -15,11 +16,21 @@ public class UpdateAddressCommandHandler : IRequestHandler<UpdateAddressCommand,
         _mapper = mapper;
     }
 
-    public async Task<Unit> Handle(UpdateAddressCommand command, CancellationToken cancellationToken)
+    public async Task<AddressResponse> Handle(UpdateAddressCommand command, CancellationToken cancellationToken)
     {
+        // Перевіряємо, чи ID не є Guid.Empty
+        if (command.Id == Guid.Empty)
+            throw new ArgumentException("Address ID cannot be empty.", nameof(command.Id));
+
         var item = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (item == null)
             throw new InvalidOperationException($"Address with ID {command.Id} not found.");
+
+        // Перевіряємо, чи адреса належить користувачу, якщо UserId вказано
+        if (command.UserId.HasValue && item.UserId.HasValue && item.UserId.Value != command.UserId.Value)
+        {
+            throw new UnauthorizedAccessException($"User with ID {command.UserId} is not authorized to update this address.");
+        }
 
         item.Update(
                 region: command.Region,
@@ -40,7 +51,9 @@ public class UpdateAddressCommandHandler : IRequestHandler<UpdateAddressCommand,
         //);
 
         await _repository.UpdateAsync(item, cancellationToken);
-        return Unit.Value;
+
+        // Повертаємо оновлену адресу
+        return _mapper.Map<AddressResponse>(item);
     }
 }
 

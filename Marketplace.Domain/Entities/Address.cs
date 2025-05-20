@@ -4,15 +4,18 @@ public class Address : IEntity
 {
     private AddressVO _addressVO;
     public Guid Id { get; set; }
+    public Guid? UserId { get; set; }
+    public User? User { get; set; }
     public AddressVO AddressVO
     {
         get => _addressVO;
         set => UpdateAddress(value);
     }
     private Address() { }
-    public Address(AddressVO addresVO)
+    public Address(AddressVO addresVO, Guid? userId = null)
     {
         AddressVO = addresVO;
+        UserId = userId;
     }
 
     public void Update(

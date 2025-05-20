@@ -24,7 +24,7 @@ public class Wishlist : IEntity
         Id = Guid.NewGuid();
         UserId = userId;
         Name = name;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
         UpdatedAt = null;
     }
 
@@ -40,7 +40,7 @@ public class Wishlist : IEntity
             throw new ArgumentNullException(nameof(name));
         if (name.Length > 100)
             throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(name));
-        Name = name;
+        _name = name;
     }
 
     private void ValidateCreation(Guid userId, string name)

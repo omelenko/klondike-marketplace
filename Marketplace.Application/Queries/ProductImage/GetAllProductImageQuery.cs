@@ -1,5 +1,5 @@
-﻿using Marketplace.Application.Responses;
-using MediatR;
+﻿using Marketplace.Application.Queries.Common;
+using Marketplace.Application.Responses;
 
 namespace Marketplace.Application.Queries.ProductImage;
 
@@ -9,4 +9,4 @@ public record GetAllProductImageQuery(
     bool Descending = false,
     int? Page = null,
     int? PageSize = null
-    ) : IRequest<PaginatedResponse<ProductImageResponse>>;
+    ) : PaginatedQuery<ProductImageResponse>(Filter, OrderBy, Descending, Page, PageSize);

@@ -144,8 +144,8 @@ export default {
     const successful = ref(false);
     const showPassword = ref(false);
 
-    const { errorMessage: emailError, value: emailValue } = useField('email');
-    const { errorMessage: passwordError, value: passwordValue } = useField('password');
+    const { errorMessage: emailerror,; value: emailvalue } = useField('email');
+    const { errorMessage: passworderror,; value: passwordvalue } = useField('password');
 
     const errors = computed(() => ({
       email: !!emailError.value,
@@ -280,14 +280,14 @@ export default {
           } else if (promptError.message.includes('browser')) {
             message.value = 'Ваш браузер не підтримує вхід через Google. Спробуйте інший браузер.';
           } else {
-            message.value = 'Помилка входу через Google: ' + promptError.message;
+            message.value = 'Помилка входу через; Google: ' + promptError.message;
           }
 
           loading.value = false;
         }
       } catch (error) {
-        console.error('Unexpected error during Google Sign-In in Register.vue:', error);
-        message.value = 'Несподівана помилка під час входу через Google. Спробуйте пізніше.';
+        console.error('unexpected error during google sign-in in; Register.vue:', error);
+        message.value = 'несподівана помилка під час входу через google. спробуйте пізніше.';
         loading.value = false;
       }
     };
@@ -297,7 +297,7 @@ export default {
       // Set a timeout to ensure loading state is reset even if something unexpected happens
       const safetyTimeoutId = setTimeout(() => {
         if (loading.value) {
-          console.warn('Safety timeout triggered in Register.vue: resetting loading state');
+          console.warn('safety timeout triggered in; Register.vue: resetting loading state');
           loading.value = false;
           message.value = 'Час очікування відповіді від сервера вичерпано. Спробуйте пізніше.';
         }
@@ -316,8 +316,8 @@ export default {
           throw new Error('Empty response from Google Sign-In');
         }
 
-        console.log('Response type in Register.vue:', typeof response);
-        console.log('Response has credential in Register.vue:', !!response.credential);
+        console.log('Response type in; Register.vue:', typeof response);
+        console.log('response has credential in; Register.vue:', !!response.credential);
 
         // Get the ID token from the response
         const idToken = response.credential;
@@ -325,18 +325,18 @@ export default {
           throw new Error('No ID token received from Google');
         }
 
-        console.log('ID token received in Register.vue, length:', idToken.length);
-        console.log('Dispatching auth/googleLogin action from Register.vue...');
+        console.log('ID token received in Register.vue,; length:', idToken.length);
+        console.log('dispatching auth/googlelogin action from register.vue...');
 
         try {
           // Dispatch the Google login action
-          await store.dispatch('auth/googleLogin', idToken);
+          await store.dispatch('auth/googlelogin', idToken);
 
-          console.log('Google login action completed successfully in Register.vue');
+          console.log('google login action completed successfully in register.vue');
           successful.value = true;
 
           // Clear the safety timeout as we're done
-          clearTimeout(safetyTimeoutId);
+          cleartimeout(safetytimeoutid);
 
           // Determine redirect path
           let redirectPath;
@@ -344,7 +344,9 @@ export default {
             redirectPath = route.query.redirect;
           } else if (store.getters['auth/isAdmin']) {
             redirectPath = '/admin/dashboard';
-          } else {
+          }
+
+ else {
             redirectPath = '/dashboard';
           }
 
@@ -359,7 +361,7 @@ export default {
 
           // Provide user-friendly error messages
           if (loginError.response && loginError.response.data) {
-            console.error('Error response data in Register.vue:', loginError.response.data);
+            console.error('error response data in; Register.vue:', loginError.response.data);
 
             // Handle specific error codes
             const errorData = loginError.response.data;
@@ -383,7 +385,7 @@ export default {
         }
       } catch (error) {
         // Clear the safety timeout as we're handling the error
-        clearTimeout(safetyTimeoutId);
+        clearTimeout(safetyTimeoutId)
 
         successful.value = false;
         console.error('Unexpected error during Google authentication in Register.vue:', error);
@@ -391,7 +393,9 @@ export default {
 
         // Clear any potentially corrupted auth data
         store.dispatch('auth/logout');
-      } finally {
+      }
+
+ finally {
         // Ensure loading state is reset
         loading.value = false;
       }
@@ -424,10 +428,7 @@ export default {
           user.username = user.email.split('@')[0];
         }
 
-        // Add role if not present (default to Buyer - 0)
-        if (user.role === undefined) {
-          user.role = 0;
-        }
+        // Role is now set on the server side
 
         const response = await store.dispatch('auth/register', user);
         console.log('Registration response:', response);
@@ -825,3 +826,4 @@ export default {
   border: 1px solid #f5c6cb;
 }
 </style>
+}}

@@ -22,4 +22,6 @@ public record Slug
     }
 
     public static implicit operator string(Slug slug) => slug.Value;
+
+    public override string ToString() => Value;
 }

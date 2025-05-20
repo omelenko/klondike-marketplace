@@ -1,22 +1,19 @@
 ﻿using Marketplace.Domain.Exceptions;
 using Marketplace.Domain.ValueObjects;
-using Microsoft.AspNetCore.Identity;
 
 namespace Marketplace.Domain.Entities;
 public enum Role
 {
     Buyer,
     Seller,
+    SellerOwner,
     Moderator,
     Admin
 }
-public class User : IdentityUser<Guid>, IEntity
+public class User : IEntity
 {
-    public string Username
-    {
-        get => UserName!;
-        set => UpdateUsername(value);
-    }
+    public Guid Id { get; set; }
+    public string Username { get; set; }
     public Email Email { get; set; }
     public Password Password { get; set; }
     public DateTime? Birthday { get; set; }
@@ -25,6 +22,7 @@ public class User : IdentityUser<Guid>, IEntity
     public string? EmailConfirmationToken { get; set; }
     public string? PasswordResetToken { get; set; }
     public DateTime? EmailConfirmedAt { get; set; }
+    public bool EmailConfirmed { get; set; }
     public bool IsApproved { get; set; }
     public DateTime? ApprovedAt { get; set; }
     public Guid? ApprovedByUserId { get; set; }
@@ -33,16 +31,20 @@ public class User : IdentityUser<Guid>, IEntity
     public User() { }
 
     public User(
+        string username,
         Email email,
         Password password,
         Role role
         )
     {
-
+        Id = Guid.NewGuid();
+        Username = username ?? throw new ArgumentNullException(nameof(username));
         Email = email ?? throw new ArgumentNullException(nameof(email));
         Password = password;
         Birthday = null;
         Role = role;
+        EmailConfirmed = false;
+        IsApproved = false;
         ApprovedByUserId = null;
     }
 
@@ -66,14 +68,16 @@ public class User : IdentityUser<Guid>, IEntity
         if (lastSeenAt != null) UpdateLastSeenAt(lastSeenAt.Value);
         if (emailConfirmationToken != null) EmailConfirmationToken = emailConfirmationToken;
         if (passwordResetToken != null) PasswordResetToken = passwordResetToken;
+        if (emailConfirmedAt != null) EmailConfirmedAt = emailConfirmedAt;
     }
 
     public void UpdateUsername(string username)
     {
         if (string.IsNullOrWhiteSpace(username)) throw new ArgumentNullException(nameof(username));
         if (username.Length > 100) throw new ArgumentException("Ім'я не має перевищувати 100 символів.", nameof(username));
-        UserName = username;
+        Username = username;
     }
+
     public void UpdateRole(Role role)
     {
         Role = role;
@@ -88,21 +92,25 @@ public class User : IdentityUser<Guid>, IEntity
     {
         Email = email;
     }
+
     public void UpdateBirthday(DateTime birthday)
     {
         if (birthday > DateTime.UtcNow) throw new DomainException("Дата народження не може бути в майбутньому!");
         Birthday = birthday;
     }
+
     public void UpdateLastSeenAt(DateTime lastSeenAt)
     {
         if (lastSeenAt > DateTime.UtcNow) throw new DomainException("Останній вхід користувача не може бути в майбутньому!");
         LastSeenAt = lastSeenAt;
     }
+
     public void ConfirmEmail()
     {
         EmailConfirmed = true;
         EmailConfirmedAt = DateTime.UtcNow;
     }
+
     public void Approve(Guid approvedById)
     {
         IsApproved = true;

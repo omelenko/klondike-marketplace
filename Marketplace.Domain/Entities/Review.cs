@@ -10,7 +10,7 @@ public class Review : IEntity
     public Product Product { get; set; }
     public Guid RatingId { get; set; }
     public Rating Rating { get; set; }
-    public Guid ParentId { get; set; }
+    public Guid? ParentId { get; set; }
     public string Comment
     {
         get => _comment;
@@ -25,7 +25,7 @@ public class Review : IEntity
         Guid userId,
         Guid productId,
         Rating rating,
-        Guid parentId,
+        Guid? parentId,
         string comment
     )
     {
@@ -37,7 +37,7 @@ public class Review : IEntity
         Rating = rating;
         ParentId = parentId;
         Comment = comment;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
         UpdatedAt = null;
     }
 
@@ -57,13 +57,13 @@ public class Review : IEntity
     private void ValidateCreation(
         Guid userId,
         Guid productId,
-        Guid parentId,
+        Guid? parentId,
         string comment
     )
     {
         if (userId == Guid.Empty) throw new ArgumentNullException(nameof(userId));
         if (productId == Guid.Empty) throw new ArgumentNullException(nameof(productId));
-        if (parentId == Guid.Empty) throw new ArgumentNullException(nameof(parentId));
+        if (parentId.HasValue && parentId.Value == Guid.Empty) throw new ArgumentException("Якщо вказано батьківський відгук, його ID не може бути порожнім.", nameof(parentId));
         if (comment == null) throw new ArgumentNullException(nameof(comment));
         if (comment.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(comment));
     }

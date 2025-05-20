@@ -32,4 +32,9 @@ public class Money
     {
         return $"{Amount.ToString("N2")} {Currency}".Humanize();
     }
+
+    public override string ToString()
+    {
+        return $"{Amount:F2} {Currency}";
+    }
 }

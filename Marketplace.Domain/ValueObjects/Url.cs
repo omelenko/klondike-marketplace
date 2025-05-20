@@ -18,4 +18,6 @@ public record Url
     }
 
     public static implicit operator string(Url url) => url.Value;
+
+    public override string ToString() => Value;
 }

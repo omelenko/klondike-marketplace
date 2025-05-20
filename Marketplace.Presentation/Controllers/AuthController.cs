@@ -1,5 +1,8 @@
-﻿using Marketplace.Application.Commands.Auth;
+﻿using AutoMapper;
+using Marketplace.Application.Commands.Auth;
 using Marketplace.Application.Queries.User;
+using Marketplace.Application.Responses;
+using Marketplace.Presentation.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,18 +15,32 @@ public class AuthController : BasicApiController
 {
     private readonly IMediator _mediator;
     private readonly IConfiguration _configuration;
+    private readonly IMapper _mapper;
 
-    public AuthController(IMediator mediator, IConfiguration configuration)
+    public AuthController(IMediator mediator, IConfiguration configuration, IMapper mapper)
     {
         _mediator = mediator;
         _configuration = configuration;
+        _mapper = mapper;
     }
 
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterCommand command, CancellationToken cancellationToken)
     {
-        var user = await _mediator.Send(command, cancellationToken);
-        return CreatedAtAction(nameof(Register), user);
+        var userResponse = await _mediator.Send(command, cancellationToken);
+
+        // Map to RegisterUserDto with minimal fields for registration response
+        var registerUserDto = _mapper.Map<RegisterUserDto>(userResponse);
+
+        // Return success response with user data and message
+        return CreatedAtAction(
+            nameof(Register),
+            new { id = registerUserDto.Id },
+            ApiResponse<RegisterUserDto>.SuccessWithData(
+                registerUserDto,
+                "Реєстрація успішна! Перевірте вашу електронну пошту для підтвердження облікового запису."
+            )
+        );
     }
 
     [HttpPost("login")]
@@ -34,98 +51,81 @@ public class AuthController : BasicApiController
         // If response is null, it means authentication failed
         if (response == null)
         {
-            Console.WriteLine($"Authentication failed for user with email: {command.Email}");
-
             // Try to determine if the user exists but password is wrong
             var user = await _mediator.Send(new GetUserByEmailQuery(command.Email), cancellationToken);
 
             if (user == null)
             {
-                return Unauthorized(new {
-                    message = "Користувача з такою електронною поштою не знайдено.",
-                    code = "user_not_found"
-                });
+                return Unauthorized(ApiResponse.Failure("Користувача з такою електронною поштою не знайдено."));
             }
             else
             {
-                return Unauthorized(new {
-                    message = "Невірний пароль. Перевірте правильність введених даних.",
-                    code = "invalid_password"
-                });
+                return Unauthorized(ApiResponse.Failure("Невірний пароль. Перевірте правильність введених даних."));
             }
         }
 
-        // Log the response for debugging
-        Console.WriteLine($"Login successful for user with email: {command.Email}");
-        Console.WriteLine($"Token generated: {response.Token != null}");
-        Console.WriteLine($"User data present: {response.User != null}");
+        // Map user to UserDto for consistency with other responses
+        var userDto = _mapper.Map<UserDto>(response.User);
 
-        if (response.User != null)
+        // Create a custom response object with token and user data
+        var loginResponse = new
         {
-            Console.WriteLine($"User role: {response.User.Role}");
-        }
-
-        // Return a properly structured response
-        return Ok(new {
             token = response.Token,
-            user = response.User
-        });
+            user = userDto
+        };
+
+        return Ok(ApiResponse<object>.SuccessWithData(loginResponse));
     }
 
+    // Метод для підтвердження email для неавторизованих користувачів (після реєстрації)
     [HttpGet("confirm-email")]
-    public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> ConfirmEmail([FromQuery] ConfirmEmailCommand command, CancellationToken cancellationToken)
     {
         await _mediator.Send(command, cancellationToken);
-        return Ok(new { message = "Email confirmed successfully" });
+
+        return Ok(ApiResponse.SuccessResponse("Електронну пошту успішно підтверджено. Тепер ви можете увійти в систему."));
     }
 
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] RequestPasswordResetCommand command, CancellationToken cancellationToken)
     {
         await _mediator.Send(command, cancellationToken);
-        return Ok(new { message = "Password reset email sent" });
+        return Ok(ApiResponse.SuccessResponse("Інструкції щодо скидання пароля надіслано на вашу електронну пошту."));
+    }
+
+    public class ResetPasswordRequest
+    {
+        public string NewPassword { get; set; }
     }
 
     [HttpPost("reset-password")]
-    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> ResetPassword([FromQuery] ResetPasswordCommand command, [FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
     {
-        await _mediator.Send(command, cancellationToken);
-        return Ok(new { message = "Password reset successfully" });
+        // Оновлюємо пароль з тіла запиту
+        var resetCommand = command with { NewPassword = request.NewPassword };
+        await _mediator.Send(resetCommand, cancellationToken);
+
+        return Ok(ApiResponse.SuccessResponse("Пароль успішно змінено. Тепер ви можете увійти з новим паролем."));
     }
 
     [HttpPost("google-login")]
     public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginCommand command, CancellationToken cancellationToken)
     {
         var response = await _mediator.Send(command, cancellationToken);
-        return Ok(response);
+
+        // Map user to UserDto for consistency with other responses
+        var userDto = _mapper.Map<UserDto>(response.User);
+
+        // Create a custom response object with token and user data
+        var loginResponse = new
+        {
+            token = response.Token,
+            user = userDto
+        };
+
+        return Ok(ApiResponse<object>.SuccessWithData(loginResponse));
     }
 
-    [HttpPut("password")]
-    [Authorize]
-    public async Task<IActionResult> UpdatePassword([FromBody] UpdatePasswordCommand command, CancellationToken cancellationToken)
-    {
-        //var userGuid = GetCurrentUserId();
-        //if (!userGuid.HasValue)
-        //{
-        //    return Unauthorized();
-        //}
-        await _mediator.Send(command, cancellationToken);
-        return Ok(new { message = "Password updated successfully" });
-    }
-
-    [HttpPut("profile")]
-    [Authorize]
-    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileCommand command, CancellationToken cancellationToken)
-    {
-        //var userGuid = GetCurrentUserId();
-        //if (!userGuid.HasValue)
-        //{
-        //    return Unauthorized();
-        //}
-
-        var user = await _mediator.Send(command, cancellationToken);
-        return Ok(user);
-    }
-
+    // Методи для роботи з профілем користувача перенесені в UserProfileController
 
 }

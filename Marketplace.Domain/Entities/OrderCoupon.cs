@@ -30,24 +30,24 @@ public class OrderCoupon : IEntity
             throw new ArgumentNullException(nameof(couponId));
     }
 
-    //public void Update(
-    //    Guid? orderId = null,
-    //    Guid? couponId = null
-    //)
-    //{
-    //    if (orderId != null) UpdateOrderId(orderId.Value);
-    //    if (couponId != null) UpdateCouponId(couponId.Value);
-    //}
+    public void Update(
+        Guid? orderId = null,
+        Guid? couponId = null
+    )
+    {
+        if (orderId != null) UpdateOrderId(orderId.Value);
+        if (couponId != null) UpdateCouponId(couponId.Value);
+    }
 
-    //private void UpdateOrderId(Guid orderId)
-    //{
-    //    if (orderId == Guid.Empty) throw new ArgumentNullException(nameof(orderId));
-    //    OrderId = orderId;
-    //}
+    private void UpdateOrderId(Guid orderId)
+    {
+        if (orderId == Guid.Empty) throw new ArgumentNullException(nameof(orderId));
+        OrderId = orderId;
+    }
 
-    //private void UpdateCouponId(Guid couponId)
-    //{
-    //    if (couponId == Guid.Empty) throw new ArgumentNullException(nameof(couponId));
-    //    CouponId = couponId;
-    //}
+    private void UpdateCouponId(Guid couponId)
+    {
+        if (couponId == Guid.Empty) throw new ArgumentNullException(nameof(couponId));
+        CouponId = couponId;
+    }
 }

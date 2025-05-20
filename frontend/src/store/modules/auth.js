@@ -108,10 +108,7 @@ export default {
           user.username = user.email.split('@')[0];
         }
 
-        // If role is not provided, default to Buyer (0)
-        if (user.role === undefined) {
-          user.role = 0;
-        }
+        // Role is now set on the server side, no need to set it here
 
         const response = await AuthService.register(user);
         console.log('Register response in Vuex:', response);

@@ -1,10 +1,14 @@
+﻿using FluentValidation;
 using Marketplace.Application;
 using Marketplace.Infrastructure;
 using Marketplace.Infrastructure.DatabaseSeeder;
+using Marketplace.Presentation.Filters;
+using Marketplace.Presentation.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using System.Reflection;
 using System.Text;
 
 internal class Program
@@ -40,7 +44,10 @@ internal class Program
             });
         });
 
-        builder.Services.AddControllers();
+        builder.Services.AddControllers(options =>
+        {
+            options.Filters.Add<ApiExceptionFilterAttribute>();
+        });
 
         builder.Services.AddSwaggerGen(c =>
         {
@@ -48,7 +55,7 @@ internal class Program
             {
                 Title = "Marketplace API",
                 Version = "v1",
-                Description = "API ��� Marketplace"
+                Description = "API для Marketplace"
             });
             c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
@@ -68,16 +75,20 @@ internal class Program
                     Array.Empty<string>()
                 }
             });
+
+            c.OperationFilter<AddFileUploadParams>();
+            // Додаємо підтримку для multipart/form-data
+            c.CustomSchemaIds(type => type.FullName);
         });
 
         string connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-        builder.Services.AddInfrastructure(connectionString);
+        builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 
         builder.Services.AddApplication();
 
-        // Add Identity password hasher
-        builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<Marketplace.Domain.Entities.User>, Microsoft.AspNetCore.Identity.PasswordHasher<Marketplace.Domain.Entities.User>>();
+        // Реєстрація валідаторів презентаційного рівня
+        builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
@@ -93,6 +104,7 @@ internal class Program
                     IssuerSigningKey = new SymmetricSecurityKey(
                         Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? "default-secret-key"))
                 };
+
             });
 
         builder.Services.AddAuthorization(options =>
@@ -103,6 +115,9 @@ internal class Program
 
     private static void ConfigureMiddleware(WebApplication app)
     {
+        // Global exception handling middleware should be first in the pipeline
+        app.UseGlobalExceptionHandling();
+
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
@@ -117,6 +132,9 @@ internal class Program
 
         // Use CORS before authentication
         app.UseCors("VueCorsPolicy");
+
+        // Використовуємо middleware для обслуговування файлів
+        app.UseMiddleware<FileMiddleware>();
 
         app.UseAuthentication();
         app.UseAuthorization();

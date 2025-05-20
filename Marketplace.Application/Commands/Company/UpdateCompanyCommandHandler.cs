@@ -35,6 +35,12 @@ public class UpdateCompanyCommandHandler : IRequestHandler<UpdateCompanyCommand,
             addressPostalCode: command.AddressPostalCode
             );
 
+        // Оновлюємо статус "обраної" компанії, якщо він вказаний
+        if (command.IsFeatured.HasValue)
+        {
+            item.IsFeatured = command.IsFeatured.Value;
+        }
+
         await _repository.UpdateAsync(item, cancellationToken);
         return Unit.Value;
     }

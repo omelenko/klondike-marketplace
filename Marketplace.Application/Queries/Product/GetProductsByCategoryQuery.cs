@@ -1,5 +1,5 @@
+using Marketplace.Application.Queries.Common;
 using Marketplace.Application.Responses;
-using MediatR;
 
 namespace Marketplace.Application.Queries.Product;
 
@@ -10,4 +10,4 @@ public record GetProductsByCategoryQuery(
     bool Descending = false,
     int? Page = null,
     int? PageSize = null
-) : IRequest<PaginatedResponse<ProductResponse>>;
+) : PaginatedQuery<ProductResponse>(Filter, OrderBy, Descending, Page, PageSize);

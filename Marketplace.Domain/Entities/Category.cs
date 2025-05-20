@@ -83,8 +83,10 @@ public class Category : IEntity
         if (name != null) UpdateName(name);
         if (slug != null) UpdateSlug(slug);
         if (description != null) UpdateDescription(description);
-        if (image != null) UpdateImage(image);
-        if (parentId.HasValue) UpdateParentId(parentId.Value);
+        // Дозволяємо встановлювати Image в null
+        UpdateImage(image);
+        // Дозволяємо встановлювати ParentId в null
+        UpdateParentId(parentId);
 
         if (metaTitle != null || metaDescription != null || metaImage != null)
         {
@@ -115,14 +117,14 @@ public class Category : IEntity
         _description = description;
     }
 
-    public void UpdateImage(Url image)
+    public void UpdateImage(Url? image)
     {
-        _image = image ?? throw new ArgumentNullException(nameof(image)); ;
+        _image = image; // Дозволяємо null для зображення
     }
 
     public void UpdateParentId(Guid? parentId)
     {
-        _parentId = parentId ?? throw new ArgumentNullException(nameof(parentId));
+        _parentId = parentId; // Дозволяємо null для кореневих категорій
     }
 
     public void UpdateMeta(Meta meta)

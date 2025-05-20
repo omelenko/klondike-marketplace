@@ -22,7 +22,7 @@ public class ReviewMappingProfile : Profile
 
         CreateMap<Review, ReviewResponse>()
             .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
-            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()));
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id));
 
         // Мапінг для оновлення відгуку (UpdateReviewCommand -> Review)
         //CreateMap<UpdateReviewCommand, Review>()

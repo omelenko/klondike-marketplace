@@ -16,6 +16,10 @@ public class CompanyResponse
     public string MetaTitle { get; set; }
     public string MetaDescription { get; set; }
     public string MetaImage { get; set; }
+    public bool IsApproved { get; set; }
+    public bool IsFeatured { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public Guid? ApprovedByUserId { get; set; }
 
     public CompanyResponse() { }
     public CompanyResponse(
@@ -32,7 +36,11 @@ public class CompanyResponse
         string addressPostalCode,
         string metaTitle,
         string metaDescription,
-        string metaImage
+        string metaImage,
+        bool isApproved = false,
+        bool isFeatured = false,
+        DateTime? approvedAt = null,
+        Guid? approvedByUserId = null
         )
     {
         Id = id;
@@ -49,6 +57,10 @@ public class CompanyResponse
         MetaTitle = metaTitle;
         MetaDescription = metaDescription;
         MetaImage = metaImage;
+        IsApproved = isApproved;
+        IsFeatured = isFeatured;
+        ApprovedAt = approvedAt;
+        ApprovedByUserId = approvedByUserId;
     }
 }
 
