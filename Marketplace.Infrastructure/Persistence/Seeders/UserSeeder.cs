@@ -1,4 +1,4 @@
-﻿﻿using Bogus;
+﻿using Bogus;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -55,10 +55,8 @@ public class UserSeeder
                 var user = new User
                 {
                     Id = Guid.NewGuid(),
-                    UserName = username,
-                    NormalizedUserName = username.ToUpper(),
+                    Username = username,
                     Email = new Email(email),
-                    NormalizedEmail = email.ToUpper(),
                     Password = new Password("Password123!"),
                     Role = Role.Buyer,
                     EmailConfirmedAt = DateTime.UtcNow,
@@ -106,10 +104,8 @@ public class UserSeeder
             adminUser = new User
             {
                 Id = Guid.NewGuid(),
-                UserName = "admin",
-                NormalizedUserName = "ADMIN",
+                Username = "admin",
                 Email = new Email("admin@marketplace.com"),
-                NormalizedEmail = "ADMIN@MARKETPLACE.COM",
                 Password = new Password("Admin123!"),
                 Role = Role.Admin,
                 EmailConfirmedAt = DateTime.UtcNow,
@@ -122,7 +118,7 @@ public class UserSeeder
             await _context.SaveChangesAsync(cancellationToken);
 
             _logger.LogInformation("Default admin user created:");
-            _logger.LogInformation("Username: {Username}", adminUser.UserName);
+            _logger.LogInformation("Username: {Username}", adminUser.Username);
             _logger.LogInformation("Password: Admin123!");
             _logger.LogInformation("Email: {Email}", adminUser.Email);
 

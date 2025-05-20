@@ -1,6 +1,5 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Commands.Auth;
-using Marketplace.Application.Extensions;
 using Marketplace.Application.Responses;
 using Marketplace.Application.Services.Auth;
 using Marketplace.Domain.Repositories;
