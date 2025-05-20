@@ -15,16 +15,15 @@
         </thead>
         <tbody v-if="!loading && users.length > 0">
           <tr v-for="user in users" :key="user.id">
-            <td class="user-id text-important">{{ truncateId(user.id) }}</td>
-            <td class="text-visible">{{ user.username || (user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : 'N/A') }}</td>
-            <td class="text-medium-dark">{{ user.email }}</td>
+            <td>{{ truncateId(user.id) }}</td>
+            <td>{{ user.username || (user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : 'N/A') }}</td>
+            <td>{{ user.email }}</td>
             <td>
               <div class="select is-small">
                 <select
                   :value="user.role"
                   @change="roleChanged($event, user.id)"
-                  :disabled="user.role === 'Admin' && currentUserRole !== 'Admin'"
-                  class="ensure-visible">
+                  :disabled="user.role === 'Admin' && currentUserRole !== 'Admin'">
                   <option value="Admin">Admin</option>
                   <option value="Moderator">Moderator</option>
                   <option value="Seller">Seller</option>
@@ -32,7 +31,7 @@
                 </select>
               </div>
             </td>
-            <td class="date-value">{{ formatDate(user.createdAt || user.registeredAt) }}</td>
+            <td>{{ formatDate(user.createdAt || user.registeredAt) }}</td>
             <td>
               <span class="tag" :class="getStatusClass(user.status)">
                 {{ user.status }}
@@ -57,21 +56,17 @@
         </tbody>
         <tbody v-else-if="loading">
           <tr>
-            <td colspan="7" class="has-text-centered py-6">
+            <td colspan="7" class="has-text-centered">
               <div class="loader-wrapper">
                 <div class="loader is-loading"></div>
               </div>
-              <p class="mt-3 loading-text text-medium-dark">Loading users...</p>
             </td>
           </tr>
         </tbody>
         <tbody v-else>
           <tr>
-            <td colspan="7" class="has-text-centered py-6">
-              <span class="icon is-large">
-                <i class="fas fa-users fa-2x"></i>
-              </span>
-              <p class="mt-3 empty-text text-medium-dark">No users found.</p>
+            <td colspan="7" class="has-text-centered">
+              No users found.
             </td>
           </tr>
         </tbody>

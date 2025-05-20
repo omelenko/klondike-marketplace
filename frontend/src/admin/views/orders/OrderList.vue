@@ -8,8 +8,8 @@
       </div>
       <div class="level-right">
         <div class="level-item">
-          <button
-            class="button is-primary"
+          <button 
+            class="button is-primary" 
             @click="exportOrders"
             :class="{ 'is-loading': exporting }">
             <span class="icon">
@@ -22,7 +22,126 @@
     </div>
 
     <!-- Filters -->
-    <order-filters @filter-changed="handleFilterChange" />
+    <div class="card mb-4">
+      <div class="card-content">
+        <div class="columns is-multiline">
+          <div class="column is-3">
+            <div class="field">
+              <label class="label">Search</label>
+              <div class="control has-icons-left">
+                <input 
+                  class="input" 
+                  type="text" 
+                  placeholder="Order ID, customer name..." 
+                  v-model="filters.search"
+                  @keyup.enter="fetchOrders">
+                <span class="icon is-small is-left">
+                  <i class="fas fa-search"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="column is-3">
+            <div class="field">
+              <label class="label">Status</label>
+              <div class="control">
+                <div class="select is-fullwidth">
+                  <select v-model="filters.status">
+                    <option value="">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="processing">Processing</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
+                    <option value="refunded">Refunded</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="column is-3">
+            <div class="field">
+              <label class="label">Payment Status</label>
+              <div class="control">
+                <div class="select is-fullwidth">
+                  <select v-model="filters.paymentStatus">
+                    <option value="">All Payment Statuses</option>
+                    <option value="paid">Paid</option>
+                    <option value="pending">Pending</option>
+                    <option value="failed">Failed</option>
+                    <option value="refunded">Refunded</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="column is-3">
+            <div class="field">
+              <label class="label">Date Range</label>
+              <div class="control">
+                <div class="select is-fullwidth">
+                  <select v-model="filters.dateRange">
+                    <option value="">All Time</option>
+                    <option value="today">Today</option>
+                    <option value="yesterday">Yesterday</option>
+                    <option value="last7days">Last 7 Days</option>
+                    <option value="last30days">Last 30 Days</option>
+                    <option value="thisMonth">This Month</option>
+                    <option value="lastMonth">Last Month</option>
+                    <option value="custom">Custom Range</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-if="filters.dateRange === 'custom'" class="column is-6">
+            <div class="columns">
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label">From</label>
+                  <div class="control">
+                    <input 
+                      class="input" 
+                      type="date" 
+                      v-model="filters.dateFrom">
+                  </div>
+                </div>
+              </div>
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label">To</label>
+                  <div class="control">
+                    <input 
+                      class="input" 
+                      type="date" 
+                      v-model="filters.dateTo">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="column is-12">
+            <div class="field is-grouped is-grouped-right">
+              <div class="control">
+                <button 
+                  class="button is-light" 
+                  @click="resetFilters">
+                  Reset
+                </button>
+              </div>
+              <div class="control">
+                <button 
+                  class="button is-primary" 
+                  @click="fetchOrders"
+                  :class="{ 'is-loading': loading }">
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Orders Table -->
     <div class="card">
@@ -61,27 +180,27 @@
                   <td>{{ formatDate(order.createdAt) }}</td>
                   <td>{{ formatCurrency(order.total) }}</td>
                   <td>
-                    <status-badge
-                      :status="order.status"
+                    <status-badge 
+                      :status="order.status" 
                       type="order" />
                   </td>
                   <td>
-                    <status-badge
-                      :status="order.paymentStatus"
+                    <status-badge 
+                      :status="order.paymentStatus" 
                       type="payment" />
                   </td>
                   <td>
                     <div class="buttons are-small">
-                      <router-link
-                        :to="`/admin/orders/${order.id}`"
-                        class="button is-info"
+                      <router-link 
+                        :to="`/admin/orders/${order.id}`" 
+                        class="button is-info" 
                         title="View">
                         <span class="icon is-small">
                           <i class="fas fa-eye"></i>
                         </span>
                       </router-link>
-                      <button
-                        class="button is-primary"
+                      <button 
+                        class="button is-primary" 
                         @click="openStatusModal(order)"
                         title="Update Status">
                         <span class="icon is-small">
@@ -96,8 +215,8 @@
           </div>
 
           <!-- Pagination -->
-          <pagination
-            :current-page="currentPage"
+          <pagination 
+            :current-page="currentPage" 
             :total-pages="totalPages"
             @page-changed="handlePageChange" />
         </div>
@@ -116,12 +235,12 @@
           <div v-if="selectedOrder" class="content">
             <p><strong>Order ID:</strong> {{ selectedOrder.id }}</p>
             <p><strong>Customer:</strong> {{ selectedOrder.userName }}</p>
-            <p><strong>Current Status:</strong>
-              <status-badge
-                :status="selectedOrder.status"
+            <p><strong>Current Status:</strong> 
+              <status-badge 
+                :status="selectedOrder.status" 
                 type="order" />
             </p>
-
+            
             <div class="field">
               <label class="label">New Status</label>
               <div class="control">
@@ -137,7 +256,7 @@
                 </div>
               </div>
             </div>
-
+            
             <div class="field">
               <label class="label">Payment Status</label>
               <div class="control">
@@ -151,13 +270,13 @@
                 </div>
               </div>
             </div>
-
+            
             <div class="field">
               <label class="label">Note (Optional)</label>
               <div class="control">
-                <textarea
-                  class="textarea"
-                  v-model="statusNote"
+                <textarea 
+                  class="textarea" 
+                  v-model="statusNote" 
                   placeholder="Add a note about this status change">
                 </textarea>
               </div>
@@ -165,8 +284,8 @@
           </div>
         </section>
         <footer class="modal-card-foot">
-          <button
-            class="button is-primary"
+          <button 
+            class="button is-primary" 
             @click="updateOrderStatus"
             :class="{ 'is-loading': updatingStatus }">
             Update Status
@@ -179,11 +298,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { ordersService } from '@/admin/services/orders';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
-import OrderFilters from '@/admin/components/orders/OrderFilters.vue';
 
 // State
 const orders = ref([]);
@@ -201,20 +319,27 @@ const statusNote = ref('');
 const updatingStatus = ref(false);
 
 // Filters
-const activeFilters = ref({});
+const filters = reactive({
+  search: '',
+  status: '',
+  paymentStatus: '',
+  dateRange: '',
+  dateFrom: '',
+  dateTo: ''
+});
 
 // Fetch orders
 const fetchOrders = async (page = 1) => {
   loading.value = true;
   currentPage.value = page;
-
+  
   try {
     // Process date range filter
     const dateFilters = {};
     if (filters.dateRange) {
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
+      
       switch (filters.dateRange) {
         case 'today':
           dateFilters.dateFrom = today.toISOString().split('T')[0];
@@ -251,7 +376,7 @@ const fetchOrders = async (page = 1) => {
           break;
       }
     }
-
+    
     const response = await ordersService.getOrders({
       page: currentPage.value,
       limit: itemsPerPage.value,
@@ -260,13 +385,13 @@ const fetchOrders = async (page = 1) => {
       paymentStatus: filters.paymentStatus,
       ...dateFilters
     });
-
+    
     if (response.orders) {
       orders.value = response.orders;
     } else {
       orders.value = [];
     }
-
+    
     if (response.pagination) {
       totalPages.value = response.pagination.totalPages;
       totalItems.value = response.pagination.total;
@@ -298,7 +423,7 @@ const handlePageChange = (page) => {
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return '';
-
+  
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -319,7 +444,7 @@ const formatCurrency = (value) => {
 // Export orders
 const exportOrders = async () => {
   exporting.value = true;
-
+  
   try {
     // Process date range filter
     const dateFilters = {};
@@ -329,14 +454,14 @@ const exportOrders = async () => {
         if (filters.dateTo) dateFilters.dateTo = filters.dateTo;
       }
     }
-
+    
     const blob = await ordersService.exportOrders({
       search: filters.search,
       status: filters.status,
       paymentStatus: filters.paymentStatus,
       ...dateFilters
     });
-
+    
     // Create a download link
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -371,32 +496,32 @@ const closeStatusModal = () => {
 // Update order status
 const updateOrderStatus = async () => {
   if (!selectedOrder.value) return;
-
+  
   updatingStatus.value = true;
-
+  
   try {
     // Update order status
     if (newStatus.value !== selectedOrder.value.status) {
       await ordersService.updateOrderStatus(selectedOrder.value.id, newStatus.value);
     }
-
+    
     // Update payment status
     if (newPaymentStatus.value !== selectedOrder.value.paymentStatus) {
       await ordersService.updatePaymentStatus(selectedOrder.value.id, newPaymentStatus.value);
     }
-
+    
     // Add note if provided
     if (statusNote.value.trim()) {
       await ordersService.addOrderNote(selectedOrder.value.id, statusNote.value);
     }
-
+    
     // Update the order in the list
     const index = orders.value.findIndex(o => o.id === selectedOrder.value.id);
     if (index !== -1) {
       orders.value[index].status = newStatus.value;
       orders.value[index].paymentStatus = newPaymentStatus.value;
     }
-
+    
     // Close modal
     closeStatusModal();
   } catch (error) {

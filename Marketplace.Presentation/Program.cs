@@ -23,10 +23,6 @@ internal class Program
 
         ConfigureMiddleware(app);
 
-        // Apply database migrations before seeding
-        DatabaseMigrator.MigrateDatabase(app.Services);
-
-        // Seed the database after migrations are applied
         SeedDatabase(app);
 
         app.Run();

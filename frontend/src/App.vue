@@ -3,9 +3,6 @@
     <!-- Global Loading Component -->
     <global-loading :is-loading="isLoading" :message="loadingMessage" />
 
-    <!-- Toast Notifications -->
-    <toast />
-
     <header class="header" v-if="showHeader">
       <div class="header-content">
         <div class="header-left">
@@ -110,14 +107,12 @@ import { useStore } from 'vuex';
 import { useRouter, useRoute } from 'vue-router';
 import GlobalLoading from '@/components/GlobalLoading.vue';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
-import Toast from '@/components/common/Toast.vue';
 
 export default {
   name: 'App',
   components: {
     GlobalLoading,
-    ErrorBoundary,
-    Toast
+    ErrorBoundary
   },
   setup() {
     const store = useStore();

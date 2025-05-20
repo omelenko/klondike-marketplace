@@ -1,14 +1,14 @@
 <template>
-  <div class="box mb-4 filter-box">
+  <div class="box mb-4">
     <div class="columns is-multiline">
       <div class="column is-3">
         <div class="field">
           <label class="label">Search</label>
           <div class="control has-icons-left">
-            <input
-              class="input"
-              type="text"
-              placeholder="Search by order ID, customer..."
+            <input 
+              class="input" 
+              type="text" 
+              placeholder="Search by order ID, customer..." 
               v-model="filters.search"
               @input="debounceSearch">
             <span class="icon is-small is-left">
@@ -17,7 +17,7 @@
           </div>
         </div>
       </div>
-
+      
       <div class="column is-3">
         <div class="field">
           <label class="label">Status</label>
@@ -35,57 +35,63 @@
           </div>
         </div>
       </div>
-
+      
       <div class="column is-3">
         <div class="field">
           <label class="label">Date Range</label>
-          <div class="date-range-inputs">
-            <input
-              class="input"
-              type="date"
-              v-model="filters.startDate">
-            <span class="price-range-separator">-</span>
-            <input
-              class="input"
-              type="date"
-              v-model="filters.endDate">
+          <div class="columns is-mobile">
+            <div class="column is-6">
+              <input 
+                class="input" 
+                type="date" 
+                v-model="filters.startDate">
+            </div>
+            <div class="column is-6">
+              <input 
+                class="input" 
+                type="date" 
+                v-model="filters.endDate">
+            </div>
           </div>
         </div>
       </div>
-
+      
       <div class="column is-3">
         <div class="field">
           <label class="label">Price Range</label>
-          <div class="price-range-inputs">
-            <input
-              class="input"
-              type="number"
-              placeholder="Min"
-              v-model.number="filters.minTotal"
-              min="0"
-              step="1">
-            <span class="price-range-separator">-</span>
-            <input
-              class="input"
-              type="number"
-              placeholder="Max"
-              v-model.number="filters.maxTotal"
-              min="0"
-              step="1">
+          <div class="columns is-mobile">
+            <div class="column is-6">
+              <input 
+                class="input" 
+                type="number" 
+                placeholder="Min" 
+                v-model.number="filters.minTotal">
+            </div>
+            <div class="column is-6">
+              <input 
+                class="input" 
+                type="number" 
+                placeholder="Max" 
+                v-model.number="filters.maxTotal">
+            </div>
           </div>
         </div>
       </div>
     </div>
-
-    <div class="filter-buttons">
-      <button class="button is-light" @click="resetFilters" type="button">
-        <span class="icon"><i class="fas fa-undo"></i></span>
-        <span>Reset</span>
-      </button>
-      <button class="button is-primary" @click="applyFilters" type="button">
-        <span class="icon"><i class="fas fa-filter"></i></span>
-        <span>Apply Filters</span>
-      </button>
+    
+    <div class="columns">
+      <div class="column is-12">
+        <div class="buttons is-right">
+          <button class="button is-light" @click="resetFilters">
+            <span class="icon"><i class="fas fa-undo"></i></span>
+            <span>Reset</span>
+          </button>
+          <button class="button is-primary" @click="applyFilters">
+            <span class="icon"><i class="fas fa-filter"></i></span>
+            <span>Apply Filters</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -109,13 +115,13 @@ const filters = reactive({
 const applyFilters = () => {
   // Create a clean filter object (remove null/empty values)
   const cleanFilters = {};
-
+  
   Object.entries(filters).forEach(([key, value]) => {
     if (value !== null && value !== '') {
       cleanFilters[key] = value;
     }
   });
-
+  
   emit('filter-changed', cleanFilters);
 };
 
@@ -127,7 +133,7 @@ const resetFilters = () => {
   filters.endDate = '';
   filters.minTotal = null;
   filters.maxTotal = null;
-
+  
   emit('filter-changed', {});
 };
 

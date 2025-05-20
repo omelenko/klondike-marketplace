@@ -14,16 +14,15 @@
         </thead>
         <tbody v-if="!loading && orders.length > 0">
           <tr v-for="order in orders" :key="order.id">
-            <td class="order-id text-important">{{ order.id }}</td>
-            <td class="text-visible">{{ order.customerName }}</td>
-            <td class="date-value">{{ formatDate(order.createdAt) }}</td>
-            <td class="price-value">{{ formatCurrency(order.total) }}</td>
+            <td>{{ order.id }}</td>
+            <td>{{ order.customerName }}</td>
+            <td>{{ formatDate(order.createdAt) }}</td>
+            <td>{{ formatCurrency(order.total) }}</td>
             <td>
               <div class="select is-small">
-                <select
-                  :value="order.status"
-                  @change="statusChanged($event, order.id)"
-                  class="ensure-visible">
+                <select 
+                  :value="order.status" 
+                  @change="statusChanged($event, order.id)">
                   <option value="Pending">Pending</option>
                   <option value="Processing">Processing</option>
                   <option value="Shipped">Shipped</option>
@@ -35,8 +34,8 @@
             </td>
             <td>
               <div class="buttons are-small">
-                <button
-                  class="button is-info"
+                <button 
+                  class="button is-info" 
                   @click="$emit('view', order.id)">
                   <span class="icon"><i class="fas fa-eye"></i></span>
                 </button>
@@ -46,21 +45,17 @@
         </tbody>
         <tbody v-else-if="loading">
           <tr>
-            <td colspan="6" class="has-text-centered py-6">
+            <td colspan="6" class="has-text-centered">
               <div class="loader-wrapper">
                 <div class="loader is-loading"></div>
               </div>
-              <p class="mt-3 loading-text text-medium-dark">Loading orders...</p>
             </td>
           </tr>
         </tbody>
         <tbody v-else>
           <tr>
-            <td colspan="6" class="has-text-centered py-6">
-              <span class="icon is-large">
-                <i class="fas fa-shopping-cart fa-2x"></i>
-              </span>
-              <p class="mt-3 empty-text text-medium-dark">No orders found.</p>
+            <td colspan="6" class="has-text-centered">
+              No orders found.
             </td>
           </tr>
         </tbody>

@@ -70,7 +70,7 @@ public class PaymentController : BasicApiController
     }
 
     [HttpPost]
-    public async Task<IActionResult> ProcessPayment([FromBody] StorePaymentCommand payment)
+    public async Task<IActionResult> ProcessPayment([FromBody] InitiatePaymentCommand payment)
     {
         var result = await _paymentService.ProcessPaymentAsync(payment);
         return Ok(result);

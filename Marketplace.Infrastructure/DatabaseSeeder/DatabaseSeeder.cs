@@ -1,11 +1,9 @@
 ﻿using System.Text.RegularExpressions;
 using Bogus;
 using Marketplace.Domain.Entities;
-using Marketplace.Domain.Repositories;
 using Marketplace.Domain.ValueObjects;
 using Marketplace.Infrastructure.Persistence;
 using Marketplace.Infrastructure.Services.Auth;
-using Microsoft.Extensions.Logging;
 
 namespace Marketplace.Infrastructure.DatabaseSeeder;
 

@@ -8,8 +8,8 @@
       </div>
       <div class="level-right">
         <div class="level-item">
-          <button
-            class="button is-primary"
+          <button 
+            class="button is-primary" 
             @click="openCreateModal">
             <span class="icon">
               <i class="fas fa-plus"></i>
@@ -21,7 +21,78 @@
     </div>
 
     <!-- Filters -->
-    <user-filters @filter-changed="handleFilterChange" />
+    <div class="card mb-4">
+      <div class="card-content">
+        <div class="columns is-multiline">
+          <div class="column is-4">
+            <div class="field">
+              <label class="label">Search</label>
+              <div class="control has-icons-left">
+                <input 
+                  class="input" 
+                  type="text" 
+                  placeholder="Name, email, username..." 
+                  v-model="filters.search"
+                  @keyup.enter="fetchUsers">
+                <span class="icon is-small is-left">
+                  <i class="fas fa-search"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="column is-4">
+            <div class="field">
+              <label class="label">Role</label>
+              <div class="control">
+                <div class="select is-fullwidth">
+                  <select v-model="filters.role">
+                    <option value="">All Roles</option>
+                    <option value="admin">Admin</option>
+                    <option value="seller">Seller</option>
+                    <option value="customer">Customer</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="column is-4">
+            <div class="field">
+              <label class="label">Status</label>
+              <div class="control">
+                <div class="select is-fullwidth">
+                  <select v-model="filters.status">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="banned">Banned</option>
+                    <option value="pending">Pending</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="column is-12">
+            <div class="field is-grouped is-grouped-right">
+              <div class="control">
+                <button 
+                  class="button is-light" 
+                  @click="resetFilters">
+                  Reset
+                </button>
+              </div>
+              <div class="control">
+                <button 
+                  class="button is-primary" 
+                  @click="fetchUsers"
+                  :class="{ 'is-loading': loading }">
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Users Table -->
     <div class="card">
@@ -32,72 +103,21 @@
           </span>
           <p class="mt-2">Loading users...</p>
         </div>
-        <div v-else-if="error" class="has-text-centered py-6">
-          <div class="error-state">
-            <span class="icon is-large">
-              <i class="fas fa-exclamation-triangle fa-2x"></i>
-            </span>
-            <h3 class="title is-5 mt-4">Error Loading Users</h3>
-            <p class="subtitle is-6 mt-2">{{ error }}</p>
-            <div class="mt-4 buttons is-centered">
-              <button
-                class="button is-light"
-                @click="resetFilters">
-                <span class="icon">
-                  <i class="fas fa-undo"></i>
-                </span>
-                <span>Reset Filters</span>
-              </button>
-              <button
-                class="button is-primary"
-                @click="fetchUsers(currentPage)">
-                <span class="icon">
-                  <i class="fas fa-sync"></i>
-                </span>
-                <span>Try Again</span>
-              </button>
-            </div>
-          </div>
-        </div>
-        <div v-else-if="!filteredUsers.length" class="has-text-centered py-6">
-          <div class="empty-state">
-            <span class="icon is-large">
-              <i class="fas fa-search fa-2x"></i>
-            </span>
-            <h3 class="title is-5 mt-4">No users found</h3>
-            <p class="subtitle is-6 mt-2">
-              <template v-if="hasActiveFilters">
-                No results match your current filters.
-                <template v-if="activeFilters.role">
-                  <br><strong>Role filter:</strong> {{ activeFilters.role }}
-                </template>
-                <template v-if="activeFilters.search">
-                  <br><strong>Search term:</strong> {{ activeFilters.search }}
-                </template>
-              </template>
-              <template v-else>
-                There are no users in the system yet.
-              </template>
-            </p>
-            <div class="mt-4 buttons is-centered">
-              <button
-                v-if="hasActiveFilters"
-                class="button is-light"
-                @click="resetFilters">
-                <span class="icon">
-                  <i class="fas fa-undo"></i>
-                </span>
-                <span>Reset Filters</span>
-              </button>
-              <button
-                class="button is-primary"
-                @click="openCreateModal">
-                <span class="icon">
-                  <i class="fas fa-plus"></i>
-                </span>
-                <span>Add User</span>
-              </button>
-            </div>
+        <div v-else-if="!users.length" class="has-text-centered py-6">
+          <span class="icon is-large">
+            <i class="fas fa-users fa-2x"></i>
+          </span>
+          <p class="mt-2">No users found</p>
+          <p class="mt-2">Try adjusting your filters or add a new user</p>
+          <div class="mt-4">
+            <button 
+              class="button is-primary" 
+              @click="openCreateModal">
+              <span class="icon">
+                <i class="fas fa-plus"></i>
+              </span>
+              <span>Add User</span>
+            </button>
           </div>
         </div>
         <div v-else>
@@ -109,12 +129,13 @@
                   <th>Email</th>
                   <th>Username</th>
                   <th>Role</th>
+                  <th>Status</th>
                   <th>Registered</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="user in filteredUsers" :key="user.id">
+                <tr v-for="user in users" :key="user.id">
                   <td>{{ user.firstName }} {{ user.lastName }}</td>
                   <td>{{ user.email }}</td>
                   <td>{{ user.username }}</td>
@@ -123,28 +144,50 @@
                       {{ user.role }}
                     </span>
                   </td>
+                  <td>
+                    <status-badge 
+                      :status="user.status" 
+                      type="user" />
+                  </td>
                   <td>{{ formatDate(user.createdAt) }}</td>
                   <td>
                     <div class="buttons are-small">
-                      <router-link
-                        :to="`/admin/users/${user.id}`"
-                        class="button is-info"
+                      <router-link 
+                        :to="`/admin/users/${user.id}`" 
+                        class="button is-info" 
                         title="View">
                         <span class="icon is-small">
                           <i class="fas fa-eye"></i>
                         </span>
                       </router-link>
-                      <button
-                        class="button is-primary"
+                      <button 
+                        class="button is-primary" 
                         @click="openEditModal(user)"
                         title="Edit">
                         <span class="icon is-small">
                           <i class="fas fa-edit"></i>
                         </span>
                       </button>
-
-                      <button
-                        class="button is-danger"
+                      <button 
+                        v-if="user.status !== 'banned'"
+                        class="button is-warning" 
+                        @click="confirmBan(user)"
+                        title="Ban User">
+                        <span class="icon is-small">
+                          <i class="fas fa-ban"></i>
+                        </span>
+                      </button>
+                      <button 
+                        v-else
+                        class="button is-success" 
+                        @click="confirmUnban(user)"
+                        title="Unban User">
+                        <span class="icon is-small">
+                          <i class="fas fa-check"></i>
+                        </span>
+                      </button>
+                      <button 
+                        class="button is-danger" 
                         @click="confirmDelete(user)"
                         title="Delete">
                         <span class="icon is-small">
@@ -159,8 +202,8 @@
           </div>
 
           <!-- Pagination -->
-          <pagination
-            :current-page="currentPage"
+          <pagination 
+            :current-page="currentPage" 
             :total-pages="totalPages"
             @page-changed="handlePageChange" />
         </div>
@@ -168,12 +211,135 @@
     </div>
 
     <!-- User Form Modal -->
-    <user-form-modal
-      :is-open="showUserModal"
-      :user="isEditMode ? selectedUser : null"
-      @close="closeUserModal"
-      @save="saveUser" />
+    <div class="modal" :class="{ 'is-active': showUserModal }">
+      <div class="modal-background" @click="closeUserModal"></div>
+      <div class="modal-card">
+        <header class="modal-card-head">
+          <p class="modal-card-title">{{ isEditMode ? 'Edit User' : 'Add User' }}</p>
+          <button class="delete" aria-label="close" @click="closeUserModal"></button>
+        </header>
+        <section class="modal-card-body">
+          <div class="field">
+            <label class="label">First Name*</label>
+            <div class="control">
+              <input 
+                class="input" 
+                type="text" 
+                v-model="userForm.firstName" 
+                required
+                placeholder="Enter first name">
+            </div>
+          </div>
+          
+          <div class="field">
+            <label class="label">Last Name*</label>
+            <div class="control">
+              <input 
+                class="input" 
+                type="text" 
+                v-model="userForm.lastName" 
+                required
+                placeholder="Enter last name">
+            </div>
+          </div>
+          
+          <div class="field">
+            <label class="label">Username*</label>
+            <div class="control">
+              <input 
+                class="input" 
+                type="text" 
+                v-model="userForm.username" 
+                required
+                placeholder="Enter username">
+            </div>
+          </div>
+          
+          <div class="field">
+            <label class="label">Email*</label>
+            <div class="control">
+              <input 
+                class="input" 
+                type="email" 
+                v-model="userForm.email" 
+                required
+                placeholder="Enter email">
+            </div>
+          </div>
+          
+          <div class="field" v-if="!isEditMode">
+            <label class="label">Password*</label>
+            <div class="control">
+              <input 
+                class="input" 
+                type="password" 
+                v-model="userForm.password" 
+                required
+                placeholder="Enter password">
+            </div>
+          </div>
+          
+          <div class="field">
+            <label class="label">Role*</label>
+            <div class="control">
+              <div class="select is-fullwidth">
+                <select v-model="userForm.role" required>
+                  <option value="admin">Admin</option>
+                  <option value="seller">Seller</option>
+                  <option value="customer">Customer</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          
+          <div class="field">
+            <label class="label">Status*</label>
+            <div class="control">
+              <div class="select is-fullwidth">
+                <select v-model="userForm.status" required>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="banned">Banned</option>
+                  <option value="pending">Pending</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+        <footer class="modal-card-foot">
+          <button 
+            class="button is-primary" 
+            @click="saveUser"
+            :class="{ 'is-loading': saving }"
+            :disabled="!isFormValid">
+            {{ isEditMode ? 'Update User' : 'Create User' }}
+          </button>
+          <button class="button" @click="closeUserModal">Cancel</button>
+        </footer>
+      </div>
+    </div>
 
+    <!-- Ban Confirmation Modal -->
+    <confirm-dialog
+      :is-open="showBanModal"
+      title="Ban User"
+      :message="`Are you sure you want to ban ${userToBan?.firstName} ${userToBan?.lastName}? This will prevent them from logging in.`"
+      confirm-text="Ban User"
+      cancel-text="Cancel"
+      confirm-button-class="is-warning"
+      @confirm="banUser"
+      @cancel="cancelBan" />
+
+    <!-- Unban Confirmation Modal -->
+    <confirm-dialog
+      :is-open="showUnbanModal"
+      title="Unban User"
+      :message="`Are you sure you want to unban ${userToUnban?.firstName} ${userToUnban?.lastName}? This will allow them to log in again.`"
+      confirm-text="Unban User"
+      cancel-text="Cancel"
+      confirm-button-class="is-success"
+      @confirm="unbanUser"
+      @cancel="cancelUnban" />
 
     <!-- Delete Confirmation Modal -->
     <confirm-dialog
@@ -187,82 +353,16 @@
   </div>
 </template>
 
-<style scoped>
-.button.is-text {
-  text-decoration: none;
-  padding: 0.5rem;
-  height: auto;
-  border-radius: 4px;
-}
-
-.button.is-text:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-/* Smooth transition for advanced filters */
-.column {
-  transition: all 0.3s ease;
-}
-
-/* Empty state styling */
-.empty-state {
-  padding: 2rem;
-  max-width: 500px;
-  margin: 0 auto;
-}
-
-.empty-state .icon {
-  color: #dbdbdb;
-}
-
-.empty-state .title {
-  color: #363636;
-  margin-bottom: 0.5rem;
-}
-
-.empty-state .subtitle {
-  color: #7a7a7a;
-  margin-bottom: 1.5rem;
-}
-
-/* Error state styling */
-.error-state {
-  padding: 2rem;
-  max-width: 500px;
-  margin: 0 auto;
-}
-
-.error-state .icon {
-  color: #f14668;
-}
-
-.error-state .title {
-  color: #363636;
-  margin-bottom: 0.5rem;
-}
-
-.error-state .subtitle {
-  color: #7a7a7a;
-  margin-bottom: 1.5rem;
-}
-</style>
-
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { usersService } from '@/admin/services/users';
+import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
-import UserFilters from '@/admin/components/users/UserFilters.vue';
-import UserFormModal from '@/admin/components/users/UserFormModal.vue';
-import { useToast } from '@/composables/useToast';
-
-// Get toast functionality
-const { showToast } = useToast();
 
 // State
 const users = ref([]);
 const loading = ref(false);
-const error = ref(null);
 const currentPage = ref(1);
 const totalPages = ref(1);
 const totalItems = ref(0);
@@ -271,187 +371,79 @@ const itemsPerPage = ref(10);
 // User form state
 const showUserModal = ref(false);
 const isEditMode = ref(false);
-const selectedUser = ref(null);
+const saving = ref(false);
+const userForm = reactive({
+  firstName: '',
+  lastName: '',
+  username: '',
+  email: '',
+  password: '',
+  role: 'customer',
+  status: 'active'
+});
+
+// Ban/Unban state
+const showBanModal = ref(false);
+const showUnbanModal = ref(false);
+const userToBan = ref(null);
+const userToUnban = ref(null);
 
 // Delete state
 const showDeleteModal = ref(false);
 const userToDelete = ref(null);
 
-// Current active filters
-const activeFilters = ref({});
-
-// Check if any filters are active
-const hasActiveFilters = computed(() => {
-  return Object.keys(activeFilters.value).length > 0;
+// Filters
+const filters = reactive({
+  search: '',
+  role: '',
+  status: ''
 });
 
-// Computed property for filtered users (as a backup mechanism)
-// This will filter users client-side if the API filtering fails
-const filteredUsers = computed(() => {
-  // If no filters are active, return all users
-  if (!hasActiveFilters.value) {
-    return users.value;
+// Computed properties
+const isFormValid = computed(() => {
+  if (isEditMode.value) {
+    return userForm.firstName && userForm.lastName && userForm.username && userForm.email && userForm.role && userForm.status;
+  } else {
+    return userForm.firstName && userForm.lastName && userForm.username && userForm.email && userForm.password && userForm.role && userForm.status;
   }
-
-  // Start with all users
-  let result = [...users.value];
-
-  // Apply role filter if present
-  if (activeFilters.value.role) {
-    const roleFilter = activeFilters.value.role.toLowerCase();
-    console.log('🔍 Applying computed role filter:', roleFilter);
-
-    result = result.filter(user =>
-      user.role && user.role.toLowerCase() === roleFilter
-    );
-
-    console.log(`👥 Computed filtered users by role "${roleFilter}": ${result.length}`);
-  }
-
-  // Apply search filter if present
-  if (activeFilters.value.search) {
-    const searchFilter = activeFilters.value.search.toLowerCase();
-    result = result.filter(user =>
-      (user.username && user.username.toLowerCase().includes(searchFilter)) ||
-      (user.email && user.email.toLowerCase().includes(searchFilter)) ||
-      (user.firstName && user.firstName.toLowerCase().includes(searchFilter)) ||
-      (user.lastName && user.lastName.toLowerCase().includes(searchFilter))
-    );
-  }
-
-  return result;
 });
-
-// Handle filter changes from UserFilters component
-const handleFilterChange = (filters) => {
-  console.log('🔄 Filter changed:', JSON.stringify(filters));
-
-  // First, clear the current filters to ensure reactivity
-  activeFilters.value = {};
-
-  // Force a UI update cycle
-  nextTick(() => {
-    // Create a completely new object using deep clone to ensure reactivity
-    activeFilters.value = JSON.parse(JSON.stringify(filters));
-    console.log('🔄 Active filters updated:', JSON.stringify(activeFilters.value));
-
-    // Specifically log role filter if present
-    if (activeFilters.value.role) {
-      console.log('👤 Role filter applied:', activeFilters.value.role);
-    }
-
-    // Reset to first page when filters change
-    console.log('📊 Calling fetchUsers with page 1');
-
-    // Use nextTick to ensure the activeFilters update has been processed
-    nextTick(() => {
-      // Reset users array first to force UI update
-      users.value = [];
-
-      // Then fetch new data
-      fetchUsers(1);
-    });
-  });
-};
 
 // Fetch users
 const fetchUsers = async (page = 1) => {
-  console.log('🚀 fetchUsers called with page:', page);
-
-  // Set loading state
   loading.value = true;
-  error.value = null;
   currentPage.value = page;
-
+  
   try {
-    // First, clear the current users array to ensure UI updates
-    users.value = [];
-
-    // Force a UI update before proceeding
-    await nextTick();
-
-    // Create a fresh copy of active filters to avoid reference issues
-    const currentFilters = JSON.parse(JSON.stringify(activeFilters.value));
-
-    // Combine pagination with active filters
-    const params = {
+    const response = await usersService.getUsers({
       page: currentPage.value,
       limit: itemsPerPage.value,
-      ...currentFilters
-    };
-
-    console.log('📤 Fetching users with params:', JSON.stringify(params));
-    console.log('🔍 Active filters at fetch time:', JSON.stringify(currentFilters));
-
-    // If role filter is present, specifically log it
-    if (params.role) {
-      console.log('👤 Using role filter:', params.role);
-    }
-
-    // Make the API request
-    const response = await usersService.getUsers(params);
-
-    // The service now handles error cases and returns a standardized response
-    console.log('📥 Response received with status:', response.status || 'unknown');
-    console.log('📊 User count in response:', response.users?.length || 0);
-
-    // Wait for next tick to ensure Vue's reactivity system is ready
-    await nextTick();
-
-    // Create a completely new array to ensure reactivity
-    // Use JSON parse/stringify for deep cloning to break all references
-    const newUsers = Array.isArray(response.users)
-      ? JSON.parse(JSON.stringify(response.users))
-      : [];
-
-    console.log('🔄 New users array created with length:', newUsers.length);
-
-    // Assign the new array to the reactive ref
-    users.value = newUsers;
-    console.log('✅ Updated users array with length:', users.value.length);
-
-    // Update pagination information
-    if (response.pagination) {
-      totalPages.value = response.pagination.totalPages || 1;
-      totalItems.value = response.pagination.total || 0;
-      currentPage.value = response.pagination.page || 1;
-      console.log('📄 Pagination updated:', {
-        totalPages: totalPages.value,
-        totalItems: totalItems.value,
-        currentPage: currentPage.value
-      });
+      ...filters
+    });
+    
+    if (response.users) {
+      users.value = response.users;
     } else {
-      // Default values if pagination is not provided
-      totalPages.value = 1;
-      totalItems.value = users.value.length;
-      currentPage.value = 1;
-      console.log('⚠️ Using default pagination values');
+      users.value = [];
     }
-
-    // If we got an empty array but no error was thrown, check if filters are active
-    if (users.value.length === 0 && hasActiveFilters.value) {
-      console.log('⚠️ No users found with current filters');
-      console.log('🔍 Active filters that returned no results:', JSON.stringify(currentFilters));
+    
+    if (response.pagination) {
+      totalPages.value = response.pagination.totalPages;
+      totalItems.value = response.pagination.total;
+      currentPage.value = response.pagination.page;
     }
-
-    // Force a final UI update
-    await nextTick();
-    console.log('🏁 fetchUsers completed successfully');
-
-  } catch (err) {
-    console.error('❌ Error in fetchUsers function:', err);
-    error.value = err.message || 'An unexpected error occurred';
-    users.value = [];
-    totalPages.value = 1;
-    totalItems.value = 0;
+  } catch (error) {
+    console.error('Error fetching users:', error);
   } finally {
     loading.value = false;
   }
 };
 
-// Reset filters - now just emits an empty filter event
+// Reset filters
 const resetFilters = () => {
-  handleFilterChange({});
+  filters.search = '';
+  filters.role = '';
+  filters.status = '';
+  fetchUsers(1);
 };
 
 // Handle page change
@@ -462,7 +454,7 @@ const handlePageChange = (page) => {
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return '';
-
+  
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -473,18 +465,15 @@ const formatDate = (dateString) => {
 // Get role class
 const getRoleClass = (role) => {
   if (!role) return 'is-light';
-
+  
   switch (role.toLowerCase()) {
     case 'admin':
       return 'is-danger';
     case 'seller':
       return 'is-info';
-    case 'buyer':
+    case 'customer':
       return 'is-success';
-    case 'moderator':
-      return 'is-warning';
     default:
-      console.warn(`Unknown role: ${role}`);
       return 'is-light';
   }
 };
@@ -492,87 +481,142 @@ const getRoleClass = (role) => {
 // Open create modal
 const openCreateModal = () => {
   isEditMode.value = false;
-  selectedUser.value = null;
+  
+  // Reset form
+  userForm.firstName = '';
+  userForm.lastName = '';
+  userForm.username = '';
+  userForm.email = '';
+  userForm.password = '';
+  userForm.role = 'customer';
+  userForm.status = 'active';
+  
   showUserModal.value = true;
 };
 
 // Open edit modal
 const openEditModal = (user) => {
   isEditMode.value = true;
-  selectedUser.value = { ...user }; // Create a copy to avoid reference issues
+  
+  // Fill form with user data
+  userForm.id = user.id;
+  userForm.firstName = user.firstName;
+  userForm.lastName = user.lastName;
+  userForm.username = user.username;
+  userForm.email = user.email;
+  userForm.password = '';
+  userForm.role = user.role;
+  userForm.status = user.status;
+  
   showUserModal.value = true;
 };
 
 // Close user modal
 const closeUserModal = () => {
   showUserModal.value = false;
-  selectedUser.value = null;
 };
 
 // Save user
-const saveUser = async (userData) => {
+const saveUser = async () => {
+  if (!isFormValid.value) return;
+  
+  saving.value = true;
+  
   try {
-    // Log the user data being saved (without password)
-    const debugPayload = { ...userData };
-    if (debugPayload.password) {
-      debugPayload.password = '[REDACTED]';
-    }
-    console.log('Saving user data:', debugPayload);
-    console.log('Password field included in payload:', Object.prototype.hasOwnProperty.call(userData, 'password'));
-
     if (isEditMode.value) {
       // Update existing user
-      const updatedUser = await usersService.updateUser(userData.id, userData);
-      showToast('✅ User updated successfully', 'success');
-
-      console.log('Updated user data received from server:', updatedUser);
-
-      // Refresh the list to get updated data from the server
-      await fetchUsers(currentPage.value);
-
-      // Close modal only after successful update
-      closeUserModal();
+      await usersService.updateUser(userForm.id, userForm);
+      
+      // Update user in list
+      const index = users.value.findIndex(u => u.id === userForm.id);
+      if (index !== -1) {
+        users.value[index] = { ...users.value[index], ...userForm };
+      }
     } else {
       // Create new user
-      const newUser = await usersService.createUser(userData);
-      showToast('✅ User created successfully', 'success');
-
-      console.log('New user data received from server:', newUser);
-
-      // Refresh the list to get updated data from the server
-      await fetchUsers(1);
-
-      // Close modal only after successful creation
-      closeUserModal();
+      const newUser = await usersService.createUser(userForm);
+      
+      // Add to list if on first page
+      if (currentPage.value === 1) {
+        users.value.unshift(newUser);
+      } else {
+        // Refresh the list
+        fetchUsers(1);
+      }
     }
+    
+    // Close modal
+    closeUserModal();
   } catch (error) {
     console.error('Error saving user:', error);
-
-    // Get detailed error message
-    let errorMessage = 'An unexpected error occurred';
-
-    if (error.message) {
-      errorMessage = error.message;
-    } else if (error.response?.data?.message) {
-      errorMessage = error.response.data.message;
-    }
-
-    // Check for specific error about password field
-    if (errorMessage.includes('Password field')) {
-      errorMessage = 'Password field should be removed when not updating password. Please try again.';
-      console.error('Password field error detected. This should not happen with the current implementation.');
-    }
-
-    // Show error toast
-    showToast(`❌ ${errorMessage}`, 'error');
-
-    // Don't close the modal on error so the user can fix the issue
+  } finally {
+    saving.value = false;
   }
 };
 
+// Confirm ban
+const confirmBan = (user) => {
+  userToBan.value = user;
+  showBanModal.value = true;
+};
 
+// Cancel ban
+const cancelBan = () => {
+  showBanModal.value = false;
+  userToBan.value = null;
+};
 
+// Ban user
+const banUser = async () => {
+  if (!userToBan.value) return;
+  
+  try {
+    await usersService.banUser(userToBan.value.id);
+    
+    // Update user in list
+    const index = users.value.findIndex(u => u.id === userToBan.value.id);
+    if (index !== -1) {
+      users.value[index].status = 'banned';
+    }
+    
+    showBanModal.value = false;
+    userToBan.value = null;
+  } catch (error) {
+    console.error('Error banning user:', error);
+  }
+};
 
+// Confirm unban
+const confirmUnban = (user) => {
+  userToUnban.value = user;
+  showUnbanModal.value = true;
+};
+
+// Cancel unban
+const cancelUnban = () => {
+  showUnbanModal.value = false;
+  userToUnban.value = null;
+};
+
+// Unban user
+const unbanUser = async () => {
+  if (!userToUnban.value) return;
+  
+  try {
+    await usersService.unbanUser(userToUnban.value.id);
+    
+    // Update user in list
+    const index = users.value.findIndex(u => u.id === userToUnban.value.id);
+    if (index !== -1) {
+      users.value[index].status = 'active';
+    }
+    
+    showUnbanModal.value = false;
+    userToUnban.value = null;
+  } catch (error) {
+    console.error('Error unbanning user:', error);
+  }
+};
 
 // Confirm delete
 const confirmDelete = (user) => {
@@ -589,65 +633,22 @@ const cancelDelete = () => {
 // Delete user
 const deleteUser = async () => {
   if (!userToDelete.value) return;
-
+  
   try {
     await usersService.deleteUser(userToDelete.value.id);
-
-    // Refresh the list to get updated data from the server
-    // If we're on the last page and there's only one user, go to the previous page
-    if (users.value.length === 1 && currentPage.value > 1) {
-      await fetchUsers(currentPage.value - 1);
-    } else {
-      await fetchUsers(currentPage.value);
-    }
-
+    
+    // Remove from list
+    users.value = users.value.filter(u => u.id !== userToDelete.value.id);
+    
     showDeleteModal.value = false;
     userToDelete.value = null;
   } catch (error) {
     console.error('Error deleting user:', error);
-    // Error handling is done in the service
   }
 };
 
-// Add a deep watch for the users array to help debug reactivity issues
-watch(users, (newUsers, oldUsers) => {
-  console.log('👥 Users array changed!');
-  console.log('📊 New users count:', newUsers.length);
-  console.log('📊 Old users count:', oldUsers.length);
-
-  // Log the first few users for debugging
-  if (newUsers.length > 0) {
-    console.log('👤 First new user:', newUsers[0]);
-  }
-}, { deep: true });
-
-// Add a watch for activeFilters to track changes
-watch(activeFilters, (newFilters, oldFilters) => {
-  console.log('🔍 Active filters changed!');
-  console.log('🆕 New filters:', JSON.stringify(newFilters));
-  console.log('🔄 Old filters:', JSON.stringify(oldFilters));
-
-  // If role filter changed, log it specifically
-  if (newFilters.role !== oldFilters.role) {
-    console.log('👤 Role filter changed from', oldFilters.role || 'none', 'to', newFilters.role || 'none');
-  }
-}, { deep: true });
-
-// Add a watch for filteredUsers to track changes
-watch(filteredUsers, (newFilteredUsers, oldFilteredUsers) => {
-  console.log('🔍 Filtered users changed!');
-  console.log('📊 New filtered users count:', newFilteredUsers.length);
-  console.log('📊 Old filtered users count:', oldFilteredUsers.length);
-
-  // If role filter is active, log the filtered users by role
-  if (activeFilters.value.role) {
-    console.log(`👥 Users filtered by role "${activeFilters.value.role}": ${newFilteredUsers.length}`);
-  }
-});
-
 // Lifecycle hooks
 onMounted(() => {
-  console.log('UserList component mounted');
   fetchUsers();
 });
 </script>

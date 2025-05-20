@@ -45,64 +45,57 @@ defineProps({
 
 <style scoped>
 .admin-stat-card {
-  border-radius: 8px;
+  border-radius: 6px;
   box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
   transition: transform 0.3s ease;
-  overflow: hidden;
 }
 
 .admin-stat-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
 .card-content {
-  padding: var(--space-5, 1.25rem);
+  padding: 1.5rem;
   border-radius: 6px;
 }
 
-/* Improved gradient backgrounds with better contrast */
 .card-content.is-primary {
-  background: linear-gradient(135deg, #0d6efd, #084298);
+  background: linear-gradient(135deg, #00d1b2, #009e86);
   color: white;
 }
 
 .card-content.is-info {
-  background: linear-gradient(135deg, #0dcaf0, #055160);
+  background: linear-gradient(135deg, #3e8ed0, #2160a5);
   color: white;
 }
 
 .card-content.is-success {
-  background: linear-gradient(135deg, #198754, #0f5132);
+  background: linear-gradient(135deg, #48c78e, #2fa866);
   color: white;
 }
 
 .card-content.is-warning {
-  background: linear-gradient(135deg, #cc8a00, #664400);
-  color: white; /* Changed to white for better contrast */
+  background: linear-gradient(135deg, #ffe08a, #ffd04d);
+  color: rgba(0, 0, 0, 0.7);
 }
 
 .card-content.is-danger {
-  background: linear-gradient(135deg, #dc3545, #842029);
+  background: linear-gradient(135deg, #f14668, #cc0f35);
   color: white;
 }
 
 .heading {
-  font-size: var(--font-md, 1.125rem);
-  font-weight: var(--font-semibold, 600);
-  margin-bottom: var(--space-2, 0.5rem);
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
 }
 
 .title {
-  font-size: var(--font-2xl, 1.875rem);
-  font-weight: var(--font-bold, 700);
-  letter-spacing: -0.01em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  font-size: 1.75rem;
+  font-weight: 700;
 }
 
 .icon {
-  opacity: 0.9;
+  opacity: 0.8;
 }
 </style>

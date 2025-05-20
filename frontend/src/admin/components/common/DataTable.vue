@@ -5,10 +5,10 @@
       <div class="search-container" v-if="showSearch">
         <div class="field has-addons">
           <div class="control has-icons-left is-expanded">
-            <input
-              class="input"
-              type="text"
-              v-model="searchQuery"
+            <input 
+              class="input" 
+              type="text" 
+              v-model="searchQuery" 
               :placeholder="searchPlaceholder"
               @keyup.enter="onSearch">
             <span class="icon is-small is-left">
@@ -22,12 +22,12 @@
           </div>
         </div>
       </div>
-
+      
       <div class="actions-container">
         <slot name="actions"></slot>
       </div>
     </div>
-
+    
     <!-- Loading Indicator -->
     <div v-if="loading" class="table-loading">
       <span class="icon is-large">
@@ -35,7 +35,7 @@
       </span>
       <p>Loading data...</p>
     </div>
-
+    
     <!-- Empty State -->
     <div v-else-if="isEmpty" class="table-empty-state">
       <span class="icon is-large">
@@ -45,7 +45,7 @@
       <p>{{ emptyMessage }}</p>
       <slot name="empty-action"></slot>
     </div>
-
+    
     <!-- Data Table -->
     <div v-else class="table-responsive">
       <table class="table is-fullwidth is-hoverable">
@@ -53,23 +53,23 @@
           <tr>
             <th v-if="selectable" class="is-narrow">
               <label class="checkbox">
-                <input
-                  type="checkbox"
-                  :checked="allSelected"
+                <input 
+                  type="checkbox" 
+                  :checked="allSelected" 
                   @change="toggleSelectAll">
               </label>
             </th>
-            <th
-              v-for="column in columns"
+            <th 
+              v-for="column in columns" 
               :key="column.field"
               :class="[column.class, { 'is-sortable': column.sortable }]"
               @click="column.sortable ? sort(column.field) : null">
               {{ column.label }}
-              <span
-                v-if="column.sortable"
+              <span 
+                v-if="column.sortable" 
                 class="icon is-small sort-icon">
-                <i
-                  class="fas"
+                <i 
+                  class="fas" 
                   :class="getSortIconClass(column.field)">
                 </i>
               </span>
@@ -77,27 +77,27 @@
             <th v-if="hasRowActions" class="actions-column">Actions</th>
           </tr>
         </thead>
-
+        
         <tbody>
-          <tr
-            v-for="(item, index) in items"
+          <tr 
+            v-for="(item, index) in items" 
             :key="getItemKey(item, index)"
             :class="{ 'is-selected': isSelected(item) }">
             <td v-if="selectable" class="is-narrow">
               <label class="checkbox">
-                <input
-                  type="checkbox"
-                  :checked="isSelected(item)"
+                <input 
+                  type="checkbox" 
+                  :checked="isSelected(item)" 
                   @change="toggleSelect(item)">
               </label>
             </td>
-            <td
-              v-for="column in columns"
+            <td 
+              v-for="column in columns" 
               :key="column.field"
               :class="column.class">
-              <slot
-                :name="`cell-${column.field}`"
-                :item="item"
+              <slot 
+                :name="`cell-${column.field}`" 
+                :item="item" 
                 :value="getItemValue(item, column.field)">
                 {{ formatValue(getItemValue(item, column.field), column.format) }}
               </slot>
@@ -109,15 +109,15 @@
         </tbody>
       </table>
     </div>
-
+    
     <!-- Pagination -->
     <div v-if="showPagination && !isEmpty" class="data-table-footer">
       <div class="pagination-info">
         Showing {{ paginationInfo.from }} to {{ paginationInfo.to }} of {{ paginationInfo.total }} entries
       </div>
-
-      <pagination
-        :current-page="currentPage"
+      
+      <pagination 
+        :current-page="currentPage" 
         :total-pages="totalPages"
         @page-changed="onPageChange">
       </pagination>
@@ -197,10 +197,10 @@ const props = defineProps({
 });
 
 const emit = defineEmits([
-  'search',
-  'sort',
-  'page-change',
-  'select',
+  'search', 
+  'sort', 
+  'page-change', 
+  'select', 
   'select-all'
 ]);
 
@@ -224,7 +224,7 @@ const sort = (field) => {
     sortField.value = field;
     sortDirection.value = 'asc';
   }
-
+  
   emit('sort', { field: sortField.value, direction: sortDirection.value });
 };
 
@@ -239,20 +239,20 @@ const getSortIconClass = (field) => {
 const selectedItems = ref([]);
 
 const isSelected = (item) => {
-  return selectedItems.value.some(selectedItem =>
+  return selectedItems.value.some(selectedItem => 
     getItemKey(selectedItem) === getItemKey(item)
   );
 };
 
 const toggleSelect = (item) => {
   if (isSelected(item)) {
-    selectedItems.value = selectedItems.value.filter(selectedItem =>
+    selectedItems.value = selectedItems.value.filter(selectedItem => 
       getItemKey(selectedItem) !== getItemKey(item)
     );
   } else {
     selectedItems.value.push(item);
   }
-
+  
   emit('select', selectedItems.value);
 };
 
@@ -266,7 +266,7 @@ const toggleSelectAll = () => {
   } else {
     selectedItems.value = [...props.items];
   }
-
+  
   emit('select-all', selectedItems.value);
 };
 
@@ -282,11 +282,11 @@ const isEmpty = computed(() => {
 
 const paginationInfo = computed(() => {
   const total = props.totalItems;
-  const from = props.items.length > 0
-    ? (props.currentPage - 1) * props.itemsPerPage + 1
+  const from = props.items.length > 0 
+    ? (props.currentPage - 1) * props.itemsPerPage + 1 
     : 0;
   const to = Math.min(from + props.items.length - 1, total);
-
+  
   return { from, to, total };
 });
 
@@ -298,7 +298,7 @@ const getItemKey = (item, index) => {
 const getItemValue = (item, field) => {
   // Handle nested properties with dot notation (e.g., 'user.name')
   if (field.includes('.')) {
-    return field.split('.').reduce((obj, key) =>
+    return field.split('.').reduce((obj, key) => 
       obj && obj[key] !== undefined ? obj[key] : null, item);
   }
   return item[field];
@@ -308,11 +308,11 @@ const formatValue = (value, format) => {
   if (value === undefined || value === null) {
     return '';
   }
-
+  
   if (!format) {
     return value;
   }
-
+  
   switch (format) {
     case 'date':
       return new Date(value).toLocaleDateString();
@@ -374,12 +374,8 @@ watch(() => props.items, () => {
 
 .table th {
   font-weight: 600;
-  color: #333333 !important; /* Darker color for better readability */
+  color: #363636;
   background-color: #f9f9f9;
-}
-
-.table td {
-  color: #222222 !important; /* Darker text for better readability */
 }
 
 .table th.is-sortable {
@@ -408,7 +404,7 @@ watch(() => props.items, () => {
   justify-content: center;
   padding: 3rem 1.5rem;
   text-align: center;
-  color: #555555 !important; /* Darker color for better readability */
+  color: #7a7a7a;
 }
 
 .table-loading .icon,
@@ -420,7 +416,7 @@ watch(() => props.items, () => {
   font-size: 1.25rem;
   font-weight: 600;
   margin-bottom: 0.5rem;
-  color: #222222 !important; /* Darker color for better readability */
+  color: #363636;
 }
 
 .data-table-footer {
@@ -432,9 +428,8 @@ watch(() => props.items, () => {
 }
 
 .pagination-info {
-  color: #555555 !important; /* Darker color for better readability */
+  color: #7a7a7a;
   font-size: 0.9rem;
-  font-weight: 500;
 }
 
 .button.is-primary {
@@ -450,17 +445,17 @@ watch(() => props.items, () => {
     flex-direction: column;
     align-items: stretch;
   }
-
+  
   .search-container {
     max-width: none;
     margin-bottom: 1rem;
   }
-
+  
   .data-table-footer {
     flex-direction: column;
     gap: 1rem;
   }
-
+  
   .pagination-info {
     order: 2;
   }

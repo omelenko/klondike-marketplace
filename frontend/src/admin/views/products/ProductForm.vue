@@ -41,10 +41,10 @@
                 <div class="field">
                   <label class="label">Product Name*</label>
                   <div class="control">
-                    <input
-                      class="input"
-                      type="text"
-                      v-model="product.name"
+                    <input 
+                      class="input" 
+                      type="text" 
+                      v-model="product.name" 
                       required
                       placeholder="Enter product name">
                   </div>
@@ -53,9 +53,9 @@
                 <div class="field">
                   <label class="label">Description*</label>
                   <div class="control">
-                    <textarea
-                      class="textarea"
-                      v-model="product.description"
+                    <textarea 
+                      class="textarea" 
+                      v-model="product.description" 
                       required
                       placeholder="Enter product description"
                       rows="5"></textarea>
@@ -67,10 +67,10 @@
                     <div class="field">
                       <label class="label">SKU</label>
                       <div class="control">
-                        <input
-                          class="input"
-                          type="text"
-                          v-model="product.sku"
+                        <input 
+                          class="input" 
+                          type="text" 
+                          v-model="product.sku" 
                           placeholder="Enter product SKU">
                       </div>
                     </div>
@@ -79,10 +79,10 @@
                     <div class="field">
                       <label class="label">Slug</label>
                       <div class="control">
-                        <input
-                          class="input"
-                          type="text"
-                          v-model="product.slug"
+                        <input 
+                          class="input" 
+                          type="text" 
+                          v-model="product.slug" 
                           placeholder="Enter product slug">
                       </div>
                       <p class="help">Leave empty to auto-generate from name</p>
@@ -103,12 +103,12 @@
                     <div class="field">
                       <label class="label">Price*</label>
                       <div class="control has-icons-left">
-                        <input
-                          class="input"
-                          type="number"
-                          v-model="product.price"
+                        <input 
+                          class="input" 
+                          type="number" 
+                          v-model="product.price" 
                           required
-                          min="0"
+                          min="0" 
                           step="0.01"
                           placeholder="0.00">
                         <span class="icon is-small is-left">
@@ -121,11 +121,11 @@
                     <div class="field">
                       <label class="label">Compare at Price</label>
                       <div class="control has-icons-left">
-                        <input
-                          class="input"
-                          type="number"
-                          v-model="product.compareAtPrice"
-                          min="0"
+                        <input 
+                          class="input" 
+                          type="number" 
+                          v-model="product.compareAtPrice" 
+                          min="0" 
                           step="0.01"
                           placeholder="0.00">
                         <span class="icon is-small is-left">
@@ -138,11 +138,11 @@
                     <div class="field">
                       <label class="label">Cost Price</label>
                       <div class="control has-icons-left">
-                        <input
-                          class="input"
-                          type="number"
-                          v-model="product.costPrice"
-                          min="0"
+                        <input 
+                          class="input" 
+                          type="number" 
+                          v-model="product.costPrice" 
+                          min="0" 
                           step="0.01"
                           placeholder="0.00">
                         <span class="icon is-small is-left">
@@ -158,12 +158,12 @@
                     <div class="field">
                       <label class="label">Stock*</label>
                       <div class="control">
-                        <input
-                          class="input"
-                          type="number"
-                          v-model="product.stock"
+                        <input 
+                          class="input" 
+                          type="number" 
+                          v-model="product.stock" 
                           required
-                          min="0"
+                          min="0" 
                           step="1"
                           placeholder="0">
                       </div>
@@ -173,11 +173,11 @@
                     <div class="field">
                       <label class="label">Low Stock Threshold</label>
                       <div class="control">
-                        <input
-                          class="input"
-                          type="number"
-                          v-model="product.lowStockThreshold"
-                          min="0"
+                        <input 
+                          class="input" 
+                          type="number" 
+                          v-model="product.lowStockThreshold" 
+                          min="0" 
                           step="1"
                           placeholder="5">
                       </div>
@@ -187,11 +187,11 @@
                     <div class="field">
                       <label class="label">Weight (kg)</label>
                       <div class="control">
-                        <input
-                          class="input"
-                          type="number"
-                          v-model="product.weight"
-                          min="0"
+                        <input 
+                          class="input" 
+                          type="number" 
+                          v-model="product.weight" 
+                          min="0" 
                           step="0.01"
                           placeholder="0.00">
                       </div>
@@ -209,10 +209,10 @@
               <div class="card-content">
                 <div class="file is-boxed is-centered mb-4">
                   <label class="file-label">
-                    <input
-                      class="file-input"
-                      type="file"
-                      accept="image/*"
+                    <input 
+                      class="file-input" 
+                      type="file" 
+                      accept="image/*" 
                       multiple
                       @change="handleImageUpload">
                     <span class="file-cta">
@@ -234,16 +234,16 @@
                 </div>
 
                 <div v-if="product.images && product.images.length > 0" class="product-images">
-                  <div
-                    v-for="(image, index) in product.images"
-                    :key="index"
+                  <div 
+                    v-for="(image, index) in product.images" 
+                    :key="index" 
                     class="product-image-item">
                     <div class="image-container">
                       <img :src="image.url" alt="Product image">
                       <div class="image-actions">
-                        <button
+                        <button 
                           type="button"
-                          class="button is-small is-primary"
+                          class="button is-small is-primary" 
                           :class="{ 'is-outlined': !image.isMain }"
                           @click="setMainImage(index)"
                           title="Set as main image">
@@ -251,9 +251,9 @@
                             <i class="fas fa-star"></i>
                           </span>
                         </button>
-                        <button
+                        <button 
                           type="button"
-                          class="button is-small is-danger"
+                          class="button is-small is-danger" 
                           @click="removeImage(index)"
                           title="Remove image">
                           <span class="icon is-small">
@@ -308,9 +308,9 @@
                 <div class="field">
                   <label class="label">Publish Date</label>
                   <div class="control">
-                    <input
-                      class="input"
-                      type="date"
+                    <input 
+                      class="input" 
+                      type="date" 
                       v-model="product.publishDate">
                   </div>
                 </div>
@@ -329,9 +329,9 @@
                     <div class="select is-fullwidth">
                       <select v-model="product.categoryId" required>
                         <option value="" disabled>Select a category</option>
-                        <option
-                          v-for="category in categories"
-                          :key="category.id"
+                        <option 
+                          v-for="category in categories" 
+                          :key="category.id" 
                           :value="category.id">
                           {{ category.name }}
                         </option>
@@ -343,22 +343,22 @@
                 <div class="field">
                   <label class="label">Tags</label>
                   <div class="control">
-                    <input
-                      class="input"
-                      type="text"
-                      v-model="tagsInput"
+                    <input 
+                      class="input" 
+                      type="text" 
+                      v-model="tagsInput" 
                       placeholder="Enter tags separated by commas">
                   </div>
                 </div>
 
                 <div v-if="product.tags && product.tags.length > 0" class="tags-container">
-                  <span
-                    v-for="(tag, index) in product.tags"
-                    :key="index"
+                  <span 
+                    v-for="(tag, index) in product.tags" 
+                    :key="index" 
                     class="tag is-primary is-medium">
                     {{ tag }}
-                    <button
-                      class="delete is-small"
+                    <button 
+                      class="delete is-small" 
                       type="button"
                       @click="removeTag(index)"></button>
                   </span>
@@ -371,16 +371,16 @@
               <div class="card-content">
                 <div class="field is-grouped">
                   <div class="control is-expanded">
-                    <button
-                      type="submit"
+                    <button 
+                      type="submit" 
                       class="button is-primary is-fullwidth"
                       :class="{ 'is-loading': saving }">
                       {{ isEditMode ? 'Update Product' : 'Create Product' }}
                     </button>
                   </div>
                   <div class="control">
-                    <router-link
-                      to="/admin/products"
+                    <router-link 
+                      to="/admin/products" 
                       class="button is-light">
                       Cancel
                     </router-link>
@@ -400,13 +400,9 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { productsService } from '@/admin/services/products';
 import { categoriesService } from '@/admin/services/categories';
-import { useToast } from '@/composables/useToast';
 
 const route = useRoute();
 const router = useRouter();
-
-// Get toast functionality
-const { showToast } = useToast();
 
 // State
 const loading = ref(false);
@@ -452,46 +448,32 @@ watch(tagsInput, (newValue) => {
 // Fetch product data if in edit mode
 const fetchProduct = async () => {
   if (!isEditMode.value) return;
-
+  
   loading.value = true;
-  error.value = null;
-
+  
   try {
-    console.log(`Fetching product with ID: ${productId.value}`);
     const data = await productsService.getProductById(productId.value);
-    console.log('Product data received:', data);
-
+    
     // Update product data
     Object.keys(product).forEach(key => {
       if (data[key] !== undefined) {
         product[key] = data[key];
       }
     });
-
-    // Handle price if it comes as an object with amount property
-    if (data.price && typeof data.price === 'object' && data.price.amount !== undefined) {
-      product.price = data.price.amount;
-    }
-
+    
     // Handle tags if they come as a string
     if (typeof data.tags === 'string') {
       product.tags = data.tags.split(',').map(tag => tag.trim()).filter(tag => tag);
     }
-
+    
     // Ensure images is an array
     if (!Array.isArray(product.images)) {
       product.images = [];
     }
-
-    // If product has a slug object with value property, extract it
-    if (data.slug && typeof data.slug === 'object' && data.slug.value) {
-      product.slug = data.slug.value;
-    }
-
+    
   } catch (err) {
     console.error('Error fetching product:', err);
     error.value = 'Failed to load product data. Please try again.';
-    showToast('Failed to load product data', 'error');
   } finally {
     loading.value = false;
   }
@@ -500,22 +482,12 @@ const fetchProduct = async () => {
 // Fetch categories
 const fetchCategories = async () => {
   try {
-    console.log('Fetching categories');
     const response = await categoriesService.getCategories();
-    console.log('Categories response:', response);
-
-    if (response && response.categories) {
+    if (response.categories) {
       categories.value = response.categories;
-    } else if (Array.isArray(response)) {
-      // Handle case where API returns array directly
-      categories.value = response;
-    } else {
-      console.warn('Unexpected categories response format:', response);
-      categories.value = [];
     }
   } catch (err) {
     console.error('Error fetching categories:', err);
-    showToast('Failed to load categories', 'error');
   }
 };
 
@@ -523,36 +495,18 @@ const fetchCategories = async () => {
 const handleImageUpload = async (event) => {
   const files = event.target.files;
   if (!files.length) return;
-
+  
   uploadingImages.value = true;
-  error.value = null;
-
+  
   try {
     for (const file of files) {
-      if (!file.type.startsWith('image/')) {
-        console.warn(`Skipping non-image file: ${file.name}`);
-        continue;
-      }
-
-      console.log(`Processing image file: ${file.name}`);
-
+      if (!file.type.startsWith('image/')) continue;
+      
       if (isEditMode.value) {
         // Upload to server if in edit mode
-        console.log(`Uploading image for product ${productId.value}`);
         const response = await productsService.uploadProductImage(productId.value, file);
-        console.log('Image upload response:', response);
-
-        if (response && response.image) {
+        if (response.image) {
           product.images.push(response.image);
-          showToast('Image uploaded successfully', 'success');
-        } else if (response && response.id) {
-          // Handle case where API returns image ID directly
-          product.images.push({
-            id: response.id,
-            url: response.url || URL.createObjectURL(file),
-            isMain: product.images.length === 0
-          });
-          showToast('Image uploaded successfully', 'success');
         }
       } else {
         // Just create a local URL for preview if in create mode
@@ -564,77 +518,56 @@ const handleImageUpload = async (event) => {
         });
       }
     }
-
+    
     // Clear the input
     event.target.value = '';
   } catch (err) {
     console.error('Error uploading images:', err);
     error.value = 'Failed to upload images. Please try again.';
-    showToast('Failed to upload images: ' + (err.message || 'Unknown error'), 'error');
   } finally {
     uploadingImages.value = false;
   }
 };
 
 // Set main image
-const setMainImage = async (index) => {
-  // Update local state first for immediate UI feedback
+const setMainImage = (index) => {
   product.images.forEach((image, i) => {
     image.isMain = i === index;
   });
-
+  
   if (isEditMode.value && product.images[index].id) {
-    try {
-      console.log(`Setting image ${product.images[index].id} as main for product ${productId.value}`);
-      await productsService.setMainProductImage(productId.value, product.images[index].id);
-      showToast('Main image updated successfully', 'success');
-    } catch (err) {
-      console.error('Error setting main image:', err);
-      showToast('Failed to set main image: ' + (err.message || 'Unknown error'), 'error');
-
-      // Revert the UI change on error
-      const previousMainIndex = product.images.findIndex(img => img.isMain && img.id !== product.images[index].id);
-      if (previousMainIndex !== -1) {
-        product.images.forEach((image, i) => {
-          image.isMain = i === previousMainIndex;
-        });
-      }
-    }
+    productsService.setMainProductImage(productId.value, product.images[index].id)
+      .catch(err => {
+        console.error('Error setting main image:', err);
+      });
   }
 };
 
 // Remove image
 const removeImage = async (index) => {
   const image = product.images[index];
-
+  
   if (isEditMode.value && image.id) {
     try {
-      console.log(`Deleting image with ID: ${image.id}`);
-      await productsService.deleteProductImage(image.id);
-      showToast('Image deleted successfully', 'success');
+      await productsService.deleteProductImage(productId.value, image.id);
     } catch (err) {
       console.error('Error deleting image:', err);
-      showToast('Failed to delete image: ' + (err.message || 'Unknown error'), 'error');
       return;
     }
   }
-
+  
   // Remove from array
   product.images.splice(index, 1);
-
+  
   // If we removed the main image, set the first image as main
   if (image.isMain && product.images.length > 0) {
     product.images[0].isMain = true;
-
+    
     if (isEditMode.value && product.images[0].id) {
-      try {
-        console.log(`Setting image ${product.images[0].id} as main for product ${productId.value}`);
-        await productsService.setMainProductImage(productId.value, product.images[0].id);
-        showToast('Main image updated successfully', 'success');
-      } catch (err) {
-        console.error('Error setting main image:', err);
-        showToast('Failed to set main image: ' + (err.message || 'Unknown error'), 'error');
-      }
+      productsService.setMainProductImage(productId.value, product.images[0].id)
+        .catch(err => {
+          console.error('Error setting main image:', err);
+        });
     }
   }
 };
@@ -648,7 +581,7 @@ const removeTag = (index) => {
 const saveProduct = async () => {
   saving.value = true;
   error.value = null;
-
+  
   try {
     // Add any remaining tags from input
     if (tagsInput.value.trim()) {
@@ -656,74 +589,40 @@ const saveProduct = async () => {
       product.tags = [...new Set([...product.tags, ...tags])];
       tagsInput.value = '';
     }
-
+    
     // Prepare product data
     const productData = { ...product };
-
-    // Format data for API
-    // Convert price to number if it's a string
-    if (typeof productData.price === 'string') {
-      productData.price = parseFloat(productData.price);
-    }
-
-    // Convert stock to number if it's a string
-    if (typeof productData.stock === 'string') {
-      productData.stock = parseInt(productData.stock, 10);
-    }
-
+    
     // Handle images for new product
     if (!isEditMode.value) {
       // Remove the actual File objects before sending to API
       delete productData.images;
     }
-
-    console.log('Saving product data:', productData);
-
+    
     let savedProduct;
-    let newProductId;
-
+    
     if (isEditMode.value) {
       // Update existing product
-      console.log(`Updating product with ID: ${productId.value}`);
       savedProduct = await productsService.updateProduct(productId.value, productData);
-      console.log('Product updated successfully:', savedProduct);
-      showToast('Product updated successfully', 'success');
     } else {
       // Create new product
-      console.log('Creating new product');
       savedProduct = await productsService.createProduct(productData);
-      console.log('Product created successfully:', savedProduct);
-      showToast('Product created successfully', 'success');
-
-      // Get the new product ID
-      if (savedProduct.id) {
-        newProductId = savedProduct.id;
-      } else if (savedProduct.product && savedProduct.product.id) {
-        newProductId = savedProduct.product.id;
-      }
-
+      
       // Upload images if any
-      if (product.images.length > 0 && newProductId) {
-        console.log(`Uploading ${product.images.length} images for new product ${newProductId}`);
+      if (product.images.length > 0 && savedProduct.product && savedProduct.product.id) {
         for (const image of product.images) {
           if (image.file) {
-            try {
-              await productsService.uploadProductImage(newProductId, image.file);
-            } catch (uploadErr) {
-              console.error('Error uploading image:', uploadErr);
-              showToast('Some images could not be uploaded', 'warning');
-            }
+            await productsService.uploadProductImage(savedProduct.product.id, image.file);
           }
         }
       }
     }
-
+    
     // Redirect to product list
     router.push('/admin/products');
   } catch (err) {
     console.error('Error saving product:', err);
     error.value = 'Failed to save product. Please check your input and try again.';
-    showToast('Failed to save product: ' + (err.message || 'Unknown error'), 'error');
   } finally {
     saving.value = false;
   }
