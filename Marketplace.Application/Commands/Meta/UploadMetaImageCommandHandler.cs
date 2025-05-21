@@ -1,12 +1,10 @@
-﻿﻿using Marketplace.Application.Responses;
+﻿using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using Marketplace.Domain.Services;
 using Marketplace.Domain.ValueObjects;
 using MediatR;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Marketplace.Application.Commands.Meta;
 
@@ -15,6 +13,7 @@ namespace Marketplace.Application.Commands.Meta;
 /// </summary>
 public class UploadMetaImageCommandHandler : IRequestHandler<UploadMetaImageCommand, FileUploadResult>
 {
+    private readonly string _baseUrl;
     private readonly ICategoryRepository _categoryRepository;
     private readonly IProductRepository _productRepository;
     private readonly ICompanyRepository _companyRepository;
@@ -22,12 +21,15 @@ public class UploadMetaImageCommandHandler : IRequestHandler<UploadMetaImageComm
     private readonly ILogger<UploadMetaImageCommandHandler> _logger;
 
     public UploadMetaImageCommandHandler(
+        IConfiguration configuration,
         ICategoryRepository categoryRepository,
         IProductRepository productRepository,
         ICompanyRepository companyRepository,
         IFileService fileService,
         ILogger<UploadMetaImageCommandHandler> logger)
     {
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
         _categoryRepository = categoryRepository;
         _productRepository = productRepository;
         _companyRepository = companyRepository;
@@ -38,13 +40,14 @@ public class UploadMetaImageCommandHandler : IRequestHandler<UploadMetaImageComm
     public async Task<FileUploadResult> Handle(UploadMetaImageCommand request, CancellationToken cancellationToken)
     {
         // Завантажуємо файл
-        var fileUrl = await _fileService.SaveFileAsync(
+        var file = await _fileService.SaveFileAsync(
             request.File.OpenReadStream(),
             request.File.FileName,
             request.File.ContentType,
             $"meta/{request.EntityType.ToLower()}/{request.EntityId}",
             cancellationToken);
 
+        var fileUrl = $"{_baseUrl}/{file}";
         // Оновлюємо Meta в залежності від типу сутності
         switch (request.EntityType.ToLower())
         {

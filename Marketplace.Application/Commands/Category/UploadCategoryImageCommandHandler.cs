@@ -29,11 +29,8 @@ public class UploadCategoryImageCommandHandler : IRequestHandler<UploadCategoryI
     public async Task<FileUploadResult> Handle(UploadCategoryImageCommand request, CancellationToken cancellationToken)
     {
         // Перевіряємо, чи існує категорія
-        var category = await _categoryRepository.GetByIdAsync(request.CategoryId, cancellationToken);
-        if (category == null)
-        {
-            throw new InvalidOperationException($"Категорію з ID {request.CategoryId} не знайдено.");
-        }
+        var category = await _categoryRepository.GetByIdAsync(request.CategoryId, cancellationToken)
+            ?? throw new InvalidOperationException($"Категорію з ID {request.CategoryId} не знайдено.");
 
         // Завантажуємо файл
         var fileUrl = await _fileService.SaveFileAsync(

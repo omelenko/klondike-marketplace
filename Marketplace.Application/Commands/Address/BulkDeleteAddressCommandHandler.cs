@@ -1,4 +1,4 @@
-﻿﻿using Marketplace.Domain.Repositories;
+﻿using Marketplace.Domain.Repositories;
 using MediatR;
 
 namespace Marketplace.Application.Commands.Address;
@@ -16,7 +16,7 @@ public class BulkDeleteAddressCommandHandler : IRequestHandler<BulkDeleteAddress
     {
         int deletedCount = 0;
 
-        foreach (var id in request.Ids)
+        foreach (Guid id in request.Ids)
         {
             try
             {

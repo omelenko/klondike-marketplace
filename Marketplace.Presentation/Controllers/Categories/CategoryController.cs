@@ -1,6 +1,5 @@
-﻿﻿using Marketplace.Application.Queries.Category;
+﻿using Marketplace.Application.Queries.Category;
 using Marketplace.Application.Queries.Product;
-using Marketplace.Application.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -40,7 +39,16 @@ public class CategoryController : BasicApiController
         return Ok(response);
     }
 
-    [HttpGet("{slug}")]
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetCategoryQuery(id);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
+    [HttpGet("slug/{slug}")]
     public async Task<IActionResult> GetBySlug(
         [FromRoute] string slug,
         [FromQuery] string? include = null,

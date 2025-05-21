@@ -1,10 +1,8 @@
-﻿﻿using Marketplace.Application.Commands.Category;
+﻿using Marketplace.Application.Commands.Category;
 using Marketplace.Application.Commands.Meta;
 using Marketplace.Application.Queries.Category;
-using Marketplace.Application.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marketplace.Presentation.Controllers.Categories;
@@ -95,10 +93,11 @@ public class AdminCategoryController : BasicApiController
         var imageBytes = memoryStream.ToArray();
 
         // Створюємо команду для завантаження зображення
-        var command = new UploadCategoryMetaImageCommand(id, imageBytes, image.FileName, image.ContentType);
+        var command = new UploadMetaImageCommand("category", id, image);
+        //var command = new UploadCategoryMetaImageCommand(id, imageBytes, image.FileName, image.ContentType);
         var result = await _mediator.Send(command, cancellationToken);
 
-        return result ? Ok(new { success = true }) : BadRequest();
+        return result != null ? Ok(new { success = true }) : BadRequest();
     }
 
     [HttpDelete("{id}/meta-image")]
@@ -114,7 +113,7 @@ public class AdminCategoryController : BasicApiController
         }
 
         // Видаляємо мета-зображення
-        var command = new DeleteCategoryMetaImageCommand(id);
+        var command = new DeleteMetaImageCommand("category", id);
         var result = await _mediator.Send(command, cancellationToken);
 
         return result ? NoContent() : NotFound();

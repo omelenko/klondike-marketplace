@@ -8,10 +8,12 @@ namespace Marketplace.Application.Commands.Address;
 public class UpdateAddressCommandHandler : IRequestHandler<UpdateAddressCommand, AddressResponse>
 {
     private readonly IAddressRepository _repository;
+    private readonly IUserRepository _userRepository;
     private readonly IMapper _mapper;
 
-    public UpdateAddressCommandHandler(IAddressRepository repository, IMapper mapper)
+    public UpdateAddressCommandHandler(IAddressRepository repository, IUserRepository userRepository, IMapper mapper)
     {
+        _userRepository = userRepository;
         _repository = repository;
         _mapper = mapper;
     }
@@ -26,8 +28,12 @@ public class UpdateAddressCommandHandler : IRequestHandler<UpdateAddressCommand,
         if (item == null)
             throw new InvalidOperationException($"Address with ID {command.Id} not found.");
 
+        var user = await _userRepository.GetByIdAsync(command.UserId.Value, cancellationToken);
+        if (user == null)
+            throw new InvalidOperationException($"User with ID {command.UserId} not found.");
+
         // Перевіряємо, чи адреса належить користувачу, якщо UserId вказано
-        if (command.UserId.HasValue && item.UserId.HasValue && item.UserId.Value != command.UserId.Value)
+        if (user.Role.ToString() != "Admin" && command.UserId.HasValue && item.UserId.HasValue && item.UserId.Value != command.UserId.Value)
         {
             throw new UnauthorizedAccessException($"User with ID {command.UserId} is not authorized to update this address.");
         }

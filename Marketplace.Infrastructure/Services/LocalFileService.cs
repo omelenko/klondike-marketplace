@@ -1,12 +1,8 @@
-﻿﻿using Marketplace.Domain.Exceptions;
+﻿using Marketplace.Domain.Exceptions;
 using Marketplace.Domain.Services;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Marketplace.Infrastructure.Services;
 
@@ -15,11 +11,13 @@ namespace Marketplace.Infrastructure.Services;
 /// </summary>
 public class LocalFileService : IFileService
 {
+    private readonly IConfiguration _configuration;
     private readonly FileServiceOptions _options;
     private readonly ILogger<LocalFileService> _logger;
 
-    public LocalFileService(IOptions<FileServiceOptions> options, ILogger<LocalFileService> logger)
+    public LocalFileService(IOptions<FileServiceOptions> options, IConfiguration configuration, ILogger<LocalFileService> logger)
     {
+        _configuration = configuration;
         _options = options.Value;
         _logger = logger;
 
@@ -29,6 +27,8 @@ public class LocalFileService : IFileService
             Directory.CreateDirectory(_options.StoragePath);
             _logger.LogInformation("Створено кореневу папку для зберігання файлів: {Path}", _options.StoragePath);
         }
+        _options.BaseUrl = _configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
 
     /// <inheritdoc />
@@ -38,19 +38,19 @@ public class LocalFileService : IFileService
 
         // Генеруємо унікальне ім'я файлу
         var uniqueFileName = GetUniqueFileName(fileName);
-        
+
         // Створюємо шлях до папки
         var folderPath = GetFolderPath(folder);
-        
+
         // Створюємо папку, якщо вона не існує
         if (!Directory.Exists(folderPath))
         {
             Directory.CreateDirectory(folderPath);
         }
-        
+
         // Повний шлях до файлу
         var filePath = Path.Combine(folderPath, uniqueFileName);
-        
+
         try
         {
             // Зберігаємо файл
@@ -58,7 +58,7 @@ public class LocalFileService : IFileService
             {
                 await fileStream.CopyToAsync(fileStream2, cancellationToken);
             }
-            
+
             // Повертаємо URL для доступу до файлу
             return GetFileUrl(folder, uniqueFileName);
         }
@@ -75,14 +75,14 @@ public class LocalFileService : IFileService
         try
         {
             var filePath = GetFilePathFromUrl(fileUrl);
-            
+
             if (File.Exists(filePath))
             {
                 File.Delete(filePath);
                 _logger.LogInformation("Файл видалено: {FilePath}", filePath);
                 return Task.FromResult(true);
             }
-            
+
             _logger.LogWarning("Файл не знайдено для видалення: {FilePath}", filePath);
             return Task.FromResult(false);
         }
@@ -99,16 +99,16 @@ public class LocalFileService : IFileService
         try
         {
             var filePath = GetFilePathFromUrl(fileUrl);
-            
+
             if (!File.Exists(filePath))
             {
                 _logger.LogWarning("Файл не знайдено: {FilePath}", filePath);
                 return Task.FromResult<(Stream, string)>((null, null));
             }
-            
+
             var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read);
             var contentType = GetContentTypeFromFileName(filePath);
-            
+
             return Task.FromResult<(Stream, string)>((fileStream, contentType));
         }
         catch (Exception ex)
@@ -142,7 +142,7 @@ public class LocalFileService : IFileService
         {
             throw new DomainException($"Розмір файлу перевищує максимально допустимий ({_options.MaxFileSize / 1024 / 1024} MB).");
         }
-        
+
         // Перевіряємо тип файлу
         if (!_options.AllowedFileTypes.Contains(contentType))
         {
@@ -154,10 +154,10 @@ public class LocalFileService : IFileService
     {
         // Отримуємо розширення файлу
         var extension = Path.GetExtension(fileName);
-        
+
         // Генеруємо унікальне ім'я файлу
         var uniqueName = $"{Guid.NewGuid()}{extension}";
-        
+
         return uniqueName;
     }
 
@@ -168,7 +168,7 @@ public class LocalFileService : IFileService
         {
             return _options.StoragePath;
         }
-        
+
         // Інакше створюємо шлях до вказаної папки
         return Path.Combine(_options.StoragePath, folder);
     }
@@ -180,7 +180,7 @@ public class LocalFileService : IFileService
         {
             return $"{_options.BaseUrl}/{fileName}";
         }
-        
+
         return $"{_options.BaseUrl}/{folder}/{fileName}";
     }
 
@@ -188,7 +188,7 @@ public class LocalFileService : IFileService
     {
         // Отримуємо відносний шлях з URL
         var relativePath = fileUrl.Replace(_options.BaseUrl, "").TrimStart('/');
-        
+
         // Формуємо повний шлях до файлу
         return Path.Combine(_options.StoragePath, relativePath);
     }
@@ -197,7 +197,7 @@ public class LocalFileService : IFileService
     {
         // Отримуємо розширення файлу
         var extension = Path.GetExtension(filePath).ToLowerInvariant();
-        
+
         // Визначаємо MIME-тип за розширенням
         return extension switch
         {
