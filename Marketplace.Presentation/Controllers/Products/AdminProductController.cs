@@ -1,4 +1,4 @@
-﻿﻿using Marketplace.Application.Commands.Meta;
+﻿using Marketplace.Application.Commands.Meta;
 using Marketplace.Application.Commands.Product;
 using Marketplace.Application.Commands.ProductImage;
 using Marketplace.Application.Queries.Product;
@@ -8,7 +8,6 @@ using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marketplace.Presentation.Controllers.Products;
@@ -122,5 +121,48 @@ public class AdminProductController : BasicApiController
         var result = await _mediator.Send(command, cancellationToken);
 
         return result ? NoContent() : NotFound(ApiResponse.Failure("Зображення не знайдено."));
+    }
+    [HttpPost("{id}/meta-image")]
+    public async Task<IActionResult> UploadMetaImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи продукт існує
+        var productQuery = new GetProductQuery(id);
+        var product = await _mediator.Send(productQuery, cancellationToken);
+
+        if (product == null)
+        {
+            return NotFound();
+        }
+
+        // Зчитуємо файл у масив байтів
+        using var memoryStream = new MemoryStream();
+        await image.CopyToAsync(memoryStream, cancellationToken);
+        var imageBytes = memoryStream.ToArray();
+
+        // Створюємо команду для завантаження зображення
+        var command = new UploadMetaImageCommand("product", id, image);
+        //var command = new UploadProductMetaImageCommand(id, imageBytes, image.FileName, image.ContentType);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result != null ? Ok(new { success = true }) : BadRequest();
+    }
+
+    [HttpDelete("{id}/meta-image")]
+    public async Task<IActionResult> DeleteMetaImage([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи продукт існує
+        var productQuery = new GetProductQuery(id);
+        var product = await _mediator.Send(productQuery, cancellationToken);
+
+        if (product == null)
+        {
+            return NotFound();
+        }
+
+        // Видаляємо мета-зображення
+        var command = new DeleteMetaImageCommand("product", id);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result ? NoContent() : NotFound();
     }
 }

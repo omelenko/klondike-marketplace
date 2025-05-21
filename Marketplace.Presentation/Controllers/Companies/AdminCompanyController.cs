@@ -1,9 +1,8 @@
-﻿﻿using Marketplace.Application.Commands.Company;
+﻿using Marketplace.Application.Commands.Company;
 using Marketplace.Application.Commands.CompanySchedule;
 using Marketplace.Application.Commands.Meta;
 using Marketplace.Application.Queries.Company;
 using Marketplace.Application.Queries.CompanySchedule;
-using Marketplace.Application.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +11,7 @@ namespace Marketplace.Presentation.Controllers.Companies;
 
 [ApiController]
 [Authorize(Roles = "Admin")]
+[Route("api/admin/companies")]
 public class AdminCompanyController : BasicApiController
 {
     private readonly IMediator _mediator;
@@ -22,7 +22,6 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpGet]
-    [Route("api/admin/companies")]
     public async Task<IActionResult> GetAllCompanies(
         [FromQuery] string? filter = null,
         [FromQuery] string? orderBy = null,
@@ -43,7 +42,7 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpGet]
-    [Route("api/admin/companies/{id}")]
+    [Route("{id}")]
     public async Task<IActionResult> GetCompanyById([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         var query = new GetCompanyQuery(id);
@@ -53,7 +52,6 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpPost]
-    [Route("api/admin/companies")]
     public async Task<IActionResult> CreateCompany([FromBody] StoreCompanyCommand command, CancellationToken cancellationToken)
     {
         var response = await _mediator.Send(command, cancellationToken);
@@ -62,7 +60,7 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpPut]
-    [Route("api/admin/companies/{id}")]
+    [Route("{id}")]
     public async Task<IActionResult> UpdateCompany([FromRoute] Guid id, [FromBody] UpdateCompanyCommand command, CancellationToken cancellationToken)
     {
         // Переконуємося, що ID з маршруту використовується для команди
@@ -73,7 +71,7 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpDelete]
-    [Route("api/admin/companies/{id}")]
+    [Route("{id}")]
     public async Task<IActionResult> DeleteCompany([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         var command = new DeleteCompanyCommand(id);
@@ -83,7 +81,7 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpGet]
-    [Route("api/admin/companies/{id}/schedule")]
+    [Route("{id}/schedule")]
     public async Task<IActionResult> GetCompanySchedule([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         var query = new GetCompanyScheduleQuery(id);
@@ -93,7 +91,7 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpPost]
-    [Route("api/admin/companies/{id}/schedule")]
+    [Route("{id}/schedule")]
     public async Task<IActionResult> CreateCompanySchedule([FromRoute] Guid id, [FromBody] StoreCompanyScheduleCommand command, CancellationToken cancellationToken)
     {
         // Переконуємося, що ID компанії з маршруту використовується для команди
@@ -104,7 +102,7 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpPut]
-    [Route("api/admin/companies/{companyId}/schedule/{id}")]
+    [Route("{companyId}/schedule/{id}")]
     public async Task<IActionResult> UpdateCompanySchedule([FromRoute] Guid companyId, [FromRoute] Guid id, [FromBody] UpdateCompanyScheduleCommand command, CancellationToken cancellationToken)
     {
         // Переконуємося, що ID з маршруту використовується для команди
@@ -115,10 +113,54 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpDelete]
-    [Route("api/admin/companies/{companyId}/schedule/{id}")]
+    [Route("{companyId}/schedule/{id}")]
     public async Task<IActionResult> DeleteCompanySchedule([FromRoute] Guid companyId, [FromRoute] Guid id, CancellationToken cancellationToken)
     {
         var command = new DeleteCompanyScheduleCommand(id, companyId);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result ? NoContent() : NotFound();
+    }
+
+    [HttpPost("{id}/meta-image")]
+    public async Task<IActionResult> UploadMetaImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи команія існує
+        var companyQuery = new GetCompanyQuery(id);
+        var company = await _mediator.Send(companyQuery, cancellationToken);
+
+        if (company == null)
+        {
+            return NotFound();
+        }
+
+        // Зчитуємо файл у масив байтів
+        using var memoryStream = new MemoryStream();
+        await image.CopyToAsync(memoryStream, cancellationToken);
+        var imageBytes = memoryStream.ToArray();
+
+        // Створюємо команду для завантаження зображення
+        var command = new UploadMetaImageCommand("company", id, image);
+        //var command = new UploadCompanyMetaImageCommand(id, imageBytes, image.FileName, image.ContentType);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result != null ? Ok(new { success = true }) : BadRequest();
+    }
+
+    [HttpDelete("{id}/meta-image")]
+    public async Task<IActionResult> DeleteMetaImage([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи команія існує
+        var companyQuery = new GetCompanyQuery(id);
+        var company = await _mediator.Send(companyQuery, cancellationToken);
+
+        if (company == null)
+        {
+            return NotFound();
+        }
+
+        // Видаляємо мета-зображення
+        var command = new DeleteMetaImageCommand("company", id);
         var result = await _mediator.Send(command, cancellationToken);
 
         return result ? NoContent() : NotFound();

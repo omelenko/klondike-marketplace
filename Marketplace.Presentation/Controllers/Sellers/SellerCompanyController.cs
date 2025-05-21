@@ -1,4 +1,5 @@
 ﻿using Marketplace.Application.Commands.Company;
+using Marketplace.Application.Commands.Meta;
 using Marketplace.Application.Queries.Company;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
@@ -107,16 +108,47 @@ public class SellerCompanyController : BasicApiController
 
     [HttpPost("meta-image")]
     [Authorize(Roles = "SellerOwner")]
-    public async Task<IActionResult> UploadMetaImage([FromForm] IFormFile image, CancellationToken cancellationToken)
+    [HttpPost("{id}/meta-image")]
+    public async Task<IActionResult> UploadMetaImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
     {
-        if (image == null || image.Length == 0)
-            return BadRequest("No file uploaded.");
+        // Перевіряємо, чи команія існує
+        var companyQuery = new GetCompanyQuery(id);
+        var company = await _mediator.Send(companyQuery, cancellationToken);
 
-        var userId = GetCurrentUserId()!.Value;
+        if (company == null)
+        {
+            return NotFound();
+        }
 
-        var command = new UploadSellerCompanyMetaImageCommand(userId, image);
-        var imageUrl = await _mediator.Send(command, cancellationToken);
+        // Зчитуємо файл у масив байтів
+        using var memoryStream = new MemoryStream();
+        await image.CopyToAsync(memoryStream, cancellationToken);
+        var imageBytes = memoryStream.ToArray();
 
-        return Ok(ApiResponse<object>.SuccessWithData(new { imageUrl }, "Мета-зображення успішно завантажено."));
+        // Створюємо команду для завантаження зображення
+        var command = new UploadMetaImageCommand("company", id, image);
+        //var command = new UploadCompanyMetaImageCommand(id, imageBytes, image.FileName, image.ContentType);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result != null ? Ok(new { success = true }) : BadRequest();
     }
+
+    //[HttpDelete("{id}/meta-image")]
+    //public async Task<IActionResult> DeleteMetaImage([FromRoute] Guid id, CancellationToken cancellationToken)
+    //{
+    //    // Перевіряємо, чи команія існує
+    //    var companyQuery = new GetCompanyQuery(id);
+    //    var company = await _mediator.Send(companyQuery, cancellationToken);
+
+    //    if (company == null)
+    //    {
+    //        return NotFound();
+    //    }
+
+    //    // Видаляємо мета-зображення
+    //    var command = new DeleteMetaImageCommand("company", id);
+    //    var result = await _mediator.Send(command, cancellationToken);
+
+    //    return result ? NoContent() : NotFound();
+    //}
 }
