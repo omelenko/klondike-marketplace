@@ -33,4 +33,14 @@ public class SellerRequestRepository : Repository<SellerRequest>, ISellerRequest
             await _context.SaveChangesAsync(cancellationToken);
         }
     }
+
+    public async Task RejectAsync(Guid id, Guid userId, string? reason, CancellationToken cancellationToken)
+    {
+        var entity = await GetByIdAsync(id, cancellationToken);
+        if (entity != null)
+        {
+            entity.Reject(userId, reason);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+    }
 }

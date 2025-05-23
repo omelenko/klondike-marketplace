@@ -1,9 +1,9 @@
 <template>
   <div class="card">
     <div class="card-header">
-      <p class="card-header-title">Recent Orders</p>
+      <p class="card-header-title orders-title">Recent Orders</p>
       <div class="card-header-icon">
-        <router-link to="/admin/orders" class="button is-small is-primary is-outlined">
+        <router-link to="/admin/orders" class="button is-small is-primary">
           <span>View All</span>
           <span class="icon is-small">
             <i class="fas fa-arrow-right"></i>

@@ -11,8 +11,8 @@ using System.Linq.Expressions;
 namespace Marketplace.Application.Queries.SellerRequest;
 
 public class GetPendingSellerRequestsQueryHandler :
-    PaginatedQueryHandler<GetPendingSellerRequestsQuery, Domain.Entities.SellerRequest, SellerRequestResponse>,
-    IRequestHandler<GetPendingSellerRequestsQuery, PaginatedResponse<SellerRequestResponse>>
+    PaginatedQueryHandler<GetPendingSellerRequestsQuery, Domain.Entities.SellerRequest, DetailedSellerRequestResponse>,
+    IRequestHandler<GetPendingSellerRequestsQuery, PaginatedResponse<DetailedSellerRequestResponse>>
 {
     private readonly ISellerRequestRepository _repository;
 
@@ -24,7 +24,7 @@ public class GetPendingSellerRequestsQueryHandler :
         _repository = repository;
     }
 
-    public async Task<PaginatedResponse<SellerRequestResponse>> Handle(GetPendingSellerRequestsQuery request, CancellationToken cancellationToken)
+    public async Task<PaginatedResponse<DetailedSellerRequestResponse>> Handle(GetPendingSellerRequestsQuery request, CancellationToken cancellationToken)
     {
         // Створюємо фільтр для отримання запитів, які очікують на модерацію
         Expression<Func<Domain.Entities.SellerRequest, bool>> filter = sr => sr.Status == RequestStatus.Pending;
@@ -32,7 +32,7 @@ public class GetPendingSellerRequestsQueryHandler :
         // Додаємо додатковий фільтр, якщо він вказаний
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = filter.And(sr => 
+            filter = filter.And(sr =>
                 sr.AdditionalInformation.Contains(request.Filter) ||
                 sr.User.Username.Contains(request.Filter) ||
                 sr.User.Email.Value.Contains(request.Filter) ||

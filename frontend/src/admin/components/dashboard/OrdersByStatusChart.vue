@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <div class="card-header">
-      <p class="card-header-title">Orders by Status</p>
+      <p class="card-header-title status-title">Orders by Status</p>
     </div>
     <div class="card-content">
       <div v-if="loading" class="has-text-centered py-6">
@@ -108,15 +108,20 @@ const createChart = () => {
           display: false
         },
         tooltip: {
-          backgroundColor: 'rgba(0, 0, 0, 0.7)',
+          backgroundColor: 'rgba(0, 0, 0, 0.8)',
           titleFont: {
             size: 14,
             weight: 'bold'
           },
           bodyFont: {
-            size: 13
+            size: 13,
+            weight: 'bold'
           },
+          titleColor: '#ffffff',
+          bodyColor: '#ffffff',
           padding: 12,
+          cornerRadius: 6,
+          boxPadding: 6,
           callbacks: {
             label: function(context) {
               const label = context.label || '';

@@ -55,15 +55,18 @@
         </a>
       </div>
 
-      <p class="menu-label">Configuration</p>
-      <div class="menu-list">
-        <a @click.prevent="navigateTo('/admin/settings')" class="panel-block" :class="{ 'is-active': isActive('/admin/settings') }">
-          <span class="panel-icon"><i class="fas fa-cog"></i></span> Settings
-        </a>
-        <a @click.prevent="navigateTo('/admin/security')" class="panel-block" :class="{ 'is-active': isActive('/admin/security') }">
-          <span class="panel-icon"><i class="fas fa-shield-alt"></i></span> Security & Logs
-        </a>
-      </div>
+      <!-- Configuration section - only for admins -->
+      <template v-if="isAdmin">
+        <p class="menu-label">Configuration</p>
+        <div class="menu-list">
+          <a @click.prevent="navigateTo('/admin/settings')" class="panel-block" :class="{ 'is-active': isActive('/admin/settings') }">
+            <span class="panel-icon"><i class="fas fa-cog"></i></span> Settings
+          </a>
+          <a @click.prevent="navigateTo('/admin/security')" class="panel-block" :class="{ 'is-active': isActive('/admin/security') }">
+            <span class="panel-icon"><i class="fas fa-shield-alt"></i></span> Security & Logs
+          </a>
+        </div>
+      </template>
 
       <div class="panel-block logout-container">
         <button class="button is-danger is-fullwidth" @click="logout" :disabled="isNavigating">
@@ -98,6 +101,9 @@ const props = defineProps({
 
 // Emits
 const emit = defineEmits(['toggle-sidebar']);
+
+// Computed properties
+const isAdmin = computed(() => store.getters['auth/isAdmin']);
 
 const toggleSidebar = () => {
   emit('toggle-sidebar');

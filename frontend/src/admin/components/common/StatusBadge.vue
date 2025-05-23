@@ -98,21 +98,7 @@ const statusClass = computed(() => {
     }
   }
 
-  // User status classes
-  if (props.type === 'user') {
-    switch (status) {
-      case 'active':
-        return 'is-success';
-      case 'inactive':
-        return 'is-warning';
-      case 'banned':
-        return 'is-danger';
-      case 'pending':
-        return 'is-info';
-      default:
-        return 'is-light';
-    }
-  }
+
 
   // Product status classes
   if (props.type === 'product') {

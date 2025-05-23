@@ -293,10 +293,25 @@ export const ordersService = {
 
   async getOrdersByCustomer(customerId, params = {}) {
     try {
-      const response = await api.get(`/api/admin/customers/${customerId}/orders`, { params });
+      // Змінено шлях з customers на users для відповідності API
+      const response = await api.get(`/api/admin/users/${customerId}/orders`, { params });
+
+      // Перевірка формату відповіді
+      if (response.data && response.data.data) {
+        return {
+          orders: response.data.data.items || [],
+          pagination: {
+            total: response.data.data.totalItems || 0,
+            page: response.data.data.currentPage || 1,
+            limit: response.data.data.pageSize || 10,
+            totalPages: response.data.data.totalPages || 1
+          }
+        };
+      }
+
       return response.data;
     } catch (error) {
-      console.error(`Error fetching orders for customer ${customerId}:`, error);
+      console.error(`Error fetching orders for user ${customerId}:`, error);
       // Return mock data
       return {
         orders: [

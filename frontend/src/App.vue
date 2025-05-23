@@ -30,7 +30,7 @@
             <i class="far fa-heart"></i>
           </router-link>
 
-          <router-link to="/profile" class="header-action-btn" v-if="isLoggedIn">
+          <router-link to="/user/profile" class="header-action-btn" v-if="isLoggedIn">
             <i class="far fa-user"></i>
           </router-link>
 
@@ -139,8 +139,26 @@ export default {
     const dashboardLink = computed(() => {
       if (!currentUser.value) return '/';
 
-      // Check if admin using both direct role check and getter
-      const isAdminByRole = currentUser.value.role === 'Admin';
+      // Get the role from the user object
+      const role = currentUser.value.role;
+
+      // Check if admin using direct role check
+      let isAdminByRole = false;
+
+      if (typeof role === 'string') {
+        isAdminByRole = role === 'Admin';
+      } else if (typeof role === 'number') {
+        // Buyer = 0, Seller = 1, SellerOwner = 2, Moderator = 3, Admin = 4
+        isAdminByRole = role === 4;
+      } else if (role && typeof role === 'object') {
+        if (role.hasOwnProperty('value')) {
+          isAdminByRole = role.value === 'Admin' || role.value === 4;
+        }
+        if (role.hasOwnProperty('name')) {
+          isAdminByRole = role.name === 'Admin';
+        }
+      }
+
       const isAdminByGetter = store.getters['auth/isAdmin'];
       const isAdmin = isAdminByRole || isAdminByGetter;
 

@@ -74,7 +74,11 @@ const selectedUser = ref(null);
 // Fetch users with pagination and filters
 const fetchUsers = async () => {
   loading.value = true;
+  users.value = [];
+
   try {
+    console.log('Fetching users with filters:', filters.value);
+
     const response = await usersService.getUsers({
       page: currentPage.value,
       ...filters.value
@@ -98,7 +102,21 @@ const fetchUsers = async () => {
     }
   } catch (error) {
     console.error('Error fetching users:', error);
-    users.value = [];
+
+    // Show detailed error information in console for debugging
+    if (error.response) {
+      console.error('Server response error:', {
+        status: error.response.status,
+        data: error.response.data
+      });
+    } else if (error.request) {
+      console.error('No response received:', error.request);
+    } else {
+      console.error('Request setup error:', error.message);
+    }
+
+    // Display user-friendly error notification
+    alert('Failed to fetch users. Please check your connection and try again.');
   } finally {
     loading.value = false;
   }

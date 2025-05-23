@@ -1,184 +1,245 @@
 import api from '@/services/api';
+import { getRoleValue, getRoleKey } from './roles';
 
 export const usersService = {
   async getUsers(params = {}) {
     try {
-      const response = await api.get('/api/admin/users', { params });
-      return response.data;
+      console.log('Requesting users with params:', params);
+
+      // Log the full URL being requested
+      const url = '/api/admin/users';
+      console.log('Full request URL:', url, 'with params:', params);
+
+      // Створюємо новий об'єкт параметрів для правильної передачі на бекенд
+      const fixedParams = {};
+
+      // Додаємо базові параметри пагінації
+      if (params.page) {
+        fixedParams.page = params.page;
+      }
+
+      if (params.pageSize) {
+        fixedParams.pageSize = params.pageSize;
+      }
+
+      // Не додаємо параметр пошуку, оскільки він викликає помилку на сервері
+      // Пошук буде виконано на клієнті
+
+      // Додаємо параметр ролі, якщо він є, з правильним перетворенням
+      if (params.role !== undefined && params.role !== null && params.role !== '') {
+        // Використовуємо функцію з модуля ролей для отримання числового значення
+        const roleValue = getRoleValue(params.role);
+
+        if (roleValue !== -1) {
+          fixedParams.role = roleValue;
+          console.log(`Converting role ${params.role} to numeric value ${fixedParams.role}`);
+        } else {
+          console.log(`Invalid role: ${params.role}, not adding to params`);
+        }
+      }
+
+      // Не використовуємо параметри сортування за роллю, оскільки це викликає помилку
+      // Сортування буде виконано на клієнті
+
+      // Log the token for debugging (masked for security)
+      const token = localStorage.getItem('token');
+      console.log('Auth token present:', !!token);
+
+      console.log('Final request params:', fixedParams);
+
+      const response = await api.get(url, { params: fixedParams });
+
+      // Log the raw response for debugging
+      console.log('Raw API response status:', response.status);
+
+      // Check for ApiResponse<T> format
+      if (response.data && response.data.success && response.data.data) {
+        const responseData = response.data.data;
+
+        console.log('Users data received (ApiResponse format):', {
+          count: responseData.items?.length || 0,
+          totalItems: responseData.totalItems || responseData.total,
+          currentPage: responseData.currentPage || responseData.page
+        });
+
+        return {
+          users: responseData.items || responseData.data,
+          pagination: {
+            total: responseData.totalItems || responseData.total,
+            page: responseData.currentPage || responseData.page,
+            limit: responseData.pageSize || responseData.perPage,
+            totalPages: responseData.totalPages || responseData.lastPage
+          }
+        };
+      }
+      // Check for direct response format
+      else if (response.data && response.data.data) {
+        const responseData = response.data.data;
+
+        console.log('Users data received (direct format):', {
+          count: responseData.items?.length || 0,
+          totalItems: responseData.totalItems || responseData.total,
+          currentPage: responseData.currentPage || responseData.page
+        });
+
+        return {
+          users: responseData.items || [],
+          pagination: {
+            total: responseData.totalItems || responseData.total || 0,
+            page: responseData.currentPage || responseData.page || 1,
+            limit: responseData.pageSize || responseData.perPage || 10,
+            totalPages: responseData.totalPages || responseData.lastPage || 1
+          }
+        };
+      }
+
+      console.error('Invalid response format:', response.data);
+      throw new Error('Invalid response format from server');
     } catch (error) {
       console.error('Error fetching users:', error);
-      // Return mock data if API fails
-      return {
-        users: [
-          {
-            id: '1',
-            firstName: 'Admin',
-            lastName: 'User',
-            username: 'admin',
-            email: 'admin@example.com',
-            role: 'admin',
-            lastLogin: new Date(Date.now() - 1000 * 60 * 30),
-            status: 'active',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 90)
-          },
-          {
-            id: '2',
-            firstName: 'John',
-            lastName: 'Seller',
-            username: 'seller1',
-            email: 'seller1@example.com',
-            role: 'seller',
-            lastLogin: new Date(Date.now() - 1000 * 60 * 60 * 2),
-            status: 'active',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60)
-          },
-          {
-            id: '3',
-            firstName: 'Jane',
-            lastName: 'Customer',
-            username: 'customer1',
-            email: 'customer1@example.com',
-            role: 'customer',
-            lastLogin: new Date(Date.now() - 1000 * 60 * 60 * 5),
-            status: 'active',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 45)
-          },
-          {
-            id: '4',
-            firstName: 'Robert',
-            lastName: 'Johnson',
-            username: 'robert',
-            email: 'robert@example.com',
-            role: 'customer',
-            lastLogin: new Date(Date.now() - 1000 * 60 * 60 * 8),
-            status: 'active',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
-          },
-          {
-            id: '5',
-            firstName: 'Emily',
-            lastName: 'Davis',
-            username: 'emily',
-            email: 'emily@example.com',
-            role: 'customer',
-            lastLogin: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7),
-            status: 'inactive',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20)
-          }
-        ],
-        pagination: {
-          total: 5,
-          page: 1,
-          limit: 10,
-          totalPages: 1
-        }
-      };
+
+      // Enhanced error logging
+      if (error.response) {
+        console.error('Response error details:', {
+          status: error.response.status,
+          statusText: error.response.statusText,
+          data: error.response.data,
+          headers: error.response.headers
+        });
+      } else if (error.request) {
+        console.error('Request was made but no response received:', error.request);
+      } else {
+        console.error('Error setting up request:', error.message);
+      }
+
+      throw error;
     }
   },
 
   async getUserById(id) {
     try {
       const response = await api.get(`/api/admin/users/${id}`);
-      return response.data;
+
+      if (response.data && response.data.data) {
+        return response.data.data;
+      }
+
+      throw new Error('Invalid response format');
     } catch (error) {
       console.error(`Error fetching user ${id}:`, error);
-      // Return mock data if API fails
-      return {
-        id,
-        firstName: 'John',
-        lastName: 'Doe',
-        username: 'johndoe',
-        email: `john.doe@example.com`,
-        phone: '+1234567890',
-        role: 'customer',
-        status: 'active',
-        lastLogin: new Date(Date.now() - 1000 * 60 * 60 * 24),
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30),
-        updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5),
-        address: {
-          address1: '123 Main St',
-          address2: 'Apt 4B',
-          city: 'New York',
-          state: 'NY',
-          postalCode: '10001',
-          country: 'USA'
-        },
-        sellerInfo: id === '2' ? {
-          storeName: 'John\'s Electronics',
-          storeDescription: 'Quality electronics at affordable prices',
-          productCount: 24,
-          salesCount: 156,
-          totalRevenue: 12450.75
-        } : null
-      };
+      throw error;
     }
   },
 
   async createUser(userData) {
     try {
-      const response = await api.post('/api/admin/users', userData);
-      return response.data;
+      // Перетворюємо роль у правильний формат для API
+      const formattedData = { ...userData };
+
+      // Перетворюємо роль на числове значення для API
+      if (formattedData.role !== undefined && formattedData.role !== null) {
+        const roleValue = getRoleValue(formattedData.role);
+
+        if (roleValue !== -1) {
+          formattedData.role = roleValue;
+          console.log(`Converting role ${userData.role} to numeric value ${formattedData.role}`);
+        } else {
+          console.log(`Invalid role: ${userData.role}, using default role`);
+          formattedData.role = 0; // Default to Buyer
+        }
+      }
+
+      console.log('Sending formatted data to API for new user:', formattedData);
+
+      const response = await api.post('/api/admin/users', formattedData);
+
+      if (response.data && response.data.data) {
+        return response.data.data;
+      }
+
+      throw new Error('Invalid response format');
     } catch (error) {
       console.error('Error creating user:', error);
-      // Return mock success response
-      return {
-        success: true,
-        user: {
-          id: Math.floor(Math.random() * 1000).toString(),
-          ...userData,
-          createdAt: new Date()
-        }
-      };
+      throw error;
     }
   },
 
   async updateUser(id, userData) {
     try {
-      const response = await api.put(`/api/admin/users/${id}`, userData);
-      return response.data;
+      // Перетворюємо роль у правильний формат для API
+      const formattedData = { ...userData };
+
+      // Перетворюємо роль на числове значення для API
+      if (formattedData.role !== undefined && formattedData.role !== null) {
+        const roleValue = getRoleValue(formattedData.role);
+
+        if (roleValue !== -1) {
+          formattedData.role = roleValue;
+          console.log(`Converting role ${userData.role} to numeric value ${formattedData.role}`);
+        } else {
+          console.log(`Invalid role: ${userData.role}, not changing role`);
+        }
+      }
+
+      console.log(`Sending formatted data to API for user ${id}:`, formattedData);
+
+      const response = await api.put(`/api/admin/users/${id}`, formattedData);
+
+      if (response.data) {
+        return response.data;
+      }
+
+      throw new Error('Invalid response format');
     } catch (error) {
       console.error(`Error updating user ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        user: {
-          id,
-          ...userData,
-          updatedAt: new Date()
-        }
-      };
+      throw error;
     }
   },
 
   async deleteUser(id) {
     try {
       const response = await api.delete(`/api/admin/users/${id}`);
-      return response.data;
+
+      if (response.data) {
+        return response.data;
+      }
+
+      throw new Error('Invalid response format');
     } catch (error) {
       console.error(`Error deleting user ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        message: `User ${id} deleted successfully`
-      };
+      throw error;
     }
   },
 
   async changeUserRole(id, role) {
     try {
-      const response = await api.patch(`/api/admin/users/${id}/role`, { role });
-      return response.data;
+      // Перетворюємо роль у правильний формат для API
+      let formattedRole = role;
+
+      // Перетворюємо роль на числове значення для API
+      if (role !== undefined && role !== null) {
+        const roleValue = getRoleValue(role);
+
+        if (roleValue !== -1) {
+          formattedRole = roleValue;
+          console.log(`Converting role ${role} to numeric value ${formattedRole}`);
+        } else {
+          console.log(`Invalid role: ${role}, not changing role`);
+        }
+      }
+
+      console.log(`Changing role for user ${id} to:`, formattedRole);
+
+      const response = await api.patch(`/api/admin/users/${id}/role`, { role: formattedRole });
+
+      if (response.data) {
+        return response.data;
+      }
+
+      throw new Error('Invalid response format');
     } catch (error) {
       console.error(`Error changing role for user ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        user: {
-          id,
-          role,
-          updatedAt: new Date()
-        }
-      };
+      throw error;
     }
   },
 
@@ -234,23 +295,7 @@ export const usersService = {
     }
   },
 
-  async toggleUserStatus(id, isActive) {
-    try {
-      const response = await api.patch(`/api/admin/users/${id}/status`, { isActive });
-      return response.data;
-    } catch (error) {
-      console.error(`Error toggling status for user ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        user: {
-          id,
-          status: isActive ? 'Active' : 'Inactive',
-          updatedAt: new Date()
-        }
-      };
-    }
-  },
+
 
   async getUserStats() {
     try {
@@ -266,48 +311,14 @@ export const usersService = {
         byRole: {
           admin: 3,
           seller: 124,
-          customer: 1162
+          buyer: 1162
         },
         newUsersThisMonth: 87
       };
     }
   },
 
-  async banUser(id) {
-    try {
-      const response = await api.post(`/api/admin/users/${id}/ban`);
-      return response.data;
-    } catch (error) {
-      console.error(`Error banning user ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        user: {
-          id,
-          status: 'banned',
-          updatedAt: new Date()
-        }
-      };
-    }
-  },
 
-  async unbanUser(id) {
-    try {
-      const response = await api.post(`/api/admin/users/${id}/unban`);
-      return response.data;
-    } catch (error) {
-      console.error(`Error unbanning user ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        user: {
-          id,
-          status: 'active',
-          updatedAt: new Date()
-        }
-      };
-    }
-  },
 
   async getUserActivity(id) {
     try {
@@ -371,9 +382,9 @@ export const usersService = {
       const rows = [
         '1,Admin,User,admin,admin@example.com,admin,active,2023-01-01',
         '2,John,Seller,seller1,seller1@example.com,seller,active,2023-01-15',
-        '3,Jane,Customer,customer1,customer1@example.com,customer,active,2023-02-01',
-        '4,Robert,Johnson,robert,robert@example.com,customer,active,2023-02-15',
-        '5,Emily,Davis,emily,emily@example.com,customer,inactive,2023-03-01'
+        '3,Jane,Buyer,customer1,customer1@example.com,buyer,active,2023-02-01',
+        '4,Robert,Johnson,robert,robert@example.com,buyer,active,2023-02-15',
+        '5,Emily,Davis,emily,emily@example.com,buyer,inactive,2023-03-01'
       ].join('\n');
 
       const csvContent = headers + rows;

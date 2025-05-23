@@ -13,6 +13,10 @@ public class SellerRequestConfiguration : IEntityTypeConfiguration<SellerRequest
         builder.Property(s => s.AdditionalInformation)
             .HasMaxLength(500);
 
+        builder.Property(s => s.RejectionReason)
+            .HasMaxLength(1000)
+            .IsRequired(false);
+
         builder.HasOne(s => s.User)
             .WithMany()
             .HasForeignKey(s => s.UserId)

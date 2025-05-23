@@ -8,7 +8,9 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json'
-  }
+  },
+  // Add a global timeout to prevent infinite hanging requests
+  timeout: 30000 // 30 seconds
 });
 
 // Add a request interceptor to add the auth token to requests
@@ -83,6 +85,21 @@ api.interceptors.response.use(
     if (error.message === 'Network Error') {
       console.error('Network error: Please check your internet connection');
     }
+
+    // Handle timeout errors
+    if (error.code === 'ECONNABORTED') {
+      console.error('Request timeout: The server took too long to respond');
+      error.isTimeout = true;
+    }
+
+    // Log all errors for debugging
+    console.error('API Error:', {
+      url: error.config?.url,
+      method: error.config?.method,
+      status: error.response?.status,
+      message: error.message,
+      code: error.code
+    });
 
     return Promise.reject(error);
   }

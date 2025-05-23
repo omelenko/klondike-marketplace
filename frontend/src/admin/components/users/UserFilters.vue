@@ -1,6 +1,6 @@
 <template>
   <div class="box mb-4">
-    <div class="columns is-multiline">
+    <div class="columns is-multiline is-centered">
       <div class="column is-4">
         <div class="field">
           <label class="label">Search</label>
@@ -8,7 +8,7 @@
             <input
               class="input"
               type="text"
-              placeholder="Search by name, email..."
+              placeholder="Search by username, email..."
               v-model="filters.search"
               @input="debounceSearch">
             <span class="icon is-small is-left">
@@ -34,28 +34,11 @@
           </div>
         </div>
       </div>
-
-      <div class="column is-4">
-        <div class="field">
-          <label class="label">Status</label>
-          <div class="control">
-            <div class="select is-fullwidth">
-              <select v-model="filters.status">
-                <option value="">All</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="pending">Pending</option>
-                <option value="banned">Banned</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
 
-    <div class="columns">
-      <div class="column is-12">
-        <div class="buttons is-right">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="buttons is-centered">
           <button class="button is-light" @click="resetFilters">
             <span class="icon"><i class="fas fa-undo"></i></span>
             <span>Reset</span>
@@ -78,8 +61,7 @@ const emit = defineEmits(['filter-changed']);
 // Filter state
 const filters = reactive({
   search: '',
-  role: '',
-  status: ''
+  role: ''
 });
 
 // Apply filters
@@ -100,7 +82,6 @@ const applyFilters = () => {
 const resetFilters = () => {
   filters.search = '';
   filters.role = '';
-  filters.status = '';
 
   emit('filter-changed', {});
 };
@@ -118,5 +99,33 @@ const debounceSearch = () => {
 <style scoped>
 .mb-4 {
   margin-bottom: 1.5rem;
+}
+
+.box {
+  padding: 1.5rem;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+
+.buttons {
+  margin-top: 1rem;
+}
+
+/* Ensure consistent spacing on different screen sizes */
+@media screen and (max-width: 768px) {
+  .columns.is-centered {
+    display: block;
+  }
+
+  .column {
+    padding: 0.5rem;
+  }
+
+  .buttons {
+    display: flex;
+    justify-content: center;
+  }
 }
 </style>

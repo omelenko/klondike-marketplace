@@ -749,6 +749,9 @@ namespace Marketplace.Infrastructure.Migrations
                     b.Property<Guid?>("RejectedByUser")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("RejectionReason")
+                        .HasColumnType("text");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");

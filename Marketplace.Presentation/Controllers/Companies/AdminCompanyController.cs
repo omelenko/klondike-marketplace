@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Marketplace.Presentation.Controllers.Companies;
 
 [ApiController]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,Moderator")]
 [Route("api/admin/companies")]
 public class AdminCompanyController : BasicApiController
 {

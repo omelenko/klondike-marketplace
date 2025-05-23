@@ -19,14 +19,67 @@ export default {
 
       // Log the role for debugging
       console.log('Role in isAdmin getter:', role);
+      console.log('Role type:', typeof role);
 
       // Handle different role formats that might come from the backend
       if (typeof role === 'string') {
         // The backend sends role as a string "Admin"
         return role === 'Admin';
       } else if (typeof role === 'number') {
-        // Handle enum value (3 = Admin in the Role enum)
+        // Handle enum value (4 = Admin in the Role enum)
+        // Buyer = 0, Seller = 1, SellerOwner = 2, Moderator = 3, Admin = 4
+        return role === 4;
+      } else if (role && typeof role === 'object') {
+        // Handle case when role is an object with a value property
+        if (role.hasOwnProperty('value')) {
+          return role.value === 'Admin' || role.value === 4;
+        }
+        // Handle case when role is serialized as an object with a name property
+        if (role.hasOwnProperty('name')) {
+          return role.name === 'Admin';
+        }
+      }
+
+      return false;
+    },
+    isModerator: state => {
+      if (!state.user) return false;
+
+      const role = state.user.role;
+
+      if (typeof role === 'string') {
+        return role === 'Moderator';
+      } else if (typeof role === 'number') {
+        // Buyer = 0, Seller = 1, SellerOwner = 2, Moderator = 3, Admin = 4
         return role === 3;
+      } else if (role && typeof role === 'object') {
+        if (role.hasOwnProperty('value')) {
+          return role.value === 'Moderator' || role.value === 3;
+        }
+        if (role.hasOwnProperty('name')) {
+          return role.name === 'Moderator';
+        }
+      }
+
+      return false;
+    },
+    isAdminOrModerator: state => {
+      if (!state.user) return false;
+
+      const role = state.user.role;
+
+      if (typeof role === 'string') {
+        return role === 'Admin' || role === 'Moderator';
+      } else if (typeof role === 'number') {
+        // Buyer = 0, Seller = 1, SellerOwner = 2, Moderator = 3, Admin = 4
+        return role === 3 || role === 4;
+      } else if (role && typeof role === 'object') {
+        if (role.hasOwnProperty('value')) {
+          return role.value === 'Admin' || role.value === 'Moderator' || role.value === 3 || role.value === 4;
+        }
+        if (role.hasOwnProperty('name')) {
+          return role.name === 'Admin' || role.name === 'Moderator';
+        }
       }
 
       return false;

@@ -9,14 +9,14 @@
             <th>Email</th>
             <th>Role</th>
             <th>Registered</th>
-            <th>Status</th>
+
             <th>Actions</th>
           </tr>
         </thead>
         <tbody v-if="!loading && users.length > 0">
           <tr v-for="user in users" :key="user.id">
             <td>{{ truncateId(user.id) }}</td>
-            <td>{{ user.username || (user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : 'N/A') }}</td>
+            <td>{{ user.username || 'N/A' }}</td>
             <td>{{ user.email }}</td>
             <td>
               <div class="select is-small">
@@ -32,11 +32,7 @@
               </div>
             </td>
             <td>{{ formatDate(user.createdAt || user.registeredAt) }}</td>
-            <td>
-              <span class="tag" :class="getStatusClass(user.status)">
-                {{ user.status }}
-              </span>
-            </td>
+
             <td>
               <div class="buttons are-small">
                 <button
@@ -56,7 +52,7 @@
         </tbody>
         <tbody v-else-if="loading">
           <tr>
-            <td colspan="7" class="has-text-centered">
+            <td colspan="6" class="has-text-centered">
               <div class="loader-wrapper">
                 <div class="loader is-loading"></div>
               </div>
@@ -65,7 +61,7 @@
         </tbody>
         <tbody v-else>
           <tr>
-            <td colspan="7" class="has-text-centered">
+            <td colspan="6" class="has-text-centered">
               No users found.
             </td>
           </tr>
@@ -115,23 +111,7 @@ const truncateId = (id) => {
   return id;
 };
 
-// Get status class for tag
-const getStatusClass = (status) => {
-  if (!status) return 'is-light';
 
-  switch (status.toLowerCase()) {
-    case 'active':
-      return 'is-success';
-    case 'inactive':
-      return 'is-warning';
-    case 'banned':
-      return 'is-danger';
-    case 'pending':
-      return 'is-info';
-    default:
-      return 'is-light';
-  }
-};
 
 // Handle role change
 const roleChanged = (event, userId) => {

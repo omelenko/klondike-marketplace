@@ -9,4 +9,4 @@ public record GetAllSellerRequestQuery(
     bool Descending = false,
     int? Page = null,
     int? PageSize = null
-    ) : PaginatedQuery<SellerRequestResponse>(Filter, OrderBy, Descending, Page, PageSize);
+    ) : PaginatedQuery<DetailedSellerRequestResponse>(Filter, OrderBy, Descending, Page, PageSize);

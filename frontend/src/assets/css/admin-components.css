@@ -29,7 +29,7 @@
 .table th {
   font-size: var(--font-sm, 0.875rem);
   font-weight: var(--font-semibold, 600);
-  color: #333333 !important;
+  color: #1a1a1a !important;
   border-bottom: 2px solid var(--border-color, #374151);
   padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
   text-align: left;
@@ -47,9 +47,10 @@
   padding: var(--space-4, 1rem);
   vertical-align: middle;
   border-bottom: 1px solid var(--border-color, #374151);
-  color: #222222 !important;
+  color: #1a1a1a !important;
   font-size: var(--font-base, 1rem);
   line-height: var(--line-normal, 1.5);
+  font-weight: 500;
 }
 
 /* Table row hover */
@@ -123,26 +124,28 @@
 .order-id,
 .user-id,
 .important-id {
-  color: #222222 !important;
-  font-weight: 500;
+  color: #1a1a1a !important;
+  font-weight: 600;
 }
 
 /* Price and monetary values */
 .price-value,
 td:has(.price-value) {
-  color: #222222 !important;
-  font-weight: 500;
+  color: #1a1a1a !important;
+  font-weight: 600;
 }
 
 /* Date values */
 .date-value {
-  color: #333333 !important;
+  color: #1a1a1a !important;
+  font-weight: 500;
 }
 
 /* Empty state and loading text */
 .table .empty-text,
 .table .loading-text {
-  color: #555555 !important;
+  color: #333333 !important;
+  font-weight: 500;
 }
 
 /* ===== Filter Box Styles ===== */
@@ -408,7 +411,7 @@ td:has(.price-value) {
   height: 24px;
   padding: 0 12px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   border-radius: 9999px;
   text-transform: capitalize;
@@ -457,29 +460,33 @@ td:has(.price-value) {
 .status-badge.is-inactive,
 .badge-inactive,
 .status-inactive {
-  background-color: rgba(156, 163, 175, 0.2);
-  color: #9ca3af;
+  background-color: rgba(75, 85, 99, 0.3);
+  color: #ffffff;
 }
 
 /* Light variants with better contrast */
 .tag.is-success.is-light {
   background-color: var(--status-success-light-bg, #d1e7dd);
   color: var(--status-success-light-text, #0d6e32) !important;
+  font-weight: 700;
 }
 
 .tag.is-warning.is-light {
   background-color: var(--status-warning-light-bg, #fff3cd);
   color: var(--status-warning-light-text, #664400) !important;
+  font-weight: 700;
 }
 
 .tag.is-danger.is-light {
   background-color: var(--status-danger-light-bg, #f8d7da);
   color: var(--status-danger-light-text, #842029) !important;
+  font-weight: 700;
 }
 
 .tag.is-info.is-light {
   background-color: var(--status-info-light-bg, #cfe2ff);
   color: var(--status-info-light-text, #0a3977) !important;
+  font-weight: 700;
 }
 
 .tag.is-primary.is-light {
@@ -511,11 +518,33 @@ td:has(.price-value) {
 }
 
 .card-header-title {
-  color: var(--text-primary, #f3f4f6);
-  font-weight: var(--font-semibold, 600);
+  color: #ffffff;
+  font-weight: var(--font-bold, 700);
   font-size: var(--font-lg, 1.25rem);
   line-height: var(--line-tight, 1.25);
   letter-spacing: -0.01em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* Custom title styles for dashboard components */
+.sales-title {
+  color: #4dabf7 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.status-title {
+  color: #ffd43b !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.requests-title {
+  color: #69db7c !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.orders-title {
+  color: #ff922b !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .card-content {
