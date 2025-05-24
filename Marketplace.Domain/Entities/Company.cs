@@ -156,9 +156,13 @@ public class Company : IEntity
         _description = description;
     }
 
-    public void UpdateImage(Url image)
+    public void UpdateImage(string image)
     {
-        _image = image ?? throw new ArgumentNullException(nameof(image)); ;
+        _image = new Url(image);
+    }
+    public void UpdateImage(Url? image)
+    {
+        _image = image;
     }
 
     public void UpdateContactEmail(Email contactEmail)

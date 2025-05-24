@@ -1,6 +1,8 @@
 ﻿using Marketplace.Application.Commands.Category;
+using Marketplace.Application.Commands.File;
 using Marketplace.Application.Commands.Meta;
 using Marketplace.Application.Queries.Category;
+using Marketplace.Presentation.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -74,6 +76,47 @@ public class AdminCategoryController : BasicApiController
 
         return result ? NoContent() : NotFound();
     }
+
+    [HttpPost("{id}/images")]
+    public async Task<IActionResult> UploadImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи продукт існує
+        var categoryQuery = new GetCategoryQuery(id);
+        var category = await _mediator.Send(categoryQuery, cancellationToken);
+
+        if (category == null)
+        {
+            return NotFound(ApiResponse.Failure("Продукт не знайдено."));
+        }
+
+        // Створюємо команду для завантаження зображення
+        var command = new UploadImageCommand("category", id, image);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result != null
+            ? Ok(ApiResponse<Guid>.SuccessWithData(result.Id, "Зображення успішно завантажено."))
+            : BadRequest(ApiResponse.Failure("Не вдалося завантажити зображення."));
+    }
+
+    [HttpDelete("{categoryId}/images/{imageId}")]
+    public async Task<IActionResult> DeleteImage([FromRoute] Guid categoryId, [FromRoute] Guid imageId, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи продукт існує
+        var categoryQuery = new GetCategoryQuery(categoryId);
+        var category = await _mediator.Send(categoryQuery, cancellationToken);
+
+        if (category == null)
+        {
+            return NotFound(ApiResponse.Failure("Продукт не знайдено."));
+        }
+
+        // Видаляємо зображення
+        var command = new DeleteImageCommand("category", imageId);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result ? NoContent() : NotFound(ApiResponse.Failure("Зображення не знайдено."));
+    }
+
 
     [HttpPost("{id}/meta-image")]
     public async Task<IActionResult> UploadMetaImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)

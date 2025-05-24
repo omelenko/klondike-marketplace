@@ -113,7 +113,6 @@ public class Product : IEntity
         ApprovedByUserId = null;
         Status = ProductStatus.Rejected;
     }
-
     public void Update(
         string? name = null,
         Slug? slug = null,

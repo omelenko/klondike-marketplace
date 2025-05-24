@@ -20,7 +20,7 @@ public class GetProductImageQueryHandler : IRequestHandler<GetProductImageQuery,
     {
         var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item == null)
-            return null;
+            throw new InvalidOperationException($"Зображення для продукту з ID {request.Id} не знайдено.");
 
         return _mapper.Map<ProductImageResponse>(item);
     }

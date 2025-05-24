@@ -1,8 +1,10 @@
 ﻿using Marketplace.Application.Commands.Company;
 using Marketplace.Application.Commands.CompanySchedule;
+using Marketplace.Application.Commands.File;
 using Marketplace.Application.Commands.Meta;
 using Marketplace.Application.Queries.Company;
 using Marketplace.Application.Queries.CompanySchedule;
+using Marketplace.Presentation.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -84,7 +86,7 @@ public class AdminCompanyController : BasicApiController
     [Route("{id}/schedule")]
     public async Task<IActionResult> GetCompanySchedule([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        var query = new GetCompanyScheduleQuery(id);
+        var query = new GetCompanyScheduleByCompanyIdQuery(id);
         var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(response);
@@ -120,6 +122,46 @@ public class AdminCompanyController : BasicApiController
         var result = await _mediator.Send(command, cancellationToken);
 
         return result ? NoContent() : NotFound();
+    }
+
+    [HttpPost("{id}/images")]
+    public async Task<IActionResult> UploadImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи продукт існує
+        var companyQuery = new GetCompanyQuery(id);
+        var company = await _mediator.Send(companyQuery, cancellationToken);
+
+        if (company == null)
+        {
+            return NotFound(ApiResponse.Failure("Продукт не знайдено."));
+        }
+
+        // Створюємо команду для завантаження зображення
+        var command = new UploadImageCommand("company", id, image);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result != null
+            ? Ok(ApiResponse<Guid>.SuccessWithData(result.Id, "Зображення успішно завантажено."))
+            : BadRequest(ApiResponse.Failure("Не вдалося завантажити зображення."));
+    }
+
+    [HttpDelete("{companyId}/images/{imageId}")]
+    public async Task<IActionResult> DeleteImage([FromRoute] Guid companyId, [FromRoute] Guid imageId, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи продукт існує
+        var companyQuery = new GetCompanyQuery(companyId);
+        var company = await _mediator.Send(companyQuery, cancellationToken);
+
+        if (company == null)
+        {
+            return NotFound(ApiResponse.Failure("Продукт не знайдено."));
+        }
+
+        // Видаляємо зображення
+        var command = new DeleteImageCommand("company", imageId);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result ? NoContent() : NotFound(ApiResponse.Failure("Зображення не знайдено."));
     }
 
     [HttpPost("{id}/meta-image")]

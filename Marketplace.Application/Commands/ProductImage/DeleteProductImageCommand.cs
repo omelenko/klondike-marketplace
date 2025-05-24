@@ -2,4 +2,7 @@
 
 namespace Marketplace.Application.Commands.ProductImage;
 
-public record DeleteProductImageCommand(Guid Id) : IRequest<bool>;
+public record DeleteProductImageCommand(
+    Guid productId,
+    Guid imageId
+) : IRequest<bool>;

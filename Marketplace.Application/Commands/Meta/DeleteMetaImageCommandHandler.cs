@@ -36,13 +36,13 @@ public class DeleteMetaImageCommandHandler : IRequestHandler<DeleteMetaImageComm
         switch (request.EntityType.ToLower())
         {
             case "category":
-                await DeleteCategoryMetaImage(request.Id, cancellationToken);
+                await DeleteCategoryMetaMetaImage(request.Id, cancellationToken);
                 break;
             case "product":
-                await DeleteProductMetaImage(request.Id, cancellationToken);
+                await DeleteProductMetaMetaImage(request.Id, cancellationToken);
                 break;
             case "company":
-                await DeleteCompanyMetaImage(request.Id, cancellationToken);
+                await DeleteCompanyMetaMetaImage(request.Id, cancellationToken);
                 break;
             default:
                 throw new InvalidOperationException($"Невідомий тип сутності: {request.EntityType}");
@@ -52,7 +52,7 @@ public class DeleteMetaImageCommandHandler : IRequestHandler<DeleteMetaImageComm
         return true;
     }
 
-    private async Task DeleteCategoryMetaImage(Guid categoryId, CancellationToken cancellationToken)
+    private async Task DeleteCategoryMetaMetaImage(Guid categoryId, CancellationToken cancellationToken)
     {
         var category = await _categoryRepository.GetByIdAsync(categoryId, cancellationToken);
         if (category == null)
@@ -76,7 +76,7 @@ public class DeleteMetaImageCommandHandler : IRequestHandler<DeleteMetaImageComm
         await _categoryRepository.UpdateAsync(category, cancellationToken);
     }
 
-    private async Task DeleteProductMetaImage(Guid productId, CancellationToken cancellationToken)
+    private async Task DeleteProductMetaMetaImage(Guid productId, CancellationToken cancellationToken)
     {
         var product = await _productRepository.GetByIdAsync(productId, cancellationToken);
         if (product == null)
@@ -99,7 +99,7 @@ public class DeleteMetaImageCommandHandler : IRequestHandler<DeleteMetaImageComm
         await _productRepository.UpdateAsync(product, cancellationToken);
     }
 
-    private async Task DeleteCompanyMetaImage(Guid companyId, CancellationToken cancellationToken)
+    private async Task DeleteCompanyMetaMetaImage(Guid companyId, CancellationToken cancellationToken)
     {
         var company = await _companyRepository.GetByIdAsync(companyId, cancellationToken);
         if (company == null)

@@ -1,12 +1,7 @@
-﻿﻿using Marketplace.Application.Commands.Company;
-using Marketplace.Application.Commands.Meta;
-using Marketplace.Application.Queries.Company;
+﻿using Marketplace.Application.Queries.Company;
 using Marketplace.Application.Queries.CompanySchedule;
 using Marketplace.Application.Queries.Product;
-using Marketplace.Application.Responses;
-using Marketplace.Presentation.Responses;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marketplace.Presentation.Controllers.Companies;
@@ -61,10 +56,12 @@ public class CompanyController : BasicApiController
         return response != null ? Ok(response) : NotFound();
     }
 
-    [HttpGet("{id}/schedule")]
-    public async Task<IActionResult> GetSchedule([FromRoute] Guid id, CancellationToken cancellationToken)
+
+    [HttpGet]
+    [Route("{id}/schedule")]
+    public async Task<IActionResult> GetCompanySchedule([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        var query = new GetCompanyScheduleQuery(id);
+        var query = new GetCompanyScheduleByCompanyIdQuery(id);
         var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(response);

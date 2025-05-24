@@ -117,7 +117,7 @@ public class AdminProductController : BasicApiController
         }
 
         // Видаляємо зображення
-        var command = new DeleteProductImageCommand(imageId);
+        var command = new DeleteProductImageCommand(productId, imageId);
         var result = await _mediator.Send(command, cancellationToken);
 
         return result ? NoContent() : NotFound(ApiResponse.Failure("Зображення не знайдено."));

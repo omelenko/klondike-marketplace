@@ -1,67 +1,75 @@
-﻿﻿using Marketplace.Application.Responses;
+﻿using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using Marketplace.Domain.Services;
 using Marketplace.Domain.ValueObjects;
 using MediatR;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Marketplace.Application.Commands.ProductImage;
 
 /// <summary>
-/// Обробник команди для завантаження зображення продукту
+/// Обробник команди для завантаження зображення для Product
 /// </summary>
 public class UploadProductImageCommandHandler : IRequestHandler<UploadProductImageCommand, FileUploadResult>
 {
-    private readonly IProductRepository _productRepository;
+    private readonly string _baseUrl;
+    private readonly ICategoryRepository _categoryRepository;
     private readonly IProductImageRepository _productImageRepository;
+    private readonly ICompanyRepository _companyRepository;
     private readonly IFileService _fileService;
     private readonly ILogger<UploadProductImageCommandHandler> _logger;
 
     public UploadProductImageCommandHandler(
-        IProductRepository productRepository,
-        IProductImageRepository productImageRepository,
+        IConfiguration configuration,
+        ICategoryRepository categoryRepository,
+        IProductImageRepository productRepository,
+        ICompanyRepository companyRepository,
         IFileService fileService,
         ILogger<UploadProductImageCommandHandler> logger)
     {
-        _productRepository = productRepository;
-        _productImageRepository = productImageRepository;
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
+        _categoryRepository = categoryRepository;
+        _productImageRepository = productRepository;
+        _companyRepository = companyRepository;
         _fileService = fileService;
         _logger = logger;
     }
 
     public async Task<FileUploadResult> Handle(UploadProductImageCommand request, CancellationToken cancellationToken)
     {
-        // Перевіряємо, чи існує продукт
-        var product = await _productRepository.GetByIdAsync(request.ProductId, cancellationToken);
-        if (product == null)
-        {
-            throw new InvalidOperationException($"Продукт з ID {request.ProductId} не знайдено.");
-        }
+        var product = new Domain.Entities.ProductImage(productId: request.productId, new Url("http://example.com"));
 
         // Завантажуємо файл
-        var fileUrl = await _fileService.SaveFileAsync(
+        var file = await _fileService.SaveFileAsync(
             request.File.OpenReadStream(),
             request.File.FileName,
             request.File.ContentType,
-            $"products/{request.ProductId}",
+            $"images/product/{request.productId}/{product.Id}",
             cancellationToken);
 
-        // Створюємо запис про зображення продукту
-        var productImage = new Domain.Entities.ProductImage(
-            request.ProductId,
-            new Url(fileUrl));
+        var imageUrl = $"{_baseUrl}/{file}";
 
-        // Зберігаємо запис про зображення продукту
-        await _productImageRepository.AddAsync(productImage, cancellationToken);
+        product.Update(new Url(imageUrl));
+
+
+        //var productImage = productImages.FirstOrDefault(x => x.Id == request.imageId);
+
+        //if (productImage == null)
+        //{
+        await _productImageRepository.AddAsync(product, cancellationToken);
+        //}
+        //else
+        //{
+        //    productImage.Update(new Url(imageUrl));
+        //    await _productImageRepository.UpdateAsync(productImage, cancellationToken);
+        //}
 
         // Повертаємо результат
         return new FileUploadResult
         {
-            Id = productImage.Id,
-            FileUrl = fileUrl,
+            FileUrl = imageUrl,
             FileName = request.File.FileName,
             ContentType = request.File.ContentType,
             Size = request.File.Length

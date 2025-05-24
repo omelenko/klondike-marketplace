@@ -1,4 +1,4 @@
-﻿﻿using Marketplace.Application.Responses;
+﻿using Marketplace.Application.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 

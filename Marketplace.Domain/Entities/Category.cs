@@ -117,6 +117,10 @@ public class Category : IEntity
         _description = description;
     }
 
+    public void UpdateImage(string image)
+    {
+        _image = new Url(image); // Дозволяємо null для зображення
+    }
     public void UpdateImage(Url? image)
     {
         _image = image; // Дозволяємо null для зображення
