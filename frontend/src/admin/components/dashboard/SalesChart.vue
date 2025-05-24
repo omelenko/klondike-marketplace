@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <div class="card-header">
-      <p class="card-header-title">Sales Overview</p>
+      <p class="card-header-title sales-title">Sales Overview</p>
       <div class="card-header-icon">
         <div class="tabs is-toggle is-small">
           <ul>
@@ -141,6 +141,11 @@ const initChart = () => {
         y: {
           beginAtZero: true,
           ticks: {
+            color: '#e0e0e0',
+            font: {
+              weight: 'bold',
+              size: 12
+            },
             callback: function(value) {
               return new Intl.NumberFormat('uk-UA', {
                 style: 'currency',
@@ -149,9 +154,19 @@ const initChart = () => {
                 compactDisplay: 'short'
               }).format(value);
             }
+          },
+          grid: {
+            color: 'rgba(255, 255, 255, 0.1)'
           }
         },
         x: {
+          ticks: {
+            color: '#e0e0e0',
+            font: {
+              weight: 'bold',
+              size: 12
+            }
+          },
           grid: {
             display: false
           }

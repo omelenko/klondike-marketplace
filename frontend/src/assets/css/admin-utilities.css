@@ -40,9 +40,9 @@
 
   /* Colors with improved contrast */
   --text-dark: #1a1a1a;
-  --text-medium: #4a4a4a;
+  --text-medium: #333333;
   --text-light: #f8f9fa;
-  --text-muted: #6c757d;
+  --text-muted: #555555;
   --text-primary: #f3f4f6;
   --text-secondary: #9ca3af;
 
@@ -193,16 +193,16 @@
 
 .text-small { font-size: var(--font-sm, 0.875rem) !important; }
 .text-large { font-size: var(--font-lg, 1.25rem) !important; }
-.text-muted { color: var(--text-muted, #6c757d) !important; }
+.text-muted { color: var(--text-muted, #555555) !important; }
 .text-bold { font-weight: var(--font-bold, 700) !important; }
 .text-semibold { font-weight: var(--font-semibold, 600) !important; }
 .text-medium { font-weight: var(--font-medium, 500) !important; }
 
-.text-dark { color: #222222 !important; }
+.text-dark { color: #1a1a1a !important; }
 .text-medium-dark { color: #333333 !important; }
 .text-medium { color: #555555 !important; }
-.text-visible { color: #222222 !important; font-weight: 500 !important; }
-.text-important { color: #222222 !important; font-weight: 600 !important; }
+.text-visible { color: #1a1a1a !important; font-weight: 500 !important; }
+.text-important { color: #1a1a1a !important; font-weight: 600 !important; }
 
 /* ===== Display Utilities ===== */
 .d-none { display: none !important; }

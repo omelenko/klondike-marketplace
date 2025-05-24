@@ -3,197 +3,178 @@ import apiService from '@/services/api';
 export const sellerRequestsService = {
   async getSellerRequests(params = {}) {
     try {
-      const response = await apiService.get('/api/admin/seller-requests', { params });
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching seller requests:', error);
-      // Return mock data if API fails
-      return {
-        requests: [
-          {
-            id: '1',
-            userId: '1',
-            user: {
-              id: '1',
-              firstName: 'John',
-              lastName: 'Doe',
-              email: 'john.doe@example.com',
-              phone: '+1234567890',
-              createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
-            },
-            storeName: 'John\'s Electronics',
-            storeDescription: 'Quality electronics at affordable prices',
-            businessType: 'Individual',
-            categories: ['Electronics', 'Gadgets', 'Accessories'],
-            additionalInfo: 'I have been selling electronics for over 5 years and would like to expand my business online.',
-            status: 'pending',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2)
-          },
-          {
-            id: '2',
-            userId: '2',
-            user: {
-              id: '2',
-              firstName: 'Jane',
-              lastName: 'Smith',
-              email: 'jane.smith@example.com',
-              phone: '+0987654321',
-              createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60)
-            },
-            storeName: 'Jane\'s Boutique',
-            storeDescription: 'Handmade clothing and accessories',
-            businessType: 'Small Business',
-            categories: ['Fashion', 'Clothing', 'Accessories'],
-            additionalInfo: 'I create handmade clothing and accessories and would like to sell them on your platform.',
-            status: 'approved',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5),
-            updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3)
-          },
-          {
-            id: '3',
-            userId: '3',
-            user: {
-              id: '3',
-              firstName: 'Robert',
-              lastName: 'Johnson',
-              email: 'robert.johnson@example.com',
-              phone: '+1122334455',
-              createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 45)
-            },
-            storeName: 'Johnson\'s Furniture',
-            storeDescription: 'Quality furniture for your home',
-            businessType: 'Company',
-            categories: ['Furniture', 'Home Decor', 'Interior Design'],
-            additionalInfo: 'We are a furniture company with over 10 years of experience.',
-            status: 'rejected',
-            rejectionReason: 'Insufficient information provided about your products and pricing strategy.',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10),
-            updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 8)
+      // Тепер всі користувачі (адміністратори та модератори) використовують той самий URL
+      const url = '/api/admin/seller-requests';
+
+      console.log(`🌐 Making API call to ${url} with params:`, params);
+      const response = await apiService.get(url, { params });
+      console.log(`🌐 Full API response:`, response);
+      console.log(`🌐 Response status:`, response.status);
+      console.log(`🌐 Response data:`, response.data);
+
+      if (response.data && response.data.success && response.data.data) {
+        const result = {
+          requests: response.data.data.items || response.data.data,
+          pagination: {
+            total: response.data.data.totalItems || response.data.data.total || 0,
+            page: response.data.data.currentPage || response.data.data.page || 1,
+            limit: response.data.data.pageSize || response.data.data.limit || 10,
+            totalPages: response.data.data.totalPages || Math.ceil((response.data.data.totalItems || 0) / (response.data.data.pageSize || 10))
           }
-        ],
-        pagination: {
-          total: 3,
-          page: 1,
-          limit: 10,
-          totalPages: 1
-        }
-      };
+        };
+        console.log(`🌐 Processed result:`, result);
+        return result;
+      }
+
+      console.error('❌ Invalid response format:', response.data);
+      console.error('❌ Expected structure: { success: true, data: { items: [...] } }');
+      throw new Error('Invalid response format from server');
+    } catch (error) {
+      console.error('❌ Error fetching seller requests:', error);
+      console.error('❌ Error response:', error.response?.data);
+      console.error('❌ Error status:', error.response?.status);
+      throw error;
     }
   },
 
   async getSellerRequestById(id) {
     try {
-      const response = await apiService.get(`/api/admin/seller-requests/${id}`);
-      return response.data;
+      // Тепер всі користувачі (адміністратори та модератори) використовують той самий URL
+      const url = `/api/admin/seller-requests/${id}`;
+
+      console.log(`Fetching seller request from ${url}`);
+      const response = await apiService.get(url);
+
+      if (response.data && response.data.success && response.data.data) {
+        return response.data.data;
+      }
+
+      console.error('Invalid response format:', response.data);
+      throw new Error('Invalid response format from server');
     } catch (error) {
       console.error(`Error fetching seller request ${id}:`, error);
-      // Return mock data if API fails
-      return {
-        id,
-        userId: '1',
-        user: {
-          id: '1',
-          firstName: 'John',
-          lastName: 'Doe',
-          email: 'john.doe@example.com',
-          phone: '+1234567890',
-          avatar: null,
-          createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
-        },
-        storeName: 'John\'s Electronics',
-        storeDescription: 'Quality electronics at affordable prices. We offer a wide range of products including smartphones, laptops, tablets, and accessories. Our goal is to provide high-quality products at competitive prices with excellent customer service.',
-        businessType: 'Individual',
-        categories: ['Electronics', 'Gadgets', 'Accessories'],
-        website: 'https://www.johnselectronics.com',
-        socialMedia: {
-          facebook: 'https://www.facebook.com/johnselectronics',
-          instagram: 'https://www.instagram.com/johnselectronics',
-          twitter: 'https://www.twitter.com/johnselectronics'
-        },
-        additionalInfo: 'I have been selling electronics for over 5 years and would like to expand my business online. I have a physical store in New York and would like to reach customers nationwide.',
-        documents: [
-          {
-            name: 'Business Registration',
-            type: 'application/pdf',
-            url: '#'
-          },
-          {
-            name: 'ID Verification',
-            type: 'image/jpeg',
-            url: '#'
-          },
-          {
-            name: 'Product Catalog',
-            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            url: '#'
-          }
-        ],
-        status: id === '2' ? 'approved' : (id === '3' ? 'rejected' : 'pending'),
-        rejectionReason: id === '3' ? 'Insufficient information provided about your products and pricing strategy.' : null,
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5),
-        updatedAt: id === '1' ? null : new Date(Date.now() - 1000 * 60 * 60 * 24 * 3)
-      };
+      throw error;
     }
   },
 
   async approveSellerRequest(id) {
     try {
-      const response = await apiService.post(`/api/admin/seller-requests/${id}/approve`);
-      return response.data;
+      // Тепер всі користувачі (адміністратори та модератори) використовують той самий URL
+      const url = `/api/admin/seller-requests/${id}/approve`;
+
+      console.log(`Approving seller request at ${url}`);
+      const response = await apiService.post(url);
+
+      if (response.data && response.data.success) {
+        return {
+          success: true,
+          request: {
+            id,
+            status: 'approved',
+            updatedAt: new Date()
+          }
+        };
+      }
+
+      console.error('Invalid response format:', response.data);
+      throw new Error('Invalid response format from server');
     } catch (error) {
       console.error(`Error approving seller request ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        request: {
-          id,
-          status: 'approved',
-          updatedAt: new Date()
-        }
-      };
+      throw error;
     }
   },
 
   async rejectSellerRequest(id, reason = '') {
     try {
-      const response = await apiService.post(`/api/admin/seller-requests/${id}/reject`, { reason });
-      return response.data;
+      // Тепер всі користувачі (адміністратори та модератори) використовують той самий URL
+      const url = `/api/admin/seller-requests/${id}/reject`;
+
+      console.log(`Rejecting seller request at ${url} with reason: ${reason}`);
+      const response = await apiService.post(url, { reason });
+
+      if (response.data && response.data.success) {
+        return {
+          success: true,
+          request: {
+            id,
+            status: 'rejected',
+            rejectionReason: reason,
+            updatedAt: new Date()
+          }
+        };
+      }
+
+      console.error('Invalid response format:', response.data);
+      throw new Error('Invalid response format from server');
     } catch (error) {
       console.error(`Error rejecting seller request ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        request: {
-          id,
-          status: 'rejected',
-          rejectionReason: reason,
-          updatedAt: new Date()
-        }
-      };
+      throw error;
     }
   },
 
   async getSellerRequestStats() {
     try {
-      const response = await apiService.get('/api/admin/seller-requests/stats');
-      return response.data;
+      // Тепер всі користувачі (адміністратори та модератори) використовують той самий URL
+      const url = '/api/admin/seller-requests/stats';
+
+      console.log(`Fetching seller request stats from ${url}`);
+      const response = await apiService.get(url);
+
+      if (response.data && response.data.success && response.data.data) {
+        return response.data.data;
+      }
+
+      console.error('Invalid response format:', response.data);
+      throw new Error('Invalid response format from server');
     } catch (error) {
       console.error('Error fetching seller request stats:', error);
-      // Return mock data
-      return {
-        total: 125,
-        pending: 15,
-        approved: 98,
-        rejected: 12,
-        byMonth: [
-          { month: 'Jan', pending: 5, approved: 8, rejected: 2 },
-          { month: 'Feb', pending: 3, approved: 10, rejected: 1 },
-          { month: 'Mar', pending: 7, approved: 12, rejected: 3 },
-          { month: 'Apr', pending: 4, approved: 15, rejected: 2 },
-          { month: 'May', pending: 6, approved: 18, rejected: 1 },
-          { month: 'Jun', pending: 5, approved: 20, rejected: 2 }
-        ]
-      };
+      throw error;
+    }
+  },
+
+  async bulkApproveSellerRequests(requestIds) {
+    try {
+      // Тепер всі користувачі (адміністратори та модератори) використовують той самий URL
+      const url = '/api/admin/seller-requests/bulk-approve';
+
+      console.log(`Bulk approving seller requests at ${url} with IDs:`, requestIds);
+      const response = await apiService.post(url, { requestIds });
+
+      if (response.data && response.data.success && response.data.data) {
+        return {
+          success: true,
+          approvedCount: response.data.data.approvedCount
+        };
+      }
+
+      console.error('Invalid response format:', response.data);
+      throw new Error('Invalid response format from server');
+    } catch (error) {
+      console.error('Error bulk approving seller requests:', error);
+      throw error;
+    }
+  },
+
+  async bulkRejectSellerRequests(requestIds, reason = '') {
+    try {
+      // Тепер всі користувачі (адміністратори та модератори) використовують той самий URL
+      const url = '/api/admin/seller-requests/bulk-reject';
+
+      console.log(`Bulk rejecting seller requests at ${url} with IDs:`, requestIds);
+      const response = await apiService.post(url, { requestIds, reason });
+
+      if (response.data && response.data.success && response.data.data) {
+        return {
+          success: true,
+          rejectedCount: response.data.data.rejectedCount
+        };
+      }
+
+      console.error('Invalid response format:', response.data);
+      throw new Error('Invalid response format from server');
+    } catch (error) {
+      console.error('Error bulk rejecting seller requests:', error);
+      throw error;
     }
   }
 };

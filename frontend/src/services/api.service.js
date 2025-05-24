@@ -5,7 +5,9 @@ const apiClient = axios.create({
   baseURL: '/api',
   headers: {
     'Content-Type': 'application/json'
-  }
+  },
+  // Add a timeout to prevent infinite waiting
+  timeout: 30000 // 30 seconds
 });
 
 // Add a request interceptor to add the auth token to requests

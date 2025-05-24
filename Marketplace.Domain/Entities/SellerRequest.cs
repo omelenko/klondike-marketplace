@@ -25,6 +25,7 @@ public class SellerRequest : IEntity
     public Guid? ApprovedByUser { get; set; }
     public DateTime? RejectedAt { get; set; }
     public Guid? RejectedByUser { get; set; }
+    public string? RejectionReason { get; set; }
     public DateTime CreatedAt { get; set; }
 
     SellerRequest() { }
@@ -67,6 +68,22 @@ public class SellerRequest : IEntity
         Status = RequestStatus.Rejected;
         RejectedAt = DateTime.UtcNow;
         RejectedByUser = userId;
+        RejectionReason = null;
+
+        // Скидаємо дані про схвалення, якщо запит був раніше схвалений
+        ApprovedAt = null;
+        ApprovedByUser = null;
+    }
+
+    public void Reject(Guid userId, string? reason)
+    {
+        if (Status == RequestStatus.Rejected)
+            return;
+
+        Status = RequestStatus.Rejected;
+        RejectedAt = DateTime.UtcNow;
+        RejectedByUser = userId;
+        RejectionReason = reason;
 
         // Скидаємо дані про схвалення, якщо запит був раніше схвалений
         ApprovedAt = null;

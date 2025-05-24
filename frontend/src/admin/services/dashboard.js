@@ -3,8 +3,41 @@ import api from '@/services/api';
 export const dashboardService = {
   async getDashboardData() {
     try {
-      const response = await api.get('/api/admin/dashboard');
-      return response.data;
+      // Add timeout to prevent hanging requests
+      const response = await api.get('/api/admin/dashboard', { timeout: 15000 });
+
+      // Log the response for debugging
+      console.log('Dashboard data response:', response);
+
+      // Log the full response for debugging
+      console.log('Full API response:', {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+        data: response.data
+      });
+
+      // Check if the response has the expected structure
+      if (!response.data) {
+        throw new Error('Empty response from server');
+      }
+
+      // Ensure revenue is a number (not a string)
+      if (response.data.data && response.data.data.stats) {
+        response.data.data.stats.revenue = Number(response.data.data.stats.revenue);
+      }
+
+      // Handle different response structures
+      if (response.data.data) {
+        // Standard ApiResponse<T> structure
+        return response.data.data;
+      } else if (response.data.success !== undefined) {
+        // ApiResponse structure but data is directly in response.data
+        return response.data;
+      } else {
+        // Direct data structure
+        return response.data;
+      }
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
 
@@ -16,8 +49,18 @@ export const dashboardService = {
 
   async getSalesData(period = 'month') {
     try {
-      const response = await api.get(`/api/admin/dashboard/sales?period=${period}`);
-      return response.data;
+      // Add timeout to prevent hanging requests
+      const response = await api.get(`/api/admin/dashboard/sales?period=${period}`, { timeout: 15000 });
+
+      // Log the response for debugging
+      console.log('Sales data response:', response);
+
+      // Check if the response has the expected structure
+      if (!response.data || !response.data.data) {
+        throw new Error('Invalid response format from server');
+      }
+
+      return response.data.data;
     } catch (error) {
       console.error('Error fetching sales data:', error);
 
@@ -29,8 +72,18 @@ export const dashboardService = {
 
   async getOrdersByStatus() {
     try {
-      const response = await api.get('/api/admin/dashboard/orders-by-status');
-      return response.data;
+      // Add timeout to prevent hanging requests
+      const response = await api.get('/api/admin/dashboard/orders-by-status', { timeout: 15000 });
+
+      // Log the response for debugging
+      console.log('Orders by status response:', response);
+
+      // Check if the response has the expected structure
+      if (!response.data || !response.data.data) {
+        throw new Error('Invalid response format from server');
+      }
+
+      return response.data.data;
     } catch (error) {
       console.error('Error fetching orders by status:', error);
 
@@ -42,8 +95,18 @@ export const dashboardService = {
 
   async getRecentOrders(limit = 5) {
     try {
-      const response = await api.get(`/api/admin/dashboard/recent-orders?limit=${limit}`);
-      return response.data;
+      // Add timeout to prevent hanging requests
+      const response = await api.get(`/api/admin/dashboard/recent-orders?limit=${limit}`, { timeout: 15000 });
+
+      // Log the response for debugging
+      console.log('Recent orders response:', response);
+
+      // Check if the response has the expected structure
+      if (!response.data || !response.data.data) {
+        throw new Error('Invalid response format from server');
+      }
+
+      return response.data.data;
     } catch (error) {
       console.error('Error fetching recent orders:', error);
 
@@ -55,8 +118,18 @@ export const dashboardService = {
 
   async getPendingSellerRequests(limit = 5) {
     try {
-      const response = await api.get(`/api/admin/dashboard/pending-seller-requests?limit=${limit}`);
-      return response.data;
+      // Add timeout to prevent hanging requests
+      const response = await api.get(`/api/admin/dashboard/pending-seller-requests?limit=${limit}`, { timeout: 15000 });
+
+      // Log the response for debugging
+      console.log('Pending seller requests response:', response);
+
+      // Check if the response has the expected structure
+      if (!response.data || !response.data.data) {
+        throw new Error('Invalid response format from server');
+      }
+
+      return response.data.data;
     } catch (error) {
       console.error('Error fetching pending seller requests:', error);
 

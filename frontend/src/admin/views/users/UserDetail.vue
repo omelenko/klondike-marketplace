@@ -45,34 +45,17 @@
             </div>
             <div class="column is-4 has-text-right">
               <div class="buttons is-right">
-                <button 
-                  class="button is-primary" 
+                <button
+                  class="button is-primary"
                   @click="openEditModal">
                   <span class="icon">
                     <i class="fas fa-edit"></i>
                   </span>
                   <span>Edit</span>
                 </button>
-                <button 
-                  v-if="user.status !== 'banned'"
-                  class="button is-warning" 
-                  @click="confirmBan">
-                  <span class="icon">
-                    <i class="fas fa-ban"></i>
-                  </span>
-                  <span>Ban User</span>
-                </button>
-                <button 
-                  v-else
-                  class="button is-success" 
-                  @click="confirmUnban">
-                  <span class="icon">
-                    <i class="fas fa-check"></i>
-                  </span>
-                  <span>Unban User</span>
-                </button>
-                <button 
-                  class="button is-danger" 
+
+                <button
+                  class="button is-danger"
                   @click="confirmDelete">
                   <span class="icon">
                     <i class="fas fa-trash"></i>
@@ -94,40 +77,33 @@
             </div>
             <div class="card-content">
               <div class="user-avatar">
-                <img 
-                  :src="user.avatar || 'https://via.placeholder.com/150'" 
+                <img
+                  :src="user.avatar || 'https://via.placeholder.com/150'"
                   :alt="`${user.firstName} ${user.lastName}`"
                   @error="handleImageError">
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Username</h3>
                 <p class="info-value">{{ user.username }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Role</h3>
                 <p class="info-value">
                   <span class="tag" :class="getRoleClass(user.role)">
-                    {{ user.role }}
+                    {{ formatRole(user.role) }}
                   </span>
                 </p>
               </div>
-              
-              <div class="info-group">
-                <h3 class="info-label">Status</h3>
-                <p class="info-value">
-                  <status-badge 
-                    :status="user.status" 
-                    type="user" />
-                </p>
-              </div>
-              
+
+
+
               <div class="info-group">
                 <h3 class="info-label">Registered</h3>
                 <p class="info-value">{{ formatDate(user.createdAt) }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Last Login</h3>
                 <p class="info-value">{{ user.lastLogin ? formatDate(user.lastLogin) : 'Never' }}</p>
@@ -146,12 +122,12 @@
                   <a :href="`mailto:${user.email}`">{{ user.email }}</a>
                 </p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Phone</h3>
                 <p class="info-value">{{ user.phone || 'Not provided' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Address</h3>
                 <address class="address">
@@ -177,8 +153,8 @@
             <div class="card-header">
               <p class="card-header-title">Orders</p>
               <div class="card-header-icon">
-                <router-link 
-                  :to="`/admin/orders?userId=${user.id}`" 
+                <router-link
+                  :to="`/admin/orders?userId=${user.id}`"
                   class="button is-small is-primary is-outlined">
                   <span>View All</span>
                   <span class="icon is-small">
@@ -219,20 +195,20 @@
                         <td>{{ formatDate(order.createdAt) }}</td>
                         <td>{{ formatCurrency(order.total) }}</td>
                         <td>
-                          <status-badge 
-                            :status="order.status" 
+                          <status-badge
+                            :status="order.status"
                             type="order" />
                         </td>
                         <td>
-                          <status-badge 
-                            :status="order.paymentStatus" 
+                          <status-badge
+                            :status="order.paymentStatus"
                             type="payment" />
                         </td>
                         <td>
                           <div class="buttons are-small">
-                            <router-link 
-                              :to="`/admin/orders/${order.id}`" 
-                              class="button is-info" 
+                            <router-link
+                              :to="`/admin/orders/${order.id}`"
+                              class="button is-info"
                               title="View">
                               <span class="icon is-small">
                                 <i class="fas fa-eye"></i>
@@ -257,22 +233,22 @@
                 <h3 class="info-label">Store Name</h3>
                 <p class="info-value">{{ user.sellerInfo?.storeName || 'Not set' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Store Description</h3>
                 <p class="info-value">{{ user.sellerInfo?.storeDescription || 'Not provided' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Products</h3>
                 <p class="info-value">{{ user.sellerInfo?.productCount || 0 }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Sales</h3>
                 <p class="info-value">{{ user.sellerInfo?.salesCount || 0 }} orders</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Revenue</h3>
                 <p class="info-value">{{ formatCurrency(user.sellerInfo?.totalRevenue || 0) }}</p>
@@ -326,62 +302,62 @@
           <div class="field">
             <label class="label">First Name*</label>
             <div class="control">
-              <input 
-                class="input" 
-                type="text" 
-                v-model="userForm.firstName" 
+              <input
+                class="input"
+                type="text"
+                v-model="userForm.firstName"
                 required
                 placeholder="Enter first name">
             </div>
           </div>
-          
+
           <div class="field">
             <label class="label">Last Name*</label>
             <div class="control">
-              <input 
-                class="input" 
-                type="text" 
-                v-model="userForm.lastName" 
+              <input
+                class="input"
+                type="text"
+                v-model="userForm.lastName"
                 required
                 placeholder="Enter last name">
             </div>
           </div>
-          
+
           <div class="field">
             <label class="label">Username*</label>
             <div class="control">
-              <input 
-                class="input" 
-                type="text" 
-                v-model="userForm.username" 
+              <input
+                class="input"
+                type="text"
+                v-model="userForm.username"
                 required
                 placeholder="Enter username">
             </div>
           </div>
-          
+
           <div class="field">
             <label class="label">Email*</label>
             <div class="control">
-              <input 
-                class="input" 
-                type="email" 
-                v-model="userForm.email" 
+              <input
+                class="input"
+                type="email"
+                v-model="userForm.email"
                 required
                 placeholder="Enter email">
             </div>
           </div>
-          
+
           <div class="field">
             <label class="label">Phone</label>
             <div class="control">
-              <input 
-                class="input" 
-                type="tel" 
-                v-model="userForm.phone" 
+              <input
+                class="input"
+                type="tel"
+                v-model="userForm.phone"
                 placeholder="Enter phone number">
             </div>
           </div>
-          
+
           <div class="field">
             <label class="label">Role*</label>
             <div class="control">
@@ -389,40 +365,28 @@
                 <select v-model="userForm.role" required>
                   <option value="admin">Admin</option>
                   <option value="seller">Seller</option>
-                  <option value="customer">Customer</option>
+                  <option value="buyer">Buyer</option>
                 </select>
               </div>
             </div>
           </div>
-          
-          <div class="field">
-            <label class="label">Status*</label>
-            <div class="control">
-              <div class="select is-fullwidth">
-                <select v-model="userForm.status" required>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                  <option value="banned">Banned</option>
-                  <option value="pending">Pending</option>
-                </select>
-              </div>
-            </div>
-          </div>
-          
+
+
+
           <div class="field">
             <label class="label">New Password</label>
             <div class="control">
-              <input 
-                class="input" 
-                type="password" 
-                v-model="userForm.password" 
+              <input
+                class="input"
+                type="password"
+                v-model="userForm.password"
                 placeholder="Leave blank to keep current password">
             </div>
           </div>
         </section>
         <footer class="modal-card-foot">
-          <button 
-            class="button is-primary" 
+          <button
+            class="button is-primary"
             @click="updateUser"
             :class="{ 'is-loading': saving }"
             :disabled="!isFormValid">
@@ -433,27 +397,7 @@
       </div>
     </div>
 
-    <!-- Ban Confirmation Modal -->
-    <confirm-dialog
-      :is-open="showBanModal"
-      title="Ban User"
-      :message="`Are you sure you want to ban ${user.firstName} ${user.lastName}? This will prevent them from logging in.`"
-      confirm-text="Ban User"
-      cancel-text="Cancel"
-      confirm-button-class="is-warning"
-      @confirm="banUser"
-      @cancel="cancelBan" />
 
-    <!-- Unban Confirmation Modal -->
-    <confirm-dialog
-      :is-open="showUnbanModal"
-      title="Unban User"
-      :message="`Are you sure you want to unban ${user.firstName} ${user.lastName}? This will allow them to log in again.`"
-      confirm-text="Unban User"
-      cancel-text="Cancel"
-      confirm-button-class="is-success"
-      @confirm="unbanUser"
-      @cancel="cancelUnban" />
 
     <!-- Delete Confirmation Modal -->
     <confirm-dialog
@@ -497,13 +441,10 @@ const userForm = reactive({
   email: '',
   phone: '',
   role: '',
-  status: '',
   password: ''
 });
 
-// Ban/Unban state
-const showBanModal = ref(false);
-const showUnbanModal = ref(false);
+
 
 // Delete state
 const showDeleteModal = ref(false);
@@ -512,14 +453,14 @@ const showDeleteModal = ref(false);
 const userId = computed(() => route.params.id);
 
 const isFormValid = computed(() => {
-  return userForm.firstName && userForm.lastName && userForm.username && userForm.email && userForm.role && userForm.status;
+  return userForm.firstName && userForm.lastName && userForm.username && userForm.email && userForm.role;
 });
 
 // Fetch user data
 const fetchUser = async () => {
   loading.value = true;
   error.value = null;
-  
+
   try {
     const data = await usersService.getUserById(userId.value);
     user.value = data;
@@ -534,10 +475,10 @@ const fetchUser = async () => {
 // Fetch user orders
 const fetchUserOrders = async () => {
   loadingOrders.value = true;
-  
+
   try {
     const response = await ordersService.getOrdersByCustomer(userId.value, { limit: 5 });
-    
+
     if (response.orders) {
       userOrders.value = response.orders;
     } else {
@@ -553,7 +494,7 @@ const fetchUserOrders = async () => {
 // Fetch user activity
 const fetchUserActivity = async () => {
   loadingActivity.value = true;
-  
+
   try {
     const activity = await usersService.getUserActivity(userId.value);
     userActivity.value = activity;
@@ -567,7 +508,7 @@ const fetchUserActivity = async () => {
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return '';
-  
+
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -578,7 +519,7 @@ const formatDate = (dateString) => {
 // Format date and time
 const formatDateTime = (dateString) => {
   if (!dateString) return '';
-  
+
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -596,17 +537,115 @@ const formatCurrency = (value) => {
   }).format(value);
 };
 
+// Convert role to a readable string format
+const formatRole = (role) => {
+  if (!role) return 'Unknown';
+
+  // Convert role to string and handle different role formats
+  let roleStr;
+
+  if (typeof role === 'string') {
+    roleStr = role;
+  } else if (typeof role === 'number') {
+    // Map numeric roles to string values
+    // Buyer = 0, Seller = 1, SellerOwner = 2, Moderator = 3, Admin = 4
+    const roleMap = {
+      0: 'Buyer',
+      1: 'Seller',
+      2: 'Seller Owner',
+      3: 'Moderator',
+      4: 'Admin'
+    };
+    roleStr = roleMap[role] || 'Unknown';
+  } else if (role && typeof role === 'object') {
+    // Handle case when role is an object
+    if (role.hasOwnProperty('name')) {
+      roleStr = role.name;
+    } else if (role.hasOwnProperty('value')) {
+      if (typeof role.value === 'string') {
+        roleStr = role.value;
+      } else if (typeof role.value === 'number') {
+        const roleMap = {
+          0: 'Buyer',
+          1: 'Seller',
+          2: 'Seller Owner',
+          3: 'Moderator',
+          4: 'Admin'
+        };
+        roleStr = roleMap[role.value] || 'Unknown';
+      } else {
+        roleStr = 'Unknown';
+      }
+    } else {
+      roleStr = 'Unknown';
+    }
+  } else {
+    roleStr = 'Unknown';
+  }
+
+  // Capitalize first letter
+  return roleStr.charAt(0).toUpperCase() + roleStr.slice(1);
+};
+
 // Get role class
 const getRoleClass = (role) => {
   if (!role) return 'is-light';
-  
-  switch (role.toLowerCase()) {
+
+  // Convert role to string and handle different role formats
+  let roleStr;
+
+  if (typeof role === 'string') {
+    roleStr = role;
+  } else if (typeof role === 'number') {
+    // Map numeric roles to string values
+    // Buyer = 0, Seller = 1, SellerOwner = 2, Moderator = 3, Admin = 4
+    const roleMap = {
+      0: 'buyer',
+      1: 'seller',
+      2: 'sellerowner',
+      3: 'moderator',
+      4: 'admin'
+    };
+    roleStr = roleMap[role] || 'unknown';
+  } else if (role && typeof role === 'object') {
+    // Handle case when role is an object
+    if (role.hasOwnProperty('name')) {
+      roleStr = role.name;
+    } else if (role.hasOwnProperty('value')) {
+      if (typeof role.value === 'string') {
+        roleStr = role.value;
+      } else if (typeof role.value === 'number') {
+        const roleMap = {
+          0: 'buyer',
+          1: 'seller',
+          2: 'sellerowner',
+          3: 'moderator',
+          4: 'admin'
+        };
+        roleStr = roleMap[role.value] || 'unknown';
+      } else {
+        roleStr = 'unknown';
+      }
+    } else {
+      roleStr = 'unknown';
+    }
+  } else {
+    roleStr = 'unknown';
+  }
+
+  // Convert to lowercase for case-insensitive comparison
+  const roleLower = typeof roleStr === 'string' ? roleStr.toLowerCase() : 'unknown';
+
+  switch (roleLower) {
     case 'admin':
       return 'is-danger';
     case 'seller':
+    case 'sellerowner':
       return 'is-info';
-    case 'customer':
+    case 'buyer':
       return 'is-success';
+    case 'moderator':
+      return 'is-warning';
     default:
       return 'is-light';
   }
@@ -667,9 +706,8 @@ const openEditModal = () => {
   userForm.email = user.value.email;
   userForm.phone = user.value.phone || '';
   userForm.role = user.value.role;
-  userForm.status = user.value.status;
   userForm.password = '';
-  
+
   showEditModal.value = true;
 };
 
@@ -681,74 +719,50 @@ const closeEditModal = () => {
 // Update user
 const updateUser = async () => {
   if (!isFormValid.value) return;
-  
+
   saving.value = true;
-  
+
   try {
-    await usersService.updateUser(userForm.id, userForm);
-    
-    // Update user data
-    user.value = {
-      ...user.value,
+    const userData = {
       firstName: userForm.firstName,
       lastName: userForm.lastName,
       username: userForm.username,
       email: userForm.email,
       phone: userForm.phone,
-      role: userForm.role,
-      status: userForm.status
+      role: userForm.role
     };
-    
-    // Close modal
-    closeEditModal();
+
+    // Add password only if it's provided
+    if (userForm.password) {
+      userData.password = userForm.password;
+    }
+
+    const response = await usersService.updateUser(userForm.id, userData);
+
+    if (response && response.success) {
+      // Update user data
+      user.value = {
+        ...user.value,
+        ...userData
+      };
+
+      // Show success message
+      alert('User updated successfully');
+
+      // Close modal
+      closeEditModal();
+    } else {
+      throw new Error('Failed to update user');
+    }
   } catch (err) {
     console.error('Error updating user:', err);
+    alert('Failed to update user. Please try again.');
   } finally {
     saving.value = false;
   }
 };
 
-// Confirm ban
-const confirmBan = () => {
-  showBanModal.value = true;
-};
 
-// Cancel ban
-const cancelBan = () => {
-  showBanModal.value = false;
-};
-
-// Ban user
-const banUser = async () => {
-  try {
-    await usersService.banUser(userId.value);
-    user.value.status = 'banned';
-    showBanModal.value = false;
-  } catch (err) {
-    console.error('Error banning user:', err);
-  }
-};
-
-// Confirm unban
-const confirmUnban = () => {
-  showUnbanModal.value = true;
-};
-
-// Cancel unban
-const cancelUnban = () => {
-  showUnbanModal.value = false;
-};
-
-// Unban user
-const unbanUser = async () => {
-  try {
-    await usersService.unbanUser(userId.value);
-    user.value.status = 'active';
-    showUnbanModal.value = false;
-  } catch (err) {
-    console.error('Error unbanning user:', err);
-  }
-};
 
 // Confirm delete
 const confirmDelete = () => {

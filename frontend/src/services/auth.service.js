@@ -23,21 +23,32 @@ class AuthService {
       }
 
       // Get the data from the response
-      const data = response.data;
+      const responseData = response.data;
 
-      // Simplified approach - the backend now returns { token, user } directly
-      const token = data.token;
-      const user = data.user;
+      // Check if the response follows the ApiResponse<T> format
+      let token, user;
+
+      if (responseData.success && responseData.data) {
+        // ApiResponse<T> format where data contains { token, user }
+        token = responseData.data.token;
+        user = responseData.data.user;
+        console.log('Found token and user in ApiResponse.data format');
+      } else {
+        // Direct format where response.data contains { token, user }
+        token = responseData.token;
+        user = responseData.user;
+        console.log('Found token and user in direct format');
+      }
 
       // Validate token
       if (!token) {
-        console.error('No token in response:', data);
+        console.error('No token in response:', responseData);
         throw new Error('No authentication token received');
       }
 
       // Validate user data
       if (!user) {
-        console.error('No user data in response:', data);
+        console.error('No user data in response:', responseData);
         throw new Error('No user data received');
       }
 
@@ -88,21 +99,32 @@ class AuthService {
       }
 
       // Get the data from the response
-      const data = response.data;
+      const responseData = response.data;
 
-      // The backend returns { token, user } directly
-      const token = data.token;
-      const user = data.user;
+      // Check if the response follows the ApiResponse<T> format
+      let token, user;
+
+      if (responseData.success && responseData.data) {
+        // ApiResponse<T> format where data contains { token, user }
+        token = responseData.data.token;
+        user = responseData.data.user;
+        console.log('Found token and user in ApiResponse.data format for Google login');
+      } else {
+        // Direct format where response.data contains { token, user }
+        token = responseData.token;
+        user = responseData.user;
+        console.log('Found token and user in direct format for Google login');
+      }
 
       // Validate token
       if (!token) {
-        console.error('No token in Google login response:', data);
+        console.error('No token in Google login response:', responseData);
         throw new Error('No authentication token received');
       }
 
       // Validate user data
       if (!user) {
-        console.error('No user data in Google login response:', data);
+        console.error('No user data in Google login response:', responseData);
         throw new Error('No user data received');
       }
 

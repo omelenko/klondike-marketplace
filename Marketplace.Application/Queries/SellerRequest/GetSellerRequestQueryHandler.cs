@@ -18,7 +18,13 @@ public class GetSellerRequestQueryHandler : IRequestHandler<GetSellerRequestQuer
 
     public async Task<SellerRequestResponse> Handle(GetSellerRequestQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
+        var item = await _repository.GetByIdAsync(
+            request.Id,
+            cancellationToken,
+            new System.Linq.Expressions.Expression<Func<Domain.Entities.SellerRequest, object>>[] {
+                sr => sr.User,
+                sr => sr.Company
+            });
         if (item == null)
             return null;
 

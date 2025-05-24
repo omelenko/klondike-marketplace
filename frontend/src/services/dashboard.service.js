@@ -4,16 +4,21 @@ class DashboardService {
   // Get dashboard statistics
   async getStats() {
     try {
-      return await apiClient.get('/dashboard/stats');
+      const response = await apiClient.get('/admin/dashboard');
+      console.log('Dashboard stats API response:', response);
+      return {
+        data: response.data.data.stats
+      };
     } catch (error) {
-      console.warn('Dashboard stats API not available, using mock data');
+      console.warn('Dashboard stats API not available, using mock data', error);
       // Return mock data if API fails
       return {
         data: {
           products: 150,
           categories: 50,
           orders: 30,
-          users: 125
+          users: 125,
+          revenue: 19210.50
         }
       };
     }
@@ -41,17 +46,21 @@ class DashboardService {
   // Get recent orders
   async getRecentOrders(limit = 5) {
     try {
-      return await apiClient.get('/dashboard/recent-orders', { params: { limit } });
+      const response = await apiClient.get('/admin/dashboard/recent-orders', { params: { limit } });
+      console.log('Recent orders API response:', response);
+      return {
+        data: response.data.data
+      };
     } catch (error) {
-      console.warn('Recent orders API not available, using mock data');
+      console.warn('Recent orders API not available, using mock data', error);
       // Return mock data if API fails
       return {
         data: [
-          { id: 'ORD-1234', customer: 'John Doe', total: 125.99, status: 'completed', createdAt: new Date() },
-          { id: 'ORD-1235', customer: 'Jane Smith', total: 89.50, status: 'processing', createdAt: new Date(Date.now() - 86400000) },
-          { id: 'ORD-1236', customer: 'Robert Johnson', total: 245.75, status: 'pending', createdAt: new Date(Date.now() - 172800000) },
-          { id: 'ORD-1237', customer: 'Sarah Williams', total: 55.25, status: 'cancelled', createdAt: new Date(Date.now() - 259200000) },
-          { id: 'ORD-1238', customer: 'David Brown', total: 175.00, status: 'completed', createdAt: new Date(Date.now() - 345600000) }
+          { id: 'ORD-1234', customerName: 'John Doe', total: 125.99, status: 'Completed', createdAt: new Date() },
+          { id: 'ORD-1235', customerName: 'Jane Smith', total: 89.50, status: 'Processing', createdAt: new Date(Date.now() - 86400000) },
+          { id: 'ORD-1236', customerName: 'Robert Johnson', total: 245.75, status: 'Pending', createdAt: new Date(Date.now() - 172800000) },
+          { id: 'ORD-1237', customerName: 'Sarah Williams', total: 55.25, status: 'Cancelled', createdAt: new Date(Date.now() - 259200000) },
+          { id: 'ORD-1238', customerName: 'David Brown', total: 175.00, status: 'Completed', createdAt: new Date(Date.now() - 345600000) }
         ]
       };
     }

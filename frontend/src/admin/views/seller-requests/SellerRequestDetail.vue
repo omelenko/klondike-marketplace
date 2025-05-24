@@ -40,18 +40,18 @@
         <div class="card-content">
           <div class="columns">
             <div class="column is-8">
-              <h2 class="request-title">{{ request.storeName }}</h2>
+              <h2 class="request-title">{{ request.storeName || 'Seller Request' }}</h2>
               <p class="request-subtitle">
-                <status-badge 
-                  :status="request.status" 
+                <status-badge
+                  :status="request.status"
                   type="default" />
                 <span class="ml-2">Submitted on {{ formatDate(request.createdAt) }}</span>
               </p>
             </div>
             <div class="column is-4 has-text-right">
               <div v-if="request.status === 'pending'" class="buttons is-right">
-                <button 
-                  class="button is-success" 
+                <button
+                  class="button is-success"
                   @click="confirmApprove"
                   :class="{ 'is-loading': processing }">
                   <span class="icon">
@@ -59,8 +59,8 @@
                   </span>
                   <span>Approve</span>
                 </button>
-                <button 
-                  class="button is-danger" 
+                <button
+                  class="button is-danger"
                   @click="confirmReject"
                   :class="{ 'is-loading': processing }">
                   <span class="icon">
@@ -99,43 +99,45 @@
             </div>
             <div class="card-content">
               <div class="user-avatar">
-                <img 
-                  :src="request.user.avatar || 'https://via.placeholder.com/150'" 
-                  :alt="`${request.user.firstName} ${request.user.lastName}`"
+                <img
+                  :src="request.user?.avatar || 'https://via.placeholder.com/150'"
+                  :alt="`${request.user?.firstName || ''} ${request.user?.lastName || ''}`"
                   @error="handleImageError">
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Name</h3>
-                <p class="info-value">{{ request.user.firstName }} {{ request.user.lastName }}</p>
+                <p class="info-value">{{ request.user?.firstName || 'N/A' }} {{ request.user?.lastName || 'N/A' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Email</h3>
                 <p class="info-value">
-                  <a :href="`mailto:${request.user.email}`">{{ request.user.email }}</a>
+                  <a v-if="request.user?.email" :href="`mailto:${request.user.email}`">{{ request.user.email }}</a>
+                  <span v-else>N/A</span>
                 </p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Phone</h3>
-                <p class="info-value">{{ request.user.phone || 'Not provided' }}</p>
+                <p class="info-value">{{ request.user?.phone || 'Not provided' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Registered Since</h3>
-                <p class="info-value">{{ formatDate(request.user.createdAt) }}</p>
+                <p class="info-value">{{ formatDate(request.user?.createdAt) }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">User Profile</h3>
                 <p class="info-value">
-                  <router-link :to="`/admin/users/${request.userId}`" class="button is-info is-small">
+                  <router-link v-if="request.userId" :to="`/admin/users/${request.userId}`" class="button is-info is-small">
                     <span class="icon is-small">
                       <i class="fas fa-user"></i>
                     </span>
                     <span>View Profile</span>
                   </router-link>
+                  <span v-else>N/A</span>
                 </p>
               </div>
             </div>
@@ -151,31 +153,32 @@
             <div class="card-content">
               <div class="info-group">
                 <h3 class="info-label">Store Name</h3>
-                <p class="info-value">{{ request.storeName }}</p>
+                <p class="info-value">{{ request.storeName || 'N/A' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Store Description</h3>
-                <p class="info-value">{{ request.storeDescription }}</p>
+                <p class="info-value">{{ request.storeDescription || 'N/A' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Business Type</h3>
-                <p class="info-value">{{ request.businessType }}</p>
+                <p class="info-value">{{ request.businessType || 'N/A' }}</p>
               </div>
-              
+
               <div class="info-group">
                 <h3 class="info-label">Categories</h3>
-                <div class="tags">
-                  <span 
-                    v-for="(category, index) in request.categories" 
-                    :key="index" 
+                <div class="tags" v-if="request.categories && request.categories.length > 0">
+                  <span
+                    v-for="(category, index) in request.categories"
+                    :key="index"
                     class="tag is-primary is-light">
                     {{ category }}
                   </span>
                 </div>
+                <p v-else class="info-value">No categories specified</p>
               </div>
-              
+
               <div v-if="request.website" class="info-group">
                 <h3 class="info-label">Website</h3>
                 <p class="info-value">
@@ -187,12 +190,12 @@
                   </a>
                 </p>
               </div>
-              
+
               <div v-if="request.socialMedia" class="info-group">
                 <h3 class="info-label">Social Media</h3>
                 <div class="social-links">
-                  <a 
-                    v-for="(link, platform) in request.socialMedia" 
+                  <a
+                    v-for="(link, platform) in request.socialMedia"
                     :key="platform"
                     :href="link"
                     target="_blank"
@@ -229,8 +232,8 @@
             </div>
             <div class="card-content">
               <div class="documents-list">
-                <div 
-                  v-for="(document, index) in request.documents" 
+                <div
+                  v-for="(document, index) in request.documents"
                   :key="index"
                   class="document-item">
                   <div class="document-icon">
@@ -243,9 +246,9 @@
                     <p class="document-type">{{ document.type }}</p>
                   </div>
                   <div class="document-actions">
-                    <a 
-                      :href="document.url" 
-                      target="_blank" 
+                    <a
+                      :href="document.url"
+                      target="_blank"
                       rel="noopener noreferrer"
                       class="button is-small is-info">
                       <span class="icon is-small">
@@ -275,7 +278,7 @@
     <confirm-dialog
       :is-open="showApproveModal"
       title="Approve Seller Request"
-      :message="`Are you sure you want to approve ${request.user?.firstName} ${request.user?.lastName}'s seller request for '${request.storeName}'?`"
+      :message="`Are you sure you want to approve ${request.user?.firstName || 'this user'} ${request.user?.lastName || ''}'s seller request for '${request.storeName || 'this store'}'?`"
       confirm-text="Approve"
       cancel-text="Cancel"
       confirm-button-class="is-success"
@@ -291,22 +294,22 @@
           <button class="delete" aria-label="close" @click="cancelProcess"></button>
         </header>
         <section class="modal-card-body">
-          <p>Are you sure you want to reject {{ request.user?.firstName }} {{ request.user?.lastName }}'s seller request for '{{ request.storeName }}'?</p>
-          
+          <p>Are you sure you want to reject {{ request.user?.firstName || 'this user' }}'s seller request for '{{ request.storeName || 'this store' }}'?</p>
+
           <div class="field mt-4">
             <label class="label">Reason for Rejection (Optional)</label>
             <div class="control">
-              <textarea 
-                class="textarea" 
-                v-model="rejectionReason" 
+              <textarea
+                class="textarea"
+                v-model="rejectionReason"
                 placeholder="Provide a reason for rejection">
               </textarea>
             </div>
           </div>
         </section>
         <footer class="modal-card-foot">
-          <button 
-            class="button is-danger" 
+          <button
+            class="button is-danger"
             @click="rejectRequest"
             :class="{ 'is-loading': processing }">
             Reject
@@ -346,7 +349,7 @@ const requestId = computed(() => route.params.id);
 const fetchRequest = async () => {
   loading.value = true;
   error.value = null;
-  
+
   try {
     const data = await sellerRequestsService.getSellerRequestById(requestId.value);
     request.value = data;
@@ -361,7 +364,7 @@ const fetchRequest = async () => {
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return '';
-  
+
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -395,9 +398,9 @@ const getSocialClass = (platform) => {
 // Get document icon
 const getDocumentIcon = (type) => {
   if (!type) return 'fas fa-file';
-  
+
   type = type.toLowerCase();
-  
+
   if (type.includes('pdf')) {
     return 'fas fa-file-pdf';
   } else if (type.includes('word') || type.includes('doc')) {
@@ -432,14 +435,14 @@ const cancelProcess = () => {
 // Approve request
 const approveRequest = async () => {
   processing.value = true;
-  
+
   try {
     await sellerRequestsService.approveSellerRequest(requestId.value);
-    
+
     // Update request data
     request.value.status = 'approved';
     request.value.updatedAt = new Date();
-    
+
     // Close modal
     showApproveModal.value = false;
   } catch (err) {
@@ -453,18 +456,18 @@ const approveRequest = async () => {
 // Reject request
 const rejectRequest = async () => {
   processing.value = true;
-  
+
   try {
     await sellerRequestsService.rejectSellerRequest(
-      requestId.value, 
+      requestId.value,
       rejectionReason.value
     );
-    
+
     // Update request data
     request.value.status = 'rejected';
     request.value.updatedAt = new Date();
     request.value.rejectionReason = rejectionReason.value;
-    
+
     // Close modal
     showRejectModal.value = false;
     rejectionReason.value = '';

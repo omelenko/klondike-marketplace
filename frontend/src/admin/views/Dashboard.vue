@@ -28,6 +28,23 @@
         <i class="fas fa-spinner fa-pulse fa-3x"></i>
       </span>
       <p class="mt-3">Loading dashboard data...</p>
+      <p class="mt-2 has-text-grey">This may take a moment to fetch data from the database</p>
+      <div class="mt-4" v-if="loadingTime > 10">
+        <button class="button is-warning" @click="cancelAndRetry">
+          <span class="icon"><i class="fas fa-exclamation-triangle"></i></span>
+          <span>Taking too long? Click to retry</span>
+        </button>
+      </div>
+    </div>
+
+    <div v-else-if="noData">
+      <div class="notification is-warning">
+        <p><strong>No data available.</strong> The database may be empty or there was an error retrieving the data.</p>
+        <button class="button is-small is-warning mt-2" @click="fetchDashboardData">
+          <span class="icon"><i class="fas fa-sync-alt"></i></span>
+          <span>Try Again</span>
+        </button>
+      </div>
     </div>
 
     <div v-else>
@@ -75,21 +92,15 @@
         </div>
       </div>
 
-      <!-- Recent Activity -->
+      <!-- Quick Actions Card - Stretched horizontally -->
       <div class="columns">
-        <div class="column is-6">
-          <recent-orders :orders="recentOrders" />
-        </div>
-        <div class="column is-6">
-          <pending-seller-requests :requests="sellerRequests" />
-
-          <!-- Quick Actions Card -->
-          <div class="card mt-4">
+        <div class="column is-12">
+          <div class="card quick-actions-card">
             <div class="card-header">
               <p class="card-header-title">Quick Actions</p>
             </div>
             <div class="card-content">
-              <div class="buttons">
+              <div class="buttons is-centered">
                 <router-link to="/admin/products/create" class="button is-info">
                   <span class="icon"><i class="fas fa-plus"></i></span>
                   <span>Add Product</span>
@@ -111,6 +122,16 @@
           </div>
         </div>
       </div>
+
+      <!-- Recent Activity -->
+      <div class="columns">
+        <div class="column is-6">
+          <recent-orders :orders="recentOrders" />
+        </div>
+        <div class="column is-6">
+          <pending-seller-requests :requests="sellerRequests" />
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -127,6 +148,19 @@ import { dashboardService } from '@/admin/services/dashboard';
 // Loading state
 const loading = ref(true);
 const error = ref(null);
+const loadingTime = ref(0);
+const loadingTimer = ref(null);
+
+// Check if we have no data
+const noData = computed(() => {
+  return !loading.value &&
+         stats.value.products === 0 &&
+         stats.value.users === 0 &&
+         stats.value.orders === 0 &&
+         stats.value.revenue === 0 &&
+         salesData.value.length === 0 &&
+         ordersByStatus.value.length === 0;
+});
 
 // Stats data
 const stats = ref({
@@ -147,10 +181,20 @@ const sellerRequests = ref([]);
 
 // Format currency
 const formatCurrency = (value) => {
-  return new Intl.NumberFormat('en-US', {
+  // Ensure value is a number
+  const numValue = typeof value === 'string' ? Number(value) : value;
+
+  // Check if value is a valid number
+  if (isNaN(numValue)) {
+    console.error('Invalid currency value:', value);
+    return 'UAH 0.00';
+  }
+
+  return new Intl.NumberFormat('uk-UA', {
     style: 'currency',
-    currency: 'UAH'
-  }).format(value);
+    currency: 'UAH',
+    currencyDisplay: 'code'
+  }).format(numValue).replace('UAH', 'UAH');
 };
 
 // Computed properties
@@ -165,30 +209,134 @@ const fetchDashboardData = async () => {
     clearTimeout(fetchDataTimeout);
   }
 
-  // Set loading state immediately
+  // Clear any existing loading timer
+  if (loadingTimer.value) {
+    clearInterval(loadingTimer.value);
+    loadingTimer.value = null;
+  }
+
+  // Reset loading state
   loading.value = true;
   error.value = null;
+  loadingTime.value = 0;
+
+  // Start loading timer
+  loadingTimer.value = setInterval(() => {
+    loadingTime.value++;
+  }, 1000);
 
   // Use a small timeout to debounce rapid calls
   fetchDataTimeout = setTimeout(async () => {
     try {
+      console.log('Fetching dashboard data...');
       const data = await dashboardService.getDashboardData();
-      stats.value = data.stats;
-      salesData.value = data.salesData;
-      ordersByStatus.value = data.ordersByStatus;
-      recentOrders.value = data.recentOrders;
-      sellerRequests.value = data.sellerRequests;
+
+      // Log the data for debugging
+      console.log('Dashboard data received:', data);
+
+      // Validate data structure and provide detailed logging
+      console.log('Data structure check:', {
+        hasData: !!data,
+        dataType: typeof data,
+        keys: data ? Object.keys(data) : 'none'
+      });
+
+      if (!data) {
+        throw new Error('No data received from server');
+      }
+
+      // Handle different response structures
+      if (data.stats) {
+        // Direct structure
+        stats.value = {
+          products: data.stats.products || 0,
+          users: data.stats.users || 0,
+          orders: data.stats.orders || 0,
+          revenue: Number(data.stats.revenue) || 0
+        };
+        console.log('Revenue value:', stats.value.revenue, typeof stats.value.revenue);
+
+        // Force revenue to be a number and log it for debugging
+        if (typeof stats.value.revenue !== 'number' || isNaN(stats.value.revenue)) {
+          console.warn('Revenue is not a valid number, converting:', data.stats.revenue);
+          stats.value.revenue = 0;
+
+          // Try to parse the revenue if it's a string
+          if (typeof data.stats.revenue === 'string') {
+            const parsed = parseFloat(data.stats.revenue.replace(/[^\d.-]/g, ''));
+            if (!isNaN(parsed)) {
+              stats.value.revenue = parsed;
+              console.log('Parsed revenue:', parsed);
+            }
+          }
+        }
+
+        salesData.value = data.salesData || [];
+        ordersByStatus.value = data.ordersByStatus || [];
+        recentOrders.value = data.recentOrders || [];
+        sellerRequests.value = data.sellerRequests || [];
+      } else {
+        // If data is the entire response object
+        console.log('Trying alternative data structure');
+        stats.value = {
+          products: data.products || 0,
+          users: data.users || 0,
+          orders: data.orders || 0,
+          revenue: Number(data.revenue) || 0
+        };
+        console.log('Revenue value (alt):', stats.value.revenue, typeof stats.value.revenue);
+
+        salesData.value = [];
+        ordersByStatus.value = [];
+        recentOrders.value = [];
+        sellerRequests.value = [];
+      }
+
+      // Check if we received empty data
+      if (noData.value) {
+        console.warn('Dashboard data is empty');
+      }
     } catch (err) {
       // Only show error if it's not a cancelled request
       if (!err.message?.includes('canceled') && !err.message?.includes('aborted')) {
         console.error('Error fetching dashboard data:', err);
-        error.value = 'Failed to load dashboard data. Please try again later.';
+        error.value = `Failed to load dashboard data: ${err.message}. Please try again later.`;
       }
     } finally {
+      // Stop loading timer
+      if (loadingTimer.value) {
+        clearInterval(loadingTimer.value);
+        loadingTimer.value = null;
+      }
+
       loading.value = false;
       fetchDataTimeout = null;
     }
   }, 100); // Small delay to prevent multiple rapid calls
+};
+
+// Cancel current request and retry
+const cancelAndRetry = () => {
+  // Cancel any pending requests
+  if (fetchDataTimeout) {
+    clearTimeout(fetchDataTimeout);
+    fetchDataTimeout = null;
+  }
+
+  // Stop loading timer
+  if (loadingTimer.value) {
+    clearInterval(loadingTimer.value);
+    loadingTimer.value = null;
+  }
+
+  // Reset loading state
+  loading.value = false;
+  loadingTime.value = 0;
+
+  // Retry after a short delay
+  setTimeout(() => {
+    fetchDashboardData();
+  }, 500);
 };
 
 // Handle period change for sales chart with debounce
@@ -231,6 +379,12 @@ onUnmounted(() => {
   if (periodChangeTimeout) {
     clearTimeout(periodChangeTimeout);
   }
+
+  // Clear loading timer
+  if (loadingTimer.value) {
+    clearInterval(loadingTimer.value);
+    loadingTimer.value = null;
+  }
 });
 </script>
 
@@ -271,6 +425,33 @@ onUnmounted(() => {
   margin-bottom: 1.5rem;
 }
 
+.quick-actions-card {
+  margin-bottom: 1.5rem;
+  background-color: #1e293b;
+  border: 1px solid #374151;
+}
+
+.quick-actions-card .card-content {
+  padding: 1.25rem;
+}
+
+.quick-actions-card .buttons {
+  justify-content: space-around;
+  flex-wrap: wrap;
+}
+
+.quick-actions-card .button {
+  margin: 0.5rem;
+  min-width: 150px;
+  font-weight: 600;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quick-actions-card .button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
 @media screen and (max-width: 768px) {
   .columns {
     margin-left: 0;
@@ -283,6 +464,12 @@ onUnmounted(() => {
 
   .buttons {
     justify-content: center;
+  }
+
+  .quick-actions-card .button {
+    min-width: 120px;
+    margin: 0.25rem;
+    font-size: 0.9rem;
   }
 }
 </style>

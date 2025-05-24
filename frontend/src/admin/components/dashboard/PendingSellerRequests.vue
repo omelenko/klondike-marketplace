@@ -1,9 +1,9 @@
 <template>
   <div class="card">
     <div class="card-header">
-      <p class="card-header-title">Pending Seller Requests</p>
+      <p class="card-header-title requests-title">Pending Seller Requests</p>
       <div class="card-header-icon">
-        <router-link to="/admin/seller-requests" class="button is-small is-primary is-outlined">
+        <router-link to="/admin/seller-requests" class="button is-small is-primary">
           <span>View All</span>
           <span class="icon is-small">
             <i class="fas fa-arrow-right"></i>
@@ -29,7 +29,7 @@
           <div class="seller-request-header">
             <div class="seller-info">
               <h4 class="seller-name">{{ request.userName }}</h4>
-              <p class="store-name">{{ request.storeName }}</p>
+              <p class="store-name">{{ request.companyName }}</p>
             </div>
             <div class="request-date">
               {{ formatDate(request.createdAt) }}
@@ -168,18 +168,21 @@ const rejectRequest = (id) => {
 
 .seller-name {
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   margin-bottom: 0.25rem;
+  color: #ffffff;
 }
 
 .store-name {
   font-size: 0.9rem;
-  color: #7a7a7a;
+  color: #e0e0e0;
+  font-weight: 500;
 }
 
 .request-date {
   font-size: 0.85rem;
-  color: #7a7a7a;
+  color: #e0e0e0;
+  font-weight: 500;
 }
 
 .seller-request-actions {

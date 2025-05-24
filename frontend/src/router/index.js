@@ -7,6 +7,7 @@ const Login = () => import('../views/Login.vue');
 const Register = () => import('../views/Register.vue');
 const Dashboard = () => import('../views/Dashboard.vue');
 const Profile = () => import('../views/Profile.vue');
+const UserProfile = () => import('../views/profile/UserProfile.vue');
 const Cart = () => import('../views/Cart.vue');
 const NotFound = () => import('../views/NotFound.vue');
 
@@ -36,6 +37,7 @@ const AdminOrderDetail = () => import('../admin/views/orders/OrderDetail.vue');
 const AdminSellerRequests = () => import('../admin/views/seller-requests/SellerRequestList.vue');
 const AdminSellerRequestDetail = () => import('../admin/views/seller-requests/SellerRequestDetail.vue');
 const AdminSettings = () => import('../admin/views/Settings.vue');
+const AdminSecurity = () => import('../admin/views/Security.vue');
 const AdminReports = () => import('../admin/views/Reports.vue');
 
 const routes = [
@@ -69,6 +71,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/user/profile',
+    name: 'UserProfile',
+    component: UserProfile,
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/cart',
     name: 'Cart',
     component: Cart
@@ -77,7 +85,7 @@ const routes = [
   {
     path: '/admin',
     component: AdminLayout,
-    meta: { requiresAuth: true, requiresAdmin: true },
+    meta: { requiresAuth: true, requiresAdminOrModerator: true },
     children: [
       {
         path: 'dashboard',
@@ -157,7 +165,14 @@ const routes = [
       {
         path: 'settings',
         name: 'AdminSettings',
-        component: AdminSettings
+        component: AdminSettings,
+        meta: { requiresAdmin: true } // Тільки адміністратори
+      },
+      {
+        path: 'security',
+        name: 'AdminSecurity',
+        component: AdminSecurity,
+        meta: { requiresAdmin: true } // Тільки адміністратори
       },
       {
         path: 'reports',
@@ -199,6 +214,7 @@ router.beforeEach(async (to, from, next) => {
   }
   const isLoggedIn = store.getters['auth/isLoggedIn'];
   const isAdmin = store.getters['auth/isAdmin'];
+  const isModerator = store.getters['auth/isModerator'];
 
   // Debug logging
   if (isLoggedIn) {
@@ -219,12 +235,68 @@ router.beforeEach(async (to, from, next) => {
       console.log('Not logged in, redirecting to login');
       store.dispatch('loading/finishRouteChange');
       next({ name: 'Login', query: { redirect: to.fullPath } });
+    } else if (to.matched.some(record => record.meta.requiresAdminOrModerator)) {
+      // Check if user is admin or moderator
+      const user = store.getters['auth/user'];
+      const role = user?.role;
+
+      let isAdminOrModerator = false;
+
+      if (typeof role === 'string') {
+        isAdminOrModerator = role === 'Admin' || role === 'Moderator';
+      } else if (typeof role === 'number') {
+        // Buyer = 0, Seller = 1, SellerOwner = 2, Moderator = 3, Admin = 4
+        isAdminOrModerator = role === 3 || role === 4;
+      }
+
+      if (!isAdmin && !isModerator && !isAdminOrModerator) {
+        console.log('Not admin or moderator, redirecting to dashboard');
+        store.dispatch('loading/finishRouteChange');
+        next({ name: 'Dashboard' });
+      } else {
+        // Check for admin-only routes
+        if (to.matched.some(record => record.meta.requiresAdmin)) {
+          if (!isAdmin) {
+            console.log('Admin-only route, but user is not admin, redirecting to admin dashboard');
+            store.dispatch('loading/finishRouteChange');
+            next({ name: 'AdminDashboard' });
+          } else {
+            next();
+          }
+        } else {
+          next();
+        }
+      }
     } else if (to.matched.some(record => record.meta.requiresAdmin)) {
       // Check if user is admin
       const user = store.getters['auth/user'];
 
+      // Get the role from the user object
+      const role = user?.role;
+
+      // Log detailed role information for debugging
+      console.log('User role in router guard:', role);
+      console.log('Role type:', typeof role);
+
       // Check role in a consistent way
-      const isAdminRole = user?.role === 'Admin' || user?.role === 3;
+      let isAdminRole = false;
+
+      if (typeof role === 'string') {
+        isAdminRole = role === 'Admin';
+      } else if (typeof role === 'number') {
+        // Buyer = 0, Seller = 1, SellerOwner = 2, Moderator = 3, Admin = 4
+        isAdminRole = role === 4;
+      } else if (role && typeof role === 'object') {
+        if (role.hasOwnProperty('value')) {
+          isAdminRole = role.value === 'Admin' || role.value === 4;
+        }
+        if (role.hasOwnProperty('name')) {
+          isAdminRole = role.name === 'Admin';
+        }
+      }
+
+      console.log('Is admin by direct role check:', isAdminRole);
+      console.log('Is admin by getter:', isAdmin);
 
       if (!isAdmin && !isAdminRole) {
         console.log('Not admin, redirecting to dashboard');
@@ -244,9 +316,42 @@ router.beforeEach(async (to, from, next) => {
       // Check if user is admin using both methods
       const user = store.getters['auth/user'];
 
+      // Get the role from the user object
+      const role = user?.role;
+
       // Check role in a consistent way
-      const isAdminRole = user?.role === 'Admin' || user?.role === 3;
-      const shouldGoToAdmin = isAdmin || isAdminRole;
+      let isAdminRole = false;
+
+      if (typeof role === 'string') {
+        isAdminRole = role === 'Admin';
+      } else if (typeof role === 'number') {
+        // Buyer = 0, Seller = 1, SellerOwner = 2, Moderator = 3, Admin = 4
+        isAdminRole = role === 4;
+      } else if (role && typeof role === 'object') {
+        if (role.hasOwnProperty('value')) {
+          isAdminRole = role.value === 'Admin' || role.value === 4;
+        }
+        if (role.hasOwnProperty('name')) {
+          isAdminRole = role.name === 'Admin';
+        }
+      }
+
+      // Також перевіряємо, чи є користувач модератором
+      let isModeratorRole = false;
+      if (typeof role === 'string') {
+        isModeratorRole = role === 'Moderator';
+      } else if (typeof role === 'number') {
+        isModeratorRole = role === 3;
+      } else if (role && typeof role === 'object') {
+        if (role.hasOwnProperty('value')) {
+          isModeratorRole = role.value === 'Moderator' || role.value === 3;
+        }
+        if (role.hasOwnProperty('name')) {
+          isModeratorRole = role.name === 'Moderator';
+        }
+      }
+
+      const shouldGoToAdmin = isAdmin || isAdminRole || isModerator || isModeratorRole;
 
       console.log('Guest route, user is logged in');
       console.log('Should redirect to admin?', shouldGoToAdmin);

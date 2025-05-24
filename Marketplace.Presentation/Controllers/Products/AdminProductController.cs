@@ -14,7 +14,7 @@ namespace Marketplace.Presentation.Controllers.Products;
 
 [ApiController]
 [Route("api/admin/products")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,Moderator")]
 public class AdminProductController : BasicApiController
 {
     private readonly IMediator _mediator;
