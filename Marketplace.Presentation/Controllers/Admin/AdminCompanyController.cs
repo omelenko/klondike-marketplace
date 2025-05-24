@@ -9,7 +9,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Presentation.Controllers.Companies;
+namespace Marketplace.Presentation.Controllers.Admin;
 
 [ApiController]
 [Authorize(Roles = "Admin,Moderator")]
@@ -69,7 +69,7 @@ public class AdminCompanyController : BasicApiController
         var commandWithId = command with { Id = id };
         await _mediator.Send(commandWithId, cancellationToken);
 
-        return Ok(new { id = id, success = true });
+        return Ok(new { id, success = true });
     }
 
     [HttpDelete]
@@ -111,7 +111,7 @@ public class AdminCompanyController : BasicApiController
         var commandWithIds = command with { Id = id, CompanyId = companyId };
         await _mediator.Send(commandWithIds, cancellationToken);
 
-        return Ok(new { id = id, success = true });
+        return Ok(new { id, success = true });
     }
 
     [HttpDelete]

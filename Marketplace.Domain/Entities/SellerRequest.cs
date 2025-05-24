@@ -110,6 +110,7 @@ public class SellerRequest : IEntity
     {
         if (string.IsNullOrWhiteSpace(additionalInfo)) throw new ArgumentNullException(nameof(additionalInfo));
         if (additionalInfo.Length > 500) throw new ArgumentException("Додаткова інформація не має перевищувати 500 символів.", nameof(additionalInfo));
+        _additionInformation = additionalInfo;
     }
 
     public void Update(

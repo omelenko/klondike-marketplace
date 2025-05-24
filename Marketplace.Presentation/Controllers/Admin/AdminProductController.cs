@@ -10,7 +10,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Presentation.Controllers.Products;
+namespace Marketplace.Presentation.Controllers.Admin;
 
 [ApiController]
 [Route("api/admin/products")]

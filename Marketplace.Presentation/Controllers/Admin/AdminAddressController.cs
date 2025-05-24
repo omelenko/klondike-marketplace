@@ -4,7 +4,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Presentation.Controllers.Addresses;
+namespace Marketplace.Presentation.Controllers.Admin;
 
 [ApiController]
 [Route("api/admin/addresses")]
@@ -69,7 +69,7 @@ public class AdminAddressController : BasicApiController
             // Адміністратор може оновлювати будь-яку адресу
             await _mediator.Send(commandWithId, cancellationToken);
 
-            return Ok(new { id = id, success = true });
+            return Ok(new { id, success = true });
         }
         catch (ArgumentException ex)
         {

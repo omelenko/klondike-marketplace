@@ -7,7 +7,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Presentation.Controllers.Categories;
+namespace Marketplace.Presentation.Controllers.Admin;
 
 [ApiController]
 [Authorize(Roles = "Admin")]
@@ -65,7 +65,7 @@ public class AdminCategoryController : BasicApiController
         var commandWithId = command with { Id = id };
         await _mediator.Send(commandWithId, cancellationToken);
 
-        return Ok(new { id = id, success = true });
+        return Ok(new { id, success = true });
     }
 
     [HttpDelete("{id}")]
