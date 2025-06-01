@@ -165,4 +165,79 @@ public class AdminProductController : BasicApiController
 
         return result ? NoContent() : NotFound();
     }
+
+    // Moderator functionality for product approval/rejection
+    [HttpGet("pending")]
+    public async Task<IActionResult> GetPendingProducts(
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetPendingProductsQuery(
+            filter,
+            orderBy,
+            descending,
+            page,
+            pageSize);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(ApiResponse<PaginatedResponse<ProductResponse>>.SuccessWithData(response));
+    }
+
+    [HttpPost("{id}/approve")]
+    public async Task<IActionResult> ApproveProduct([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var userId = GetCurrentUserId()!.Value;
+
+        var command = new ModeratorApproveProductCommand(id, userId);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result
+            ? Ok(ApiResponse.SuccessResponse("Продукт успішно схвалено."))
+            : NotFound(ApiResponse.Failure("Продукт не знайдено або не може бути схвалений."));
+    }
+
+    [HttpPost("{id}/reject")]
+    public async Task<IActionResult> RejectProduct(
+        [FromRoute] Guid id,
+        [FromBody] ModeratorRejectProductCommand command,
+        CancellationToken cancellationToken)
+    {
+        var commandWithId = command with { ProductId = id };
+        var result = await _mediator.Send(commandWithId, cancellationToken);
+
+        return result
+            ? Ok(ApiResponse.SuccessResponse("Продукт успішно відхилено."))
+            : NotFound(ApiResponse.Failure("Продукт не знайдено або не може бути відхилений."));
+    }
+
+    [HttpPost("bulk-approve")]
+    public async Task<IActionResult> BulkApproveProducts(
+        [FromBody] ModeratorBulkApproveProductsCommand command,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetCurrentUserId()!.Value;
+
+        var commandWithModeratorId = command with { ModeratorId = userId };
+        var result = await _mediator.Send(commandWithModeratorId, cancellationToken);
+
+        return Ok(ApiResponse<object>.SuccessWithData(
+            new { approvedCount = result },
+            $"Успішно схвалено {result} продуктів."));
+    }
+
+    [HttpPost("bulk-reject")]
+    public async Task<IActionResult> BulkRejectProducts(
+        [FromBody] ModeratorBulkRejectProductsCommand command,
+        CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return Ok(ApiResponse<object>.SuccessWithData(
+            new { rejectedCount = result },
+            $"Успішно відхилено {result} продуктів."));
+    }
 }

@@ -43,7 +43,7 @@ public class GetAllCompanyQueryHandler :
         // Отримуємо пагіновані дані
         var pagedResult = await _repository.GetPagedAsync(
             filter: filter,
-            orderBy: request.OrderBy,
+            orderBy: request.OrderBy ?? "Name", // За замовчуванням сортуємо по імені
             descending: request.Descending,
             page: request.Page ?? 1,
             pageSize: request.PageSize ?? 15,

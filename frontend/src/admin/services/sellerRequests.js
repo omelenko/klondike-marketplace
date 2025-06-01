@@ -3,78 +3,28 @@ import apiService from '@/services/api';
 export const sellerRequestsService = {
   async getSellerRequests(params = {}) {
     try {
-      const response = await apiService.get('/api/admin/seller-requests', { params });
+      // Очищаємо пусті параметри
+      const cleanParams = Object.fromEntries(
+        Object.entries(params).filter(([_, value]) => value !== '' && value !== null && value !== undefined)
+      );
+
+      console.log('🔍 Sending request to API with params:', cleanParams);
+      const response = await apiService.get('/api/admin/seller-requests', { params: cleanParams });
+      console.log('📥 API response:', response.data);
+      console.log('📥 API response type:', typeof response.data);
+      console.log('📥 API response keys:', Object.keys(response.data || {}));
+
+      if (response.data && response.data.data) {
+        console.log('📊 Paginated data:', response.data.data);
+        console.log('📊 Paginated data keys:', Object.keys(response.data.data || {}));
+        console.log('📋 Items count:', response.data.data.Data?.length || 0);
+      }
+
       return response.data;
     } catch (error) {
-      console.error('Error fetching seller requests:', error);
-      // Return mock data if API fails
-      return {
-        requests: [
-          {
-            id: 'SR-123',
-            userId: '1',
-            userName: 'David Brown',
-            email: 'david.brown@example.com',
-            storeName: 'Tech Gadgets',
-            description: 'Selling the latest tech gadgets and accessories',
-            status: 'Pending',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2)
-          },
-          {
-            id: 'SR-122',
-            userId: '2',
-            userName: 'Sarah Miller',
-            email: 'sarah.miller@example.com',
-            storeName: 'Fashion Hub',
-            description: 'Trendy fashion items for all ages',
-            status: 'Pending',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 5)
-          },
-          {
-            id: 'SR-121',
-            userId: '3',
-            userName: 'James Wilson',
-            email: 'james.wilson@example.com',
-            storeName: 'Home Decor',
-            description: 'Beautiful home decoration items',
-            status: 'Approved',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 12),
-            approvedAt: new Date(Date.now() - 1000 * 60 * 60 * 6),
-            approvedBy: 'Admin'
-          },
-          {
-            id: 'SR-120',
-            userId: '4',
-            userName: 'Emily Davis',
-            email: 'emily.davis@example.com',
-            storeName: 'Handmade Crafts',
-            description: 'Unique handmade crafts and gifts',
-            status: 'Rejected',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
-            rejectedAt: new Date(Date.now() - 1000 * 60 * 60 * 18),
-            rejectedBy: 'Admin',
-            rejectionReason: 'Insufficient information provided'
-          },
-          {
-            id: 'SR-119',
-            userId: '5',
-            userName: 'Michael Wilson',
-            email: 'michael.wilson@example.com',
-            storeName: 'Sports Gear',
-            description: 'Quality sports equipment and apparel',
-            status: 'Approved',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 36),
-            approvedAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
-            approvedBy: 'Admin'
-          }
-        ],
-        pagination: {
-          total: 5,
-          page: 1,
-          limit: 10,
-          totalPages: 1
-        }
-      };
+      console.error('❌ Error fetching seller requests:', error);
+      console.error('❌ Error response:', error.response?.data);
+      throw new Error(error.response?.data?.message || 'Failed to load seller requests');
     }
   },
 

@@ -51,6 +51,15 @@ public class AdminUserController : BasicApiController
         return response != null ? Ok(ApiResponse<UserResponse>.SuccessWithData(response)) : NotFound(ApiResponse.Failure("User not found"));
     }
 
+    [HttpGet("{id}/detailed")]
+    public async Task<IActionResult> GetDetailedUserById([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetDetailedUserByIdQuery(id);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(ApiResponse<DetailedUserResponse>.SuccessWithData(response)) : NotFound(ApiResponse.Failure("User not found"));
+    }
+
     [HttpPost]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserCommand command, CancellationToken cancellationToken)
     {

@@ -23,16 +23,18 @@ public class AdminSellerRequestController : BasicApiController
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? filter = null,
+        [FromQuery] string? status = null,
         [FromQuery] string? orderBy = null,
         [FromQuery] bool descending = false,
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        Console.WriteLine($"🌐 AdminSellerRequestController.GetAll called with filter='{filter}', page={page}, pageSize={pageSize}");
+        Console.WriteLine($"🌐 AdminSellerRequestController.GetAll called with filter='{filter}', status='{status}', page={page}, pageSize={pageSize}");
 
         var query = new GetAllSellerRequestQuery(
             filter,
+            status,
             orderBy,
             descending,
             page,
@@ -46,6 +48,26 @@ public class AdminSellerRequestController : BasicApiController
         Console.WriteLine($"🌐 Returning API response: {System.Text.Json.JsonSerializer.Serialize(apiResponse)}");
 
         return Ok(apiResponse);
+    }
+
+    [HttpGet("pending")]
+    public async Task<IActionResult> GetPendingSellerRequests(
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetPendingSellerRequestsQuery(
+            filter,
+            orderBy,
+            descending,
+            page,
+            pageSize);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(ApiResponse<PaginatedResponse<DetailedSellerRequestResponse>>.SuccessWithData(response));
     }
 
     [HttpGet("{id}")]
@@ -64,12 +86,25 @@ public class AdminSellerRequestController : BasicApiController
     {
         var userId = GetCurrentUserId()!.Value;
 
-        var command = new AdminApproveSellerRequestCommand(id, userId);
-        var result = await _mediator.Send(command, cancellationToken);
+        // Use appropriate command based on user role
+        if (IsAdmin())
+        {
+            var command = new AdminApproveSellerRequestCommand(id, userId);
+            var result = await _mediator.Send(command, cancellationToken);
+            return result
+                ? Ok(ApiResponse.SuccessResponse("Запит на роль продавця успішно схвалено."))
+                : NotFound(ApiResponse.Failure("Запит на роль продавця не знайдено або не може бути схвалений."));
+        }
+        else if (IsModerator())
+        {
+            var command = new ModeratorApproveSellerRequestCommand(id, userId);
+            var result = await _mediator.Send(command, cancellationToken);
+            return result
+                ? Ok(ApiResponse.SuccessResponse("Запит на роль продавця успішно схвалено."))
+                : NotFound(ApiResponse.Failure("Запит на роль продавця не знайдено або не може бути схвалений."));
+        }
 
-        return result
-            ? Ok(ApiResponse.SuccessResponse("Запит на роль продавця успішно схвалено."))
-            : NotFound(ApiResponse.Failure("Запит на роль продавця не знайдено або не може бути схвалений."));
+        return Forbid("Недостатньо прав для виконання цієї операції.");
     }
 
     [HttpPost("{id}/reject")]
@@ -78,49 +113,88 @@ public class AdminSellerRequestController : BasicApiController
         [FromBody] RejectSellerRequestCommand command,
         CancellationToken cancellationToken)
     {
-        var userId = GetCurrentUserId().Value;
+        var userId = GetCurrentUserId()!.Value;
 
-        var commandWithIds = new AdminRejectSellerRequestCommand(
-            id,
-            userId,
-            command.Reason);
+        // Use appropriate command based on user role
+        if (IsAdmin())
+        {
+            var adminCommand = new AdminRejectSellerRequestCommand(
+                id,
+                userId,
+                command.Reason);
+            var result = await _mediator.Send(adminCommand, cancellationToken);
+            return result
+                ? Ok(ApiResponse.SuccessResponse("Запит на роль продавця успішно відхилено."))
+                : NotFound(ApiResponse.Failure("Запит на роль продавця не знайдено або не може бути відхилений."));
+        }
+        else if (IsModerator())
+        {
+            var moderatorCommand = new ModeratorRejectSellerRequestCommand(id, userId);
+            var result = await _mediator.Send(moderatorCommand, cancellationToken);
+            return result
+                ? Ok(ApiResponse.SuccessResponse("Запит на роль продавця успішно відхилено."))
+                : NotFound(ApiResponse.Failure("Запит на роль продавця не знайдено або не може бути відхилений."));
+        }
 
-        var result = await _mediator.Send(commandWithIds, cancellationToken);
-
-        return result
-            ? Ok(ApiResponse.SuccessResponse("Запит на роль продавця успішно відхилено."))
-            : NotFound(ApiResponse.Failure("Запит на роль продавця не знайдено або не може бути відхилений."));
+        return Forbid("Недостатньо прав для виконання цієї операції.");
     }
 
     [HttpPost("bulk-approve")]
     public async Task<IActionResult> BulkApproveSellerRequests(
-        [FromBody] AdminBulkApproveSellerRequestsCommand command,
+        [FromBody] BulkSellerRequestCommand command,
         CancellationToken cancellationToken)
     {
-        var userId = GetCurrentUserId().Value;
+        var userId = GetCurrentUserId()!.Value;
 
-        var commandWithAdminId = command with { AdminId = userId };
-        var result = await _mediator.Send(commandWithAdminId, cancellationToken);
+        // Use appropriate command based on user role
+        if (IsAdmin())
+        {
+            var adminCommand = new AdminBulkApproveSellerRequestsCommand(command.Ids, userId);
+            var result = await _mediator.Send(adminCommand, cancellationToken);
+            return Ok(ApiResponse<object>.SuccessWithData(
+                new { approvedCount = result },
+                $"Успішно схвалено {result} запитів на роль продавця."));
+        }
+        else if (IsModerator())
+        {
+            var moderatorCommand = new ModeratorBulkApproveSellerRequestsCommand(command.Ids, userId);
+            var result = await _mediator.Send(moderatorCommand, cancellationToken);
+            return Ok(ApiResponse<object>.SuccessWithData(
+                new { approvedCount = result },
+                $"Успішно схвалено {result} запитів на роль продавця."));
+        }
 
-        return Ok(ApiResponse<object>.SuccessWithData(
-            new { approvedCount = result },
-            $"Успішно схвалено {result} запитів на роль продавця."));
+        return Forbid("Недостатньо прав для виконання цієї операції.");
     }
 
     [HttpPost("bulk-reject")]
     public async Task<IActionResult> BulkRejectSellerRequests(
-        [FromBody] AdminBulkRejectSellerRequestsCommand command,
+        [FromBody] BulkSellerRequestCommand command,
         CancellationToken cancellationToken)
     {
-        var userId = GetCurrentUserId().Value;
+        var userId = GetCurrentUserId()!.Value;
 
-        var commandWithAdminId = command with { AdminId = userId };
-        var result = await _mediator.Send(commandWithAdminId, cancellationToken);
+        // Use appropriate command based on user role
+        if (IsAdmin())
+        {
+            var adminCommand = new AdminBulkRejectSellerRequestsCommand(command.Ids, userId, null);
+            var result = await _mediator.Send(adminCommand, cancellationToken);
+            return Ok(ApiResponse<object>.SuccessWithData(
+                new { rejectedCount = result },
+                $"Успішно відхилено {result} запитів на роль продавця."));
+        }
+        else if (IsModerator())
+        {
+            var moderatorCommand = new ModeratorBulkRejectSellerRequestsCommand(command.Ids, userId);
+            var result = await _mediator.Send(moderatorCommand, cancellationToken);
+            return Ok(ApiResponse<object>.SuccessWithData(
+                new { rejectedCount = result },
+                $"Успішно відхилено {result} запитів на роль продавця."));
+        }
 
-        return Ok(ApiResponse<object>.SuccessWithData(
-            new { rejectedCount = result },
-            $"Успішно відхилено {result} запитів на роль продавця."));
+        return Forbid("Недостатньо прав для виконання цієї операції.");
     }
 }
 
 public record RejectSellerRequestCommand(string? Reason);
+public record BulkSellerRequestCommand(List<Guid> Ids);

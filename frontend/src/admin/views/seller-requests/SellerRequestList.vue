@@ -10,22 +10,41 @@
         <div class="level-item">
           <div class="field has-addons">
             <div class="control">
-              <div class="select">
-                <select v-model="filters.status">
+              <input
+                class="input"
+                type="text"
+                placeholder="Search requests..."
+                v-model="searchQuery"
+                @input="debouncedSearch"
+              />
+            </div>
+            <div class="control">
+              <button class="button is-info" @click="search">
+                <span class="icon">
+                  <i class="fas fa-search"></i>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="box">
+      <div class="columns">
+        <div class="column is-4">
+          <div class="field">
+            <label class="label">Status</label>
+            <div class="control">
+              <div class="select is-fullwidth">
+                <select v-model="filters.status" @change="search">
                   <option value="">All Statuses</option>
                   <option value="pending">Pending</option>
                   <option value="approved">Approved</option>
                   <option value="rejected">Rejected</option>
                 </select>
               </div>
-            </div>
-            <div class="control">
-              <button
-                class="button is-primary"
-                @click="fetchRequests"
-                :class="{ 'is-loading': loading }">
-                Filter
-              </button>
             </div>
           </div>
         </div>
@@ -59,15 +78,15 @@
                     <div class="media-left">
                       <figure class="image is-64x64">
                         <img
-                          :src="request.user.avatar || 'https://via.placeholder.com/64'"
-                          :alt="request.user.firstName + ' ' + request.user.lastName"
+                          :src="request.user?.avatar || 'https://via.placeholder.com/64'"
+                          :alt="(request.user?.firstName || '') + ' ' + (request.user?.lastName || '')"
                           @error="handleImageError">
                       </figure>
                     </div>
                     <div class="media-content">
-                      <p class="title is-4">{{ request.user.firstName }} {{ request.user.lastName }}</p>
+                      <p class="title is-4">{{ request.user?.username || 'Unknown User' }}</p>
                       <p class="subtitle is-6">
-                        <a :href="`mailto:${request.user.email}`">{{ request.user.email }}</a>
+                        <a :href="`mailto:${request.user?.email?.value || request.user?.email}`">{{ request.user?.email?.value || request.user?.email }}</a>
                       </p>
                       <p class="subtitle is-6">
                         <status-badge
@@ -80,38 +99,31 @@
 
                   <div class="content">
                     <div class="field">
-                      <label class="label">Store Name</label>
-                      <p>{{ request.storeName }}</p>
+                      <label class="label">Company Name</label>
+                      <p>{{ request.company?.name || 'N/A' }}</p>
                     </div>
 
                     <div class="field">
-                      <label class="label">Store Description</label>
-                      <p>{{ request.storeDescription }}</p>
+                      <label class="label">Company Description</label>
+                      <p>{{ request.company?.description || 'N/A' }}</p>
                     </div>
 
                     <div class="field">
-                      <label class="label">Business Type</label>
-                      <p>{{ request.businessType }}</p>
+                      <label class="label">Contact Email</label>
+                      <p>{{ request.company?.contactEmail || 'N/A' }}</p>
                     </div>
 
                     <div class="field">
-                      <label class="label">Categories</label>
-                      <div class="tags">
-                        <span
-                          v-for="(category, index) in request.categories"
-                          :key="index"
-                          class="tag is-primary is-light">
-                          {{ category }}
-                        </span>
-                      </div>
+                      <label class="label">Contact Phone</label>
+                      <p>{{ request.company?.contactPhone || 'N/A' }}</p>
                     </div>
 
-                    <div v-if="request.additionalInfo" class="field">
+                    <div v-if="request.additionalInformation" class="field">
                       <label class="label">Additional Information</label>
-                      <p>{{ request.additionalInfo }}</p>
+                      <p>{{ request.additionalInformation }}</p>
                     </div>
 
-                    <div v-if="request.status === 'pending'" class="field is-grouped mt-4">
+                    <div v-if="request.status === 'Pending' || request.status === 0" class="field is-grouped mt-4">
                       <div class="control">
                         <button
                           class="button is-success"
@@ -136,7 +148,7 @@
                       </div>
                     </div>
 
-                    <div v-else-if="request.status === 'approved'" class="field mt-4">
+                    <div v-else-if="request.status === 'Approved' || request.status === 1" class="field mt-4">
                       <router-link
                         :to="`/admin/users/${request.userId}`"
                         class="button is-info">
@@ -147,7 +159,7 @@
                       </router-link>
                     </div>
 
-                    <div v-else-if="request.status === 'rejected'" class="field mt-4">
+                    <div v-else-if="request.status === 'Rejected' || request.status === 2" class="field mt-4">
                       <p class="has-text-danger">
                         <span class="icon">
                           <i class="fas fa-info-circle"></i>
@@ -177,7 +189,7 @@
     <confirm-dialog
       :is-open="showApproveModal"
       title="Approve Seller Request"
-      :message="`Are you sure you want to approve ${requestToProcess?.user?.firstName} ${requestToProcess?.user?.lastName}'s seller request?`"
+      :message="`Are you sure you want to approve ${requestToProcess?.user?.username}'s seller request?`"
       confirm-text="Approve"
       cancel-text="Cancel"
       confirm-button-class="is-success"
@@ -193,7 +205,7 @@
           <button class="delete" aria-label="close" @click="cancelProcess"></button>
         </header>
         <section class="modal-card-body">
-          <p>Are you sure you want to reject {{ requestToProcess?.user?.firstName }} {{ requestToProcess?.user?.lastName }}'s seller request?</p>
+          <p>Are you sure you want to reject {{ requestToProcess?.user?.username }}'s seller request?</p>
 
           <div class="field mt-4">
             <label class="label">Reason for Rejection (Optional)</label>
@@ -226,10 +238,25 @@ import { sellerRequestsService } from '@/admin/services/seller-requests';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
+// Utility function for debouncing
+const debounce = (func, wait) => {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func(...args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+};
 
 // State
 const requests = ref([]);
 const loading = ref(false);
+const searchQuery = ref('');
+
+// Pagination
 const currentPage = ref(1);
 const totalPages = ref(1);
 const totalItems = ref(0);
@@ -256,6 +283,7 @@ const fetchRequests = async (page = 1) => {
     const params = {
       page: currentPage.value,
       pageSize: itemsPerPage.value,
+      filter: searchQuery.value,
       status: filters.status
     };
 
@@ -263,27 +291,56 @@ const fetchRequests = async (page = 1) => {
     const response = await sellerRequestsService.getSellerRequests(params);
     console.log('📥 Raw API response:', response);
 
-    if (response && response.requests) {
-      requests.value = response.requests.map(request => ({
-        ...request,
-        processing: false
-      }));
-      console.log('✅ Processed requests:', requests.value);
-    } else {
-      console.warn('⚠️ No requests found in response structure:', response);
-      requests.value = [];
+    // Спрощена обробка - перевіряємо всі можливі варіанти структури
+    let requestsData = [];
+    let paginationData = {};
+
+    if (response) {
+      // Варіант 1: { success: true, data: { data: [...], total: ..., etc } } - ПРАВИЛЬНИЙ!
+      if (response.success && response.data && response.data.data) {
+        requestsData = response.data.data;
+        paginationData = response.data;
+      }
+      // Варіант 2: { success: true, data: { Data: [...], Total: ..., etc } }
+      else if (response.success && response.data && response.data.Data) {
+        requestsData = response.data.Data;
+        paginationData = response.data;
+      }
+      // Варіант 3: { Data: [...], Total: ..., etc } (пряма відповідь)
+      else if (response.Data) {
+        requestsData = response.Data;
+        paginationData = response;
+      }
+      // Варіант 4: [...] (масив даних)
+      else if (Array.isArray(response)) {
+        requestsData = response;
+      }
+      // Варіант 5: { data: [...] }
+      else if (response.data && Array.isArray(response.data)) {
+        requestsData = response.data;
+      }
     }
 
-    if (response && response.pagination) {
-      totalPages.value = response.pagination.totalPages;
-      totalItems.value = response.pagination.total;
-      currentPage.value = response.pagination.page;
-      console.log('📊 Pagination info:', {
-        totalPages: totalPages.value,
-        totalItems: totalItems.value,
-        currentPage: currentPage.value
-      });
-    }
+    console.log('📋 Final requests data:', requestsData);
+    console.log('📊 Final pagination data:', paginationData);
+
+    // Встановлюємо дані
+    requests.value = requestsData.map(request => ({
+      ...request,
+      processing: false
+    }));
+
+    // Встановлюємо пагінацію (API повертає з малих літер!)
+    totalPages.value = paginationData.lastPage || paginationData.LastPage || 1;
+    totalItems.value = paginationData.total || paginationData.Total || requestsData.length;
+    currentPage.value = paginationData.currentPage || paginationData.CurrentPage || 1;
+
+    console.log('✅ Final state:', {
+      requestsCount: requests.value.length,
+      totalPages: totalPages.value,
+      totalItems: totalItems.value,
+      currentPage: currentPage.value
+    });
   } catch (error) {
     console.error('❌ Error fetching seller requests:', error);
     console.error('❌ Error details:', error.response?.data || error.message);
@@ -291,6 +348,13 @@ const fetchRequests = async (page = 1) => {
     loading.value = false;
   }
 };
+
+const search = () => {
+  currentPage.value = 1;
+  fetchRequests();
+};
+
+const debouncedSearch = debounce(search, 300);
 
 // Handle page change
 const handlePageChange = (page) => {
