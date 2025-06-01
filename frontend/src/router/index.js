@@ -1,12 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import store from '../store';
+import HomePage from '../views/home/HomePage.vue';
+import LoginPage from '../views/auth/LoginPage.vue';
+import RegisterPage from '../views/auth/RegisterPage.vue';
+import UserProfile from '../views/profile/UserProfile.vue';
+import UserDashboardPage from '../views/UserDashboardPage.vue';
 
 // Lazy-loaded components
 const Home = () => import('../views/home/HomePage.vue');
 const Login = () => import('../views/auth/LoginPage.vue');
 const Register = () => import('../views/auth/RegisterPage.vue');
 const Dashboard = () => import('../views/Dashboard.vue');
-const UserProfile = () => import('../views/profile/UserProfile.vue');
 const Cart = () => import('../views/CartPage.vue');
 const NotFound = () => import('../views/NotFoundPage.vue');
 
@@ -59,33 +63,15 @@ const AdminSecurity = () => import('../admin/views/Security.vue');
 const AdminReports = () => import('../admin/views/Reports.vue');
 
 const routes = [
-  {
-    path: '/',
-    name: 'Home',
-    component: Home
-  },
-  {
-    path: '/login',
-    name: 'Login',
-    component: Login,
-    meta: { guestOnly: true }
-  },
-  {
-    path: '/register',
-    name: 'Register',
-    component: Register,
-    meta: { guestOnly: true }
-  },
-  {
-    path: '/dashboard',
-    name: 'Dashboard',
-    component: Dashboard,
-    meta: { requiresAuth: true }
+  { path: '/', name: 'Home', component: HomePage },
+  { path: '/login', name: 'Login', component: LoginPage, meta: { guestOnly: true } },
+  { path: '/register', name: 'Register', component: RegisterPage, meta: { guestOnly: true } },
+  { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true }
   },
   {
     path: '/profile',
     name: 'Profile',
-    component: Profile,
+    component: UserProfile,
     meta: { requiresAuth: true }
   },
   {

@@ -12,7 +12,7 @@
 
     <div class="sidebar-header">
       <div class="logo-container">
-        <img src="@/assets/images/klondike-logo.svg" alt="Klondike" class="logo" />
+        <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
         <h2 class="title is-5 has-text-white">Klondike Admin</h2>
       </div>
     </div>

@@ -3,7 +3,7 @@
     <!-- Hero Banner -->
     <div class="hero-banner">
       <div class="banner-container">
-        <img src="/img/spring-banner.jpg" alt="Spring Banner" class="banner-image" />
+        <img src="@/assets/images/spring-banner.jpg" alt="Spring Banner" class="banner-image" />
         <div class="banner-text">
           <h2>ЗУСТРІЧАЙ ВЕШНЮ ПРАВИЛЬНО</h2>
         </div>
@@ -47,10 +47,10 @@
 </template>
 
 <script setup>
-import TopProducts from '../components/TopProducts.vue';
-import RecommendedProducts from '../components/RecommendedProducts.vue';
-import HouseholdAppliances from '../components/HouseholdAppliances.vue';
-import HomeCategories from '../components/HomeCategories.vue';
+import TopProducts from '@/components/home/TopProducts.vue';
+import RecommendedProducts from '@/components/home/RecommendedProducts.vue';
+import HouseholdAppliances from '@/components/home/HouseholdAppliances.vue';
+import HomeCategories from '@/components/home/HomeCategories.vue';
 </script>
 
 <style scoped>

@@ -2,7 +2,7 @@
   <div class="register-container">
     <div class="register-form">
       <div class="logo-container">
-        <img src="@/assets/images/klondike-logo.svg" alt="Klondike" class="logo" />
+        <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
       </div>
 
       <h2 class="register-title">Реєстрація</h2>
@@ -15,7 +15,7 @@
         <div class="form-group">
           <label for="email" class="form-label">Електронна пошта</label>
           <div class="input-wrapper" :class="{ 'has-error': errors.email, 'is-valid': isFieldValid('email') }">
-            <Field name="email" type="text" class="form-input" id="email" placeholder="Введіть електронну пошту" />
+            <Field name="email" type="text" class="form-input" id="email.id" placeholder="Введіть електронну пошту" />
             <div class="validation-icon">
               <i class="fas fa-exclamation-circle error-icon" v-if="errors.email"></i>
               <i class="fas fa-check-circle valid-icon" v-if="isFieldValid('email')"></i>
@@ -82,7 +82,7 @@
       </div>
 
       <button class="social-button google-button" @click="handleGoogleLogin" type="button">
-        <img src="@/assets/images/google-icon.svg" alt="Google" class="social-icon" />
+        <img src="@/assets/images/icons/google-icon.svg" alt="Google" class="social-icon" />
         Google
       </button>
 
@@ -91,7 +91,7 @@
 
       <!-- Apple login is not implemented yet -->
       <button class="social-button apple-button" disabled title="Apple login is not available yet">
-        <img src="@/assets/images/apple-icon.svg" alt="Apple" class="social-icon" />
+        <img src="@/assets/images/icons/apple-icon.svg" alt="Apple" class="social-icon" />
         Apple
       </button>
 
@@ -144,8 +144,8 @@ export default {
     const successful = ref(false);
     const showPassword = ref(false);
 
-    const { errorMessage: emailerror,; value: emailvalue } = useField('email');
-    const { errorMessage: passworderror,; value: passwordvalue } = useField('password');
+    const { errorMessage: emailerror, value: emailvalue } = useField('email');
+    const { errorMessage: passworderror, value: passwordvalue } = useField('password');
 
     const errors = computed(() => ({
       email: !!emailError.value,

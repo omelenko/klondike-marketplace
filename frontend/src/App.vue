@@ -9,7 +9,7 @@
 
         <div class="logo-container">
           <router-link to="/">
-            <img src="@/assets/images/klondike-logo.svg" alt="Klondike" class="logo" />
+            <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
           </router-link>
         </div>
         

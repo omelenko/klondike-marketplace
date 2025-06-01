@@ -60,7 +60,7 @@
       </div>
 
       <button class="social-button google-button" @click="handleGoogleLogin" type="button">
-        <img src="@/assets/images/google-icon.svg" alt="Google" class="social-icon" />
+        <img src="@/assets/images/icons/google-icon.svg" alt="Google" class="social-icon" />
         Google
       </button>
 
@@ -69,7 +69,7 @@
 
       <!-- Apple login is not implemented yet -->
       <button class="social-button apple-button" disabled title="Apple login is not available yet">
-        <img src="@/assets/images/apple-icon.svg" alt="Apple" class="social-icon" />
+        <img src="@/assets/images/icons/apple-icon.svg" alt="Apple" class="social-icon" />
         Apple
       </button>
 
