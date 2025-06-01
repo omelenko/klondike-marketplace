@@ -25,6 +25,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand>
 
         user.EmailConfirmationToken = null;
         user.EmailConfirmedAt = DateTime.UtcNow;
+        user.EmailConfirmed = true;
         await _userRepository.UpdateAsync(user, cancellationToken);
     }
 }

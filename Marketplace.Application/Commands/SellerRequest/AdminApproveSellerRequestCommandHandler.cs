@@ -1,5 +1,5 @@
-﻿﻿﻿using MediatR;
-using Marketplace.Domain.Repositories;
+﻿using Marketplace.Domain.Repositories;
+using MediatR;
 
 namespace Marketplace.Application.Commands.SellerRequest;
 
@@ -7,43 +7,46 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
 {
     private readonly ISellerRequestRepository _repository;
     private readonly ICompanyUserRepository _companyUserRepository;
+    private readonly IUserRepository _userRepository;
 
     public AdminApproveSellerRequestCommandHandler(
         ISellerRequestRepository repository,
-        ICompanyUserRepository companyUserRepository)
+        ICompanyUserRepository companyUserRepository,
+        IUserRepository userRepository)
     {
         _repository = repository;
         _companyUserRepository = companyUserRepository;
+        _userRepository = userRepository;
     }
 
     public async Task<bool> Handle(AdminApproveSellerRequestCommand request, CancellationToken cancellationToken)
     {
-        try
+        // Отримуємо запит на роль продавця
+        var sellerRequest = await _repository.GetByIdAsync(request.RequestId, cancellationToken);
+        if (sellerRequest == null)
         {
-            // Отримуємо запит на роль продавця
-            var sellerRequest = await _repository.GetByIdAsync(request.RequestId, cancellationToken);
-            if (sellerRequest == null)
-            {
-                return false;
-            }
-
-            // Схвалюємо запит
-            await _repository.ApproveAsync(request.RequestId, request.AdminId, cancellationToken);
-
-            // Додаємо користувача до компанії як продавця
-            var companyUser = new Domain.Entities.CompanyUser(
-                sellerRequest.UserId,
-                sellerRequest.CompanyId,
-                false // Не власник
-            );
-
-            await _companyUserRepository.AddAsync(companyUser, cancellationToken);
-
-            return true;
+            throw new InvalidOperationException($"Запит з ID {request.RequestId} не знайдено.");
         }
-        catch
+
+        var user = await _userRepository.GetByIdAsync(sellerRequest.UserId, cancellationToken);
+        if (user == null)
         {
-            return false;
+            throw new InvalidOperationException($"Користувача з ID {sellerRequest.UserId} не знайдено.");
         }
+
+        user.UpdateRole(Domain.Entities.Role.Seller);
+
+        // Додаємо користувача до компанії як продавця
+        var companyUser = new Domain.Entities.CompanyUser(
+            sellerRequest.CompanyId,
+            sellerRequest.UserId,
+            false // Не власник
+        );
+        // Схвалюємо запит
+        await _repository.ApproveAsync(request.RequestId, request.AdminId, cancellationToken);
+
+        await _companyUserRepository.AddAsync(companyUser, cancellationToken);
+
+        return true;
     }
 }

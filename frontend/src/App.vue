@@ -1,21 +1,23 @@
 <template>
   <div class="app-container">
     <!-- Global Loading Component -->
+
     <global-loading :is-loading="isLoading" :message="loadingMessage" />
 
     <header class="header" v-if="showHeader">
       <div class="header-content">
-        <div class="header-left">
-          <button class="catalog-btn">
-            <i class="fas fa-th-large"></i>
-            Каталог
-          </button>
-        </div>
 
         <div class="logo-container">
           <router-link to="/">
             <img src="@/assets/images/klondike-logo.svg" alt="Klondike" class="logo" />
           </router-link>
+        </div>
+        
+        <div class="header-left">
+          <button class="catalog-btn catalog">
+            <i class="fas fa-th-large"></i>
+            Каталог
+          </button>
         </div>
 
         <div class="search-container">
@@ -56,7 +58,7 @@
     <footer class="footer" v-if="showFooter">
       <div class="footer-content">
         <div class="footer-logo">
-          <img src="@/assets/images/klondike-logo.svg" alt="Klondike" class="logo" />
+          <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
         </div>
 
         <div class="footer-section">
@@ -189,6 +191,7 @@ export default {
 </script>
 
 <style>
+@import './assets/css/main-menu.css';
 @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css');
 .app-container {
   min-height: 100vh;

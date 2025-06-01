@@ -2,14 +2,13 @@ import { createRouter, createWebHistory } from 'vue-router';
 import store from '../store';
 
 // Lazy-loaded components
-const Home = () => import('../views/Home.vue');
-const Login = () => import('../views/Login.vue');
-const Register = () => import('../views/Register.vue');
+const Home = () => import('../views/home/HomePage.vue');
+const Login = () => import('../views/auth/LoginPage.vue');
+const Register = () => import('../views/auth/RegisterPage.vue');
 const Dashboard = () => import('../views/Dashboard.vue');
-const Profile = () => import('../views/Profile.vue');
 const UserProfile = () => import('../views/profile/UserProfile.vue');
-const Cart = () => import('../views/Cart.vue');
-const NotFound = () => import('../views/NotFound.vue');
+const Cart = () => import('../views/CartPage.vue');
+const NotFound = () => import('../views/NotFoundPage.vue');
 
 // Admin components
 const AdminLayout = () => import('../admin/layouts/AdminLayout.vue');

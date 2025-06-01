@@ -1,4 +1,4 @@
-﻿﻿﻿using Marketplace.Application.Commands.SellerRequest;
+﻿using Marketplace.Application.Commands.SellerRequest;
 using Marketplace.Application.Queries.SellerRequest;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
@@ -62,7 +62,7 @@ public class AdminSellerRequestController : BasicApiController
     [HttpPost("{id}/approve")]
     public async Task<IActionResult> ApproveSellerRequest([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        var userId = GetCurrentUserId().Value;
+        var userId = GetCurrentUserId()!.Value;
 
         var command = new AdminApproveSellerRequestCommand(id, userId);
         var result = await _mediator.Send(command, cancellationToken);

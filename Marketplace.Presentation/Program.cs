@@ -107,6 +107,16 @@ internal class Program
 
             });
 
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy("AllowVueApp", policy =>
+            {
+                policy.WithOrigins("http://localhost:8081")
+                      .AllowAnyMethod()
+                      .AllowAnyHeader();
+            });
+        });
+
         builder.Services.AddAuthorization(options =>
         {
             options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
@@ -116,6 +126,8 @@ internal class Program
     private static void ConfigureMiddleware(WebApplication app)
     {
         // Global exception handling middleware should be first in the pipeline
+
+
         app.UseGlobalExceptionHandling();
 
         if (app.Environment.IsDevelopment())

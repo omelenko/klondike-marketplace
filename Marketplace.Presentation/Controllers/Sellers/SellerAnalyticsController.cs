@@ -1,4 +1,4 @@
-﻿﻿using Marketplace.Application.Queries.Analytics;
+﻿using Marketplace.Application.Queries.Analytics;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
 using MediatR;
@@ -25,7 +25,7 @@ public class SellerAnalyticsController : BasicApiController
         [FromQuery] DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
-        var userId = GetCurrentUserId().Value;
+        var userId = GetCurrentUserId()!.Value;
 
         var query = new GetSellerProductAnalyticsQuery(userId, startDate, endDate);
         var response = await _mediator.Send(query, cancellationToken);
@@ -41,7 +41,7 @@ public class SellerAnalyticsController : BasicApiController
         [FromQuery] DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
-        var userId = GetCurrentUserId().Value;
+        var userId = GetCurrentUserId()!.Value;
 
         var query = new GetSellerOrderAnalyticsQuery(userId, startDate, endDate);
         var response = await _mediator.Send(query, cancellationToken);
@@ -58,7 +58,7 @@ public class SellerAnalyticsController : BasicApiController
         [FromQuery] DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
-        var userId = GetCurrentUserId().Value;
+        var userId = GetCurrentUserId()!.Value;
 
         var query = new GetSellerCompanyAnalyticsQuery(userId, startDate, endDate);
         var response = await _mediator.Send(query, cancellationToken);

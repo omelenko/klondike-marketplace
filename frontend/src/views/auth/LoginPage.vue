@@ -2,7 +2,7 @@
   <div class="login-container">
     <div class="login-form">
       <div class="logo-container">
-        <img src="@/assets/images/klondike-logo.svg" alt="Klondike" class="logo" />
+        <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
       </div>
 
       <h2 class="login-title">Увійти в акаунт</h2>

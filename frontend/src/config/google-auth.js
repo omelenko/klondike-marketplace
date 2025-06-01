@@ -87,10 +87,6 @@ export function promptGoogleSignIn(timeoutMs = 30000) {
     }
 
     // Set a timeout to prevent infinite waiting
-    const timeoutId = setTimeout(() => {
-      console.warn('Google Sign-In prompt timed out after', timeoutMs, 'ms');
-      reject(new Error('Google Sign-In timed out. Please try again.'));
-    }, timeoutMs);
 
     try {
       // Prompt the user to select an account
@@ -133,7 +129,9 @@ export function promptGoogleSignIn(timeoutMs = 30000) {
           } else {
             reject(new Error('Google Sign-In was dismissed. Please try again.'));
           }
-        } else {
+        } 
+        else 
+        {
           // This is a success case - the prompt was shown without issues
           resolve();
         }
@@ -144,5 +142,10 @@ export function promptGoogleSignIn(timeoutMs = 30000) {
       console.error('Error prompting Google Sign-In:', error);
       reject(error);
     }
+    
+    const timeoutId = setTimeout(() => {
+      console.warn('Google Sign-In prompt timed out after', timeoutMs, 'ms');
+      reject(new Error('Google Sign-In timed out. Please try again.'));
+    }, timeoutMs);
   });
 }
