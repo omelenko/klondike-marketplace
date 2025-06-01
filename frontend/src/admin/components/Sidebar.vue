@@ -33,6 +33,9 @@
         <a @click.prevent="navigateTo('/admin/seller-requests')" class="panel-block" :class="{ 'is-active': isActive('/admin/seller-requests') }">
           <span class="panel-icon"><i class="fas fa-user-plus"></i></span> Seller Applications
         </a>
+        <a @click.prevent="navigateTo('/admin/companies')" class="panel-block" :class="{ 'is-active': isActive('/admin/companies') }">
+          <span class="panel-icon"><i class="fas fa-building"></i></span> Companies
+        </a>
       </div>
 
       <p class="menu-label">Catalog</p>
@@ -52,6 +55,26 @@
         </a>
         <a @click.prevent="navigateTo('/admin/reports')" class="panel-block" :class="{ 'is-active': isActive('/admin/reports') }">
           <span class="panel-icon"><i class="fas fa-chart-bar"></i></span> Reports
+        </a>
+      </div>
+
+      <p class="menu-label">Communication</p>
+      <div class="menu-list">
+        <a @click.prevent="navigateTo('/admin/reviews')" class="panel-block" :class="{ 'is-active': isActive('/admin/reviews') }">
+          <span class="panel-icon"><i class="fas fa-star"></i></span> Reviews
+        </a>
+        <a @click.prevent="navigateTo('/admin/ratings')" class="panel-block" :class="{ 'is-active': isActive('/admin/ratings') }">
+          <span class="panel-icon"><i class="fas fa-star-half-alt"></i></span> Ratings
+        </a>
+        <a @click.prevent="navigateTo('/admin/chats')" class="panel-block" :class="{ 'is-active': isActive('/admin/chats') }">
+          <span class="panel-icon"><i class="fas fa-comments"></i></span> Chats
+        </a>
+      </div>
+
+      <p class="menu-label">System</p>
+      <div class="menu-list">
+        <a @click.prevent="navigateTo('/admin/addresses')" class="panel-block" :class="{ 'is-active': isActive('/admin/addresses') }">
+          <span class="panel-icon"><i class="fas fa-map-marker-alt"></i></span> Addresses
         </a>
       </div>
 
@@ -148,6 +171,11 @@ const navigateTo = (path) => {
   else if (path === '/admin/categories') routeName = 'AdminCategories';
   else if (path === '/admin/orders') routeName = 'AdminOrders';
   else if (path === '/admin/seller-requests') routeName = 'AdminSellerRequests';
+  else if (path === '/admin/companies') routeName = 'AdminCompanies';
+  else if (path === '/admin/reviews') routeName = 'AdminReviews';
+  else if (path === '/admin/ratings') routeName = 'AdminRatings';
+  else if (path === '/admin/chats') routeName = 'AdminChats';
+  else if (path === '/admin/addresses') routeName = 'AdminAddresses';
   else if (path === '/admin/settings') routeName = 'AdminSettings';
   else if (path === '/admin/reports') routeName = 'AdminReports';
   else if (path === '/admin/security') routeName = 'AdminSecurity';

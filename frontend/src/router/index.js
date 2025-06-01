@@ -36,6 +36,25 @@ const AdminOrderDetail = () => import('../admin/views/orders/OrderDetail.vue');
 // Admin Seller Requests
 const AdminSellerRequests = () => import('../admin/views/seller-requests/SellerRequestList.vue');
 const AdminSellerRequestDetail = () => import('../admin/views/seller-requests/SellerRequestDetail.vue');
+
+// Admin Companies
+const AdminCompanies = () => import('../admin/views/companies/CompanyList.vue');
+const AdminCompanyDetail = () => import('../admin/views/companies/CompanyDetail.vue');
+
+// Admin Reviews
+const AdminReviews = () => import('../admin/views/reviews/ReviewList.vue');
+const AdminReviewDetail = () => import('../admin/views/reviews/ReviewDetail.vue');
+
+// Admin Ratings
+const AdminRatings = () => import('../admin/views/ratings/RatingList.vue');
+
+// Admin Chats
+const AdminChats = () => import('../admin/views/chats/ChatList.vue');
+const AdminChatDetail = () => import('../admin/views/chats/ChatDetail.vue');
+
+// Admin Addresses
+const AdminAddresses = () => import('../admin/views/addresses/AddressList.vue');
+
 const AdminSettings = () => import('../admin/views/Settings.vue');
 const AdminSecurity = () => import('../admin/views/Security.vue');
 const AdminReports = () => import('../admin/views/Reports.vue');
@@ -161,6 +180,46 @@ const routes = [
         path: 'seller-requests/:id',
         name: 'AdminSellerRequestDetail',
         component: AdminSellerRequestDetail
+      },
+      {
+        path: 'companies',
+        name: 'AdminCompanies',
+        component: AdminCompanies
+      },
+      {
+        path: 'companies/:id',
+        name: 'AdminCompanyDetail',
+        component: AdminCompanyDetail
+      },
+      {
+        path: 'reviews',
+        name: 'AdminReviews',
+        component: AdminReviews
+      },
+      {
+        path: 'reviews/:id',
+        name: 'AdminReviewDetail',
+        component: AdminReviewDetail
+      },
+      {
+        path: 'ratings',
+        name: 'AdminRatings',
+        component: AdminRatings
+      },
+      {
+        path: 'chats',
+        name: 'AdminChats',
+        component: AdminChats
+      },
+      {
+        path: 'chats/:id',
+        name: 'AdminChatDetail',
+        component: AdminChatDetail
+      },
+      {
+        path: 'addresses',
+        name: 'AdminAddresses',
+        component: AdminAddresses
       },
       {
         path: 'settings',

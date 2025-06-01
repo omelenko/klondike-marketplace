@@ -447,6 +447,7 @@ namespace Marketplace.Infrastructure.Migrations
                     ApprovedByUser = table.Column<Guid>(type: "uuid", nullable: true),
                     RejectedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     RejectedByUser = table.Column<Guid>(type: "uuid", nullable: true),
+                    RejectionReason = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>

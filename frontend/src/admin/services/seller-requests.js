@@ -6,20 +6,29 @@ export const sellerRequestsService = {
       // Тепер всі користувачі (адміністратори та модератори) використовують той самий URL
       const url = '/api/admin/seller-requests';
 
+      // Очищаємо пусті параметри
+      const cleanParams = Object.fromEntries(
+        Object.entries(params).filter(([_, value]) => value !== '' && value !== null && value !== undefined)
+      );
+
       console.log(`🌐 Making API call to ${url} with params:`, params);
-      const response = await apiService.get(url, { params });
+      console.log(`🧹 Clean params:`, cleanParams);
+      const response = await apiService.get(url, { params: cleanParams });
       console.log(`🌐 Full API response:`, response);
       console.log(`🌐 Response status:`, response.status);
       console.log(`🌐 Response data:`, response.data);
 
       if (response.data && response.data.success && response.data.data) {
+        const paginatedData = response.data.data;
+        console.log('📊 Paginated data structure:', paginatedData);
+
         const result = {
-          requests: response.data.data.items || response.data.data,
+          requests: paginatedData.data || paginatedData.items || [],
           pagination: {
-            total: response.data.data.totalItems || response.data.data.total || 0,
-            page: response.data.data.currentPage || response.data.data.page || 1,
-            limit: response.data.data.pageSize || response.data.data.limit || 10,
-            totalPages: response.data.data.totalPages || Math.ceil((response.data.data.totalItems || 0) / (response.data.data.pageSize || 10))
+            total: paginatedData.totalItems || paginatedData.total || 0,
+            page: paginatedData.currentPage || paginatedData.page || 1,
+            limit: paginatedData.pageSize || paginatedData.limit || 10,
+            totalPages: paginatedData.totalPages || Math.ceil((paginatedData.totalItems || 0) / (paginatedData.pageSize || 10))
           }
         };
         console.log(`🌐 Processed result:`, result);

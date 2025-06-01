@@ -91,8 +91,8 @@
               <div class="info-group">
                 <h3 class="info-label">Role</h3>
                 <p class="info-value">
-                  <span class="tag" :class="getRoleClass(user.role)">
-                    {{ formatRole(user.role) }}
+                  <span class="tag" :class="getRoleClass(user.roleString || user.role)">
+                    {{ formatRole(user.roleString || user.role) }}
                   </span>
                 </p>
               </div>
@@ -106,7 +106,80 @@
 
               <div class="info-group">
                 <h3 class="info-label">Last Login</h3>
-                <p class="info-value">{{ user.lastLogin ? formatDate(user.lastLogin) : 'Never' }}</p>
+                <p class="info-value">{{ user.lastSeenAt ? formatDate(user.lastSeenAt) : 'Never' }}</p>
+              </div>
+
+              <div class="info-group" v-if="user.emailConfirmed">
+                <h3 class="info-label">Email Confirmed</h3>
+                <p class="info-value">
+                  <span class="tag is-success">
+                    <span class="icon">
+                      <i class="fas fa-check"></i>
+                    </span>
+                    <span>{{ formatDate(user.emailConfirmedAt) }}</span>
+                  </span>
+                </p>
+              </div>
+
+              <div class="info-group" v-if="user.isApproved">
+                <h3 class="info-label">Approved</h3>
+                <p class="info-value">
+                  <span class="tag is-success">
+                    <span class="icon">
+                      <i class="fas fa-check"></i>
+                    </span>
+                    <span>{{ formatDate(user.approvedAt) }}</span>
+                  </span>
+                  <br>
+                  <small v-if="user.approvedByUsername">by {{ user.approvedByUsername }}</small>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Statistics -->
+          <div class="card mt-4" v-if="user.statistics">
+            <div class="card-header">
+              <p class="card-header-title">Statistics</p>
+            </div>
+            <div class="card-content">
+              <div class="columns is-multiline">
+                <div class="column is-6">
+                  <div class="info-group">
+                    <h3 class="info-label">Total Orders</h3>
+                    <p class="info-value">{{ user.statistics.totalOrders }}</p>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="info-group">
+                    <h3 class="info-label">Total Spent</h3>
+                    <p class="info-value">{{ formatCurrency(user.statistics.totalSpent) }}</p>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="info-group">
+                    <h3 class="info-label">Reviews Given</h3>
+                    <p class="info-value">{{ user.statistics.totalReviews }}</p>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="info-group">
+                    <h3 class="info-label">Average Rating</h3>
+                    <p class="info-value">{{ user.statistics.averageRatingGiven.toFixed(1) }}/5</p>
+                  </div>
+                </div>
+                <div class="column is-6" v-if="user.statistics.totalCompanies > 0">
+                  <div class="info-group">
+                    <h3 class="info-label">Companies</h3>
+                    <p class="info-value">{{ user.statistics.totalCompanies }}</p>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="info-group">
+                    <h3 class="info-label">Active Chats</h3>
+                    <p class="info-value">{{ user.statistics.activeChats }}</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -185,7 +258,7 @@
                         <th>Date</th>
                         <th>Total</th>
                         <th>Status</th>
-                        <th>Payment</th>
+                        <th>Items</th>
                         <th>Actions</th>
                       </tr>
                     </thead>
@@ -193,16 +266,16 @@
                       <tr v-for="order in userOrders" :key="order.id">
                         <td>{{ order.id }}</td>
                         <td>{{ formatDate(order.createdAt) }}</td>
-                        <td>{{ formatCurrency(order.total) }}</td>
+                        <td>{{ formatCurrency(order.totalAmount) }} {{ order.currency }}</td>
                         <td>
-                          <status-badge
-                            :status="order.status"
-                            type="order" />
+                          <span class="tag" :class="getOrderStatusClass(order.status)">
+                            {{ order.status }}
+                          </span>
                         </td>
                         <td>
-                          <status-badge
-                            :status="order.paymentStatus"
-                            type="payment" />
+                          <span class="tag is-info">
+                            {{ order.itemsCount }} items
+                          </span>
                         </td>
                         <td>
                           <div class="buttons are-small">
@@ -219,6 +292,144 @@
                       </tr>
                     </tbody>
                   </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Companies -->
+          <div class="card mt-4" v-if="user.companies && user.companies.length > 0">
+            <div class="card-header">
+              <p class="card-header-title">Companies</p>
+            </div>
+            <div class="card-content">
+              <div class="table-container">
+                <table class="table is-fullwidth is-hoverable">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                      <th>Created</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="company in user.companies" :key="company.id">
+                      <td>
+                        <strong>{{ company.name }}</strong>
+                        <br>
+                        <small v-if="company.description">{{ company.description }}</small>
+                      </td>
+                      <td>
+                        <span class="tag" :class="company.isOwner ? 'is-warning' : 'is-info'">
+                          {{ company.isOwner ? 'Owner' : 'Member' }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="tag" :class="company.isApproved ? 'is-success' : 'is-warning'">
+                          {{ company.isApproved ? 'Approved' : 'Pending' }}
+                        </span>
+                      </td>
+                      <td>{{ formatDate(company.createdAt) }}</td>
+                      <td>
+                        <div class="buttons are-small">
+                          <router-link
+                            :to="`/admin/companies/${company.id}`"
+                            class="button is-info"
+                            title="View Company">
+                            <span class="icon is-small">
+                              <i class="fas fa-eye"></i>
+                            </span>
+                          </router-link>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reviews -->
+          <div class="card mt-4" v-if="user.reviews && user.reviews.length > 0">
+            <div class="card-header">
+              <p class="card-header-title">Recent Reviews</p>
+            </div>
+            <div class="card-content">
+              <div class="table-container">
+                <table class="table is-fullwidth is-hoverable">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Rating</th>
+                      <th>Comment</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="review in user.reviews" :key="review.id">
+                      <td>
+                        <router-link :to="`/admin/products/${review.productId}`">
+                          {{ review.productName }}
+                        </router-link>
+                      </td>
+                      <td>
+                        <div class="stars">
+                          <span v-for="i in 5" :key="i" class="star" :class="{ 'is-active': i <= review.rating }">
+                            <i class="fas fa-star"></i>
+                          </span>
+                        </div>
+                      </td>
+                      <td>{{ review.comment || 'No comment' }}</td>
+                      <td>{{ formatDate(review.createdAt) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Seller Request -->
+          <div class="card mt-4" v-if="user.sellerRequest">
+            <div class="card-header">
+              <p class="card-header-title">Seller Request</p>
+            </div>
+            <div class="card-content">
+              <div class="columns">
+                <div class="column is-6">
+                  <div class="info-group">
+                    <h3 class="info-label">Status</h3>
+                    <p class="info-value">
+                      <span class="tag" :class="getSellerRequestStatusClass(user.sellerRequest.status)">
+                        {{ user.sellerRequest.status }}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="info-group">
+                    <h3 class="info-label">Requested</h3>
+                    <p class="info-value">{{ formatDate(user.sellerRequest.createdAt) }}</p>
+                  </div>
+                </div>
+                <div class="column is-6" v-if="user.sellerRequest.processedAt">
+                  <div class="info-group">
+                    <h3 class="info-label">Processed</h3>
+                    <p class="info-value">{{ formatDate(user.sellerRequest.processedAt) }}</p>
+                  </div>
+                </div>
+                <div class="column is-6" v-if="user.sellerRequest.processedByUsername">
+                  <div class="info-group">
+                    <h3 class="info-label">Processed By</h3>
+                    <p class="info-value">{{ user.sellerRequest.processedByUsername }}</p>
+                  </div>
+                </div>
+                <div class="column is-12" v-if="user.sellerRequest.reason">
+                  <div class="info-group">
+                    <h3 class="info-label">Reason</h3>
+                    <p class="info-value">{{ user.sellerRequest.reason }}</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -363,9 +574,11 @@
             <div class="control">
               <div class="select is-fullwidth">
                 <select v-model="userForm.role" required>
-                  <option value="admin">Admin</option>
-                  <option value="seller">Seller</option>
                   <option value="buyer">Buyer</option>
+                  <option value="seller">Seller</option>
+                  <option value="sellerowner">Seller Owner</option>
+                  <option value="moderator">Moderator</option>
+                  <option value="admin">Admin</option>
                 </select>
               </div>
             </div>
@@ -462,8 +675,21 @@ const fetchUser = async () => {
   error.value = null;
 
   try {
-    const data = await usersService.getUserById(userId.value);
+    const data = await usersService.getDetailedUserById(userId.value);
     user.value = data;
+
+    // Set related data from detailed response
+    if (data.orders) {
+      userOrders.value = data.orders;
+    }
+    if (data.recentNotifications) {
+      userActivity.value = data.recentNotifications.map(notification => ({
+        id: notification.id,
+        type: 'notification',
+        description: notification.title,
+        createdAt: notification.createdAt
+      }));
+    }
   } catch (err) {
     console.error('Error fetching user:', err);
     error.value = 'Failed to load user data. Please try again.';
@@ -691,6 +917,38 @@ const getActivityIconClass = (type) => {
   }
 };
 
+// Get order status class
+const getOrderStatusClass = (status) => {
+  switch (status?.toLowerCase()) {
+    case 'pending':
+      return 'is-warning';
+    case 'processing':
+      return 'is-info';
+    case 'shipped':
+      return 'is-primary';
+    case 'delivered':
+      return 'is-success';
+    case 'cancelled':
+      return 'is-danger';
+    default:
+      return 'is-light';
+  }
+};
+
+// Get seller request status class
+const getSellerRequestStatusClass = (status) => {
+  switch (status?.toLowerCase()) {
+    case 'pending':
+      return 'is-warning';
+    case 'approved':
+      return 'is-success';
+    case 'rejected':
+      return 'is-danger';
+    default:
+      return 'is-light';
+  }
+};
+
 // Handle image error
 const handleImageError = (event) => {
   event.target.src = 'https://via.placeholder.com/150?text=No+Image';
@@ -705,7 +963,26 @@ const openEditModal = () => {
   userForm.username = user.value.username;
   userForm.email = user.value.email;
   userForm.phone = user.value.phone || '';
-  userForm.role = user.value.role;
+
+  // Handle role mapping properly
+  let roleValue = '';
+  if (user.value.roleString) {
+    roleValue = user.value.roleString.toLowerCase();
+  } else if (typeof user.value.role === 'string') {
+    roleValue = user.value.role.toLowerCase();
+  } else if (typeof user.value.role === 'number') {
+    // Map numeric roles to string values
+    const roleMap = {
+      0: 'buyer',
+      1: 'seller',
+      2: 'sellerowner',
+      3: 'moderator',
+      4: 'admin'
+    };
+    roleValue = roleMap[user.value.role] || 'buyer';
+  }
+
+  userForm.role = roleValue;
   userForm.password = '';
 
   showEditModal.value = true;
@@ -787,8 +1064,7 @@ const deleteUser = async () => {
 // Lifecycle hooks
 onMounted(() => {
   fetchUser();
-  fetchUserOrders();
-  fetchUserActivity();
+  // fetchUserOrders and fetchUserActivity are now included in fetchUser
 });
 </script>
 
@@ -917,5 +1193,18 @@ onMounted(() => {
 
 .button.is-primary:hover {
   background-color: #e66a00;
+}
+
+.stars {
+  display: flex;
+  gap: 2px;
+}
+
+.star {
+  color: #ddd;
+}
+
+.star.is-active {
+  color: #ffd700;
 }
 </style>

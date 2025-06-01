@@ -131,6 +131,23 @@ export const usersService = {
     }
   },
 
+  async getDetailedUserById(id) {
+    try {
+      console.log(`Fetching detailed user data for ID: ${id}`);
+      const response = await api.get(`/api/admin/users/${id}/detailed`);
+
+      if (response.data && response.data.success && response.data.data) {
+        console.log('Detailed user data received:', response.data.data);
+        return response.data.data;
+      }
+
+      throw new Error('Invalid response format');
+    } catch (error) {
+      console.error(`Error fetching detailed user ${id}:`, error);
+      throw error;
+    }
+  },
+
   async createUser(userData) {
     try {
       // Перетворюємо роль у правильний формат для API

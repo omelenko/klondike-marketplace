@@ -7,16 +7,16 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Marketplace.Presentation.Controllers.Moderators;
+namespace Marketplace.Presentation.Controllers.Admin;
 
 [ApiController]
-[Route("api/moderators/chats")]
-[Authorize(Roles = "Admin, Moderator")]
-public class ModeratorChatController : BasicApiController
+[Route("api/admin/chats")]
+[Authorize(Roles = "Admin,Moderator")]
+public class AdminChatController : BasicApiController
 {
     private readonly IMediator _mediator;
 
-    public ModeratorChatController(IMediator mediator)
+    public AdminChatController(IMediator mediator)
     {
         _mediator = mediator;
     }

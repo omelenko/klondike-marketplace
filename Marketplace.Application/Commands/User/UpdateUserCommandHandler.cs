@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Marketplace.Domain.Repositories;
 using Marketplace.Domain.ValueObjects;
+using Marketplace.Infrastructure.Services.Auth;
 using MediatR;
 
 namespace Marketplace.Application.Commands.User;
@@ -9,11 +10,13 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
 {
     private readonly IUserRepository _repository;
     private readonly IMapper _mapper;
+    private readonly IPasswordHasher _passwordHasher;
 
-    public UpdateUserCommandHandler(IUserRepository repository, IMapper mapper)
+    public UpdateUserCommandHandler(IUserRepository repository, IMapper mapper, IPasswordHasher passwordHasher)
     {
         _repository = repository;
         _mapper = mapper;
+        _passwordHasher = passwordHasher;
     }
 
     public async Task<Unit> Handle(UpdateUserCommand command, CancellationToken cancellationToken)
@@ -22,10 +25,18 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
         if (item == null)
             throw new InvalidOperationException($"User with ID {command.Id} not found.");
 
+        // Hash password if provided
+        Password? hashedPassword = null;
+        if (!string.IsNullOrEmpty(command.Password))
+        {
+            var hashedPasswordString = _passwordHasher.HashPassword(command.Password);
+            hashedPassword = new Password(hashedPasswordString);
+        }
+
         item.Update(
-            username: command.Username ?? command.Username,
+            username: command.Username,
             email: command.Email != null ? new Email(command.Email) : null,
-            password: command.Password != null ? new Password(command.Password) : null,
+            password: hashedPassword,
             role: command.Role,
             birthday: command.Birthday,
             lastSeenAt: command.LastSeenAt,
