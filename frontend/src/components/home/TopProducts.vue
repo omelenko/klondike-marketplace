@@ -3,22 +3,26 @@
     <div class="container">
       <h2 class="section-title">ТОП товари</h2>
       <div class="products-grid">
-        <div v-for="product in products" :key="product.id" class="product-card">
+        <div v-for="product in filteredProducts"  :key="product.id" class="product-card">
           <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
           <div class="product-image">
             <img :src="product.image" :alt="product.name" />
           </div>
           <div class="product-info">
             <h3 class="product-name">{{ product.name }}</h3>
-            <div class="product-availability" v-if="product.inStock">
+            <div class="product-availability" v-if="product.stock > 0">
               <span class="availability-icon">✓</span>
               <span class="availability-text">В наявності</span>
+            </div>
+            <div class="product-unavailability" v-if="product.stock == 0">
+              <span class="availability-icon">✖</span>
+              <span class="availability-text">Немає в наявності</span>
             </div>
             <div class="product-price">
               <div class="price-old" v-if="product.oldPrice">{{ product.oldPrice }} ₴</div>
               <div class="price-discount" v-if="product.discount">-{{ product.discount }}%</div>
             </div>
-            <div class="price-current">{{ product.price }} ₴</div>
+            <div class="price-current">{{ product.priceAmount }} ₴</div>
           </div>
           <div class="product-actions">
             <button class="wishlist-btn">
@@ -40,91 +44,40 @@
   </section>
 </template>
 
-<script setup>
-import { ref } from 'vue';
+<script>
+import ProductService from '@/services/product.service';
 
-const products = ref([
+export default 
+{
+  data() 
   {
-    id: 1,
-    name: 'Консоль Sony PlayStation 5 Chassis Digital Edition 1TB (0717719577478)',
-    price: '19 506',
-    oldPrice: '25 999',
-    discount: '25',
-    image: '/img/products/ps5.jpg',
-    badge: 'NEW',
-    inStock: true
+    return {
+      products: [],
+      error: null,
+    };
   },
-  {
-    id: 2,
-    name: 'Навушники OPPO Enco Buds 2 Midnight Black (OPETE4J)',
-    price: '999',
-    oldPrice: '1 999',
-    discount: '50',
-    image: '/img/products/oppo-buds.jpg',
-    badge: 'NEW',
-    inStock: true
+  computed: {
+    filteredProducts() {
+      return this.products.filter(product => product.status == 1); // Skip out-of-stock products
+    },
   },
+  async mounted()
   {
-    id: 3,
-    name: 'Мультипіч Philips Ovi NA110/00',
-    price: '3 299',
-    oldPrice: '5 999',
-    discount: '45',
-    image: '/img/products/philips-ovi.jpg',
-    badge: 'NEW',
-    inStock: true
+    await this.fetchCategories();
   },
-  {
-    id: 4,
-    name: 'Мобільний телефон Samsung Galaxy A16 8/256Gb Gray (SM-A165FZAEBUC)',
-    price: '8 099',
-    oldPrice: '9 499',
-    discount: '15',
-    image: '/img/products/samsung-a16.jpg',
-    badge: 'NEW',
-    inStock: true
-  },
-  {
-    id: 5,
-    name: 'Мобільний телефон Apple iPhone 13 128GB Starlight (MLPG3HU/A)',
-    price: '22 999',
-    oldPrice: '25 499',
-    discount: '10',
-    image: '/img/products/iphone-13.jpg',
-    badge: 'NEW',
-    inStock: true
-  },
-  {
-    id: 6,
-    name: 'Ноутбук Dell Vostro 15 3520 Core i5-1235U 10-ядерний/16ГБ/1ТБ/ Windows 11 Pro',
-    price: '28 899',
-    oldPrice: '33 999',
-    discount: '15',
-    image: '/img/products/dell-vostro.jpg',
-    badge: 'NEW',
-    inStock: true
-  },
-  {
-    id: 7,
-    name: 'Планшет Apple iPad 10.9" 2024 Wi-Fi 64GB Silver (MQM74RK/A)',
-    price: '14 999',
-    oldPrice: '20 499',
-    discount: '27',
-    image: '/img/products/ipad.jpg',
-    badge: 'NEW',
-    inStock: true
-  },
-  {
-    id: 8,
-    name: 'Мультипіч PHILIPS Ovi Connected XXL HD9285/90',
-    price: '7 499',
-    oldPrice: '15 999',
-    discount: '50',
-    image: '/img/products/philips-xxl.jpg',
-    badge: 'NEW',
-    inStock: true
+  methods: {
+    async fetchCategories(params = {}) {
+      try {
+        const response = await ProductService.getAll(params);
+        this.products = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load categories. Please try again.';
+        console.error(error);
+      }
+    }
   }
-]);
+};
 </script>
 
 <style scoped>
@@ -202,6 +155,7 @@ const products = ref([
   margin-bottom: 8px;
   color: #333;
   display: -webkit-box;
+  line-clamp: 3;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -214,6 +168,14 @@ const products = ref([
   margin-bottom: 8px;
   font-size: 12px;
   color: #00a046;
+}
+
+.product-unavailability {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #a00000;
 }
 
 .availability-icon {

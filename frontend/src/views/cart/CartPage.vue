@@ -4,35 +4,40 @@
       <router-link to="/" class="back-link">
         <i class="fas fa-arrow-left"></i>
       </router-link>
-      <h1 class="cart-title">Кошик <span class="cart-count">2 товари (−10%)</span></h1>
-      <button class="clear-cart-btn">
-        <i class="fas fa-trash"></i> Видалити все
-      </button>
+      <h1 class="cart-title">Кошик <span class="cart-count">{{ totalItems }} товари (-{{discountToPercent}}%)</span></h1>
     </div>
 
     <div class="cart-content">
       <div class="cart-items">
-        <div class="cart-item">
-          <div class="item-availability">
-            <i class="fas fa-check-circle"></i> В наявності
-          </div>
+        <button class="clear-cart-btn">
+          <i class="fas fa-trash"></i> Видалити все
+        </button>
+        <div v-for="product in cartItems" class="cart-item">
+          <button class="remove-item">
+            <i class="fas fa-times"></i>
+          </button>
           <div class="item-details">
             <div class="item-image">
-              <img src="@/assets/images/lamp.jpg" alt="Лампа настільна висока" />
+              <img v-if="product.image" :src="product.image || '@assets/images/icons/placeholder-icon.svg'" :alt="product.name" />
             </div>
             <div class="item-info">
-              <h3 class="item-name">Лампа настільна висока "Антрацит" E27, LOGA</h3>
-              <p class="item-code">Код товару: 45012001</p>
+              <div v-if="product.stock > 0" class="item-availability">
+              <span class="availability-icon">✓</span>
+              <span class="availability-text">В наявності</span>
+              </div>
+              <h3 v-if="product.name" class="item-name">{{ product.name }}</h3>
+              <p v-if="product.code" class="item-code">Код товару: {{ product.code }}</p>
               <div class="item-actions">
                 <button class="add-to-favorites">
-                  <i class="far fa-heart"></i> В обрані
+                  <span class="add-to-favorites-heart"><i class="far fa-heart"></i></span>
+                  <span class="add-to-favirites-text">В обрані</span>
                 </button>
               </div>
             </div>
             <div class="item-price-controls">
               <div class="price-container">
-                <div class="price-current">249 ₴</div>
-                <div class="price-original">299 ₴</div>
+                <div v-if="product.priceAmount" class="price-current">{{ product.priceAmount }} ₴</div>
+                <div v-if="product.oldPrice" class="price-original">{{ product.oldPrice}} ₴</div>
               </div>
               <div class="quantity-controls">
                 <button class="quantity-btn minus">
@@ -44,47 +49,6 @@
                 </button>
               </div>
             </div>
-            <button class="remove-item">
-              <i class="fas fa-times"></i>
-            </button>
-          </div>
-        </div>
-
-        <div class="cart-item">
-          <div class="item-availability">
-            <i class="fas fa-check-circle"></i> В наявності
-          </div>
-          <div class="item-details">
-            <div class="item-image">
-              <img src="@/assets/images/mouse.jpg" alt="Ігрова миша бездротова" />
-            </div>
-            <div class="item-info">
-              <h3 class="item-name">Ігрова миша бездротова LOGITECH G Pro X Superlight 2 Lightspeed</h3>
-              <p class="item-code">Код товару: 45012002</p>
-              <div class="item-actions">
-                <button class="add-to-favorites">
-                  <i class="far fa-heart"></i> В обрані
-                </button>
-              </div>
-            </div>
-            <div class="item-price-controls">
-              <div class="price-container">
-                <div class="price-current">5 499 ₴</div>
-                <div class="price-original">6 299 ₴</div>
-              </div>
-              <div class="quantity-controls">
-                <button class="quantity-btn minus">
-                  <i class="fas fa-minus"></i>
-                </button>
-                <input type="number" class="quantity-input" value="1" min="1" />
-                <button class="quantity-btn plus">
-                  <i class="fas fa-plus"></i>
-                </button>
-              </div>
-            </div>
-            <button class="remove-item">
-              <i class="fas fa-times"></i>
-            </button>
           </div>
         </div>
       </div>
@@ -92,12 +56,12 @@
       <div class="cart-summary">
         <h2 class="summary-title">Разом</h2>
         <div class="summary-row">
-          <span>2 товари на суму</span>
-          <span class="summary-value">5 747 ₴</span>
+          <span>{{ totalItems }} товари на суму</span>
+          <span class="summary-value">{{ originalTotal }} ₴</span>
         </div>
         <div class="summary-row">
           <span>Знижка</span>
-          <span class="summary-value discount">6 584 ₴</span>
+          <span class="summary-value discount">{{ discount }} ₴</span>
         </div>
         <div class="summary-row">
           <span>Вартість доставки</span>
@@ -106,7 +70,7 @@
         <div class="summary-divider"></div>
         <div class="summary-row total">
           <span>До оплати</span>
-          <span class="summary-value">5 747 ₴</span>
+          <span class="summary-value">{{ subtotal }} ₴</span>
         </div>
         <button class="checkout-btn">Перейти до оформлення</button>
         <div class="promo-code">
@@ -124,7 +88,7 @@
       <div class="product-carousel">
         <div class="product-card">
           <div class="product-image">
-            <img src="@/assets/images/speaker.jpg" alt="Акустична система JBL" />
+            <img src="@/assets/images/logo.svg" alt="Акустична система JBL" />
             <button class="product-options-btn">
               <i class="fas fa-ellipsis-v"></i>
             </button>
@@ -148,7 +112,7 @@
 
         <div class="product-card">
           <div class="product-image">
-            <img src="@/assets/images/nightlight.jpg" alt="Світильник нічник" />
+            <img src="@/assets/images/logo.svg" alt="Світильник нічник" />
             <button class="product-options-btn">
               <i class="fas fa-ellipsis-v"></i>
             </button>
@@ -176,7 +140,7 @@
 
         <div class="product-card">
           <div class="product-image">
-            <img src="@/assets/images/coffee.jpg" alt="Кавомашина DELONGHI" />
+            <img src="@/assets/images/logo.svg" alt="Кавомашина DELONGHI" />
             <button class="product-options-btn">
               <i class="fas fa-ellipsis-v"></i>
             </button>
@@ -204,7 +168,7 @@
 
         <div class="product-card">
           <div class="product-image">
-            <img src="@/assets/images/keyboard.jpg" alt="Бездротова ігрова механічна клавіатура" />
+            <img src="@/assets/images/logo.svg" alt="Бездротова ігрова механічна клавіатура" />
             <button class="product-options-btn">
               <i class="fas fa-ellipsis-v"></i>
             </button>
@@ -244,57 +208,70 @@ export default {
           id: 1,
           name: 'Лампа настільна висока "Антрацит" E27, LOGA',
           code: '45012001',
-          price: 249,
-          originalPrice: 299,
+          priceAmount: 249,
+          oldPrice: 299,
           quantity: 1,
           available: true,
-          image: '@/assets/images/lamp.jpg'
+          image: null,
+          stock: 1
         },
         {
           id: 2,
           name: 'Ігрова миша бездротова LOGITECH G Pro X Superlight 2 Lightspeed',
           code: '45012002',
-          price: 5499,
-          originalPrice: 6299,
+          priceAmount: 5499,
+          oldPrice: 6299,
           quantity: 1,
           available: true,
-          image: '@/assets/images/mouse.jpg'
+          image: null,
+          stock: 1
+        },
+        {
+          id: 2,
+          name: 'Ігрова миша бездротова LOGITECH G Pro X Superlight 2 Lightspeed',
+          code: '45012002',
+          priceAmount: 5499,
+          oldPrice: 6299,
+          quantity: 1,
+          available: true,
+          image: null,
+          stock: 1
         }
       ],
       recommendedProducts: [
         {
           id: 3,
           name: 'Акустична система JBL Xtreme 4 Blue (JBLXTREME4BLUEP)',
-          price: 13699,
+          priceAmount: 13699,
           available: true,
-          image: '@/assets/images/speaker.jpg'
+          image: '@/assets/images/logo.svg'
         },
         {
           id: 4,
           name: 'Світильник нічник сенсорний з пультом(00-00125Z)',
-          price: 375,
-          originalPrice: 545,
+          priceAmount: 375,
+          oldPrice: 545,
           discount: 30,
           available: true,
-          image: '@/assets/images/nightlight.jpg'
+          image: '@/assets/images/logo.svg'
         },
         {
           id: 5,
           name: 'Кавомашина DELONGHI Magnifica Evo Next',
-          price: 24925,
-          originalPrice: 29999,
+          priceAmount: 24925,
+          oldPrice: 29999,
           discount: 20,
           available: true,
-          image: '@/assets/images/coffee.jpg'
+          image: '@/assets/images/logo.svg'
         },
         {
           id: 6,
           name: 'Бездротова ігрова механічна клавіатура Aula F75 2.4G Bluetooth 3 RGB Hot swap',
-          price: 3700,
-          originalPrice: 4350,
+          priceAmount: 3700,
+          oldPrice: 4350,
           discount: 15,
           available: true,
-          image: '@/assets/images/keyboard.jpg'
+          image: '@/assets/images/logo.svg'
         }
       ]
     };
@@ -304,13 +281,16 @@ export default {
       return this.cartItems.reduce((total, item) => total + item.quantity, 0);
     },
     subtotal() {
-      return this.cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
+      return this.cartItems.reduce((total, item) => total + (item.priceAmount * item.quantity), 0);
     },
     originalTotal() {
-      return this.cartItems.reduce((total, item) => total + (item.originalPrice * item.quantity), 0);
+      return this.cartItems.reduce((total, item) => total + (item.oldPrice * item.quantity), 0);
     },
     discount() {
       return this.originalTotal - this.subtotal;
+    },
+    discountToPercent() {
+      return 100 * (this.orginalTotal - this.subtotal) / this.originalTotal;
     }
   },
   methods: {
@@ -345,6 +325,19 @@ export default {
 </script>
 
 <style scoped>
+
+.product-availability {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #00a046;
+}
+
+.availability-icon {
+  margin-right: 4px;
+}
+
 .cart-page {
   max-width: 1200px;
   margin: 0 auto;
@@ -379,13 +372,16 @@ export default {
 }
 
 .clear-cart-btn {
-  background: none;
-  border: none;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
   color: #666;
   cursor: pointer;
   font-size: 14px;
   display: flex;
   align-items: center;
+  margin-top: 7px;
+  margin-bottom: 7px;
 }
 
 .clear-cart-btn i {
@@ -394,6 +390,7 @@ export default {
 
 .cart-content {
   display: flex;
+  flex-direction: row;
   gap: 20px;
 }
 

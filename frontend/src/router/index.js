@@ -11,7 +11,7 @@ const Home = () => import('../views/home/HomePage.vue');
 const Login = () => import('../views/auth/LoginPage.vue');
 const Register = () => import('../views/auth/RegisterPage.vue');
 const Dashboard = () => import('../views/Dashboard.vue');
-const Cart = () => import('../views/CartPage.vue');
+const Cart = () => import('../views/cart/CartPage.vue');
 const NotFound = () => import('../views/NotFoundPage.vue');
 
 // Admin components
