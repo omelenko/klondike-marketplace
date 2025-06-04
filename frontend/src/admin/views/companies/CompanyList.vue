@@ -6,84 +6,29 @@
           <h1 class="title">Companies</h1>
         </div>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <div class="field has-addons">
-            <div class="control">
-              <input
-                class="input"
-                type="text"
-                placeholder="Search companies..."
-                v-model="searchQuery"
-                @input="debouncedSearch"
-              />
-            </div>
-            <div class="control">
-              <button class="button is-info" @click="search">
-                <span class="icon">
-                  <i class="fas fa-search"></i>
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
 
-    <!-- Filters -->
-    <div class="box">
-      <div class="columns">
-        <div class="column is-3">
-          <div class="field">
-            <label class="label">Status</label>
-            <div class="control">
-              <div class="select is-fullwidth">
-                <select v-model="filters.status" @change="search">
-                  <option value="">All Statuses</option>
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="column is-3">
-          <div class="field">
-            <label class="label">Sort By</label>
-            <div class="control">
-              <div class="select is-fullwidth">
-                <select v-model="sortBy" @change="search">
-                  <option value="createdAt">Created Date</option>
-                  <option value="name">Name</option>
-                  <option value="status">Status</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="column is-3">
-          <div class="field">
-            <label class="label">Order</label>
-            <div class="control">
-              <div class="select is-fullwidth">
-                <select v-model="sortOrder" @change="search">
-                  <option value="desc">Descending</option>
-                  <option value="asc">Ascending</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Search and Filters -->
+    <SearchAndFilters
+      :filters="filters"
+      :filter-fields="filterFields"
+      search-label="Search Companies"
+      search-placeholder="Search by name or description..."
+      search-column-class="is-4"
+      :total-items="totalItems"
+      item-name="companies"
+      :loading="loading"
+      @search-changed="handleSearchChange"
+      @filter-changed="handleFilterChange"
+      @reset-filters="handleResetFilters"
+    />
 
     <!-- Loading -->
-    <div class="has-text-centered" v-if="loading">
+    <div class="has-text-centered py-6" v-if="loading && isFirstLoad">
       <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-3x"></i>
+        <i class="fas fa-spinner fa-pulse fa-2x"></i>
       </span>
-      <p class="mt-3">Loading companies...</p>
+      <p class="mt-2">Loading companies...</p>
     </div>
 
     <!-- Error -->
@@ -92,23 +37,31 @@
       {{ error }}
     </div>
 
+    <!-- No Data -->
+    <div class="has-text-centered py-6" v-else-if="!loading && !items.length">
+      <span class="icon is-large">
+        <i class="fas fa-building fa-2x"></i>
+      </span>
+      <p class="mt-2">No companies found</p>
+      <p class="mt-2">Try adjusting your search criteria or filters</p>
+    </div>
+
     <!-- Companies Table -->
-    <div class="card" v-else-if="companies.length > 0">
+    <div class="card" v-else>
       <div class="card-content">
-        <div class="table-container">
+        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
           <table class="table is-fullwidth is-hoverable">
             <thead>
               <tr>
                 <th>Name</th>
                 <th>Contact</th>
                 <th>Location</th>
-                <th>Status</th>
-                <th>Approved</th>
+                <th>Featured</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="company in companies" :key="company.id">
+              <tr v-for="company in items" :key="company.id">
                 <td>
                   <div class="media">
                     <div class="media-left" v-if="company.imageUrl">
@@ -131,14 +84,8 @@
                   <p class="has-text-grey is-size-7">{{ company.addressStreet }}</p>
                 </td>
                 <td>
-                  <span class="tag" :class="getStatusClass(company.isApproved)">
-                    {{ company.isApproved ? 'Approved' : 'Pending' }}
-                  </span>
-                  <span v-if="company.isFeatured" class="tag is-info ml-1">Featured</span>
-                </td>
-                <td>
-                  <span v-if="company.approvedAt">{{ formatDate(company.approvedAt) }}</span>
-                  <span v-else class="has-text-grey">Not approved</span>
+                  <span v-if="company.isFeatured" class="tag is-info">Featured</span>
+                  <span v-else class="tag">Regular</span>
                 </td>
                 <td>
                   <div class="buttons">
@@ -150,277 +97,235 @@
                       </span>
                       <span>View</span>
                     </router-link>
-                    <button
-                      v-if="!company.isApproved"
-                      class="button is-small is-success"
-                      @click="approveCompany(company.id)"
-                      :disabled="actionLoading">
+                    <router-link
+                      :to="{ name: 'AdminCompanyEdit', params: { id: company.id } }"
+                      class="button is-small is-warning">
                       <span class="icon">
-                        <i class="fas fa-check"></i>
+                        <i class="fas fa-edit"></i>
                       </span>
-                      <span>Approve</span>
-                    </button>
+                      <span>Edit</span>
+                    </router-link>
                     <button
-                      v-if="!company.isApproved"
                       class="button is-small is-danger"
-                      @click="rejectCompany(company.id)"
+                      @click="deleteCompany(company.id)"
                       :disabled="actionLoading">
                       <span class="icon">
-                        <i class="fas fa-times"></i>
+                        <i class="fas fa-trash"></i>
                       </span>
-                      <span>Reject</span>
+                      <span>Delete</span>
                     </button>
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
+
+          <!-- Loading overlay -->
+          <div v-if="loading && !isFirstLoad" class="table-loading-overlay">
+            <div class="loading-spinner">
+              <i class="fas fa-spinner fa-pulse"></i>
+            </div>
+          </div>
         </div>
+
+        <!-- Pagination -->
+        <Pagination
+          :current-page="currentPage"
+          :total-pages="totalPages"
+          @page-changed="handlePageChange"
+          v-if="totalPages > 1"
+        />
       </div>
     </div>
-
-    <!-- No Data -->
-    <div class="notification is-warning" v-else>
-      <p><strong>No companies found.</strong></p>
-      <p>Try adjusting your search criteria or filters.</p>
-    </div>
-
-    <!-- Pagination -->
-    <nav class="pagination is-centered" v-if="pagination.totalPages > 1">
-      <button
-        class="pagination-previous"
-        :disabled="pagination.currentPage === 1"
-        @click="changePage(pagination.currentPage - 1)">
-        Previous
-      </button>
-      <button
-        class="pagination-next"
-        :disabled="pagination.currentPage === pagination.totalPages"
-        @click="changePage(pagination.currentPage + 1)">
-        Next
-      </button>
-      <ul class="pagination-list">
-        <li v-for="page in visiblePages" :key="page">
-          <button
-            class="pagination-link"
-            :class="{ 'is-current': page === pagination.currentPage }"
-            @click="changePage(page)">
-            {{ page }}
-          </button>
-        </li>
-      </ul>
-    </nav>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted } from 'vue';
 import { companiesService } from '@/admin/services/companies';
-// Utility function for debouncing
-const debounce = (func, wait) => {
-  let timeout;
-  return function executedFunction(...args) {
-    const later = () => {
-      clearTimeout(timeout);
-      func(...args);
-    };
-    clearTimeout(timeout);
-    timeout = setTimeout(later, wait);
-  };
-};
+import { useAdminSearch } from '@/composables/useAdminSearch';
+import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
+import Pagination from '@/admin/components/common/Pagination.vue';
 
-// Reactive data
-const companies = ref([]);
-const loading = ref(false);
-const error = ref(null);
+// Action loading state
 const actionLoading = ref(false);
-const searchQuery = ref('');
-const showPendingOnly = ref(false);
 
-// Filters
-const filters = ref({
-  status: ''
-});
-
-const sortBy = ref('createdAt');
-const sortOrder = ref('desc');
-
-// Pagination
-const pagination = ref({
-  currentPage: 1,
-  totalPages: 1,
-  totalItems: 0,
-  pageSize: 15
-});
-
-// Computed
-const visiblePages = computed(() => {
-  const current = pagination.value.currentPage;
-  const total = pagination.value.totalPages;
-  const pages = [];
-
-  for (let i = Math.max(1, current - 2); i <= Math.min(total, current + 2); i++) {
-    pages.push(i);
+// Filter configuration
+const filterFields = [
+  {
+    key: 'featured',
+    label: 'Featured',
+    type: 'select',
+    columnClass: 'is-3',
+    allOption: 'All Companies',
+    options: [
+      { value: 'true', label: 'Featured Only' },
+      { value: 'false', label: 'Regular Only' }
+    ]
+  },
+  {
+    key: 'sortBy',
+    label: 'Sort By',
+    type: 'select',
+    columnClass: 'is-3',
+    allOption: false, // Прибираємо "All" опцію
+    options: [
+      { value: 'ApprovedAt', label: 'Approved Date' },
+      { value: 'Name', label: 'Name' }
+    ]
+  },
+  {
+    key: 'sortOrder',
+    label: 'Order',
+    type: 'select',
+    columnClass: 'is-3',
+    options: [
+      { value: 'desc', label: 'Descending' },
+      { value: 'asc', label: 'Ascending' }
+    ]
   }
+];
 
-  return pages;
+// Use the admin search composable
+const {
+  items,
+  loading,
+  error,
+  isFirstLoad,
+  currentPage,
+  totalPages,
+  totalItems,
+  filters,
+  fetchData,
+  handlePageChange
+} = useAdminSearch({
+  fetchFunction: companiesService.getCompanies,
+  defaultFilters: {
+    featured: '',
+    sortBy: 'ApprovedAt',
+    sortOrder: 'desc'
+  },
+  debounceTime: 300,
+  defaultPageSize: 15,
+  clientSideSearch: false
 });
 
-// Methods
-const fetchCompanies = async () => {
-  loading.value = true;
-  error.value = null;
+// Event handlers
+const handleSearchChange = (searchValue) => {
+  filters.search = searchValue;
+};
 
-  try {
-    const params = {
-      filter: searchQuery.value,
-      page: pagination.value.currentPage,
-      pageSize: pagination.value.pageSize
-    };
+const handleFilterChange = (filterKey, filterValue) => {
+  filters[filterKey] = filterValue;
 
-    console.log('🔍 Fetching companies with params:', params);
-
-    // Використовуємо різні endpoints залежно від того, чи показуємо тільки pending
-    const response = showPendingOnly.value
-      ? await companiesService.getPendingCompanies(params)
-      : await companiesService.getCompanies(params);
-
-    console.log('📥 Raw API response:', response);
-
-    // Спрощена обробка - перевіряємо всі можливі варіанти структури
-    let companiesData = [];
-    let paginationData = {};
-
-    if (response) {
-      // Варіант 1: { success: true, data: { data: [...], total: ..., etc } } - ПРАВИЛЬНИЙ!
-      if (response.success && response.data && response.data.data) {
-        companiesData = response.data.data;
-        paginationData = response.data;
-      }
-      // Варіант 2: { success: true, data: { Data: [...], Total: ..., etc } }
-      else if (response.success && response.data && response.data.Data) {
-        companiesData = response.data.Data;
-        paginationData = response.data;
-      }
-      // Варіант 3: { Data: [...], Total: ..., etc } (пряма відповідь)
-      else if (response.Data) {
-        companiesData = response.Data;
-        paginationData = response;
-      }
-      // Варіант 4: [...] (масив даних)
-      else if (Array.isArray(response)) {
-        companiesData = response;
-      }
-      // Варіант 5: { data: [...] }
-      else if (response.data && Array.isArray(response.data)) {
-        companiesData = response.data;
-      }
+  // Handle sorting separately
+  if (filterKey === 'sortBy' || filterKey === 'sortOrder') {
+    // Update the composable's sort values
+    if (filterKey === 'sortBy') {
+      // The composable will handle this through the filters watcher
     }
-
-    console.log('📋 Final companies data:', companiesData);
-    console.log('📊 Final pagination data:', paginationData);
-
-    // Встановлюємо дані
-    companies.value = companiesData;
-
-    // Встановлюємо пагінацію (API повертає з малих літер!)
-    pagination.value = {
-      currentPage: paginationData.currentPage || paginationData.CurrentPage || 1,
-      totalPages: paginationData.lastPage || paginationData.LastPage || 1,
-      totalItems: paginationData.total || paginationData.Total || companiesData.length,
-      pageSize: paginationData.perPage || paginationData.PerPage || 15
-    };
-
-    console.log('✅ Final state:', {
-      companiesCount: companies.value.length,
-      pagination: pagination.value
-    });
-  } catch (err) {
-    error.value = err.message || 'Failed to load companies';
-  } finally {
-    loading.value = false;
   }
 };
 
-const approveCompany = async (id) => {
-  if (!confirm('Are you sure you want to approve this company?')) {
+const handleResetFilters = () => {
+  Object.keys(filters).forEach(key => {
+    if (key === 'search') {
+      filters[key] = '';
+    } else if (key === 'sortBy') {
+      filters[key] = 'ApprovedAt';
+    } else if (key === 'sortOrder') {
+      filters[key] = 'desc';
+    } else {
+      filters[key] = '';
+    }
+  });
+};
+
+// Company actions
+const deleteCompany = async (id) => {
+  if (!confirm('Are you sure you want to delete this company? This action cannot be undone.')) {
     return;
   }
 
   actionLoading.value = true;
   try {
-    await companiesService.approveCompany(id);
-    await fetchCompanies(); // Refresh data
+    await companiesService.deleteCompany(id);
+    await fetchData(); // Refresh data using composable method
   } catch (err) {
-    error.value = err.message || 'Failed to approve company';
+    error.value = err.message || 'Failed to delete company';
   } finally {
     actionLoading.value = false;
   }
 };
 
-const rejectCompany = async (id) => {
-  if (!confirm('Are you sure you want to reject this company?')) {
-    return;
-  }
-
-  actionLoading.value = true;
-  try {
-    await companiesService.rejectCompany(id);
-    await fetchCompanies(); // Refresh data
-  } catch (err) {
-    error.value = err.message || 'Failed to reject company';
-  } finally {
-    actionLoading.value = false;
-  }
-};
-
-const search = () => {
-  pagination.value.currentPage = 1;
-  fetchCompanies();
-};
-
-const debouncedSearch = debounce(search, 300);
-
-const changePage = (page) => {
-  pagination.value.currentPage = page;
-  fetchCompanies();
-};
-
-// Utility methods
-const formatDate = (dateString) => {
-  return new Date(dateString).toLocaleDateString();
-};
-
-const formatStatus = (status) => {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-};
-
-const getStatusClass = (isApproved) => {
-  return isApproved ? 'is-success' : 'is-warning';
-};
-
-const truncateText = (text, length) => {
-  if (!text) return '';
-  return text.length > length ? text.substring(0, length) + '...' : text;
-};
+// Utility methods (removed unused methods)
 
 // Lifecycle
 onMounted(() => {
-  fetchCompanies();
+  fetchData();
 });
 </script>
 
 <style scoped>
 .company-list {
-  padding: 1rem;
+  padding: 1.5rem;
+}
+
+.title {
+  margin-bottom: 1.5rem;
 }
 
 .table-container {
   overflow-x: auto;
+  position: relative;
+}
+
+.table-container.is-loading {
+  opacity: 0.7;
+  transition: opacity 0.3s;
+}
+
+.table-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.5);
+  z-index: 10;
+}
+
+.loading-spinner {
+  font-size: 2rem;
+  color: #ff7700;
 }
 
 .buttons {
   display: flex;
   gap: 0.5rem;
+}
+
+.py-6 {
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+.mt-2 {
+  margin-top: 0.5rem;
+}
+
+.ml-1 {
+  margin-left: 0.25rem;
+}
+
+.button.is-primary {
+  background-color: #ff7700;
+}
+
+.button.is-primary:hover {
+  background-color: #e66a00;
 }
 </style>

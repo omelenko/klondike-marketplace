@@ -49,7 +49,6 @@ public class Company : IEntity
         set => UpdateAddress(value);
     }
     public bool IsFeatured { get; set; }
-    public bool IsApproved { get; set; }
     public DateTime? ApprovedAt { get; set; }
     public Guid? ApprovedByUserId { get; set; }
     public User? ApprovedByUser { get; set; }
@@ -82,7 +81,6 @@ public class Company : IEntity
         ContactPhone = contactPhone;
         Address = address;
         Meta = meta;
-        IsApproved = false;
         IsFeatured = false;
     }
 
@@ -132,7 +130,6 @@ public class Company : IEntity
 
     public void Approve(Guid approvedById)
     {
-        IsApproved = true;
         ApprovedAt = DateTime.UtcNow;
         ApprovedByUserId = approvedById;
     }

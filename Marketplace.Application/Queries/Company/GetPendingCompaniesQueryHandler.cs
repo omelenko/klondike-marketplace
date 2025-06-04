@@ -25,7 +25,7 @@ public class GetPendingCompaniesQueryHandler :
     public async Task<PaginatedResponse<CompanyResponse>> Handle(GetPendingCompaniesQuery request, CancellationToken cancellationToken)
     {
         // Створюємо фільтр для неперевірених компаній
-        Expression<Func<Domain.Entities.Company, bool>> filter = c => !c.IsApproved;
+        Expression<Func<Domain.Entities.Company, bool>> filter = c => c.ApprovedAt == null;
 
         // Додаємо додатковий фільтр, якщо він є
         if (!string.IsNullOrEmpty(request.Filter))

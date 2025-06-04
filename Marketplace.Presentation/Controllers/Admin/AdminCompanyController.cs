@@ -31,14 +31,18 @@ public class AdminCompanyController : BasicApiController
         [FromQuery] bool descending = false,
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
+        [FromQuery] bool? isFeatured = null,
         CancellationToken cancellationToken = default)
     {
+        // Завжди показуємо тільки схвалені компанії
         var query = new GetAllCompanyQuery(
             filter,
             orderBy,
             descending,
             page,
-            pageSize);
+            pageSize,
+            true, // isApproved завжди true
+            isFeatured);
 
         var response = await _mediator.Send(query, cancellationToken);
         return Ok(ApiResponse<PaginatedResponse<CompanyResponse>>.SuccessWithData(response));
@@ -51,7 +55,27 @@ public class AdminCompanyController : BasicApiController
         var query = new GetCompanyQuery(id);
         var response = await _mediator.Send(query, cancellationToken);
 
-        return response != null ? Ok(response) : NotFound();
+        return response != null ? Ok(ApiResponse<CompanyResponse>.SuccessWithData(response)) : NotFound(ApiResponse.Failure("Company not found"));
+    }
+
+    [HttpGet]
+    [Route("{id}/detailed")]
+    public async Task<IActionResult> GetDetailedCompanyById([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetDetailedCompanyQuery(id);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(ApiResponse<DetailedCompanyResponse>.SuccessWithData(response)) : NotFound(ApiResponse.Failure("Company not found"));
+    }
+
+    [HttpPut]
+    [Route("{id}/detailed")]
+    public async Task<IActionResult> UpdateDetailedCompany([FromRoute] Guid id, [FromBody] UpdateDetailedCompanyCommand command, CancellationToken cancellationToken)
+    {
+        command.Id = id;
+        var response = await _mediator.Send(command, cancellationToken);
+
+        return Ok(ApiResponse<DetailedCompanyResponse>.SuccessWithData(response));
     }
 
     [HttpPost]

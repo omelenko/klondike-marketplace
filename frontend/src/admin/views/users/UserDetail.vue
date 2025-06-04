@@ -331,7 +331,7 @@
                           {{ company.isApproved ? 'Approved' : 'Pending' }}
                         </span>
                       </td>
-                      <td>{{ formatDate(company.createdAt) }}</td>
+                      <td>{{ formatDate(company.approvedAt) }}</td>
                       <td>
                         <div class="buttons are-small">
                           <router-link

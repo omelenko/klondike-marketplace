@@ -100,34 +100,67 @@
             </div>
           </div>
 
-          <!-- Company Members -->
-          <div class="card mt-4" v-if="company.members && company.members.length > 0">
+          <!-- Finance Information -->
+          <div class="card mt-4" v-if="company.finance">
             <div class="card-header">
-              <p class="card-header-title">Company Members</p>
+              <p class="card-header-title">Finance Information</p>
+            </div>
+            <div class="card-content">
+              <div class="columns">
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">Bank Name</label>
+                    <p class="info-value">{{ company.finance.bankName || 'Not provided' }}</p>
+                  </div>
+                  <div class="field">
+                    <label class="label">Bank Account</label>
+                    <p class="info-value">{{ company.finance.bankAccount || 'Not provided' }}</p>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">Bank Code</label>
+                    <p class="info-value">{{ company.finance.bankCode || 'Not provided' }}</p>
+                  </div>
+                  <div class="field">
+                    <label class="label">Tax ID</label>
+                    <p class="info-value">{{ company.finance.taxId || 'Not provided' }}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="field" v-if="company.finance.paymentDetails">
+                <label class="label">Payment Details</label>
+                <p class="info-value">{{ company.finance.paymentDetails }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schedule Information -->
+          <div class="card mt-4" v-if="company.schedule && company.schedule.length > 0">
+            <div class="card-header">
+              <p class="card-header-title">Schedule Information</p>
             </div>
             <div class="card-content">
               <div class="table-container">
                 <table class="table is-fullwidth">
                   <thead>
                     <tr>
-                      <th>User</th>
-                      <th>Role</th>
-                      <th>Joined</th>
+                      <th>Day</th>
+                      <th>Open Time</th>
+                      <th>Close Time</th>
+                      <th>Status</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="member in company.members" :key="member.userId">
+                    <tr v-for="schedule in company.schedule" :key="schedule.day">
+                      <td>{{ getDayName(schedule.day) }}</td>
+                      <td>{{ schedule.isClosed ? '-' : schedule.openTime }}</td>
+                      <td>{{ schedule.isClosed ? '-' : schedule.closeTime }}</td>
                       <td>
-                        <router-link :to="{ name: 'AdminUserDetail', params: { id: member.userId } }">
-                          {{ member.userName }}
-                        </router-link>
-                      </td>
-                      <td>
-                        <span class="tag" :class="getRoleClass(member.role)">
-                          {{ formatRole(member.role) }}
+                        <span class="tag" :class="schedule.isClosed ? 'is-danger' : 'is-success'">
+                          {{ schedule.isClosed ? 'Closed' : 'Open' }}
                         </span>
                       </td>
-                      <td>{{ formatDate(member.joinedAt) }}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -258,8 +291,8 @@ const fetchCompany = async () => {
   error.value = null;
 
   try {
-    const response = await companiesService.getCompanyById(route.params.id);
-    company.value = response;
+    const response = await companiesService.getDetailedCompany(route.params.id);
+    company.value = response.data;
   } catch (err) {
     error.value = err.message || 'Failed to load company details';
   } finally {
@@ -338,6 +371,11 @@ const getRoleClass = (role) => {
     case 'member': return 'is-light';
     default: return 'is-light';
   }
+};
+
+const getDayName = (dayNumber) => {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  return days[dayNumber] || 'Unknown';
 };
 
 // Lifecycle

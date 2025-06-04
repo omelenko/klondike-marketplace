@@ -8,5 +8,7 @@ public record GetAllCompanyQuery(
     string? OrderBy = null,
     bool Descending = false,
     int? Page = null,
-    int? PageSize = null
+    int? PageSize = null,
+    bool? IsApproved = null,
+    bool? IsFeatured = null
     ) : PaginatedQuery<CompanyResponse>(Filter, OrderBy, Descending, Page, PageSize);

@@ -43,6 +43,7 @@ const AdminSellerRequestDetail = () => import('../admin/views/seller-requests/Se
 // Admin Companies
 const AdminCompanies = () => import('../admin/views/companies/CompanyList.vue');
 const AdminCompanyDetail = () => import('../admin/views/companies/CompanyDetail.vue');
+const AdminCompanyEdit = () => import('../admin/views/companies/CompanyEdit.vue');
 
 // Admin Reviews
 const AdminReviews = () => import('../admin/views/reviews/ReviewList.vue');
@@ -175,6 +176,11 @@ const routes = [
         path: 'companies/:id',
         name: 'AdminCompanyDetail',
         component: AdminCompanyDetail
+      },
+      {
+        path: 'companies/:id/edit',
+        name: 'AdminCompanyEdit',
+        component: AdminCompanyEdit
       },
       {
         path: 'reviews',

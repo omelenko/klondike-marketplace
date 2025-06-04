@@ -261,65 +261,310 @@
                 </div>
                 
                 <form @submit.prevent="submitSellerRequest">
-                  <div class="field">
-                    <label class="label">Назва магазину*</label>
-                    <div class="control">
-                      <input 
-                        class="input" 
-                        type="text" 
-                        v-model="sellerRequestForm.storeName"
-                        required
-                        placeholder="Введіть назву вашого магазину">
+                  <!-- Company Information -->
+                  <div class="box">
+                    <h4 class="title is-5">Інформація про компанію</h4>
+
+                    <div class="columns">
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">Назва компанії*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.companyName"
+                              required
+                              placeholder="Введіть назву вашої компанії">
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">Слаг компанії*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.companySlug"
+                              required
+                              placeholder="company-slug">
+                          </div>
+                          <p class="help">Унікальний ідентифікатор для URL (тільки латинські літери, цифри та дефіси)</p>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  
-                  <div class="field">
-                    <label class="label">Опис магазину*</label>
-                    <div class="control">
-                      <textarea 
-                        class="textarea" 
-                        v-model="sellerRequestForm.storeDescription"
-                        required
-                        placeholder="Опишіть ваш магазин та товари, які ви плануєте продавати"></textarea>
+
+                    <div class="field">
+                      <label class="label">Опис компанії*</label>
+                      <div class="control">
+                        <textarea
+                          class="textarea"
+                          v-model="sellerRequestForm.companyDescription"
+                          required
+                          placeholder="Опишіть вашу компанію та товари, які ви плануєте продавати"></textarea>
+                      </div>
                     </div>
-                  </div>
-                  
-                  <div class="field">
-                    <label class="label">Тип бізнесу*</label>
-                    <div class="control">
-                      <div class="select is-fullwidth">
-                        <select v-model="sellerRequestForm.businessType" required>
-                          <option value="">Виберіть тип бізнесу</option>
-                          <option value="Individual">Фізична особа</option>
-                          <option value="Small Business">Малий бізнес</option>
-                          <option value="Company">Компанія</option>
-                        </select>
+
+                    <div class="columns">
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">Email для зв'язку*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="email"
+                              v-model="sellerRequestForm.contactEmail"
+                              required
+                              placeholder="contact@company.com">
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">Телефон для зв'язку*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="tel"
+                              v-model="sellerRequestForm.contactPhone"
+                              required
+                              placeholder="+380501234567">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label class="label">URL зображення компанії</label>
+                      <div class="control">
+                        <input
+                          class="input"
+                          type="url"
+                          v-model="sellerRequestForm.companyImageUrl"
+                          placeholder="https://example.com/logo.png">
                       </div>
                     </div>
                   </div>
-                  
-                  <div class="field">
-                    <label class="label">Категорії товарів*</label>
-                    <div class="control">
-                      <input 
-                        class="input" 
-                        type="text" 
-                        v-model="sellerRequestForm.categories"
-                        required
-                        placeholder="Введіть категорії товарів через кому (наприклад: Електроніка, Одяг, Аксесуари)">
+
+                  <!-- Address Information -->
+                  <div class="box">
+                    <h4 class="title is-5">Адреса компанії</h4>
+
+                    <div class="columns">
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">Область*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.addressRegion"
+                              required
+                              placeholder="Київська область">
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">Місто*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.addressCity"
+                              required
+                              placeholder="Київ">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="columns">
+                      <div class="column is-8">
+                        <div class="field">
+                          <label class="label">Вулиця та номер будинку*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.addressStreet"
+                              required
+                              placeholder="вул. Хрещатик, 1">
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-4">
+                        <div class="field">
+                          <label class="label">Поштовий індекс*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.addressPostalCode"
+                              required
+                              placeholder="01001">
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                  
-                  <div class="field">
-                    <label class="label">Додаткова інформація</label>
-                    <div class="control">
-                      <textarea 
-                        class="textarea" 
-                        v-model="sellerRequestForm.additionalInfo"
-                        placeholder="Додаткова інформація про ваш бізнес, досвід, тощо"></textarea>
+
+                  <!-- Financial Information -->
+                  <div class="box">
+                    <h4 class="title is-5">Фінансова інформація</h4>
+
+                    <div class="columns">
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">Банківський рахунок*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.bankAccount"
+                              required
+                              placeholder="UA123456789012345678901234567">
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">Назва банку*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.bankName"
+                              required
+                              placeholder="ПриватБанк">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="columns">
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">МФО банку*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.bankCode"
+                              required
+                              placeholder="305299">
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label">Податковий номер*</label>
+                          <div class="control">
+                            <input
+                              class="input"
+                              type="text"
+                              v-model="sellerRequestForm.taxId"
+                              required
+                              placeholder="1234567890">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label class="label">Деталі платежів</label>
+                      <div class="control">
+                        <textarea
+                          class="textarea"
+                          v-model="sellerRequestForm.paymentDetails"
+                          placeholder="Додаткова інформація про платежі"></textarea>
+                      </div>
                     </div>
                   </div>
-                  
+
+                  <!-- Schedule Information -->
+                  <div class="box">
+                    <h4 class="title is-5">Розклад роботи</h4>
+
+                    <div v-for="(day, index) in sellerRequestForm.daySchedules" :key="index" class="field">
+                      <div class="columns is-vcentered">
+                        <div class="column is-2">
+                          <label class="label">{{ getDayName(day.day) }}</label>
+                        </div>
+                        <div class="column is-2">
+                          <div class="field">
+                            <div class="control">
+                              <label class="checkbox">
+                                <input type="checkbox" v-model="day.isClosed" @change="toggleDaySchedule(index)">
+                                Вихідний
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="column is-3" v-if="!day.isClosed">
+                          <div class="field">
+                            <label class="label is-small">Відкриття</label>
+                            <div class="control">
+                              <input
+                                class="input"
+                                type="time"
+                                v-model="day.openTime">
+                            </div>
+                          </div>
+                        </div>
+                        <div class="column is-3" v-if="!day.isClosed">
+                          <div class="field">
+                            <label class="label is-small">Закриття</label>
+                            <div class="control">
+                              <input
+                                class="input"
+                                type="time"
+                                v-model="day.closeTime">
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Meta Information -->
+                  <div class="box">
+                    <h4 class="title is-5">SEO інформація</h4>
+
+                    <div class="field">
+                      <label class="label">Meta заголовок</label>
+                      <div class="control">
+                        <input
+                          class="input"
+                          type="text"
+                          v-model="sellerRequestForm.metaTitle"
+                          placeholder="SEO заголовок для пошукових систем">
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label class="label">Meta опис</label>
+                      <div class="control">
+                        <textarea
+                          class="textarea"
+                          v-model="sellerRequestForm.metaDescription"
+                          placeholder="SEO опис для пошукових систем"></textarea>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label class="label">Meta зображення URL</label>
+                      <div class="control">
+                        <input
+                          class="input"
+                          type="url"
+                          v-model="sellerRequestForm.metaImageUrl"
+                          placeholder="https://example.com/meta-image.png">
+                      </div>
+                    </div>
+                  </div>
+
                   <div class="field mt-5">
                     <div class="control">
                       <button 
@@ -395,10 +640,44 @@ const userAvatar = ref('https://via.placeholder.com/128?text=User');
 
 // Form state
 const sellerRequestForm = reactive({
-  storeName: '',
-  storeDescription: '',
-  businessType: '',
-  categories: '',
+  // Company Information
+  companyName: '',
+  companySlug: '',
+  companyDescription: '',
+  contactEmail: '',
+  contactPhone: '',
+  companyImageUrl: '',
+
+  // Address Information
+  addressRegion: '',
+  addressCity: '',
+  addressStreet: '',
+  addressPostalCode: '',
+
+  // Financial Information
+  bankAccount: '',
+  bankName: '',
+  bankCode: '',
+  taxId: '',
+  paymentDetails: '',
+
+  // Schedule Information
+  daySchedules: [
+    { day: 1, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Monday
+    { day: 2, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Tuesday
+    { day: 3, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Wednesday
+    { day: 4, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Thursday
+    { day: 5, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Friday
+    { day: 6, openTime: '10:00', closeTime: '16:00', isClosed: false }, // Saturday
+    { day: 0, openTime: '10:00', closeTime: '16:00', isClosed: true }   // Sunday
+  ],
+
+  // Meta Information
+  metaTitle: '',
+  metaDescription: '',
+  metaImageUrl: '',
+
+  // Additional Information
   additionalInfo: ''
 });
 
@@ -453,6 +732,29 @@ const handleAvatarError = (event) => {
   event.target.src = 'https://via.placeholder.com/128?text=User';
 };
 
+const getDayName = (day) => {
+  const dayNames = {
+    0: 'Неділя',
+    1: 'Понеділок',
+    2: 'Вівторок',
+    3: 'Середа',
+    4: 'Четвер',
+    5: 'П\'ятниця',
+    6: 'Субота'
+  };
+  return dayNames[day] || 'Невідомо';
+};
+
+const toggleDaySchedule = (index) => {
+  if (sellerRequestForm.daySchedules[index].isClosed) {
+    sellerRequestForm.daySchedules[index].openTime = '';
+    sellerRequestForm.daySchedules[index].closeTime = '';
+  } else {
+    sellerRequestForm.daySchedules[index].openTime = '09:00';
+    sellerRequestForm.daySchedules[index].closeTime = '18:00';
+  }
+};
+
 const fetchSellerRequests = async () => {
   loading.value = true;
   try {
@@ -468,32 +770,68 @@ const fetchSellerRequests = async () => {
 const submitSellerRequest = async () => {
   submitting.value = true;
   try {
-    // Перетворюємо рядок категорій у масив
-    const categoriesArray = sellerRequestForm.categories
-      .split(',')
-      .map(category => category.trim())
-      .filter(category => category);
-    
     // Створюємо об'єкт для відправки на сервер
     const requestData = {
-      storeName: sellerRequestForm.storeName,
-      storeDescription: sellerRequestForm.storeDescription,
-      businessType: sellerRequestForm.businessType,
-      categories: categoriesArray,
-      additionalInfo: sellerRequestForm.additionalInfo
+      // Company Information
+      companyName: sellerRequestForm.companyName,
+      companySlug: sellerRequestForm.companySlug,
+      companyDescription: sellerRequestForm.companyDescription,
+      contactEmail: sellerRequestForm.contactEmail,
+      contactPhone: sellerRequestForm.contactPhone,
+      companyImageUrl: sellerRequestForm.companyImageUrl || null,
+
+      // Address Information
+      addressRegion: sellerRequestForm.addressRegion,
+      addressCity: sellerRequestForm.addressCity,
+      addressStreet: sellerRequestForm.addressStreet,
+      addressPostalCode: sellerRequestForm.addressPostalCode,
+
+      // Financial Information
+      bankAccount: sellerRequestForm.bankAccount,
+      bankName: sellerRequestForm.bankName,
+      bankCode: sellerRequestForm.bankCode,
+      taxId: sellerRequestForm.taxId,
+      paymentDetails: sellerRequestForm.paymentDetails || null,
+
+      // Schedule Information
+      daySchedules: sellerRequestForm.daySchedules.filter(day => !day.isClosed).map(day => ({
+        day: day.day,
+        openTime: day.openTime,
+        closeTime: day.closeTime
+      })),
+
+      // Meta Information
+      metaTitle: sellerRequestForm.metaTitle || null,
+      metaDescription: sellerRequestForm.metaDescription || null,
+      metaImageUrl: sellerRequestForm.metaImageUrl || null,
+
+      // Additional Information
+      additionalInfo: sellerRequestForm.additionalInfo || null
     };
-    
+
     // Відправляємо заявку
     await sellerRequestService.createSellerRequest(requestData);
-    
+
     // Очищаємо форму
     Object.keys(sellerRequestForm).forEach(key => {
-      sellerRequestForm[key] = '';
+      if (key === 'daySchedules') {
+        sellerRequestForm[key] = [
+          { day: 1, openTime: '09:00', closeTime: '18:00', isClosed: false },
+          { day: 2, openTime: '09:00', closeTime: '18:00', isClosed: false },
+          { day: 3, openTime: '09:00', closeTime: '18:00', isClosed: false },
+          { day: 4, openTime: '09:00', closeTime: '18:00', isClosed: false },
+          { day: 5, openTime: '09:00', closeTime: '18:00', isClosed: false },
+          { day: 6, openTime: '10:00', closeTime: '16:00', isClosed: false },
+          { day: 0, openTime: '10:00', closeTime: '16:00', isClosed: true }
+        ];
+      } else {
+        sellerRequestForm[key] = '';
+      }
     });
-    
+
     // Оновлюємо список заявок
     await fetchSellerRequests();
-    
+
     // Показуємо повідомлення про успіх
     alert('Заявка успішно подана! Ми розглянемо її найближчим часом.');
   } catch (error) {

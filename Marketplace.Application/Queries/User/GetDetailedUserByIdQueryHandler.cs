@@ -136,7 +136,7 @@ public class GetDetailedUserByIdQueryHandler : IRequestHandler<GetDetailedUserBy
                 Name = cu.Company.Name,
                 Description = cu.Company.Description,
                 IsOwner = cu.IsOwner,
-                IsApproved = cu.Company.IsApproved,
+                IsApproved = cu.Company.ApprovedAt.HasValue,
                 CreatedAt = DateTime.UtcNow // TODO: Add CreatedAt to Company entity
             }).ToList();
         }

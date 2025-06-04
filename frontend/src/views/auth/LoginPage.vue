@@ -198,12 +198,16 @@ export default {
         const userRole = userData?.role;
         console.log('User role for redirection:', userRole);
 
-        // Determine if admin based on direct role check and store getter
+        // Determine if admin/moderator based on direct role check and store getter
         const isAdminByRole = userRole === 'Admin';
+        const isModeratorByRole = userRole === 'Moderator';
         const isAdminByGetter = store.getters['auth/isAdmin'];
+        const isModeratorByGetter = store.getters['auth/isModerator'];
 
         console.log('Is admin by direct role check:', isAdminByRole);
+        console.log('Is moderator by direct role check:', isModeratorByRole);
         console.log('Is admin by getter:', isAdminByGetter);
+        console.log('Is moderator by getter:', isModeratorByGetter);
 
         // Redirect to the requested page or dashboard
         let redirectPath;
@@ -211,8 +215,8 @@ export default {
         if (route.query.redirect) {
           // Use the requested redirect if available
           redirectPath = route.query.redirect;
-        } else if (isAdminByRole || isAdminByGetter) {
-          // Force admin dashboard if either check indicates admin
+        } else if (isAdminByRole || isModeratorByRole || isAdminByGetter || isModeratorByGetter) {
+          // Force admin dashboard if either check indicates admin or moderator
           redirectPath = '/admin/dashboard';
         } else {
           // Default to regular dashboard
@@ -415,7 +419,7 @@ export default {
           let redirectPath;
           if (route.query.redirect) {
             redirectPath = route.query.redirect;
-          } else if (store.getters['auth/isAdmin']) {
+          } else if (store.getters['auth/isAdminOrModerator']) {
             redirectPath = '/admin/dashboard';
           } else {
             redirectPath = '/dashboard';

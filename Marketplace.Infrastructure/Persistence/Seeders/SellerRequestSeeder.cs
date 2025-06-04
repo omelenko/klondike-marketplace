@@ -4,41 +4,27 @@ using Marketplace.Domain.Repositories;
 using Marketplace.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using System.Reflection;
 
 namespace Marketplace.Infrastructure.Persistence.Seeders;
 
 public class SellerRequestSeeder
 {
     private readonly MarketplaceDbContext _context;
-    private readonly ILogger<SellerRequestSeeder> _logger;
-    private readonly IUserRepository _userRepository;
-    private readonly ICompanyRepository _companyRepository;
-    private readonly UserSeeder _userSeeder;
-    private readonly CompanySeeder _companySeeder;
+    private readonly ILogger _logger;
 
     public SellerRequestSeeder(
         MarketplaceDbContext context,
-        ILogger<SellerRequestSeeder> logger,
-        IUserRepository userRepository,
-        ICompanyRepository companyRepository,
-        UserSeeder userSeeder,
-        CompanySeeder companySeeder)
+        ILogger logger)
     {
         _context = context;
         _logger = logger;
-        _userRepository = userRepository;
-        _companyRepository = companyRepository;
-        _userSeeder = userSeeder;
-        _companySeeder = companySeeder;
     }
 
     public async Task SeedAsync(int count = 8, CancellationToken cancellationToken = default)
     {
         try
         {
-            // Skip table existence check - we know the table exists
-            _logger.LogInformation("Checking for SellerRequests table...");
+            _logger.LogInformation("Checking for existing SellerRequests...");
 
             // Check if seller requests already exist
             var existingRequests = await _context.SellerRequests.CountAsync(cancellationToken);
@@ -48,11 +34,12 @@ public class SellerRequestSeeder
                 return;
             }
 
-            _logger.LogInformation("Seeding {Count} fake seller applications directly...", count);
+            _logger.LogInformation("Seeding {Count} seller requests with value objects...", count);
 
-            // Get users with Buyer role
+            // Get users with Buyer role who don't already have seller requests
+            var usersWithRequests = await _context.SellerRequests.Select(sr => sr.UserId).ToListAsync(cancellationToken);
             var users = await _context.Users
-                .Where(u => u.Role == Role.Buyer)
+                .Where(u => u.Role == Role.Buyer && !usersWithRequests.Contains(u.Id))
                 .Take(count)
                 .ToListAsync(cancellationToken);
 
@@ -62,18 +49,25 @@ public class SellerRequestSeeder
                 return;
             }
 
-            // Create sample seller requests
+            // Get admin user for approvals/rejections
+            var adminUser = await _context.Users.FirstOrDefaultAsync(u => u.Role == Role.Admin, cancellationToken);
+            if (adminUser == null)
+            {
+                _logger.LogWarning("No admin user found for approvals/rejections.");
+                return;
+            }
+
             var sellerRequests = new List<SellerRequest>();
             var random = new Random();
-            var faker = new Faker();
+            var faker = new Faker("uk");
 
             // Calculate how many new seller requests to create
-            var requestsToCreate = count - existingRequests;
+            var requestsToCreate = Math.Min(count - existingRequests, users.Count);
 
             // Create seller requests with different statuses
             for (int i = 0; i < requestsToCreate; i++)
             {
-                var user = users[i % users.Count];
+                var user = users[i];
 
                 // Distribute statuses: 60% pending, 25% approved, 15% rejected
                 var status = i switch
@@ -83,58 +77,39 @@ public class SellerRequestSeeder
                     _ => RequestStatus.Rejected
                 };
 
-                // Create seller request using reflection since the constructor is private
-                var sellerRequest = CreateSellerRequest(
+                // Create value objects for the request
+                var companyData = CreateCompanyRequestData(faker, i);
+                var financeData = CreateFinanceRequestData(faker);
+                var scheduleData = CreateScheduleRequestData();
+
+                // Create seller request with proper constructor
+                var sellerRequest = new SellerRequest(
                     user.Id,
-                    Guid.NewGuid(), // Generate a random GUID for company ID
-                    GetSampleAdditionalInfo(i),
-                    status
+                    companyData,
+                    financeData,
+                    scheduleData,
+                    GetSampleAdditionalInfo(faker, i)
                 );
 
                 // Set creation date
                 var createdAt = DateTime.UtcNow.AddDays(-random.Next(1, 30));
-                typeof(SellerRequest)
-                    .GetProperty("CreatedAt")
-                    .SetValue(sellerRequest, createdAt);
-
-                // Set store name
-                typeof(SellerRequest)
-                    .GetProperty("StoreName")
-                    .SetValue(sellerRequest, faker.Company.CompanyName());
-
-                // Set description
-                typeof(SellerRequest)
-                    .GetProperty("Description")
-                    .SetValue(sellerRequest, faker.Lorem.Paragraph());
+                sellerRequest.GetType().GetProperty("CreatedAt")?.SetValue(sellerRequest, createdAt);
 
                 // Set approval/rejection details for non-pending requests
                 if (status == RequestStatus.Approved)
                 {
+                    sellerRequest.Approve(adminUser.Id);
+                    // Manually set the approved date
                     var approvedAt = createdAt.AddDays(random.Next(1, 5));
-                    var adminId = GetRandomAdminId();
-
-                    // Use reflection to set the properties
-                    typeof(SellerRequest)
-                        .GetProperty("ApprovedAt")
-                        .SetValue(sellerRequest, approvedAt);
-
-                    typeof(SellerRequest)
-                        .GetProperty("ApprovedByUser")
-                        .SetValue(sellerRequest, adminId);
+                    sellerRequest.GetType().GetProperty("ApprovedAt")?.SetValue(sellerRequest, approvedAt);
                 }
                 else if (status == RequestStatus.Rejected)
                 {
+                    var rejectionReason = GetSampleRejectionReason(faker);
+                    sellerRequest.Reject(adminUser.Id, rejectionReason);
+                    // Manually set the rejected date
                     var rejectedAt = createdAt.AddDays(random.Next(1, 5));
-                    var adminId = GetRandomAdminId();
-
-                    // Use reflection to set the properties
-                    typeof(SellerRequest)
-                        .GetProperty("RejectedAt")
-                        .SetValue(sellerRequest, rejectedAt);
-
-                    typeof(SellerRequest)
-                        .GetProperty("RejectedByUser")
-                        .SetValue(sellerRequest, adminId);
+                    sellerRequest.GetType().GetProperty("RejectedAt")?.SetValue(sellerRequest, rejectedAt);
                 }
 
                 sellerRequests.Add(sellerRequest);
@@ -152,90 +127,96 @@ public class SellerRequestSeeder
         }
     }
 
-    private SellerRequest CreateSellerRequest(Guid userId, Guid companyId, string additionalInfo, RequestStatus status)
+    private CompanyRequestData CreateCompanyRequestData(Faker faker, int index)
     {
-        // Create a new instance using the private constructor via reflection
-        var constructor = typeof(SellerRequest)
-            .GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance)
-            .FirstOrDefault(c => c.GetParameters().Length == 0);
+        var companyName = faker.Company.CompanyName();
+        var slug = companyName.ToLower().Replace(" ", "-").Replace(".", "").Replace(",", "");
 
-        var sellerRequest = (SellerRequest)constructor.Invoke(null);
-
-        // Set the properties using reflection
-        typeof(SellerRequest).GetProperty("Id").SetValue(sellerRequest, Guid.NewGuid());
-        typeof(SellerRequest).GetProperty("UserId").SetValue(sellerRequest, userId);
-        typeof(SellerRequest).GetProperty("CompanyId").SetValue(sellerRequest, companyId);
-        typeof(SellerRequest).GetProperty("AdditionalInformation").SetValue(sellerRequest, additionalInfo);
-        typeof(SellerRequest).GetProperty("Status").SetValue(sellerRequest, status);
-
-        return sellerRequest;
+        return new CompanyRequestData(
+            name: companyName,
+            slug: slug,
+            description: faker.Lorem.Paragraph(3),
+            imageUrl: faker.Image.PicsumUrl(800, 600),
+            contactEmail: faker.Internet.Email(),
+            contactPhone: faker.Phone.PhoneNumber("+380#########"),
+            addressRegion: faker.Address.State(),
+            addressCity: faker.Address.City(),
+            addressStreet: faker.Address.StreetAddress(),
+            addressPostalCode: faker.Address.ZipCode(),
+            metaTitle: $"{companyName} - Найкращі товари",
+            metaDescription: $"Широкий вибір товарів від {companyName}",
+            metaImageUrl: faker.Image.PicsumUrl(1200, 630)
+        );
     }
 
-    private string GetSampleAdditionalInfo(int index)
+    private FinanceRequestData CreateFinanceRequestData(Faker faker)
     {
-        var faker = new Faker();
+        return new FinanceRequestData(
+            bankAccount: faker.Finance.Account(20),
+            bankName: faker.Company.CompanyName() + " Банк",
+            bankCode: faker.Random.Number(10000, 99999).ToString(),
+            taxId: faker.Random.Number(100000000, 999999999).ToString(),
+            paymentDetails: faker.Lorem.Sentence()
+        );
+    }
 
-        // Create a list of business types for variety
+    private ScheduleRequestData CreateScheduleRequestData()
+    {
+        var daySchedules = new List<DayScheduleData>();
+
+        // Create schedule for each day of the week
+        foreach (Day day in Enum.GetValues<Day>())
+        {
+            var isClosed = day == Day.Sunday; // Sunday is closed
+            var openTime = isClosed ? TimeSpan.Zero : TimeSpan.FromHours(9);
+            var closeTime = isClosed ? TimeSpan.Zero : TimeSpan.FromHours(18);
+
+            daySchedules.Add(new DayScheduleData(
+                day: day,
+                openTime: openTime,
+                closeTime: closeTime,
+                isClosed: isClosed
+            ));
+        }
+
+        return new ScheduleRequestData(daySchedules);
+    }
+
+    private string GetSampleAdditionalInfo(Faker faker, int index)
+    {
         var businessTypes = new[] {
-            "tech products", "fashion items", "handcrafted goods", "organic food",
-            "sports equipment", "eco-friendly products", "artwork", "custom furniture",
-            "rare books", "handmade jewelry", "vintage clothing", "home decor",
-            "beauty products", "pet supplies", "specialty foods", "children's toys"
+            "технічні товари", "модний одяг", "ручні вироби", "органічна їжа",
+            "спортивне обладнання", "еко-товари", "мистецтво", "меблі на замовлення",
+            "рідкісні книги", "ручні прикраси", "вінтажний одяг", "декор для дому",
+            "косметика", "товари для тварин", "спеціальна їжа", "дитячі іграшки"
         };
 
-        // Create a list of template sentences
         var templates = new[] {
-            "I've been selling {0} for {1} years and want to expand my business online. I offer competitive prices and excellent customer service.",
-            "Our {0} brand has been growing steadily, and we're looking to reach more customers through your platform. We specialize in quality and affordability.",
-            "I'm a small business owner with unique {0}. I believe your platform would be perfect for showcasing my products.",
-            "We are a family-owned {0} business looking to expand our reach. We create all our products locally and sustainably.",
-            "I've been selling {0} locally for {1} years and want to take my business online. I offer high-quality products at competitive prices.",
-            "Our company specializes in {0}. We've been in business for {1} years and have a loyal customer base.",
-            "I'm a {0} seller looking to expand my online presence. I believe your platform would be perfect for reaching more customers.",
-            "We manufacture custom {0} and are looking to expand our online presence. We offer unique designs and high-quality craftsmanship.",
-            "I'm a {0} dealer with over {1} items in stock and am looking to reach more collectors and enthusiasts.",
-            "Our company sells {0} created by local artisans. We're looking to expand our reach and support more local creators."
+            "Я продаю {0} вже {1} років і хочу розширити свій бізнес онлайн. Пропоную конкурентні ціни та відмінне обслуговування клієнтів.",
+            "Наш бренд {0} стабільно зростає, і ми хочемо охопити більше клієнтів через вашу платформу. Ми спеціалізуємося на якості та доступності.",
+            "Я власник малого бізнесу з унікальними {0}. Вважаю, що ваша платформа ідеально підійде для демонстрації моїх товарів.",
+            "Ми сімейний бізнес {0}, який прагне розширити свій вплив. Ми створюємо всі наші продукти локально та екологічно.",
+            "Я продаю {0} локально вже {1} років і хочу вивести свій бізнес в онлайн. Пропоную високоякісні товари за конкурентними цінами."
         };
 
-        // Select a business type and template
-        var businessType = businessTypes[faker.Random.Int(0, businessTypes.Length - 1)];
-        var template = templates[faker.Random.Int(0, templates.Length - 1)];
+        var businessType = faker.PickRandom(businessTypes);
+        var template = faker.PickRandom(templates);
         var years = faker.Random.Int(1, 15);
-        var items = faker.Random.Int(50, 5000);
 
-        // Format the template with the business type and random number
-        return string.Format(template, businessType, years, items);
+        return string.Format(template, businessType, years);
     }
 
-    private Guid GetRandomAdminId()
+    private string GetSampleRejectionReason(Faker faker)
     {
-        // Try to get an admin user, or create a default admin ID if none exists
-        var adminUser = _context.Users.FirstOrDefault(u => u.Role == Role.Admin);
-        return adminUser?.Id ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
+        var reasons = new[] {
+            "Недостатньо інформації про компанію",
+            "Неповні фінансові дані",
+            "Невідповідність вимогам платформи",
+            "Потрібні додаткові документи",
+            "Неправильно заповнені контактні дані"
+        };
+
+        return faker.PickRandom(reasons);
     }
 
-    private bool TableExists(string tableName)
-    {
-        try
-        {
-            // For PostgreSQL, we can check if the table exists in the information_schema
-            // Using LOWER() for case-insensitive comparison
-            var sql = @"
-                SELECT EXISTS (
-                    SELECT FROM information_schema.tables
-                    WHERE table_schema = 'public'
-                    AND LOWER(table_name) = LOWER(@tableName)
-                );";
-
-            // Execute the raw SQL query with parameters
-            var result = _context.Database.ExecuteSqlRaw(sql, new Npgsql.NpgsqlParameter("@tableName", tableName));
-
-            return result == 1; // 1 means the table exists
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error checking if table {TableName} exists", tableName);
-            return false;
-        }
-    }
 }

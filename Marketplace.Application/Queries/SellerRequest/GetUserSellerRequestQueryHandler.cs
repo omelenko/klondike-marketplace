@@ -20,13 +20,8 @@ public class GetUserSellerRequestQueryHandler : IRequestHandler<GetUserSellerReq
     public async Task<SellerRequestResponse> Handle(GetUserSellerRequestQuery request, CancellationToken cancellationToken)
     {
         // Отримуємо запит за ID
-        var sellerRequest = await _repository.GetByIdAsync(
-            request.RequestId, 
-            cancellationToken,
-            new Expression<Func<Domain.Entities.SellerRequest, object>>[] {
-                sr => sr.Company
-            });
-        
+        var sellerRequest = await _repository.GetByIdAsync(request.RequestId, cancellationToken);
+
         // Перевіряємо, чи запит існує і належить вказаному користувачу
         if (sellerRequest == null || sellerRequest.UserId != request.UserId)
             return null;

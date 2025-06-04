@@ -22,17 +22,11 @@ export const sellerRequestsService = {
         const paginatedData = response.data.data;
         console.log('📊 Paginated data structure:', paginatedData);
 
-        const result = {
-          requests: paginatedData.data || paginatedData.items || [],
-          pagination: {
-            total: paginatedData.totalItems || paginatedData.total || 0,
-            page: paginatedData.currentPage || paginatedData.page || 1,
-            limit: paginatedData.pageSize || paginatedData.limit || 10,
-            totalPages: paginatedData.totalPages || Math.ceil((paginatedData.totalItems || 0) / (paginatedData.pageSize || 10))
-          }
+        // Повертаємо дані в форматі, який очікує компонент
+        return {
+          success: true,
+          data: paginatedData
         };
-        console.log(`🌐 Processed result:`, result);
-        return result;
       }
 
       console.error('❌ Invalid response format:', response.data);
@@ -183,6 +177,25 @@ export const sellerRequestsService = {
       throw new Error('Invalid response format from server');
     } catch (error) {
       console.error('Error bulk rejecting seller requests:', error);
+      throw error;
+    }
+  },
+
+  async getSellerRequest(id) {
+    try {
+      const url = `/api/admin/seller-requests/${id}`;
+      console.log(`Getting seller request from ${url}`);
+
+      const response = await apiService.get(url);
+
+      if (response.data && response.data.success && response.data.data) {
+        return response.data;
+      }
+
+      console.error('Invalid response format:', response.data);
+      throw new Error('Invalid response format from server');
+    } catch (error) {
+      console.error('Error getting seller request:', error);
       throw error;
     }
   }

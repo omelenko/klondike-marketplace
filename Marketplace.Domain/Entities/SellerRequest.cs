@@ -1,4 +1,6 @@
-﻿namespace Marketplace.Domain.Entities;
+﻿using Marketplace.Domain.ValueObjects;
+
+namespace Marketplace.Domain.Entities;
 
 public enum RequestStatus
 {
@@ -10,11 +12,32 @@ public enum RequestStatus
 public class SellerRequest : IEntity
 {
     private string _additionInformation;
+    private CompanyRequestData _companyRequestData;
+    private FinanceRequestData _financeRequestData;
+    private ScheduleRequestData _scheduleRequestData;
+
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public User User { get; set; }
-    public Guid CompanyId { get; set; }
-    public Company Company { get; set; }
+
+    public CompanyRequestData CompanyRequestData
+    {
+        get => _companyRequestData;
+        set => UpdateCompanyRequestData(value);
+    }
+
+    public FinanceRequestData FinanceRequestData
+    {
+        get => _financeRequestData;
+        set => UpdateFinanceRequestData(value);
+    }
+
+    public ScheduleRequestData ScheduleRequestData
+    {
+        get => _scheduleRequestData;
+        set => UpdateScheduleRequestData(value);
+    }
+
     public string AdditionalInformation
     {
         get => _additionInformation;
@@ -30,13 +53,20 @@ public class SellerRequest : IEntity
 
     SellerRequest() { }
 
-    public SellerRequest(Guid userId, Guid companyId, string additionalInfo)
+    public SellerRequest(
+        Guid userId,
+        CompanyRequestData companyRequestData,
+        FinanceRequestData financeRequestData,
+        ScheduleRequestData scheduleRequestData,
+        string additionalInfo)
     {
-        ValidateCreation(userId, companyId, additionalInfo);
+        ValidateCreation(userId, companyRequestData, financeRequestData, scheduleRequestData, additionalInfo);
 
         Id = Guid.NewGuid();
         UserId = userId;
-        CompanyId = companyId;
+        CompanyRequestData = companyRequestData;
+        FinanceRequestData = financeRequestData;
+        ScheduleRequestData = scheduleRequestData;
         AdditionalInformation = additionalInfo;
         Status = RequestStatus.Pending;
         CreatedAt = DateTime.UtcNow;
@@ -92,11 +122,15 @@ public class SellerRequest : IEntity
 
     public void ValidateCreation(
         Guid userId,
-        Guid companyId,
+        CompanyRequestData companyRequestData,
+        FinanceRequestData financeRequestData,
+        ScheduleRequestData scheduleRequestData,
         string additionalInfo)
     {
         if (userId == Guid.Empty) throw new ArgumentException("Поле користувача не може бути пустим.");
-        if (companyId == Guid.Empty) throw new ArgumentException("Поле компанії не може бути пустим.");
+        if (companyRequestData == null) throw new ArgumentNullException(nameof(companyRequestData));
+        if (financeRequestData == null) throw new ArgumentNullException(nameof(financeRequestData));
+        if (scheduleRequestData == null) throw new ArgumentNullException(nameof(scheduleRequestData));
         if (string.IsNullOrWhiteSpace(additionalInfo)) throw new ArgumentNullException(nameof(additionalInfo));
         if (additionalInfo.Length > 500) throw new ArgumentException("Додаткова інформація не має перевищувати 500 символів.", nameof(additionalInfo));
     }
@@ -113,12 +147,36 @@ public class SellerRequest : IEntity
         _additionInformation = additionalInfo;
     }
 
+    public void UpdateCompanyRequestData(CompanyRequestData companyRequestData)
+    {
+        if (companyRequestData == null) throw new ArgumentNullException(nameof(companyRequestData));
+        _companyRequestData = companyRequestData;
+    }
+
+    public void UpdateFinanceRequestData(FinanceRequestData financeRequestData)
+    {
+        if (financeRequestData == null) throw new ArgumentNullException(nameof(financeRequestData));
+        _financeRequestData = financeRequestData;
+    }
+
+    public void UpdateScheduleRequestData(ScheduleRequestData scheduleRequestData)
+    {
+        if (scheduleRequestData == null) throw new ArgumentNullException(nameof(scheduleRequestData));
+        _scheduleRequestData = scheduleRequestData;
+    }
+
     public void Update(
         RequestStatus? status = null,
-        string? additionalInfo = null
+        string? additionalInfo = null,
+        CompanyRequestData? companyRequestData = null,
+        FinanceRequestData? financeRequestData = null,
+        ScheduleRequestData? scheduleRequestData = null
         )
     {
         if (status != null) UpdateStatus(status.Value);
         if (additionalInfo != null) UpdateAdditionalInfo(additionalInfo);
+        if (companyRequestData != null) UpdateCompanyRequestData(companyRequestData);
+        if (financeRequestData != null) UpdateFinanceRequestData(financeRequestData);
+        if (scheduleRequestData != null) UpdateScheduleRequestData(scheduleRequestData);
     }
 }

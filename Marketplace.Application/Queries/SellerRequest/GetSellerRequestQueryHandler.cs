@@ -22,8 +22,7 @@ public class GetSellerRequestQueryHandler : IRequestHandler<GetSellerRequestQuer
             request.Id,
             cancellationToken,
             new System.Linq.Expressions.Expression<Func<Domain.Entities.SellerRequest, object>>[] {
-                sr => sr.User,
-                sr => sr.Company
+                sr => sr.User
             });
         if (item == null)
             return null;

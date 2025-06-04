@@ -46,15 +46,6 @@ public class GetAllSellerRequestQueryHandler :
             Console.WriteLine($"🔍 Applying text filter: {request.Filter}");
             var textFilter = (Expression<Func<Domain.Entities.SellerRequest, bool>>)(a =>
                 a.AdditionalInformation.Contains(request.Filter) ||
-                a.Company.Name.Contains(request.Filter) ||
-                a.Company.Slug.Value.Contains(request.Filter) ||
-                a.Company.Address.City.Contains(request.Filter) ||
-                a.Company.Address.Region.Contains(request.Filter) ||
-                a.Company.Address.Street.Contains(request.Filter) ||
-                a.Company.Address.PostalCode.Contains(request.Filter) ||
-                a.Company.ContactEmail.Value.Contains(request.Filter) ||
-                a.Company.ContactPhone.Value.Contains(request.Filter) ||
-                a.Company.Description.Contains(request.Filter) ||
                 a.User.Username.Contains(request.Filter) ||
                 a.User.Email.Value.Contains(request.Filter));
 
@@ -84,12 +75,21 @@ public class GetAllSellerRequestQueryHandler :
             pageSize: request.PageSize ?? 15,
             cancellationToken: cancellationToken,
             includes: new Expression<Func<Domain.Entities.SellerRequest, object>>[] {
-                sr => sr.Company,
                 sr => sr.User
             }
         );
 
         Console.WriteLine($"📊 Repository returned {pagedResult.Items?.Count() ?? 0} items out of {pagedResult.TotalCount} total");
+
+        // Логування ID запитів для дебагу
+        if (pagedResult.Items != null)
+        {
+            Console.WriteLine($"[DEBUG] SellerRequest IDs:");
+            foreach (var sr in pagedResult.Items.Take(5))
+            {
+                Console.WriteLine($"[DEBUG] ID: {sr.Id}, Status: {sr.Status}, UserId: {sr.UserId}");
+            }
+        }
 
         // Створюємо пагіновану відповідь
         var response = CreatePaginatedResponse(request, pagedResult, "sellerrequests");

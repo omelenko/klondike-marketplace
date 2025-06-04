@@ -45,7 +45,7 @@ public class GetSellerRequestsByUserIdQueryHandler :
             pageSize: request.PageSize ?? 15,
             cancellationToken: cancellationToken,
             includes: new Expression<Func<Domain.Entities.SellerRequest, object>>[] {
-                sr => sr.Company
+                sr => sr.User
             }
         );
 

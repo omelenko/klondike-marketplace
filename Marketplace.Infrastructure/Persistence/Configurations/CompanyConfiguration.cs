@@ -82,9 +82,6 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
             });
         });
 
-        builder.Property(c => c.IsApproved)
-               .HasDefaultValue(false);
-
         builder.Property(c => c.ApprovedByUserId)
             .IsRequired(false);
 

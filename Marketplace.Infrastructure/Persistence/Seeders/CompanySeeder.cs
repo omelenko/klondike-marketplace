@@ -158,7 +158,7 @@ public class CompanySeeder
             typeof(Company).GetProperty("ContactPhone").SetValue(company, contactPhone);
             typeof(Company).GetProperty("Address").SetValue(company, address);
             typeof(Company).GetProperty("Meta").SetValue(company, meta);
-            typeof(Company).GetProperty("IsApproved").SetValue(company, true);
+            typeof(Company).GetProperty("ApprovedAt").SetValue(company, DateTime.UtcNow);
             typeof(Company).GetProperty("IsFeatured").SetValue(company, false);
 
             return company;

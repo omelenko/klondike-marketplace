@@ -188,7 +188,6 @@ namespace Marketplace.Infrastructure.Migrations
                     AddressStreet = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     AddressPostalCode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     IsFeatured = table.Column<bool>(type: "boolean", nullable: false),
-                    IsApproved = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     ApprovedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     ApprovedByUserId = table.Column<Guid>(type: "uuid", nullable: true),
                     MetaTitle = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -226,6 +225,35 @@ namespace Marketplace.Infrastructure.Migrations
                         principalTable: "Users",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "SellerRequests",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CompanyRequestData = table.Column<string>(type: "jsonb", nullable: false),
+                    FinanceRequestData = table.Column<string>(type: "jsonb", nullable: false),
+                    ScheduleRequestData = table.Column<string>(type: "jsonb", nullable: false),
+                    AdditionalInformation = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    Status = table.Column<string>(type: "text", nullable: false),
+                    ApprovedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    ApprovedByUser = table.Column<Guid>(type: "uuid", nullable: true),
+                    RejectedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    RejectedByUser = table.Column<Guid>(type: "uuid", nullable: true),
+                    RejectionReason = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SellerRequests", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_SellerRequests_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateTable(
@@ -365,14 +393,14 @@ namespace Marketplace.Infrastructure.Migrations
                 name: "CompanyUsers",
                 columns: table => new
                 {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
                     CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
                     IsOwner = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_CompanyUsers", x => new { x.CompanyId, x.UserId });
+                    table.PrimaryKey("PK_CompanyUsers", x => x.Id);
                     table.ForeignKey(
                         name: "FK_CompanyUsers_Companies_CompanyId",
                         column: x => x.CompanyId,
@@ -429,39 +457,6 @@ namespace Marketplace.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_Products_Users_ApprovedByUserId",
                         column: x => x.ApprovedByUserId,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "SellerRequests",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
-                    AdditionalInformation = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    Status = table.Column<string>(type: "text", nullable: false),
-                    ApprovedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    ApprovedByUser = table.Column<Guid>(type: "uuid", nullable: true),
-                    RejectedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    RejectedByUser = table.Column<Guid>(type: "uuid", nullable: true),
-                    RejectionReason = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_SellerRequests", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_SellerRequests_Companies_CompanyId",
-                        column: x => x.CompanyId,
-                        principalTable: "Companies",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "FK_SellerRequests_Users_UserId",
-                        column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.SetNull);
@@ -764,6 +759,12 @@ namespace Marketplace.Infrastructure.Migrations
                 column: "CompanyId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_CompanyUsers_CompanyId_UserId",
+                table: "CompanyUsers",
+                columns: new[] { "CompanyId", "UserId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_CompanyUsers_UserId",
                 table: "CompanyUsers",
                 column: "UserId");
@@ -883,11 +884,6 @@ namespace Marketplace.Infrastructure.Migrations
                 name: "IX_Reviews_UserId",
                 table: "Reviews",
                 column: "UserId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_SellerRequests_CompanyId",
-                table: "SellerRequests",
-                column: "CompanyId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_SellerRequests_UserId",

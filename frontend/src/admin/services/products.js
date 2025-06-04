@@ -9,17 +9,19 @@ export const productsService = {
       console.error('Error fetching products:', error);
       // Return mock data if API fails
       return {
-        products: [
+        data: [
           {
             id: '1',
             name: 'Smartphone X',
             slug: 'smartphone-x',
             description: 'Latest smartphone with advanced features',
-            price: 799.99,
+            priceAmount: 799.99,
+            priceCurrency: 'USD',
             stock: 45,
-            status: 'Active',
+            status: 1, // Approved
             categoryId: '1',
             categoryName: 'Electronics',
+            imageUrl: 'https://via.placeholder.com/150',
             isApproved: true,
             createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
           },
@@ -28,11 +30,13 @@ export const productsService = {
             name: 'Laptop Pro',
             slug: 'laptop-pro',
             description: 'Professional laptop for developers',
-            price: 1299.99,
+            priceAmount: 1299.99,
+            priceCurrency: 'USD',
             stock: 20,
-            status: 'Active',
+            status: 1, // Approved
             categoryId: '1',
             categoryName: 'Electronics',
+            imageUrl: 'https://via.placeholder.com/150',
             isApproved: true,
             createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 25)
           },
@@ -41,11 +45,13 @@ export const productsService = {
             name: 'Wireless Headphones',
             slug: 'wireless-headphones',
             description: 'Premium wireless headphones with noise cancellation',
-            price: 199.99,
-            stock: 78,
-            status: 'Active',
+            priceAmount: 199.99,
+            priceCurrency: 'USD',
+            stock: 0, // Out of stock
+            status: 0, // Pending
             categoryId: '1',
             categoryName: 'Electronics',
+            imageUrl: 'https://via.placeholder.com/150',
             isApproved: true,
             createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20)
           },
@@ -54,11 +60,13 @@ export const productsService = {
             name: 'Smart Watch',
             slug: 'smart-watch',
             description: 'Fitness tracker and smartwatch',
-            price: 149.99,
-            stock: 32,
-            status: 'Active',
+            priceAmount: 149.99,
+            priceCurrency: 'USD',
+            stock: 5, // Low stock
+            status: 2, // Rejected
             categoryId: '1',
             categoryName: 'Electronics',
+            imageUrl: 'https://via.placeholder.com/150',
             isApproved: true,
             createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 15)
           },
@@ -67,11 +75,13 @@ export const productsService = {
             name: 'Desk Chair',
             slug: 'desk-chair',
             description: 'Ergonomic office chair',
-            price: 249.99,
+            priceAmount: 249.99,
+            priceCurrency: 'USD',
             stock: 15,
-            status: 'Active',
+            status: 1, // Approved
             categoryId: '2',
             categoryName: 'Furniture',
+            imageUrl: 'https://via.placeholder.com/150',
             isApproved: true,
             createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10)
           }

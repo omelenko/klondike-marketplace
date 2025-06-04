@@ -27,23 +27,51 @@ public class GetAllCompanyQueryHandler :
         // Створюємо фільтр
         Expression<Func<Domain.Entities.Company, bool>>? filter = null;
 
-        if (!string.IsNullOrEmpty(request.Filter))
+        // Створюємо комбінований фільтр
+        if (!string.IsNullOrEmpty(request.Filter) && request.IsApproved.HasValue && request.IsFeatured.HasValue)
         {
-            filter = a => a.Name.Contains(request.Filter) ||
-                    a.Slug.Value.Contains(request.Filter) ||
-                    a.Address.City.Contains(request.Filter) ||
-                    a.Address.Region.Contains(request.Filter) ||
-                    a.Address.Street.Contains(request.Filter) ||
-                    a.Address.PostalCode.Contains(request.Filter) ||
-                    a.ContactEmail.Value.Contains(request.Filter) ||
-                    a.ContactPhone.Value.Contains(request.Filter) ||
-                    a.Description.Contains(request.Filter);
+            // Всі три фільтри
+            filter = a => (a.Name.Contains(request.Filter) || a.Description.Contains(request.Filter))
+                         && (request.IsApproved.Value ? a.ApprovedAt != null : a.ApprovedAt == null)
+                         && a.IsFeatured == request.IsFeatured.Value;
+        }
+        else if (!string.IsNullOrEmpty(request.Filter) && request.IsApproved.HasValue)
+        {
+            // Текстовий пошук + статус
+            filter = a => (a.Name.Contains(request.Filter) || a.Description.Contains(request.Filter))
+                         && (request.IsApproved.Value ? a.ApprovedAt != null : a.ApprovedAt == null);
+        }
+        else if (!string.IsNullOrEmpty(request.Filter) && request.IsFeatured.HasValue)
+        {
+            // Текстовий пошук + featured
+            filter = a => (a.Name.Contains(request.Filter) || a.Description.Contains(request.Filter))
+                         && a.IsFeatured == request.IsFeatured.Value;
+        }
+        else if (request.IsApproved.HasValue && request.IsFeatured.HasValue)
+        {
+            // Статус + featured
+            filter = a => (request.IsApproved.Value ? a.ApprovedAt != null : a.ApprovedAt == null) && a.IsFeatured == request.IsFeatured.Value;
+        }
+        else if (!string.IsNullOrEmpty(request.Filter))
+        {
+            // Тільки текстовий пошук
+            filter = a => a.Name.Contains(request.Filter) || a.Description.Contains(request.Filter);
+        }
+        else if (request.IsApproved.HasValue)
+        {
+            // Тільки фільтр по статусу
+            filter = a => (request.IsApproved.Value ? a.ApprovedAt != null : a.ApprovedAt == null);
+        }
+        else if (request.IsFeatured.HasValue)
+        {
+            // Тільки фільтр по featured
+            filter = a => a.IsFeatured == request.IsFeatured.Value;
         }
 
         // Отримуємо пагіновані дані
         var pagedResult = await _repository.GetPagedAsync(
             filter: filter,
-            orderBy: request.OrderBy ?? "Name", // За замовчуванням сортуємо по імені
+            orderBy: request.OrderBy ?? "ApprovedAt", // За замовчуванням сортуємо по даті затвердження
             descending: request.Descending,
             page: request.Page ?? 1,
             pageSize: request.PageSize ?? 15,

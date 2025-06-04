@@ -40,7 +40,7 @@ public class CompanyRepository : Repository<Company>, ICompanyRepository
         params Expression<Func<Company, object>>[] includes)
     {
         // Починаємо з запиту для затверджених компаній
-        IQueryable<Company> query = _dbSet.Where(c => c.IsApproved);
+        IQueryable<Company> query = _dbSet.Where(c => c.ApprovedAt != null);
 
         // Додаємо включення (includes)
         foreach (var include in includes)
@@ -113,7 +113,7 @@ public class CompanyRepository : Repository<Company>, ICompanyRepository
         params Expression<Func<Company, object>>[] includes)
     {
         // Починаємо з запиту для неперевірених компаній
-        IQueryable<Company> query = _dbSet.Where(c => !c.IsApproved);
+        IQueryable<Company> query = _dbSet.Where(c => c.ApprovedAt == null);
 
         // Додаємо включення (includes)
         foreach (var include in includes)
@@ -201,7 +201,6 @@ public class CompanyRepository : Repository<Company>, ICompanyRepository
             throw new InvalidOperationException($"Компанію з ID {id} не знайдено");
 
         // Скидаємо статус схвалення
-        company.IsApproved = false;
         company.ApprovedAt = null;
         company.ApprovedByUserId = null;
 

@@ -4,6 +4,9 @@ using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 using Marketplace.Infrastructure.Persistence;
 using Marketplace.Infrastructure.Services.Auth;
+using Marketplace.Infrastructure.Persistence.Seeders;
+using Marketplace.Infrastructure.Persistence.Implementation;
+using Microsoft.Extensions.Logging;
 
 namespace Marketplace.Infrastructure.DatabaseSeeder;
 
@@ -11,12 +14,14 @@ public class DatabaseSeeder
 {
     private readonly MarketplaceDbContext _context;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly ILogger<DatabaseSeeder> _logger;
     private readonly Random _random = new Random();
 
-    public DatabaseSeeder(MarketplaceDbContext context, IPasswordHasher passwordHasher)
+    public DatabaseSeeder(MarketplaceDbContext context, IPasswordHasher passwordHasher, ILogger<DatabaseSeeder> logger)
     {
         _context = context;
         _passwordHasher = passwordHasher;
+        _logger = logger;
     }
 
     public void Seed(int count = 10)
@@ -81,7 +86,7 @@ public class DatabaseSeeder
         CreateNotificationsIfNotExist(allUsers, count * 3);
 
         // Створюємо запити на продавця
-        CreateSellerRequestsIfNotExist(allUsers, companies, count);
+        CreateSellerRequestsIfNotExist(allUsers, count);
 
         // Створюємо розклад компаній
         CreateCompanySchedulesIfNotExist(companies);
@@ -367,7 +372,6 @@ public class DatabaseSeeder
         {
             if (new Random().Next(100) < 70 && admin != null) // 70% компаній затверджені
             {
-                company.IsApproved = true;
                 company.ApprovedAt = DateTime.UtcNow;
                 company.ApprovedByUserId = admin.Id;
             }
@@ -1305,124 +1309,21 @@ public class DatabaseSeeder
         Console.WriteLine($"Created {notificationsToCreate} notifications.");
     }
 
-    private void CreateSellerRequestsIfNotExist(List<User> users, List<Company> companies, int count)
+    private void CreateSellerRequestsIfNotExist(List<User> users, int count)
     {
-        // Перевірка, чи є вже запити на продавця
-        var existingCount = _context.SellerRequests.Count();
-
-        if (existingCount > 0)
+        try
         {
-            Console.WriteLine($"Already have {existingCount} seller requests.");
-            return;
+            // Use the SellerRequestSeeder with a null logger for simplicity
+            var seeder = new Persistence.Seeders.SellerRequestSeeder(_context, _logger);
+            var task = seeder.SeedAsync(count);
+            task.Wait(); // Wait for async operation to complete
+
+            Console.WriteLine($"✅ SellerRequest seeding completed successfully");
         }
-
-        Console.WriteLine("Creating seller requests.");
-
-        // Створюємо запити на продавця
-        var sellerRequests = new List<SellerRequest>();
-
-        // Створюємо запити на продавця для кожного користувача
-        var faker = new Faker();
-
-        foreach (var user in users.Where(u => u.Role == Role.Buyer).Take(5))
+        catch (Exception ex)
         {
-            try
-            {
-                // Вибираємо випадкову компанію
-                var company = faker.PickRandom(companies);
-
-                // Генеруємо додаткову інформацію
-                var additionalInfo = faker.Lorem.Paragraph();
-                if (additionalInfo.Length > 500)
-                {
-                    additionalInfo = additionalInfo.Substring(0, 500);
-                }
-
-                // Переконуємося, що additionalInfo не null і не порожній
-                if (string.IsNullOrWhiteSpace(additionalInfo))
-                {
-                    additionalInfo = "Запит на роль продавця для компанії " + company.Name;
-                }
-
-                // Створюємо запит на продавця
-                var sellerRequest = new SellerRequest(
-                    userId: user.Id,
-                    companyId: company.Id,
-                    additionalInfo: additionalInfo
-                );
-
-                // Встановлюємо дату створення
-                sellerRequest.CreatedAt = DateTime.UtcNow.AddDays(-faker.Random.Int(1, 30));
-
-                // Встановлюємо значення за замовчуванням для полів, які не можуть бути null
-                sellerRequest.ApprovedAt = DateTime.MinValue;
-                sellerRequest.ApprovedByUser = Guid.Empty;
-                sellerRequest.RejectedAt = DateTime.MinValue;
-                sellerRequest.RejectedByUser = Guid.Empty;
-
-                // Встановлюємо статус
-                var status = faker.Random.Enum<RequestStatus>();
-                sellerRequest.Status = status;
-
-                // Якщо запит схвалено, встановлюємо дату схвалення та користувача, який схвалив
-                if (status == RequestStatus.Approved)
-                {
-                    var admin = users.FirstOrDefault(u => u.Role == Role.Admin);
-                    if (admin != null)
-                    {
-                        sellerRequest.ApprovedAt = DateTime.UtcNow.AddDays(-faker.Random.Int(1, 10));
-                        sellerRequest.ApprovedByUser = admin.Id;
-                    }
-                }
-
-                // Якщо запит відхилено, встановлюємо дату відхилення та користувача, який відхилив
-                if (status == RequestStatus.Rejected)
-                {
-                    var admin = users.FirstOrDefault(u => u.Role == Role.Admin);
-                    if (admin != null)
-                    {
-                        sellerRequest.RejectedAt = DateTime.UtcNow.AddDays(-faker.Random.Int(1, 10));
-                        sellerRequest.RejectedByUser = admin.Id;
-                    }
-                }
-
-                // Встановлюємо AdditionalInformation через рефлексію, щоб обійти проблему з сеттером
-                var field = typeof(SellerRequest).GetField("_additionInformation", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                if (field != null)
-                {
-                    field.SetValue(sellerRequest, additionalInfo);
-                }
-
-                sellerRequests.Add(sellerRequest);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error creating seller request: {ex.Message}");
-            }
-        }
-
-        if (sellerRequests.Count > 0)
-        {
-            try
-            {
-                // Додавання до бази
-                _context.SellerRequests.AddRange(sellerRequests);
-                _context.SaveChanges();
-
-                Console.WriteLine($"Created {sellerRequests.Count} seller requests.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving seller requests: {ex.Message}");
-                if (ex.InnerException != null)
-                {
-                    Console.WriteLine($"Inner exception: {ex.InnerException.Message}");
-                }
-            }
-        }
-        else
-        {
-            Console.WriteLine("No seller requests were created.");
+            Console.WriteLine($"❌ Error seeding SellerRequests: {ex.Message}");
+            _logger.LogError(ex, "Error seeding SellerRequests");
         }
     }
 

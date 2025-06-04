@@ -144,8 +144,8 @@ export default {
     const successful = ref(false);
     const showPassword = ref(false);
 
-    const { errorMessage: emailerror, value: emailvalue } = useField('email');
-    const { errorMessage: passworderror, value: passwordvalue } = useField('password');
+    const { errorMessage: emailError, value: emailValue } = useField('email');
+    const { errorMessage: passwordError, value: passwordValue } = useField('password');
 
     const errors = computed(() => ({
       email: !!emailError.value,
@@ -336,17 +336,15 @@ export default {
           successful.value = true;
 
           // Clear the safety timeout as we're done
-          cleartimeout(safetytimeoutid);
+          clearTimeout(safetyTimeoutId);
 
           // Determine redirect path
           let redirectPath;
           if (route.query.redirect) {
             redirectPath = route.query.redirect;
-          } else if (store.getters['auth/isAdmin']) {
+          } else if (store.getters['auth/isAdminOrModerator']) {
             redirectPath = '/admin/dashboard';
-          }
-
- else {
+          } else {
             redirectPath = '/dashboard';
           }
 
@@ -385,7 +383,7 @@ export default {
         }
       } catch (error) {
         // Clear the safety timeout as we're handling the error
-        clearTimeout(safetyTimeoutId)
+        clearTimeout(safetyTimeoutId);
 
         successful.value = false;
         console.error('Unexpected error during Google authentication in Register.vue:', error);
@@ -393,9 +391,7 @@ export default {
 
         // Clear any potentially corrupted auth data
         store.dispatch('auth/logout');
-      }
-
- finally {
+      } finally {
         // Ensure loading state is reset
         loading.value = false;
       }
@@ -826,4 +822,3 @@ export default {
   border: 1px solid #f5c6cb;
 }
 </style>
-}}

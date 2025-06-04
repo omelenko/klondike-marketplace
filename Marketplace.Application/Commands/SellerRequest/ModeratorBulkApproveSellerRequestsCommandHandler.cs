@@ -1,62 +1,20 @@
-﻿﻿using Marketplace.Domain.Repositories;
 using MediatR;
 
 namespace Marketplace.Application.Commands.SellerRequest;
 
 public class ModeratorBulkApproveSellerRequestsCommandHandler : IRequestHandler<ModeratorBulkApproveSellerRequestsCommand, int>
 {
-    private readonly ISellerRequestRepository _repository;
-    private readonly ICompanyUserRepository _companyUserRepository;
+    private readonly IMediator _mediator;
 
-    public ModeratorBulkApproveSellerRequestsCommandHandler(
-        ISellerRequestRepository repository,
-        ICompanyUserRepository companyUserRepository)
+    public ModeratorBulkApproveSellerRequestsCommandHandler(IMediator mediator)
     {
-        _repository = repository;
-        _companyUserRepository = companyUserRepository;
+        _mediator = mediator;
     }
 
     public async Task<int> Handle(ModeratorBulkApproveSellerRequestsCommand request, CancellationToken cancellationToken)
     {
-        int approvedCount = 0;
-
-        try
-        {
-            // Отримуємо всі запити
-            var sellerRequests = await _repository.GetAllAsync(
-                filter: sr => request.RequestIds.Contains(sr.Id),
-                cancellationToken: cancellationToken
-            );
-
-            // Схвалюємо кожен запит
-            foreach (var sellerRequest in sellerRequests)
-            {
-                try
-                {
-                    // Схвалюємо запит
-                    await _repository.ApproveAsync(sellerRequest.Id, request.ModeratorId, cancellationToken);
-
-                    // Додаємо користувача до компанії як продавця
-                    var companyUser = new Domain.Entities.CompanyUser(
-                        sellerRequest.UserId,
-                        sellerRequest.CompanyId,
-                        false // Не власник
-                    );
-
-                    await _companyUserRepository.AddAsync(companyUser, cancellationToken);
-                    approvedCount++;
-                }
-                catch
-                {
-                    // Ігноруємо помилки для окремих запитів
-                }
-            }
-        }
-        catch
-        {
-            // Якщо виникла помилка, повертаємо кількість успішно схвалених запитів
-        }
-
-        return approvedCount;
+        // Модератор використовує ту саму логіку, що й адміністратор
+        var adminCommand = new AdminBulkApproveSellerRequestsCommand(request.RequestIds, request.ModeratorId);
+        return await _mediator.Send(adminCommand, cancellationToken);
     }
 }

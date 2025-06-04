@@ -90,7 +90,7 @@
                       </p>
                       <p class="subtitle is-6">
                         <status-badge
-                          :status="request.status"
+                          :status="getStatusString(request.status)"
                           type="default" />
                         <span class="ml-2">{{ formatDate(request.createdAt) }}</span>
                       </p>
@@ -100,22 +100,22 @@
                   <div class="content">
                     <div class="field">
                       <label class="label">Company Name</label>
-                      <p>{{ request.company?.name || 'N/A' }}</p>
+                      <p>{{ request.companyRequestData?.name || 'N/A' }}</p>
                     </div>
 
                     <div class="field">
                       <label class="label">Company Description</label>
-                      <p>{{ request.company?.description || 'N/A' }}</p>
+                      <p>{{ request.companyRequestData?.description || 'N/A' }}</p>
                     </div>
 
                     <div class="field">
                       <label class="label">Contact Email</label>
-                      <p>{{ request.company?.contactEmail || 'N/A' }}</p>
+                      <p>{{ request.companyRequestData?.contactEmail || 'N/A' }}</p>
                     </div>
 
                     <div class="field">
                       <label class="label">Contact Phone</label>
-                      <p>{{ request.company?.contactPhone || 'N/A' }}</p>
+                      <p>{{ request.companyRequestData?.contactPhone || 'N/A' }}</p>
                     </div>
 
                     <div v-if="request.additionalInformation" class="field">
@@ -123,7 +123,19 @@
                       <p>{{ request.additionalInformation }}</p>
                     </div>
 
-                    <div v-if="request.status === 'Pending' || request.status === 0" class="field is-grouped mt-4">
+                    <!-- View Details Button -->
+                    <div class="field mt-4">
+                      <router-link
+                        :to="{ name: 'AdminSellerRequestDetail', params: { id: request.id } }"
+                        class="button is-info is-small">
+                        <span class="icon">
+                          <i class="fas fa-eye"></i>
+                        </span>
+                        <span>View Details</span>
+                      </router-link>
+                    </div>
+
+                    <div v-if="getStatusString(request.status) === 'pending'" class="field is-grouped mt-4">
                       <div class="control">
                         <button
                           class="button is-success"
@@ -148,7 +160,7 @@
                       </div>
                     </div>
 
-                    <div v-else-if="request.status === 'Approved' || request.status === 1" class="field mt-4">
+                    <div v-else-if="getStatusString(request.status) === 'approved'" class="field mt-4">
                       <router-link
                         :to="`/admin/users/${request.userId}`"
                         class="button is-info">
@@ -159,7 +171,7 @@
                       </router-link>
                     </div>
 
-                    <div v-else-if="request.status === 'Rejected' || request.status === 2" class="field mt-4">
+                    <div v-else-if="getStatusString(request.status) === 'rejected'" class="field mt-4">
                       <p class="has-text-danger">
                         <span class="icon">
                           <i class="fas fa-info-circle"></i>
@@ -291,33 +303,22 @@ const fetchRequests = async (page = 1) => {
     const response = await sellerRequestsService.getSellerRequests(params);
     console.log('📥 Raw API response:', response);
 
-    // Спрощена обробка - перевіряємо всі можливі варіанти структури
+    // Обробляємо відповідь від сервісу
     let requestsData = [];
     let paginationData = {};
 
-    if (response) {
-      // Варіант 1: { success: true, data: { data: [...], total: ..., etc } } - ПРАВИЛЬНИЙ!
-      if (response.success && response.data && response.data.data) {
-        requestsData = response.data.data;
-        paginationData = response.data;
+    if (response && response.success && response.data) {
+      const data = response.data;
+      console.log('📊 Data structure:', data);
+
+      // Дані знаходяться в data.data (PaginatedResponse)
+      if (data.data && Array.isArray(data.data)) {
+        requestsData = data.data;
+        paginationData = data;
       }
-      // Варіант 2: { success: true, data: { Data: [...], Total: ..., etc } }
-      else if (response.success && response.data && response.data.Data) {
-        requestsData = response.data.Data;
-        paginationData = response.data;
-      }
-      // Варіант 3: { Data: [...], Total: ..., etc } (пряма відповідь)
-      else if (response.Data) {
-        requestsData = response.Data;
-        paginationData = response;
-      }
-      // Варіант 4: [...] (масив даних)
-      else if (Array.isArray(response)) {
-        requestsData = response;
-      }
-      // Варіант 5: { data: [...] }
-      else if (response.data && Array.isArray(response.data)) {
-        requestsData = response.data;
+      // Альтернативний варіант - дані безпосередньо в data
+      else if (Array.isArray(data)) {
+        requestsData = data;
       }
     }
 
@@ -330,10 +331,10 @@ const fetchRequests = async (page = 1) => {
       processing: false
     }));
 
-    // Встановлюємо пагінацію (API повертає з малих літер!)
-    totalPages.value = paginationData.lastPage || paginationData.LastPage || 1;
-    totalItems.value = paginationData.total || paginationData.Total || requestsData.length;
-    currentPage.value = paginationData.currentPage || paginationData.CurrentPage || 1;
+    // Встановлюємо пагінацію
+    totalPages.value = paginationData.totalPages || Math.ceil((paginationData.totalItems || requestsData.length) / (paginationData.pageSize || 10));
+    totalItems.value = paginationData.totalItems || requestsData.length;
+    currentPage.value = paginationData.currentPage || 1;
 
     console.log('✅ Final state:', {
       requestsCount: requests.value.length,
@@ -370,6 +371,25 @@ const formatDate = (dateString) => {
     month: 'short',
     day: 'numeric'
   }).format(new Date(dateString));
+};
+
+// Convert status enum to string
+const getStatusString = (status) => {
+  if (typeof status === 'string') {
+    return status.toLowerCase();
+  }
+
+  // Handle enum values (0 = Pending, 1 = Approved, 2 = Rejected)
+  switch (status) {
+    case 0:
+      return 'pending';
+    case 1:
+      return 'approved';
+    case 2:
+      return 'rejected';
+    default:
+      return 'pending';
+  }
 };
 
 // Handle image error
@@ -413,7 +433,7 @@ const approveRequest = async () => {
 
     // Update request in list
     if (index !== -1) {
-      requests.value[index].status = 'approved';
+      requests.value[index].status = 1; // Approved
       requests.value[index].updatedAt = new Date();
       requests.value[index].processing = false;
     }
@@ -451,7 +471,7 @@ const rejectRequest = async () => {
 
     // Update request in list
     if (index !== -1) {
-      requests.value[index].status = 'rejected';
+      requests.value[index].status = 2; // Rejected
       requests.value[index].updatedAt = new Date();
       requests.value[index].rejectionReason = rejectionReason.value;
       requests.value[index].processing = false;

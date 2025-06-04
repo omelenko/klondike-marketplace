@@ -267,8 +267,7 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
             cancellationToken: cancellationToken,
             includes: new System.Linq.Expressions.Expression<Func<Domain.Entities.SellerRequest, object>>[]
             {
-                sr => sr.User,
-                sr => sr.Company
+                sr => sr.User
             });
 
         // Map to response
@@ -276,11 +275,23 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
         {
             Id = sr.Id,
             UserName = sr.User?.Username ?? "Unknown",
-            CompanyName = sr.Company?.Name ?? "Unknown",
+            CompanyName = GetCompanyNameFromJson(sr.CompanyRequestData),
             AdditionalInformation = sr.AdditionalInformation,
             CreatedAt = sr.CreatedAt
         }).ToList();
 
         return result;
+    }
+
+    private string GetCompanyNameFromJson(Domain.ValueObjects.CompanyRequestData companyRequestData)
+    {
+        try
+        {
+            return companyRequestData?.Name ?? "Unknown";
+        }
+        catch
+        {
+            return "Unknown";
+        }
     }
 }

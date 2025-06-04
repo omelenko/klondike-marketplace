@@ -2,23 +2,36 @@
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.Repositories;
 using Marketplace.Domain.ValueObjects;
+using Marketplace.Infrastructure.Services.Auth;
 
 namespace Marketplace.Application.Commands.User;
 
 public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Guid>
 {
     private readonly IUserRepository _repository;
+    private readonly IPasswordHasher _passwordHasher;
 
-    public CreateUserCommandHandler(IUserRepository repository)
+    public CreateUserCommandHandler(IUserRepository repository, IPasswordHasher passwordHasher)
     {
         _repository = repository;
+        _passwordHasher = passwordHasher;
     }
 
     public async Task<Guid> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
+        // Check if user with this email already exists
+        var existingUser = await _repository.GetByEmailAsync(request.Email, cancellationToken);
+        if (existingUser != null)
+        {
+            throw new InvalidOperationException("Користувач з такою електронною поштою вже існує");
+        }
+
+        // Hash the password
+        var hashedPassword = _passwordHasher.HashPassword(request.Password);
+
         // Create email and password value objects
         var email = new Email(request.Email);
-        var password = new Password(request.Password);
+        var password = new Password(hashedPassword);
 
         // Create user entity
         var user = new Domain.Entities.User(

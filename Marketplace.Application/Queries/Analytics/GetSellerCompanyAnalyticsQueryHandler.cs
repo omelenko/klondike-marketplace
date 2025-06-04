@@ -108,7 +108,7 @@ public class GetSellerCompanyAnalyticsQueryHandler : IRequestHandler<GetSellerCo
             CompanyName = company.Name,
             CompanySlug = company.Slug.Value,
             CompanyImage = company.Image?.Value,
-            IsApproved = company.IsApproved,
+            IsApproved = company.ApprovedAt.HasValue,
             IsFeatured = company.IsFeatured,
             TotalProducts = products.Count(),
             TotalOrders = orders.Count(),

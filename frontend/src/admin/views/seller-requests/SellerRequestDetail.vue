@@ -40,16 +40,16 @@
         <div class="card-content">
           <div class="columns">
             <div class="column is-8">
-              <h2 class="request-title">{{ request.storeName || 'Seller Request' }}</h2>
+              <h2 class="request-title">{{ request.companyRequestData?.name || 'Seller Request' }}</h2>
               <p class="request-subtitle">
                 <status-badge
-                  :status="request.status"
+                  :status="getStatusString(request.status)"
                   type="default" />
                 <span class="ml-2">Submitted on {{ formatDate(request.createdAt) }}</span>
               </p>
             </div>
             <div class="column is-4 has-text-right">
-              <div v-if="request.status === 'pending'" class="buttons is-right">
+              <div v-if="getStatusString(request.status) === 'pending'" class="buttons is-right">
                 <button
                   class="button is-success"
                   @click="confirmApprove"
@@ -69,7 +69,7 @@
                   <span>Reject</span>
                 </button>
               </div>
-              <div v-else-if="request.status === 'approved'" class="notification is-success is-light">
+              <div v-else-if="getStatusString(request.status) === 'approved'" class="notification is-success is-light">
                 <p>
                   <span class="icon">
                     <i class="fas fa-check-circle"></i>
@@ -77,7 +77,7 @@
                   <span>Approved on {{ formatDate(request.updatedAt) }}</span>
                 </p>
               </div>
-              <div v-else-if="request.status === 'rejected'" class="notification is-danger is-light">
+              <div v-else-if="getStatusString(request.status) === 'rejected'" class="notification is-danger is-light">
                 <p>
                   <span class="icon">
                     <i class="fas fa-times-circle"></i>
@@ -106,8 +106,8 @@
               </div>
 
               <div class="info-group">
-                <h3 class="info-label">Name</h3>
-                <p class="info-value">{{ request.user?.firstName || 'N/A' }} {{ request.user?.lastName || 'N/A' }}</p>
+                <h3 class="info-label">Username</h3>
+                <p class="info-value">{{ request.user?.username || 'N/A' }}</p>
               </div>
 
               <div class="info-group">
@@ -119,8 +119,8 @@
               </div>
 
               <div class="info-group">
-                <h3 class="info-label">Phone</h3>
-                <p class="info-value">{{ request.user?.phone || 'Not provided' }}</p>
+                <h3 class="info-label">Role</h3>
+                <p class="info-value">{{ request.user?.role || 'Not provided' }}</p>
               </div>
 
               <div class="info-group">
@@ -146,68 +146,129 @@
 
         <!-- Request Details -->
         <div class="column is-8">
+          <!-- Company Information -->
           <div class="card">
             <div class="card-header">
-              <p class="card-header-title">Store Information</p>
+              <p class="card-header-title">Company Information</p>
             </div>
             <div class="card-content">
-              <div class="info-group">
-                <h3 class="info-label">Store Name</h3>
-                <p class="info-value">{{ request.storeName || 'N/A' }}</p>
-              </div>
+              <div class="columns">
+                <div class="column">
+                  <div class="info-group">
+                    <h3 class="info-label">Company Name</h3>
+                    <p class="info-value">{{ request.companyRequestData?.name || 'N/A' }}</p>
+                  </div>
 
-              <div class="info-group">
-                <h3 class="info-label">Store Description</h3>
-                <p class="info-value">{{ request.storeDescription || 'N/A' }}</p>
-              </div>
+                  <div class="info-group">
+                    <h3 class="info-label">Description</h3>
+                    <p class="info-value">{{ request.companyRequestData?.description || 'N/A' }}</p>
+                  </div>
 
-              <div class="info-group">
-                <h3 class="info-label">Business Type</h3>
-                <p class="info-value">{{ request.businessType || 'N/A' }}</p>
-              </div>
+                  <div class="info-group">
+                    <h3 class="info-label">Contact Email</h3>
+                    <p class="info-value">{{ request.companyRequestData?.contactEmail || 'N/A' }}</p>
+                  </div>
 
-              <div class="info-group">
-                <h3 class="info-label">Categories</h3>
-                <div class="tags" v-if="request.categories && request.categories.length > 0">
-                  <span
-                    v-for="(category, index) in request.categories"
-                    :key="index"
-                    class="tag is-primary is-light">
-                    {{ category }}
-                  </span>
+                  <div class="info-group">
+                    <h3 class="info-label">Contact Phone</h3>
+                    <p class="info-value">{{ request.companyRequestData?.contactPhone || 'N/A' }}</p>
+                  </div>
                 </div>
-                <p v-else class="info-value">No categories specified</p>
-              </div>
+                <div class="column">
+                  <div class="info-group">
+                    <h3 class="info-label">Address</h3>
+                    <p class="info-value">{{ getFullAddress() }}</p>
+                  </div>
 
-              <div v-if="request.website" class="info-group">
-                <h3 class="info-label">Website</h3>
-                <p class="info-value">
-                  <a :href="request.website" target="_blank" rel="noopener noreferrer">
-                    {{ request.website }}
-                    <span class="icon is-small">
-                      <i class="fas fa-external-link-alt"></i>
-                    </span>
-                  </a>
-                </p>
-              </div>
+                  <div class="info-group">
+                    <h3 class="info-label">Meta Title</h3>
+                    <p class="info-value">{{ request.companyRequestData?.metaTitle || 'N/A' }}</p>
+                  </div>
 
-              <div v-if="request.socialMedia" class="info-group">
-                <h3 class="info-label">Social Media</h3>
-                <div class="social-links">
-                  <a
-                    v-for="(link, platform) in request.socialMedia"
-                    :key="platform"
-                    :href="link"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="button is-small mr-2 mb-2"
-                    :class="`is-${getSocialClass(platform)}`">
-                    <span class="icon is-small">
-                      <i :class="`fab fa-${platform}`"></i>
-                    </span>
-                    <span>{{ platform }}</span>
-                  </a>
+                  <div class="info-group">
+                    <h3 class="info-label">Meta Description</h3>
+                    <p class="info-value">{{ request.companyRequestData?.metaDescription || 'N/A' }}</p>
+                  </div>
                 </div>
+              </div>
+              <div v-if="request.companyRequestData?.imageUrl" class="info-group">
+                <h3 class="info-label">Company Image</h3>
+                <figure class="image is-128x128">
+                  <img :src="request.companyRequestData.imageUrl" alt="Company image" class="is-rounded">
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <!-- Finance Information -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <p class="card-header-title">Finance Information</p>
+            </div>
+            <div class="card-content">
+              <div class="columns">
+                <div class="column">
+                  <div class="info-group">
+                    <h3 class="info-label">Bank Name</h3>
+                    <p class="info-value">{{ request.financeRequestData?.bankName || 'N/A' }}</p>
+                  </div>
+
+                  <div class="info-group">
+                    <h3 class="info-label">Bank Account</h3>
+                    <p class="info-value">{{ request.financeRequestData?.bankAccount || 'N/A' }}</p>
+                  </div>
+                </div>
+                <div class="column">
+                  <div class="info-group">
+                    <h3 class="info-label">Bank Code</h3>
+                    <p class="info-value">{{ request.financeRequestData?.bankCode || 'N/A' }}</p>
+                  </div>
+
+                  <div class="info-group">
+                    <h3 class="info-label">Tax ID</h3>
+                    <p class="info-value">{{ request.financeRequestData?.taxId || 'N/A' }}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="info-group">
+                <h3 class="info-label">Payment Details</h3>
+                <p class="info-value">{{ request.financeRequestData?.paymentDetails || 'N/A' }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schedule Information -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <p class="card-header-title">Schedule Information</p>
+            </div>
+            <div class="card-content">
+              <div v-if="request.scheduleRequestData?.daySchedules" class="table-container">
+                <table class="table is-fullwidth">
+                  <thead>
+                    <tr>
+                      <th>Day</th>
+                      <th>Open Time</th>
+                      <th>Close Time</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="schedule in request.scheduleRequestData.daySchedules" :key="schedule.day">
+                      <td>{{ getDayName(schedule.day) }}</td>
+                      <td>{{ schedule.isClosed ? '-' : schedule.openTime }}</td>
+                      <td>{{ schedule.isClosed ? '-' : schedule.closeTime }}</td>
+                      <td>
+                        <span class="tag" :class="schedule.isClosed ? 'is-danger' : 'is-success'">
+                          {{ schedule.isClosed ? 'Closed' : 'Open' }}
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div v-else class="has-text-centered py-4">
+                <p class="has-text-grey">No schedule information provided</p>
               </div>
             </div>
           </div>
@@ -217,8 +278,8 @@
               <p class="card-header-title">Additional Information</p>
             </div>
             <div class="card-content">
-              <div v-if="request.additionalInfo" class="info-group">
-                <p class="info-value">{{ request.additionalInfo }}</p>
+              <div v-if="request.additionalInformation" class="info-group">
+                <p class="info-value">{{ request.additionalInformation }}</p>
               </div>
               <div v-else class="has-text-centered py-4">
                 <p class="has-text-grey">No additional information provided</p>
@@ -351,13 +412,48 @@ const fetchRequest = async () => {
   error.value = null;
 
   try {
-    const data = await sellerRequestsService.getSellerRequestById(requestId.value);
-    request.value = data;
+    const response = await sellerRequestsService.getSellerRequest(requestId.value);
+    request.value = response.data;
   } catch (err) {
     console.error('Error fetching seller request:', err);
     error.value = 'Failed to load seller request data. Please try again.';
   } finally {
     loading.value = false;
+  }
+};
+
+// Get full address
+const getFullAddress = () => {
+  const data = request.value?.companyRequestData;
+  if (!data) return 'N/A';
+
+  const parts = [
+    data.addressStreet,
+    data.addressCity,
+    data.addressRegion,
+    data.addressPostalCode
+  ].filter(Boolean);
+
+  return parts.length > 0 ? parts.join(', ') : 'N/A';
+};
+
+// Get day name
+const getDayName = (dayNumber) => {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  return days[dayNumber] || 'Unknown';
+};
+
+// Convert status enum to string
+const getStatusString = (status) => {
+  if (typeof status === 'string') {
+    return status.toLowerCase();
+  }
+
+  switch (status) {
+    case 0: return 'pending';
+    case 1: return 'approved';
+    case 2: return 'rejected';
+    default: return 'pending';
   }
 };
 
@@ -440,8 +536,8 @@ const approveRequest = async () => {
     await sellerRequestsService.approveSellerRequest(requestId.value);
 
     // Update request data
-    request.value.status = 'approved';
-    request.value.updatedAt = new Date();
+    request.value.status = 1; // Approved
+    request.value.approvedAt = new Date();
 
     // Close modal
     showApproveModal.value = false;
@@ -464,8 +560,8 @@ const rejectRequest = async () => {
     );
 
     // Update request data
-    request.value.status = 'rejected';
-    request.value.updatedAt = new Date();
+    request.value.status = 2; // Rejected
+    request.value.rejectedAt = new Date();
     request.value.rejectionReason = rejectionReason.value;
 
     // Close modal

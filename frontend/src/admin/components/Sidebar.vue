@@ -27,37 +27,44 @@
 
       <p class="menu-label">Users</p>
       <div class="menu-list">
-        <a @click.prevent="navigateTo('/admin/users')" class="panel-block" :class="{ 'is-active': isActive('/admin/users') }">
+        <!-- Users - only for admins -->
+        <a v-if="isAdmin" @click.prevent="navigateTo('/admin/users')" class="panel-block" :class="{ 'is-active': isActive('/admin/users') }">
           <span class="panel-icon"><i class="fas fa-users"></i></span> Users
         </a>
+        <!-- Seller Applications - for both admins and moderators -->
         <a @click.prevent="navigateTo('/admin/seller-requests')" class="panel-block" :class="{ 'is-active': isActive('/admin/seller-requests') }">
           <span class="panel-icon"><i class="fas fa-user-plus"></i></span> Seller Applications
         </a>
+        <!-- Companies - for both admins and moderators -->
         <a @click.prevent="navigateTo('/admin/companies')" class="panel-block" :class="{ 'is-active': isActive('/admin/companies') }">
           <span class="panel-icon"><i class="fas fa-building"></i></span> Companies
         </a>
       </div>
 
-      <p class="menu-label">Catalog</p>
-      <div class="menu-list">
-        <a @click.prevent="navigateTo('/admin/products')" class="panel-block" :class="{ 'is-active': isActive('/admin/products') }">
-          <span class="panel-icon"><i class="fas fa-box"></i></span> Products
-        </a>
-        <a @click.prevent="navigateTo('/admin/categories')" class="panel-block" :class="{ 'is-active': isActive('/admin/categories') }">
-          <span class="panel-icon"><i class="fas fa-tags"></i></span> Categories
-        </a>
-      </div>
+      <!-- Catalog - only for admins -->
+      <template v-if="isAdmin">
+        <p class="menu-label">Catalog</p>
+        <div class="menu-list">
+          <a @click.prevent="navigateTo('/admin/products')" class="panel-block" :class="{ 'is-active': isActive('/admin/products') }">
+            <span class="panel-icon"><i class="fas fa-box"></i></span> Products
+          </a>
+          <a @click.prevent="navigateTo('/admin/categories')" class="panel-block" :class="{ 'is-active': isActive('/admin/categories') }">
+            <span class="panel-icon"><i class="fas fa-tags"></i></span> Categories
+          </a>
+        </div>
 
-      <p class="menu-label">Sales</p>
-      <div class="menu-list">
-        <a @click.prevent="navigateTo('/admin/orders')" class="panel-block" :class="{ 'is-active': isActive('/admin/orders') }">
-          <span class="panel-icon"><i class="fas fa-shopping-cart"></i></span> Orders
-        </a>
-        <a @click.prevent="navigateTo('/admin/reports')" class="panel-block" :class="{ 'is-active': isActive('/admin/reports') }">
-          <span class="panel-icon"><i class="fas fa-chart-bar"></i></span> Reports
-        </a>
-      </div>
+        <p class="menu-label">Sales</p>
+        <div class="menu-list">
+          <a @click.prevent="navigateTo('/admin/orders')" class="panel-block" :class="{ 'is-active': isActive('/admin/orders') }">
+            <span class="panel-icon"><i class="fas fa-shopping-cart"></i></span> Orders
+          </a>
+          <a @click.prevent="navigateTo('/admin/reports')" class="panel-block" :class="{ 'is-active': isActive('/admin/reports') }">
+            <span class="panel-icon"><i class="fas fa-chart-bar"></i></span> Reports
+          </a>
+        </div>
+      </template>
 
+      <!-- Communication - for both admins and moderators -->
       <p class="menu-label">Communication</p>
       <div class="menu-list">
         <a @click.prevent="navigateTo('/admin/reviews')" class="panel-block" :class="{ 'is-active': isActive('/admin/reviews') }">
@@ -71,12 +78,15 @@
         </a>
       </div>
 
-      <p class="menu-label">System</p>
-      <div class="menu-list">
-        <a @click.prevent="navigateTo('/admin/addresses')" class="panel-block" :class="{ 'is-active': isActive('/admin/addresses') }">
-          <span class="panel-icon"><i class="fas fa-map-marker-alt"></i></span> Addresses
-        </a>
-      </div>
+      <!-- System - only for admins -->
+      <template v-if="isAdmin">
+        <p class="menu-label">System</p>
+        <div class="menu-list">
+          <a @click.prevent="navigateTo('/admin/addresses')" class="panel-block" :class="{ 'is-active': isActive('/admin/addresses') }">
+            <span class="panel-icon"><i class="fas fa-map-marker-alt"></i></span> Addresses
+          </a>
+        </div>
+      </template>
 
       <!-- Configuration section - only for admins -->
       <template v-if="isAdmin">
@@ -127,6 +137,8 @@ const emit = defineEmits(['toggle-sidebar']);
 
 // Computed properties
 const isAdmin = computed(() => store.getters['auth/isAdmin']);
+const isModerator = computed(() => store.getters['auth/isModerator']);
+const isAdminOrModerator = computed(() => store.getters['auth/isAdminOrModerator']);
 
 const toggleSidebar = () => {
   emit('toggle-sidebar');

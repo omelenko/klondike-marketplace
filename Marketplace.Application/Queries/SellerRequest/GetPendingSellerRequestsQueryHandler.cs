@@ -35,10 +35,7 @@ public class GetPendingSellerRequestsQueryHandler :
             filter = filter.And(sr =>
                 sr.AdditionalInformation.Contains(request.Filter) ||
                 sr.User.Username.Contains(request.Filter) ||
-                sr.User.Email.Value.Contains(request.Filter) ||
-                sr.Company.Name.Contains(request.Filter) ||
-                sr.Company.Slug.Value.Contains(request.Filter) ||
-                sr.Company.Description.Contains(request.Filter));
+                sr.User.Email.Value.Contains(request.Filter));
         }
 
         // Отримуємо пагіновані дані
@@ -50,8 +47,7 @@ public class GetPendingSellerRequestsQueryHandler :
             pageSize: request.PageSize ?? 15,
             cancellationToken: cancellationToken,
             includes: new Expression<Func<Domain.Entities.SellerRequest, object>>[] {
-                sr => sr.User,
-                sr => sr.Company
+                sr => sr.User
             }
         );
 

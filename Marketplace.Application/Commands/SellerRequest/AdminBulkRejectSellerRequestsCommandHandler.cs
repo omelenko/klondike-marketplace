@@ -1,53 +1,76 @@
-﻿﻿﻿using MediatR;
+﻿﻿using MediatR;
 using Marketplace.Domain.Repositories;
-using Marketplace.Domain.Entities;
+using Microsoft.Extensions.Logging;
 
 namespace Marketplace.Application.Commands.SellerRequest;
 
+/// <summary>
+/// Обробник команди масового відхилення запитів на роль продавця
+/// </summary>
 public class AdminBulkRejectSellerRequestsCommandHandler : IRequestHandler<AdminBulkRejectSellerRequestsCommand, int>
 {
+    private readonly IMediator _mediator;
     private readonly ISellerRequestRepository _repository;
+    private readonly ILogger<AdminBulkRejectSellerRequestsCommandHandler> _logger;
 
-    public AdminBulkRejectSellerRequestsCommandHandler(ISellerRequestRepository repository)
+    public AdminBulkRejectSellerRequestsCommandHandler(
+        IMediator mediator,
+        ISellerRequestRepository repository,
+        ILogger<AdminBulkRejectSellerRequestsCommandHandler> logger)
     {
+        _mediator = mediator;
         _repository = repository;
+        _logger = logger;
     }
 
     public async Task<int> Handle(AdminBulkRejectSellerRequestsCommand request, CancellationToken cancellationToken)
     {
+        _logger.LogInformation("Starting bulk rejection of {Count} seller requests by admin {AdminId}",
+            request.RequestIds.Count, request.AdminId);
+
         int rejectedCount = 0;
 
-        try
+        // Отримуємо всі запити зі статусом "Pending"
+        var pendingRequests = await _repository.GetAllAsync(
+            filter: sr => sr.Status == Domain.Entities.RequestStatus.Pending && request.RequestIds.Contains(sr.Id),
+            cancellationToken: cancellationToken);
+
+        var validRequestIds = pendingRequests.Select(sr => sr.Id).ToList();
+        _logger.LogInformation("Found {ValidCount} valid pending requests out of {TotalCount} requested",
+            validRequestIds.Count, request.RequestIds.Count);
+
+        if (!validRequestIds.Any())
         {
-            // Отримуємо всі запити на роль продавця зі статусом "Pending"
-            var pendingRequests = await _repository.GetAllAsync(
-                filter: sr => sr.Status == Domain.Entities.RequestStatus.Pending && request.RequestIds.Contains(sr.Id),
-                cancellationToken: cancellationToken);
+            _logger.LogWarning("No valid pending requests found for bulk rejection");
+            return 0;
+        }
 
-            var pendingRequestsList = pendingRequests.ToList();
-            if (!pendingRequestsList.Any())
+        // Відхиляємо кожен запит окремо через існуючий handler
+        foreach (var requestId in validRequestIds)
+        {
+            try
             {
-                return 0;
-            }
+                var rejectCommand = new AdminRejectSellerRequestCommand(requestId, request.AdminId, request.Reason);
+                var success = await _mediator.Send(rejectCommand, cancellationToken);
 
-            foreach (var sellerRequest in pendingRequestsList)
-            {
-                try
+                if (success)
                 {
-                    // Відхиляємо запит
-                    await _repository.RejectAsync(sellerRequest.Id, request.AdminId, request.Reason, cancellationToken);
                     rejectedCount++;
+                    _logger.LogDebug("Successfully rejected seller request {RequestId}", requestId);
                 }
-                catch
+                else
                 {
-                    // Ігноруємо помилки для окремих запитів
+                    _logger.LogWarning("Failed to reject seller request {RequestId}", requestId);
                 }
             }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error rejecting seller request {RequestId} during bulk operation", requestId);
+            }
         }
-        catch
-        {
-            // Якщо виникла помилка, повертаємо кількість успішно відхилених запитів
-        }
+
+        _logger.LogInformation("Bulk rejection completed. Successfully rejected {RejectedCount} out of {TotalCount} requests",
+            rejectedCount, validRequestIds.Count);
 
         return rejectedCount;
     }

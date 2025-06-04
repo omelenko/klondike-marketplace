@@ -1,62 +1,73 @@
-﻿﻿﻿using MediatR;
+﻿﻿using MediatR;
 using Marketplace.Domain.Repositories;
+using Microsoft.Extensions.Logging;
 
 namespace Marketplace.Application.Commands.SellerRequest;
 
+/// <summary>
+/// Обробник команди масового схвалення запитів на роль продавця
+/// </summary>
 public class AdminBulkApproveSellerRequestsCommandHandler : IRequestHandler<AdminBulkApproveSellerRequestsCommand, int>
 {
+    private readonly IMediator _mediator;
     private readonly ISellerRequestRepository _repository;
-    private readonly ICompanyUserRepository _companyUserRepository;
+    private readonly ILogger<AdminBulkApproveSellerRequestsCommandHandler> _logger;
 
     public AdminBulkApproveSellerRequestsCommandHandler(
+        IMediator mediator,
         ISellerRequestRepository repository,
-        ICompanyUserRepository companyUserRepository)
+        ILogger<AdminBulkApproveSellerRequestsCommandHandler> logger)
     {
+        _mediator = mediator;
         _repository = repository;
-        _companyUserRepository = companyUserRepository;
+        _logger = logger;
     }
 
     public async Task<int> Handle(AdminBulkApproveSellerRequestsCommand request, CancellationToken cancellationToken)
     {
+        _logger.LogInformation("Starting bulk approval of {Count} seller requests by admin {AdminId}",
+            request.RequestIds.Count, request.AdminId);
+
         int approvedCount = 0;
 
-        try
+        // Отримуємо всі запити для перевірки їх існування
+        var sellerRequests = await _repository.GetAllAsync(
+            filter: sr => request.RequestIds.Contains(sr.Id) && sr.Status == Domain.Entities.RequestStatus.Pending,
+            cancellationToken: cancellationToken
+        );
+
+        var validRequestIds = sellerRequests.Select(sr => sr.Id).ToList();
+        _logger.LogInformation("Found {ValidCount} valid pending requests out of {TotalCount} requested",
+            validRequestIds.Count, request.RequestIds.Count);
+
+        // Схвалюємо кожен запит окремо через існуючий handler
+        foreach (var requestId in validRequestIds)
         {
-            // Отримуємо всі запити
-            var sellerRequests = await _repository.GetAllAsync(
-                filter: sr => request.RequestIds.Contains(sr.Id),
-                cancellationToken: cancellationToken
-            );
-
-            // Схвалюємо кожен запит
-            foreach (var sellerRequest in sellerRequests)
+            try
             {
-                try
+                var approveCommand = new AdminApproveSellerRequestCommand(requestId, request.AdminId);
+                var success = await _mediator.Send(approveCommand, cancellationToken);
+
+                if (success)
                 {
-                    // Схвалюємо запит
-                    await _repository.ApproveAsync(sellerRequest.Id, request.AdminId, cancellationToken);
-
-                    // Додаємо користувача до компанії як продавця
-                    var companyUser = new Domain.Entities.CompanyUser(
-                        sellerRequest.UserId,
-                        sellerRequest.CompanyId,
-                        false // Не власник
-                    );
-
-                    await _companyUserRepository.AddAsync(companyUser, cancellationToken);
                     approvedCount++;
+                    _logger.LogDebug("Successfully approved seller request {RequestId}", requestId);
                 }
-                catch
+                else
                 {
-                    // Ігноруємо помилки для окремих запитів
+                    _logger.LogWarning("Failed to approve seller request {RequestId}", requestId);
                 }
             }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error approving seller request {RequestId} during bulk operation", requestId);
+            }
         }
-        catch
-        {
-            // Якщо виникла помилка, повертаємо кількість успішно схвалених запитів
-        }
+
+        _logger.LogInformation("Bulk approval completed. Successfully approved {ApprovedCount} out of {TotalCount} requests",
+            approvedCount, validRequestIds.Count);
 
         return approvedCount;
     }
+
 }

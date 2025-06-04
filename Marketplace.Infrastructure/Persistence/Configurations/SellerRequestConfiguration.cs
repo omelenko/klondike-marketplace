@@ -1,6 +1,8 @@
 ﻿using Marketplace.Domain.Entities;
+using Marketplace.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using System.Text.Json;
 
 namespace Marketplace.Infrastructure.Persistence.Configurations;
 
@@ -23,10 +25,28 @@ public class SellerRequestConfiguration : IEntityTypeConfiguration<SellerRequest
             .OnDelete(DeleteBehavior.SetNull)
             .IsRequired();
 
-        builder.HasOne(s => s.Company)
-            .WithMany()
-            .HasForeignKey(s => s.CompanyId)
-            .OnDelete(DeleteBehavior.SetNull)
+        // Конфігурація для CompanyRequestData як JSON
+        builder.Property(s => s.CompanyRequestData)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions)null),
+                v => JsonSerializer.Deserialize<CompanyRequestData>(v, (JsonSerializerOptions)null))
+            .HasColumnType("jsonb")
+            .IsRequired();
+
+        // Конфігурація для FinanceRequestData як JSON
+        builder.Property(s => s.FinanceRequestData)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions)null),
+                v => JsonSerializer.Deserialize<FinanceRequestData>(v, (JsonSerializerOptions)null))
+            .HasColumnType("jsonb")
+            .IsRequired();
+
+        // Конфігурація для ScheduleRequestData як JSON
+        builder.Property(s => s.ScheduleRequestData)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions)null),
+                v => JsonSerializer.Deserialize<ScheduleRequestData>(v, (JsonSerializerOptions)null))
+            .HasColumnType("jsonb")
             .IsRequired();
 
         builder.Property(s => s.Status)

@@ -38,7 +38,6 @@ public class DeactivateSellerCompanyCommandHandler : IRequestHandler<DeactivateS
             return false;
 
         // Деактивуємо компанію (скидаємо статус схвалення)
-        company.IsApproved = false;
         company.ApprovedAt = null;
         company.ApprovedByUserId = null;
 

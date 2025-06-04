@@ -38,7 +38,6 @@ public class ActivateSellerCompanyCommandHandler : IRequestHandler<ActivateSelle
             return false;
 
         // Активуємо компанію (встановлюємо статус схвалення)
-        company.IsApproved = true;
         company.ApprovedAt = DateTime.UtcNow;
         company.ApprovedByUserId = request.UserId;
 
