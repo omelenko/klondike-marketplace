@@ -228,7 +228,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { useStore } from 'vuex';
 import { Chart, Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler } from 'chart.js';
-import dashboardService from '../services/dashboard.service';//'../services/dashboard.service';
+import dashboardService from '../services/dashboard.service';
 import userService from '../services/user.service';
 import productService from '../services/product.service';
 import categoryService from '../services/category.service';

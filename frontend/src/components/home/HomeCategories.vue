@@ -15,36 +15,14 @@
 </template>
 
 <script>
-import CategoryService from '@/services/category.service';
-
-const baseUrl = import.meta.baseUrl;
-
-export default 
-{
-  data() 
-  {
-    return {
-      categories: [],
-      error: null,
-    };
-  },
-  async mounted()
-  {
-    await this.fetchCategories();
-  },
-  methods: {
-    async fetchCategories(params = {}) {
-      try {
-        const response = await CategoryService.getAll(params);
-        this.categories = response.data.data;
-        this.error = null;
-      } catch (error) {
-        this.error = 'Failed to load categories. Please try again.';
-        console.error(error);
-      }
+export default {
+  props: {
+    categories: {
+      type: Array,
+      default: () => [],
     }
   }
-};
+}
 </script>
 
 <style scoped>

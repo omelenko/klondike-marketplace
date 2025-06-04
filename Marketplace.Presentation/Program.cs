@@ -161,6 +161,6 @@ internal class Program
     {
         using var scope = app.Services.CreateScope();
         var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
-        seeder.Seed(15);
+        seeder.Seed(15, 100);
     }
 }

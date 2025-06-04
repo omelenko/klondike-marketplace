@@ -5,6 +5,7 @@ import LoginPage from '../views/auth/LoginPage.vue';
 import RegisterPage from '../views/auth/RegisterPage.vue';
 import UserProfile from '../views/profile/UserProfile.vue';
 import UserDashboardPage from '../views/UserDashboardPage.vue';
+import CatalogPage from '../views/catalog/ElectronicsPage.vue';
 
 // Lazy-loaded components
 const Home = () => import('../views/home/HomePage.vue');
@@ -66,8 +67,8 @@ const routes = [
   { path: '/', name: 'Home', component: HomePage },
   { path: '/login', name: 'Login', component: LoginPage, meta: { guestOnly: true } },
   { path: '/register', name: 'Register', component: RegisterPage, meta: { guestOnly: true } },
-  { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true }
-  },
+  { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true }},
+  { path: '/catalog', name: 'Catalog', component: CatalogPage },
   {
     path: '/profile',
     name: 'Profile',

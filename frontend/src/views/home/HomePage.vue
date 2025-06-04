@@ -19,28 +19,36 @@
     <section class="categories-section">
       <div class="container">
         <h2 class="section-title">Розділи на сервісі</h2>
-          <HomeCategories />
+          <HomeCategories 
+          :categories="categories"
+          />
       </div>
     </section>
     
     <!-- Featured Products -->
     <section class="featured-section">
       <div class="container">
-        <TopProducts />
+        <TopProducts 
+        :products="filteredTopProducts"
+        />
       </div>
     </section>
     
     <!-- Household Appliances -->
     <section class="appliances-section">
       <div class="container">
-        <HouseholdAppliances />
+        <HouseholdAppliances 
+        :products="filteredHouseholdProducts"
+        />
       </div>
     </section>
     
     <!-- Recommended Products -->
     <section class="recommended-section">
       <div class="container">
-        <RecommendedProducts />
+        <RecommendedProducts 
+        :products="filteredRecommendedProducts"
+        />
       </div>
     </section>
   </div>
@@ -51,6 +59,86 @@ import TopProducts from '@/components/home/TopProducts.vue';
 import RecommendedProducts from '@/components/home/RecommendedProducts.vue';
 import HouseholdAppliances from '@/components/home/HouseholdAppliances.vue';
 import HomeCategories from '@/components/home/HomeCategories.vue';
+</script>
+
+<script>
+import ProductService from '@/services/product.service';
+import CategoryService from '@/services/category.service';
+
+export default 
+{
+  data() 
+  {
+    return {
+      categories: [],
+      topProducts: [],
+      householdProducts: [],
+      recommendedProducts: [],
+      error: null,
+    };
+  },
+  async mounted()
+  {
+    await this.fetchCategories();
+    await this.fetchTopProducts();
+    await this.fetchHouseholdProducts();
+    await this.fetchRecommendedProducts();
+  },
+  computed: {
+    filteredTopProducts() {
+      return this.topProducts.filter(product => product.status == 1); // Skip out-of-stock products
+    },
+    filteredHouseholdProducts() {
+      return this.householdProducts.filter(product => product.status == 1);
+    },
+    filteredRecommendedProducts() {
+      return this.recommendedProducts.filter(product => product.status == 1);
+    }
+  },
+  methods: {
+    async fetchCategories(params = {}) {
+      try {
+        const response = await CategoryService.getAll(params);
+        this.categories = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load categories. Please try again.';
+        console.error(error);
+      }
+    },
+    async fetchHouseholdProducts(params = {}) {
+      try {
+        const response = await CategoryService.getProducts('category-5',params);
+        this.householdProducts = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load household products. Please try again.';
+        console.error(error);
+      }
+    },
+    async fetchTopProducts(params = {}) {
+      try {
+        const response = await ProductService.getAll(params);
+        this.topProducts = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load top products. Please try again.';
+        console.error(error);
+      }
+    },
+    async fetchRecommendedProducts(params = {}) {
+      try {
+        const response = await CategoryService.getProducts('category-0',params);
+        this.recommendedProducts = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load recommended products. Please try again.';
+        console.error(error);
+      }
+    }
+  }
+};
+
 </script>
 
 <style scoped>

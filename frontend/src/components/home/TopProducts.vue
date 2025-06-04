@@ -3,7 +3,7 @@
     <div class="container">
       <h2 class="section-title">ТОП товари</h2>
       <div class="products-grid">
-        <div v-for="product in filteredProducts"  :key="product.id" class="product-card">
+        <div v-for="product in products"  :key="product.id" class="product-card">
           <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
           <div class="product-image">
             <img :src="product.image" :alt="product.name" />
@@ -22,7 +22,7 @@
               <div class="price-old" v-if="product.oldPrice">{{ product.oldPrice }} ₴</div>
               <div class="price-discount" v-if="product.discount">-{{ product.discount }}%</div>
             </div>
-            <div class="price-current">{{ product.priceAmount }} ₴</div>
+            <div class="price-current">{{ Math.round(product.priceAmount) }} ₴</div>
           </div>
           <div class="product-actions">
             <button class="wishlist-btn">
@@ -45,39 +45,14 @@
 </template>
 
 <script>
-import ProductService from '@/services/product.service';
-
-export default 
-{
-  data() 
-  {
-    return {
-      products: [],
-      error: null,
-    };
-  },
-  computed: {
-    filteredProducts() {
-      return this.products.filter(product => product.status == 1); // Skip out-of-stock products
-    },
-  },
-  async mounted()
-  {
-    await this.fetchCategories();
-  },
-  methods: {
-    async fetchCategories(params = {}) {
-      try {
-        const response = await ProductService.getAll(params);
-        this.products = response.data.data;
-        this.error = null;
-      } catch (error) {
-        this.error = 'Failed to load categories. Please try again.';
-        console.error(error);
-      }
+export default {
+  props: {
+    products: {
+      type: Array,
+      default: () => [],
     }
   }
-};
+}
 </script>
 
 <style scoped>
@@ -102,6 +77,7 @@ export default
 .product-card {
   position: relative;
   background: white;
+  border: solid #ABAAAA 2px;
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);

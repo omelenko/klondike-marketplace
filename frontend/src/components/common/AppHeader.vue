@@ -4,7 +4,7 @@
       <div class="header-left">
         <!-- Logo -->
         <router-link to="/" class="logo-container">
-          <img src="../../assets/images/logo.svg" alt="Klondike" class="logo" />
+          <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
         </router-link>
         
         <!-- Catalog Button -->

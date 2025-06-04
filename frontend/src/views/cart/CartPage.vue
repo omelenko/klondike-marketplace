@@ -12,21 +12,21 @@
         <button class="clear-cart-btn">
           <i class="fas fa-trash"></i> Видалити все
         </button>
-        <div v-for="product in cartItems" class="cart-item">
+        <div v-for="cartItem in cartItems" class="cart-item">
           <button class="remove-item">
             <i class="fas fa-times"></i>
           </button>
           <div class="item-details">
             <div class="item-image">
-              <img v-if="product.image" :src="product.image || '@assets/images/icons/placeholder-icon.svg'" :alt="product.name" />
+              <img v-if="cartItem.productImage" :src="cartItem.productImage || '@assets/images/icons/placeholder-icon.svg'" :alt="cartItem.productName" />
             </div>
             <div class="item-info">
-              <div v-if="product.stock > 0" class="item-availability">
+              <div v-if="cartItem.productStock > 0" class="item-availability">
               <span class="availability-icon">✓</span>
               <span class="availability-text">В наявності</span>
               </div>
-              <h3 v-if="product.name" class="item-name">{{ product.name }}</h3>
-              <p v-if="product.code" class="item-code">Код товару: {{ product.code }}</p>
+              <h3 v-if="cartItem.productName" class="item-name">{{ cartItem.productName }}</h3>
+              <p v-if="cartItem.code" class="item-code">Код товару: {{ cartItem.code }}</p>
               <div class="item-actions">
                 <button class="add-to-favorites">
                   <span class="add-to-favorites-heart"><i class="far fa-heart"></i></span>
@@ -36,14 +36,14 @@
             </div>
             <div class="item-price-controls">
               <div class="price-container">
-                <div v-if="product.priceAmount" class="price-current">{{ product.priceAmount }} ₴</div>
-                <div v-if="product.oldPrice" class="price-original">{{ product.oldPrice}} ₴</div>
+                <div v-if="cartItem.totalPrice" class="price-current">{{ Math.round(cartItem.totalPrice) }} ₴</div>
+                <div v-if="cartItem.oldPrice" class="price-original">{{ cartItem.oldPrice}} ₴</div>
               </div>
               <div class="quantity-controls">
                 <button class="quantity-btn minus">
                   <i class="fas fa-minus"></i>
                 </button>
-                <input type="number" class="quantity-input" value="1" min="1" />
+                <input type="number" class="quantity-input" :value="cartItem.quantity" min="1" />
                 <button class="quantity-btn plus">
                   <i class="fas fa-plus"></i>
                 </button>
@@ -85,110 +85,41 @@
 
     <div class="recommended-products">
       <h2 class="section-title">Рекомендовані товари</h2>
-      <div class="product-carousel">
-        <div class="product-card">
-          <div class="product-image">
-            <img src="@/assets/images/logo.svg" alt="Акустична система JBL" />
-            <button class="product-options-btn">
-              <i class="fas fa-ellipsis-v"></i>
-            </button>
-            <button class="add-to-favorites-btn">
-              <i class="far fa-heart"></i>
-            </button>
-          </div>
-          <div class="product-info">
-            <h3 class="product-name">Акустична система JBL Xtreme 4 Blue (JBLXTREME4BLUEP)</h3>
-            <div class="product-availability">
-              <i class="fas fa-check-circle"></i> В наявності
+      <div class="container">
+        <div class="products-grid">
+          <div v-for="product in recommendedProducts"  :key="product.id" class="product-card">
+            <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
+            <div class="product-image">
+              <img :src="product.image" :alt="product.name" />
             </div>
-            <div class="product-price">13 699 ₴</div>
+            <div class="product-info">
+              <h3 class="product-name">{{ product.name }}</h3>
+              <div class="product-availability" v-if="product.stock > 0">
+                <span class="availability-icon">✓</span>
+                <span class="availability-text">В наявності</span>
+              </div>
+              <div class="product-unavailability" v-if="product.stock == 0">
+                <span class="availability-icon">✖</span>
+                <span class="availability-text">Немає в наявності</span>
+              </div>
+              <div class="product-price">
+                <div class="price-old" v-if="product.oldPrice">{{ product.oldPrice }} ₴</div>
+                <div class="price-discount" v-if="cartItem.discount">-{{ product.discount }}%</div>
+              </div>
+              <div class="price-current">{{ product.priceAmount }} ₴</div>
+            </div>
             <div class="product-actions">
-              <button class="add-to-cart-btn">
-                <i class="fas fa-shopping-cart"></i>
+              <button class="wishlist-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
               </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="product-card">
-          <div class="product-image">
-            <img src="@/assets/images/logo.svg" alt="Світильник нічник" />
-            <button class="product-options-btn">
-              <i class="fas fa-ellipsis-v"></i>
-            </button>
-            <button class="add-to-favorites-btn">
-              <i class="far fa-heart"></i>
-            </button>
-            <div class="product-discount">-30%</div>
-          </div>
-          <div class="product-info">
-            <h3 class="product-name">Світильник нічник сенсорний з пультом(00-00125Z)</h3>
-            <div class="product-availability">
-              <i class="fas fa-check-circle"></i> В наявності
-            </div>
-            <div class="product-price">
-              <span class="current-price">375 ₴</span>
-              <span class="original-price">545 ₴</span>
-            </div>
-            <div class="product-actions">
-              <button class="add-to-cart-btn">
-                <i class="fas fa-shopping-cart"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="product-card">
-          <div class="product-image">
-            <img src="@/assets/images/logo.svg" alt="Кавомашина DELONGHI" />
-            <button class="product-options-btn">
-              <i class="fas fa-ellipsis-v"></i>
-            </button>
-            <button class="add-to-favorites-btn">
-              <i class="far fa-heart"></i>
-            </button>
-            <div class="product-discount">-20%</div>
-          </div>
-          <div class="product-info">
-            <h3 class="product-name">Кавомашина DELONGHI Magnifica Evo Next</h3>
-            <div class="product-availability">
-              <i class="fas fa-check-circle"></i> В наявності
-            </div>
-            <div class="product-price">
-              <span class="current-price">24 925 ₴</span>
-              <span class="original-price">29 999 ₴</span>
-            </div>
-            <div class="product-actions">
-              <button class="add-to-cart-btn">
-                <i class="fas fa-shopping-cart"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="product-card">
-          <div class="product-image">
-            <img src="@/assets/images/logo.svg" alt="Бездротова ігрова механічна клавіатура" />
-            <button class="product-options-btn">
-              <i class="fas fa-ellipsis-v"></i>
-            </button>
-            <button class="add-to-favorites-btn">
-              <i class="far fa-heart"></i>
-            </button>
-            <div class="product-discount">-15%</div>
-          </div>
-          <div class="product-info">
-            <h3 class="product-name">Бездротова ігрова механічна клавіатура Aula F75 2.4G Bluetooth 3 RGB Hot swap</h3>
-            <div class="product-availability">
-              <i class="fas fa-check-circle"></i> В наявності
-            </div>
-            <div class="product-price">
-              <span class="current-price">3 700 ₴</span>
-              <span class="original-price">4 350 ₴</span>
-            </div>
-            <div class="product-actions">
-              <button class="add-to-cart-btn">
-                <i class="fas fa-shopping-cart"></i>
+              <button class="cart-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="9" cy="21" r="1"></circle>
+                  <circle cx="20" cy="21" r="1"></circle>
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
               </button>
             </div>
           </div>
@@ -199,81 +130,16 @@
 </template>
 
 <script>
+import ProductService from '../../services/product.service';
+import CartService from '../../services/cart.service';
+
 export default {
   name: 'Cart',
   data() {
     return {
-      cartItems: [
-        {
-          id: 1,
-          name: 'Лампа настільна висока "Антрацит" E27, LOGA',
-          code: '45012001',
-          priceAmount: 249,
-          oldPrice: 299,
-          quantity: 1,
-          available: true,
-          image: null,
-          stock: 1
-        },
-        {
-          id: 2,
-          name: 'Ігрова миша бездротова LOGITECH G Pro X Superlight 2 Lightspeed',
-          code: '45012002',
-          priceAmount: 5499,
-          oldPrice: 6299,
-          quantity: 1,
-          available: true,
-          image: null,
-          stock: 1
-        },
-        {
-          id: 2,
-          name: 'Ігрова миша бездротова LOGITECH G Pro X Superlight 2 Lightspeed',
-          code: '45012002',
-          priceAmount: 5499,
-          oldPrice: 6299,
-          quantity: 1,
-          available: true,
-          image: null,
-          stock: 1
-        }
-      ],
-      recommendedProducts: [
-        {
-          id: 3,
-          name: 'Акустична система JBL Xtreme 4 Blue (JBLXTREME4BLUEP)',
-          priceAmount: 13699,
-          available: true,
-          image: '@/assets/images/logo.svg'
-        },
-        {
-          id: 4,
-          name: 'Світильник нічник сенсорний з пультом(00-00125Z)',
-          priceAmount: 375,
-          oldPrice: 545,
-          discount: 30,
-          available: true,
-          image: '@/assets/images/logo.svg'
-        },
-        {
-          id: 5,
-          name: 'Кавомашина DELONGHI Magnifica Evo Next',
-          priceAmount: 24925,
-          oldPrice: 29999,
-          discount: 20,
-          available: true,
-          image: '@/assets/images/logo.svg'
-        },
-        {
-          id: 6,
-          name: 'Бездротова ігрова механічна клавіатура Aula F75 2.4G Bluetooth 3 RGB Hot swap',
-          priceAmount: 3700,
-          oldPrice: 4350,
-          discount: 15,
-          available: true,
-          image: '@/assets/images/logo.svg'
-        }
-      ]
+      cartItems: [],
+      recommendedProducts: [],
+      error: null,
     };
   },
   computed: {
@@ -291,9 +157,41 @@ export default {
     },
     discountToPercent() {
       return 100 * (this.orginalTotal - this.subtotal) / this.originalTotal;
-    }
+    },
+    filteredProducts() {
+      return this.products.filter(product => cartItem.status == 1); // Skip out-of-stock products
+    },
+  },
+  async mounted()
+  {
+    await this.fetchProducts();
+    await this.fetchCart();
   },
   methods: {
+    
+    async fetchProducts(params) {
+      try {
+        const response = await ProductService.getAll(params = {});
+        this.products = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load products. Please try again.';
+        console.error(error);
+      }
+    },
+    
+    async fetchCart(params)
+    {
+        try {
+          const response = await CartService.getCart();
+          console.log(response);
+          this.cartItems = response.data.data.items;
+          this.error = null;
+        } catch(error) {
+          this.error = 'Failed to load cart. Please try again.'
+        }
+    },
+
     increaseQuantity(item) {
       item.quantity++;
     },
@@ -303,7 +201,7 @@ export default {
       }
     },
     removeItem(itemId) {
-      this.cartItems = this.cartItems.filter(item => item.id !== itemId);
+      this.cartItems = this.cartItem.filter(item => item.id !== itemId);
     },
     clearCart() {
       this.cartItems = [];
@@ -700,6 +598,7 @@ export default {
   height: 40px;
   overflow: hidden;
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
@@ -773,4 +672,173 @@ export default {
     margin-top: 15px;
   }
 }
+
+.top-products-section {
+  margin-bottom: 48px;
+}
+
+.section-title {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 24px;
+  color: #000;
+  text-align: left;
+}
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.product-card {
+  position: relative;
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, box-shadow 0.2s;
+  height: 100%;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.product-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #ff7a00;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.product-image {
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.product-image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.product-info {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  margin-bottom: 8px;
+  color: #333;
+  display: -webkit-box;
+  line-clamp: 3;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  height: 54px;
+}
+
+.product-availability {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #00a046;
+}
+
+.product-unavailability {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #a00000;
+}
+
+.availability-icon {
+  margin-right: 4px;
+}
+
+.product-price {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.price-old {
+  font-size: 12px;
+  color: #888;
+  text-decoration: line-through;
+  margin-right: 8px;
+}
+
+.price-discount {
+  font-size: 12px;
+  color: white;
+  background: #ff5252;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.price-current {
+  font-size: 18px;
+  font-weight: 700;
+  color: #000;
+  margin-bottom: 12px;
+}
+
+.product-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.wishlist-btn, .cart-btn {
+  background: none;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.wishlist-btn:hover {
+  color: #ff5252;
+  border-color: #ff5252;
+}
+
+.cart-btn {
+  background: #0066cc;
+  color: white;
+  border: none;
+}
+
+.cart-btn:hover {
+  background: #0055aa;
+}
+
+.cart-btn svg, .wishlist-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
 </style>

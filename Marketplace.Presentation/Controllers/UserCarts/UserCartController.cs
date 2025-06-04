@@ -1,4 +1,4 @@
-﻿﻿using Marketplace.Application.Commands.Cart;
+﻿using Marketplace.Application.Commands.Cart;
 using Marketplace.Application.Queries.Cart;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
@@ -10,7 +10,7 @@ namespace Marketplace.Presentation.Controllers.UserCarts;
 
 [ApiController]
 [Route("api/users/me/cart")]
-[Authorize(Roles = "Buyer")]
+[Authorize(Roles = "Buyer, Admin, Moderator")]
 public class UserCartController : BasicApiController
 {
     private readonly IMediator _mediator;
