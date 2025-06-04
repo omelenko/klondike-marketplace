@@ -1,5 +1,4 @@
-﻿using System.Text.RegularExpressions;
-using Bogus;
+﻿using Bogus;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 using Marketplace.Infrastructure.Persistence;
@@ -24,7 +23,7 @@ public class DatabaseSeeder
         _logger = logger;
     }
 
-    public void Seed(int count = 10)
+    public void Seed(int count = 10, int productCount = 40)
     {
         // Create admin user if it doesn't exist
         var adminUser = CreateAdminUserIfNotExists();

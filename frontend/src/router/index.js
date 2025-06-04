@@ -5,6 +5,7 @@ import LoginPage from '../views/auth/LoginPage.vue';
 import RegisterPage from '../views/auth/RegisterPage.vue';
 import UserProfile from '../views/profile/UserProfile.vue';
 import UserDashboardPage from '../views/UserDashboardPage.vue';
+import CatalogPage from '../views/catalog/ElectronicsPage.vue';
 
 // Lazy-loaded components
 const Home = () => import('../views/home/HomePage.vue');
