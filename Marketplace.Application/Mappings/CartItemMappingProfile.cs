@@ -1,4 +1,4 @@
-﻿﻿using AutoMapper;
+﻿using AutoMapper;
 using Marketplace.Application.Commands.CartItem;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
@@ -13,6 +13,7 @@ public class CartItemMappingProfile : Profile
             .ForMember(dest => dest.ProductName, opt => opt.MapFrom(src => src.Product.Name))
             .ForMember(dest => dest.ProductSlug, opt => opt.MapFrom(src => src.Product.Slug.Value))
             .ForMember(dest => dest.ProductImage, opt => opt.Ignore())
+            .ForMember(dest => dest.ProductStock, opt => opt.MapFrom(src => src.Product.Stock))
             .ForMember(dest => dest.Price, opt => opt.MapFrom(src => src.Product.Price.Amount))
             .ForMember(dest => dest.Currency, opt => opt.MapFrom(src => src.Product.Price.Currency.ToString()))
             .ForMember(dest => dest.TotalPrice, opt => opt.MapFrom(src => src.Product.Price.Amount * src.Quantity));

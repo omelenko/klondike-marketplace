@@ -19,28 +19,36 @@
     <section class="categories-section">
       <div class="container">
         <h2 class="section-title">Розділи на сервісі</h2>
-          <HomeCategories />
+          <HomeCategories 
+          :categories="categories"
+          />
       </div>
     </section>
     
     <!-- Featured Products -->
     <section class="featured-section">
       <div class="container">
-        <TopProducts />
+        <TopProducts 
+        :products="filteredTopProducts"
+        />
       </div>
     </section>
     
     <!-- Household Appliances -->
     <section class="appliances-section">
       <div class="container">
-        <HouseholdAppliances />
+        <HouseholdAppliances 
+        :products="filteredHouseholdProducts"
+        />
       </div>
     </section>
     
     <!-- Recommended Products -->
     <section class="recommended-section">
       <div class="container">
-        <RecommendedProducts />
+        <RecommendedProducts 
+        :products="filteredRecommendedProducts"
+        />
       </div>
     </section>
   </div>
@@ -51,6 +59,87 @@ import TopProducts from '@/components/home/TopProducts.vue';
 import RecommendedProducts from '@/components/home/RecommendedProducts.vue';
 import HouseholdAppliances from '@/components/home/HouseholdAppliances.vue';
 import HomeCategories from '@/components/home/HomeCategories.vue';
+</script>
+
+<script>
+import ProductService from '@/services/product.service';
+import CategoryService from '@/services/category.service';
+
+export default 
+{
+  data() 
+  {
+    return {
+      categories: [],
+      topProducts: [],
+      householdProducts: [],
+      recommendedProducts: [],
+      error: null,
+    };
+  },
+  async mounted()
+  {
+    await this.fetchCategories();
+    await this.fetchTopProducts();
+    await this.fetchHouseholdProducts();
+    await this.fetchRecommendedProducts();
+  },
+  computed: {
+    filteredTopProducts() {
+      return this.topProducts.filter(product => product.status == 1); // Skip out-of-stock products
+    },
+    filteredHouseholdProducts() {
+      return this.householdProducts.filter(product => product.status == 1);
+    },
+    filteredRecommendedProducts() {
+      return this.recommendedProducts.filter(product => product.status == 1);
+    }
+  },
+  methods: {
+    async fetchCategories(params = {pageSize: 18}) {
+      try {
+        const response = await CategoryService.getAll(params);
+        console.log(response);
+        this.categories = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load categories. Please try again.';
+        console.error(error);
+      }
+    },
+    async fetchHouseholdProducts(params = {}) {
+      try {
+        const response = await CategoryService.getProducts('category-5',params);
+        this.householdProducts = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load household products. Please try again.';
+        console.error(error);
+      }
+    },
+    async fetchTopProducts(params = {}) {
+      try {
+        const response = await ProductService.getAll(params);
+        this.topProducts = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load top products. Please try again.';
+        console.error(error);
+      }
+    },
+    async fetchRecommendedProducts(params = {}) {
+      try {
+        const response = await CategoryService.getProducts('category-0',params);
+        this.recommendedProducts = response.data.data;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load recommended products. Please try again.';
+        console.error(error);
+      }
+    }
+  }
+};
+
 </script>
 
 <style scoped>
@@ -122,43 +211,10 @@ import HomeCategories from '@/components/home/HomeCategories.vue';
   text-align: center;
 }
 
-.categories-section,
 .featured-section,
 .appliances-section,
 .recommended-section {
   margin-bottom: 48px;
-}
-
-.categories-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
-  margin: 0 auto;
-  max-width: 1200px;
-}
-
-.category-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  margin-bottom: 16px;
-}
-
-.category-icon {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-}
-
-.category-icon img {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
 }
 
 .blue-bg {
@@ -167,13 +223,6 @@ import HomeCategories from '@/components/home/HomeCategories.vue';
 
 .yellow-bg {
   background-color: #fcf3cf;
-}
-
-.category-name {
-  font-size: 12px;
-  font-weight: 500;
-  max-width: 120px;
-  line-height: 1.2;
 }
 
 .products-grid {
@@ -188,16 +237,7 @@ import HomeCategories from '@/components/home/HomeCategories.vue';
   padding: 0 16px;
 }
 
-@media (max-width: 1024px) {
-  .categories-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
 @media (max-width: 768px) {
-  .categories-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
   
   .section-title {
     font-size: 20px;
@@ -208,10 +248,8 @@ import HomeCategories from '@/components/home/HomeCategories.vue';
   }
 }
 
-@media (max-width: 480px) {
-  .categories-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.categories-section {
+  margin-bottom: 48px;
 }
 
 .appliances-section,

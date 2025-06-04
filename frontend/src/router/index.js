@@ -11,8 +11,9 @@ const Home = () => import('../views/home/HomePage.vue');
 const Login = () => import('../views/auth/LoginPage.vue');
 const Register = () => import('../views/auth/RegisterPage.vue');
 const Dashboard = () => import('../views/Dashboard.vue');
-const Cart = () => import('../views/CartPage.vue');
+const Cart = () => import('../views/cart/CartPage.vue');
 const NotFound = () => import('../views/NotFoundPage.vue');
+const Catalog = () => import('../views/catalog/ElectronicsPage.vue');
 
 // Admin components
 const AdminLayout = () => import('../admin/layouts/AdminLayout.vue');
@@ -67,8 +68,8 @@ const routes = [
   { path: '/', name: 'Home', component: HomePage },
   { path: '/login', name: 'Login', component: LoginPage, meta: { guestOnly: true } },
   { path: '/register', name: 'Register', component: RegisterPage, meta: { guestOnly: true } },
-  { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true }
-  },
+  { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true } },
+  { path: '/catalog', name: 'Catalog', component: Catalog, meta: {requiresAuth: false}},
   {
     path: '/profile',
     name: 'Profile',

@@ -16,7 +16,9 @@
         <div class="header-left">
           <button class="catalog-btn catalog">
             <i class="fas fa-th-large"></i>
-            Каталог
+            <router-link to="/catalog">
+              Каталог
+            </router-link>
           </button>
         </div>
 

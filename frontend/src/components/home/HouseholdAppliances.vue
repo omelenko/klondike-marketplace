@@ -12,15 +12,19 @@
         </div>
         <div class="product-info">
           <h3 class="product-name">{{ product.name }}</h3>
-          <div class="product-availability" v-if="product.inStock">
+          <div class="product-availability" v-if="product.stock > 0">
             <span class="availability-icon">✓</span>
             <span class="availability-text">В наявності</span>
           </div>
+            <div class="product-unavailability" v-if="product.stock == 0">
+              <span class="availability-icon">✖</span>
+              <span class="availability-text">Немає в наявності</span>
+            </div>
           <div class="product-price">
             <div class="price-old" v-if="product.oldPrice">{{ product.oldPrice }} ₴</div>
             <div class="price-discount" v-if="product.discount">-{{ product.discount }}%</div>
           </div>
-          <div class="price-current">{{ product.price }} ₴</div>
+          <div class="price-current">{{ Math.round(product.priceAmount) }} ₴</div>
         </div>
         <div class="product-actions">
           <button class="wishlist-btn">
@@ -41,74 +45,15 @@
   </section>
 </template>
 
-<script setup>
-import { ref } from 'vue';
-
-const products = ref([
-  {
-    id: 1,
-    name: 'Двокамерний холодильник INDESIT LI8S1EW',
-    price: '16 799',
-    oldPrice: '17 999',
-    discount: '7',
-    image: '/img/products/indesit-fridge.jpg',
-    inStock: true
-  },
-  {
-    id: 2,
-    name: 'Кавомашина De\'Longhi Magnifica Evo ECAM290.81TB',
-    price: '21 999',
-    oldPrice: '27 999',
-    discount: '21',
-    image: '/img/products/delonghi-coffee.jpg',
-    inStock: true
-  },
-  {
-    id: 3,
-    name: 'Електрочайник Xiaomi Mi Smart Kettle Pro (BHR4198GL)',
-    price: '1 681',
-    oldPrice: '1 999',
-    discount: '16',
-    image: '/img/products/xiaomi-kettle.jpg',
-    inStock: true
-  },
-  {
-    id: 4,
-    name: 'Праcувальна система PHILIPS All-In-One 8500 серії AIS8540/40',
-    price: '14 299',
-    oldPrice: '17 999',
-    discount: '21',
-    image: '/img/products/philips-iron.jpg',
-    inStock: true
-  },
-  {
-    id: 5,
-    name: 'Пральна машина вузька LG FH033NDN0',
-    price: '14 699',
-    oldPrice: '15 424',
-    discount: '5',
-    image: '/img/products/lg-washer.jpg',
-    inStock: true
-  },
-  {
-    id: 6,
-    name: 'Кухонна машина BOSCH MUMS2EW30',
-    price: '7 199',
-    oldPrice: '10 899',
-    discount: '34',
-    image: '/img/products/bosch-kitchen.jpg',
-    inStock: true
-  },
-  {
-    id: 7,
-    name: 'Вбудована посудомийна машина BEKO DIS28123',
-    price: '14 499',
-    oldPrice: '16 999',
-    discount: '15',
-    image: '/img/products/beko-dishwasher.jpg',
-    inStock: true
+<script>
+export default {
+  props: {
+    products: {
+      type: Array,
+      default: () => [],
+    }
   }
-]);
+}
 </script>
 
 <style scoped>
@@ -149,6 +94,7 @@ const products = ref([
 .product-card {
   position: relative;
   background: white;
+  border: solid #ABAAAA 2px;
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -215,6 +161,14 @@ const products = ref([
   margin-bottom: 8px;
   font-size: 12px;
   color: #00a046;
+}
+
+.product-unavailability {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #a00000;
 }
 
 .availability-icon {

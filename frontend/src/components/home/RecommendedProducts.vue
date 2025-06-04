@@ -1,86 +1,56 @@
 <template>
   <section class="recommended-products-section">
-    <div class="container">
-      <h2 class="section-title">Рекомендації на основі ваших переглядів</h2>
-      <div class="products-grid">
-        <div v-for="product in products" :key="product.id" class="product-card">
-          <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
-          <div class="product-image">
-            <img :src="product.image" :alt="product.name" />
+    <h2 class="section-title">Рекомендації на основі ваших переглядів</h2>\
+    <div class="products-grid">
+      <div v-for="product in products" :key="product.id" class="product-card">
+        <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
+        <div class="product-image">
+          <img :src="product.image" :alt="product.name" />
+        </div>
+        <div class="product-info">
+          <h3 class="product-name">{{ product.name }}</h3>
+          <div class="product-availability" v-if="product.stock > 0">
+            <span class="availability-icon">✓</span>
+            <span class="availability-text">В наявності</span>
           </div>
-          <div class="product-info">
-            <h3 class="product-name">{{ product.name }}</h3>
-            <div class="product-availability" v-if="product.inStock">
-              <span class="availability-icon">✓</span>
-              <span class="availability-text">В наявності</span>
+            <div class="product-unavailability" v-if="product.stock == 0">
+              <span class="availability-icon">✖</span>
+              <span class="availability-text">Немає в наявності</span>
             </div>
-            <div class="product-price">
-              <div class="price-old" v-if="product.oldPrice">{{ product.oldPrice }} ₴</div>
-              <div class="price-discount" v-if="product.discount">-{{ product.discount }}%</div>
-            </div>
-            <div class="price-current">{{ product.price }} ₴</div>
+          <div class="product-price">
+            <div class="price-old" v-if="product.oldPrice">{{ product.oldPrice }} ₴</div>
+            <div class="price-discount" v-if="product.discount">-{{ product.discount }}%</div>
           </div>
-          <div class="product-actions">
-            <button class="wishlist-btn">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-              </svg>
-            </button>
-            <button class="cart-btn">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="9" cy="21" r="1"></circle>
-                <circle cx="20" cy="21" r="1"></circle>
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-              </svg>
-            </button>
-          </div>
+          <div class="price-current">{{ Math.round(product.priceAmount) }} ₴</div>
+        </div>
+        <div class="product-actions">
+          <button class="wishlist-btn">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+          </button>
+          <button class="cart-btn">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+          </button>
         </div>
       </div>
     </div>
   </section>
 </template>
 
-<script setup>
-import { ref } from 'vue';
-
-const products = ref([
-  {
-    id: 1,
-    name: 'Кавомашина PHILIPS Series 2300 EP2330/10',
-    price: '17 999',
-    oldPrice: '35 999',
-    discount: '50',
-    image: '/img/products/philips-coffee.jpg',
-    inStock: true
-  },
-  {
-    id: 2,
-    name: 'Акумуляторний пилосос Philips 5000 Series XC5141/01',
-    price: '12 499',
-    oldPrice: '25 999',
-    discount: '52',
-    image: '/img/products/philips-vacuum.jpg',
-    inStock: true
-  },
-  {
-    id: 3,
-    name: 'Мікрохвильова піч Samsung MW300DAM MS20A3010AL/UA',
-    price: '2 999',
-    oldPrice: '4 999',
-    discount: '40',
-    image: '/img/products/samsung-microwave.jpg',
-    inStock: true
-  },
-  {
-    id: 4,
-    name: 'Очищувач повітря RZTK Smart Air Purifier',
-    price: '3 299',
-    oldPrice: '4 999',
-    discount: '34',
-    image: '/img/products/rztk-purifier.jpg',
-    inStock: true
+<script>
+export default {
+  props: {
+    products: {
+      type: Array,
+      default: () => [],
+    }
   }
-]);
+}
 </script>
 
 <style scoped>
@@ -105,6 +75,7 @@ const products = ref([
 .product-card {
   position: relative;
   background: white;
+  border: solid #ABAAAA 2px;
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);

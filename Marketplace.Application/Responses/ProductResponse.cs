@@ -9,7 +9,7 @@ public class ProductResponse
     public string Slug { get; set; }
     public string Description { get; set; }
     public string PriceCurrency { get; set; }
-    public string PriceAmount { get; set; }
+    public decimal PriceAmount { get; set; }
     public uint Stock { get; set; }
     public Guid CategoryId { get; set; }
     public Dictionary<string, string> Attributes { get; set; }
@@ -25,7 +25,7 @@ public class ProductResponse
         string slug,
         string description,
         string priceCurrency,
-        string priceAmount,
+        decimal priceAmount,
         uint stock,
         Guid categoryId,
         Dictionary<string, string> attributes,
