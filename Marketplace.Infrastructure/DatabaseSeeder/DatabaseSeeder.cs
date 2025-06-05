@@ -3,9 +3,8 @@ using Marketplace.Domain.Entities;
 using Marketplace.Domain.ValueObjects;
 using Marketplace.Infrastructure.Persistence;
 using Marketplace.Infrastructure.Services.Auth;
-using Marketplace.Infrastructure.Persistence.Seeders;
-using Marketplace.Infrastructure.Persistence.Implementation;
 using Microsoft.Extensions.Logging;
+using System.Text.RegularExpressions;
 
 namespace Marketplace.Infrastructure.DatabaseSeeder;
 
