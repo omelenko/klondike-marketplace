@@ -2,7 +2,7 @@
 <template>
   <nav class="pagination" aria-label="Pagination">
     <button
-      class="pagination-btn pagination-prev"
+      class="pagination-btn-prev disable-styles"
       :disabled="currentPage === 1"
       @click="goToPage(currentPage - 1)"
       aria-label="Previous page"
@@ -10,6 +10,22 @@
       <span class="fas fa-arrow-left"></span>
     </button>
 
+    <button
+      v-if="visiblePages.indexOf(1) == -1"
+      class="pagination-btn"
+      @click="goToPage(1)"
+      :aria-label="`Go to page ${page}`"
+    >
+    1
+    </button>
+    <button
+      v-if="visiblePages.indexOf(1) == -1"
+      class="pagination-btn"
+      @click="goToPage(1)"
+      :aria-label="`Go to page ${page}`"
+    >
+    <span>...</span>
+    </button>
     <!-- Номери сторінок -->
     <button
       v-for="page in visiblePages"
@@ -24,7 +40,24 @@
     </button>
 
     <button
-      class="pagination-btn pagination-next"
+      v-if="visiblePages.indexOf(totalPages) == -1"
+      class="pagination-btn"
+      @click="goToPage(1)"
+      :aria-label="`Go to page ${page}`"
+    >
+    <span>...</span>
+    </button>
+    <button
+      v-if="visiblePages.indexOf(totalPages) == -1"
+      class="pagination-btn"
+      @click="goToPage(totalPages)"
+      :aria-label="`Go to page ${page}`"
+    >
+    {{ totalPages }}
+    </button>
+
+    <button
+      class="pagination-btn-next disable-styles"
       :disabled="currentPage === totalPages"
       @click="goToPage(currentPage + 1)"
       aria-label="Next page"
@@ -94,9 +127,25 @@ export default {
   margin-top: 20px;
 }
 
+.pagination-btn-next, .pagination-btn-prev {
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.pagination-btn-next:enabled, .pagination-btn-prev:enabled {
+  color:#2F7CDF;
+}
+
+.pagination-btn-next:disabled, .pagination-btn-prev:disabled {
+  color:#ABAAAA;
+}
+
 .pagination-btn {
-  padding: 8px 12px;
-  border: 1px solid #ddd;
+  padding: 8px 16px;
+  font-size: large;
+  border: 2px solid #2F7CDF;
+  color: #2F7CDF;
   border-radius: 4px;
   background: #fff;
   cursor: pointer;
@@ -113,9 +162,8 @@ export default {
 }
 
 .pagination-btn.active {
-  background: #2ecc71;
-  color: white;
-  border-color: #2ecc71;
+  color: #ABAAAA;
+  border-color: #ABAAAA;
 }
 
 @media (max-width: 600px) {
@@ -123,5 +171,11 @@ export default {
     padding: 6px 10px;
     font-size: 0.9em;
   }
+}
+
+.disable-styles {
+  border: none !important;
+  background: none !important;
+  /* Add other resets as needed */
 }
 </style>

@@ -36,26 +36,31 @@ public class GetProductsByCategoryQueryHandler : IRequestHandler<GetProductsByCa
 
         // Отримуємо всі підкатегорії рекурсивно
         var subcategories = await _categoryRepository.GetAllSubcategoriesRecursiveAsync(request.CategoryId, cancellationToken);
-        
+
         // Створюємо список ID всіх категорій (включаючи поточну та всі підкатегорії)
         var categoryIds = new List<Guid> { request.CategoryId };
         categoryIds.AddRange(subcategories.Select(c => c.Id));
 
         // Отримання загальної кількості продуктів у цих категоріях
         var totalCountQuery = await _repository.GetAllAsync(
-            filter: p => categoryIds.Contains(p.CategoryId),
+            filter: p => categoryIds.Contains(p.CategoryId) &&
+            (p.Status == Domain.Entities.ProductStatus.Approved || p.IsApproved == true),
             cancellationToken: cancellationToken);
         int total = totalCountQuery.Count();
 
         // Побудова фільтра
-        Expression<Func<Domain.Entities.Product, bool>> filter = p => categoryIds.Contains(p.CategoryId);
+        Expression<Func<Domain.Entities.Product, bool>> filter = p => categoryIds.Contains(p.CategoryId) &&
+                           (p.Status == Domain.Entities.ProductStatus.Approved ||
+                           p.IsApproved == true);
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = p => categoryIds.Contains(p.CategoryId) && 
+            filter = p => categoryIds.Contains(p.CategoryId) &&
                           (p.Name.Contains(request.Filter) ||
                            p.Description.Contains(request.Filter) ||
                            p.Slug.Value.Contains(request.Filter) ||
-                           p.Company.Name.Contains(request.Filter));
+                           p.Company.Name.Contains(request.Filter)) &&
+                           (p.Status == Domain.Entities.ProductStatus.Approved ||
+                           p.IsApproved == true);
         }
 
         // Отримання пагінованих даних

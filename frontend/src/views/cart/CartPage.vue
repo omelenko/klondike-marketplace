@@ -164,8 +164,8 @@ export default {
   },
   async mounted()
   {
-    await this.fetchProducts();
     await this.fetchCart();
+    await this.fetchProducts();
   },
   methods: {
     

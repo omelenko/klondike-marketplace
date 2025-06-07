@@ -15,6 +15,18 @@ class CartService {
     }
   }
 
+  async addToCart(productId, params={})
+  {
+    try
+    {
+      return await apiClient.post('/users/me/cart/items', params = { productId: productId});
+    }catch(error)
+    {
+      console.error(`Error adding item:`, error);
+      throw error;
+    }
+  }
+
   // Delete category
   async deleteCart() {
     try {
