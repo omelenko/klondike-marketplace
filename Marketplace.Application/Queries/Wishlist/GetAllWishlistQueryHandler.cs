@@ -1,10 +1,10 @@
-﻿using System.Linq.Expressions;
-using AutoMapper;
+﻿using AutoMapper;
 using Marketplace.Application.Queries.Common;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using MediatR;
 using Microsoft.Extensions.Configuration;
+using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.Wishlist;
 
@@ -33,7 +33,6 @@ public class GetAllWishlistQueryHandler :
             if (!string.IsNullOrEmpty(request.Filter))
             {
                 filter = a => a.UserId == request.UserId.Value && (
-                    a.Name.Contains(request.Filter) ||
                     a.User.Username!.Contains(request.Filter) ||
                     a.User.Email.Value.Contains(request.Filter) ||
                     a.User.Birthday.ToString()!.Contains(request.Filter)
@@ -46,7 +45,7 @@ public class GetAllWishlistQueryHandler :
         }
         else if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.Name.Contains(request.Filter) ||
+            filter = a =>
                     a.User.Username!.Contains(request.Filter) ||
                     a.User.Email.Value.Contains(request.Filter) ||
                     a.User.Birthday.ToString()!.Contains(request.Filter);

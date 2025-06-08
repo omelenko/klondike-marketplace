@@ -24,12 +24,14 @@
           <div class="price-current">{{ Math.round(product.priceAmount) }} ₴</div>
         </div>
         <div class="product-actions">
-          <button class="wishlist-btn">
+          <button class="wishlist-btn"
+                    @click="addToWishlist(product.id)">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
             </svg>
           </button>
-          <button class="cart-btn">
+          <button class="cart-btn"
+                    @click="addToCart(product.id)">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="9" cy="21" r="1"></circle>
               <circle cx="20" cy="21" r="1"></circle>
@@ -43,11 +45,24 @@
 </template>
 
 <script>
+import cartService from '../../services/cart.service';
+import wishlistService from '../../services/wishlist.service';
+
 export default {
   props: {
     products: {
       type: Array,
       default: () => [],
+    }
+  },
+  methods: {
+    async addToCart(productId)
+    {
+        await cartService.addToCart(productId);
+    },
+    async addToWishlist(productId)
+    {
+        await wishlistService.addToWishlist(productId);
     }
   }
 }

@@ -1,10 +1,10 @@
-﻿using System.Linq.Expressions;
-using AutoMapper;
+﻿using AutoMapper;
 using Marketplace.Application.Queries.Common;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using MediatR;
 using Microsoft.Extensions.Configuration;
+using System.Linq.Expressions;
 
 namespace Marketplace.Application.Queries.WishlistItem;
 
@@ -32,8 +32,7 @@ public class GetAllWishlistItemQueryHandler :
         {
             if (!string.IsNullOrEmpty(request.Filter))
             {
-                filter = a => a.WishlistId == request.WishlistId.Value && (
-                    a.Wishlist.Name.Contains(request.Filter) ||
+                filter = a => a.WishlistId == request.WishlistId.Value &&
                     a.Wishlist.User.Username!.Contains(request.Filter) ||
                     a.Wishlist.User.Email.Value.Contains(request.Filter) ||
                     a.Wishlist.User.Birthday.ToString()!.Contains(request.Filter) ||
@@ -44,8 +43,7 @@ public class GetAllWishlistItemQueryHandler :
                     a.Product.Company.Name.Contains(request.Filter) ||
                     a.Product.Company.Slug.Value.Contains(request.Filter) ||
                     a.Product.Company.Address.City.Contains(request.Filter) ||
-                    a.Product.Company.Address.Region.Contains(request.Filter)
-                );
+                    a.Product.Company.Address.Region.Contains(request.Filter);
             }
             else
             {
@@ -54,7 +52,7 @@ public class GetAllWishlistItemQueryHandler :
         }
         else if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.Wishlist.Name.Contains(request.Filter) ||
+            filter = a =>
                     a.Wishlist.User.Username!.Contains(request.Filter) ||
                     a.Wishlist.User.Email.Value.Contains(request.Filter) ||
                     a.Wishlist.User.Birthday.ToString()!.Contains(request.Filter) ||

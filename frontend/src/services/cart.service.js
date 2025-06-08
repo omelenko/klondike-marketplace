@@ -27,6 +27,30 @@ class CartService {
     }
   }
 
+  async changeItemCount(itemId, quantity, params={})
+  {
+    try
+    {
+      return await apiClient.put(`/users/me/cart/items/${itemId}`, params =  { quantity: quantity} )
+    } catch(error)
+    {
+      console.error(`Error increasing item count:`, error);
+      throw error;
+    }
+  } 
+  
+  async deleteItem(itemId)
+  {
+    try
+    {
+      return await apiClient.delete(`/users/me/cart/items/${itemId}`)
+    } catch(error)
+    {
+      console.error(`Error increasing item count:`, error);
+      throw error;
+    }
+  }
+
   // Delete category
   async deleteCart() {
     try {

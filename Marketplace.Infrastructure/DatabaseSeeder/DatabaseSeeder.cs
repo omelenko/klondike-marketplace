@@ -1045,7 +1045,6 @@ public class DatabaseSeeder
                 var randomUser = f.PickRandom(users);
 
                 return new Wishlist(
-                    name: f.Commerce.ProductName(),
                     userId: randomUser.Id
                 );
             });

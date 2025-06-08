@@ -69,7 +69,7 @@ const props = defineProps({
 </script>
 
 <script>
-import CategoryService from '@/services/category.service';
+import categoryService from '@/services/category.service';
 import { string } from 'yup';
 
 export default 
@@ -95,7 +95,7 @@ export default
     async fetchAllCount() 
     {
       try {
-        const response = await CategoryService.getProducts(this.categorySlug);
+        const response = await categoryService.getProducts(this.categorySlug);
         this.totalCount = response.data.data.filter(product => product.status === 1).length;
         this.error = null;
       } catch (error) {
@@ -105,7 +105,7 @@ export default
     },
     async fetchCategoryInfo(params) {
       try {
-        const response = await CategoryService.getBySlug(this.categorySlug, params);
+        const response = await categoryService.getBySlug(this.categorySlug, params);
         this.categoryName = response.data.name;
         this.description = response.data.description;
         this.error = null;
@@ -116,7 +116,7 @@ export default
     },
     async fetchProducts(params = {page: 1, pageSize: this.itemsPerPage}) {
       try {
-        const response = await CategoryService.getProducts(this.categorySlug, params);
+        const response = await categoryService.getProducts(this.categorySlug, params);
         //console.log(response);
         this.products = response.data.data;
         this.currentPage = response.data.currentPage;
@@ -128,7 +128,7 @@ export default
     },
     async fetchRecommendedProducts(params = {page: 1, pageSize: 4}) {
       try {
-        const response = await CategoryService.getProducts(this.categorySlug, params);
+        const response = await categoryService.getProducts(this.categorySlug, params);
         this.recommendedProducts = response.data.data;
         this.error = null;
       } catch (error) {

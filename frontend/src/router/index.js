@@ -7,6 +7,7 @@ import UserProfile from '../views/profile/UserProfile.vue';
 import UserDashboardPage from '../views/UserDashboardPage.vue';
 import CatalogPage from '../views/catalog/CatalogPage.vue';
 import ElectronicsFiltersSidebar from '../components/catalog/ElectronicsFiltersSidebar.vue';
+import CartPage from '../views/cart/CartPage.vue';
 
 // Lazy-loaded components
 const Cart = () => import('../views/cart/CartPage.vue');
@@ -66,6 +67,7 @@ const routes = [
   { path: '/login', name: 'Login', component: LoginPage, meta: { guestOnly: true } },
   { path: '/register', name: 'Register', component: RegisterPage, meta: { guestOnly: true } },
   { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true } },
+  { path: '/cart', name: 'Cart', component: CartPage, meta: {requiresAuth: true} },
   { path: '/catalog/electronics', name: 'Electronics', component: CatalogPage, props: {
     filterComponent: ElectronicsFiltersSidebar,
     categorySlug: 'category-0',
@@ -81,11 +83,6 @@ const routes = [
     name: 'UserProfile',
     component: UserProfile,
     meta: { requiresAuth: true }
-  },
-  {
-    path: '/cart',
-    name: 'Cart',
-    component: Cart
   },
   // Admin routes
   {
