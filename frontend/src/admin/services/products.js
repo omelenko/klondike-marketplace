@@ -3,11 +3,39 @@ import api from '@/services/api';
 export const productsService = {
   async getProducts(params = {}) {
     try {
-      const response = await api.get('/api/admin/products', { params });
-      return response.data;
+      // First try the admin endpoint
+      try {
+        const response = await api.get('/api/admin/products', { params });
+        return response.data;
+      } catch (adminError) {
+        // If admin endpoint fails, try the public endpoint
+        console.warn('Admin products endpoint failed, falling back to public endpoint:', adminError.message);
+
+        try {
+          const fallbackResponse = await api.get('/api/products', { params });
+
+          // Transform the response to match the expected format
+          // The public API returns: { data: [...], total: number, currentPage: number, lastPage: number, perPage: number }
+          // We need to transform it to match admin format
+          const transformedData = {
+            data: fallbackResponse.data.data || fallbackResponse.data.items || [],
+            pagination: {
+              total: fallbackResponse.data.total || fallbackResponse.data.totalCount || 0,
+              page: fallbackResponse.data.currentPage || params.page || 1,
+              limit: fallbackResponse.data.perPage || params.limit || 10,
+              totalPages: fallbackResponse.data.lastPage || Math.ceil((fallbackResponse.data.total || 0) / (fallbackResponse.data.perPage || params.limit || 10))
+            }
+          };
+
+          return transformedData;
+        } catch (publicError) {
+          console.warn('Public products endpoint also failed, using mock data:', publicError.message);
+          throw publicError; // This will trigger the mock data fallback below
+        }
+      }
     } catch (error) {
       console.error('Error fetching products:', error);
-      // Return mock data if API fails
+      // Return mock data if both APIs fail
       return {
         data: [
           {

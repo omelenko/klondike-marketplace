@@ -8,14 +8,15 @@ namespace Marketplace.Application.Commands.Order;
 
 public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Unit>
 {
-    private readonly INotificationRepository _notificationRepository;
+    private readonly INotificationRepository? _notificationRepository;
     private readonly IOrderRepository _repository;
     private readonly IMapper _mapper;
 
-    public UpdateOrderCommandHandler(IOrderRepository repository, IMapper mapper)
+    public UpdateOrderCommandHandler(IOrderRepository repository, IMapper mapper, INotificationRepository? notificationRepository = null)
     {
         _repository = repository;
         _mapper = mapper;
+        _notificationRepository = notificationRepository;
     }
 
     public async Task<Unit> Handle(UpdateOrderCommand command, CancellationToken cancellationToken)
@@ -24,7 +25,7 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Uni
         if (item == null)
             throw new InvalidOperationException($"Order with ID {command.Id} not found.");
 
-        if (item.Status != command.Status)
+        if (item.Status != command.Status && _notificationRepository != null)
         {
             string oldOrderStatus = item.Status.ToString();
             string newOrderStatus = command.Status.ToString()!;

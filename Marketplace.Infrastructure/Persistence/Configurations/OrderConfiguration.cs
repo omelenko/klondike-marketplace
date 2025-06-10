@@ -41,6 +41,19 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasConversion<string>()
             .IsRequired();
 
+        // Додаємо індекси для оптимізації запитів
+        builder.HasIndex(o => o.CustomerId)
+            .HasDatabaseName("IX_Orders_CustomerId");
+
+        builder.HasIndex(o => o.Status)
+            .HasDatabaseName("IX_Orders_Status");
+
+        builder.HasIndex(o => o.CreatedAt)
+            .HasDatabaseName("IX_Orders_CreatedAt");
+
+        // Композитний індекс для пагінації
+        builder.HasIndex(o => new { o.CreatedAt, o.Status })
+            .HasDatabaseName("IX_Orders_CreatedAt_Status");
 
         builder.Property(c => c.ShippingAddressId)
             .IsRequired();

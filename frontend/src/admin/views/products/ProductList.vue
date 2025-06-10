@@ -26,12 +26,12 @@
             <div class="field">
               <label class="label">Search</label>
               <div class="control has-icons-left">
-                <input 
-                  class="input" 
-                  type="text" 
-                  placeholder="Search products..." 
+                <input
+                  class="input"
+                  type="text"
+                  placeholder="Search by name, SKU, description..."
                   v-model="filters.search"
-                  @keyup.enter="fetchProducts">
+                  @input="debouncedSearch">
                 <span class="icon is-small is-left">
                   <i class="fas fa-search"></i>
                 </span>
@@ -43,11 +43,11 @@
               <label class="label">Category</label>
               <div class="control">
                 <div class="select is-fullwidth">
-                  <select v-model="filters.categoryId">
+                  <select v-model="filters.categoryId" @change="fetchProducts(1)">
                     <option value="">All Categories</option>
-                    <option 
-                      v-for="category in categories" 
-                      :key="category.id" 
+                    <option
+                      v-for="category in categories"
+                      :key="category.id"
                       :value="category.id">
                       {{ category.name }}
                     </option>
@@ -61,7 +61,7 @@
               <label class="label">Status</label>
               <div class="control">
                 <div class="select is-fullwidth">
-                  <select v-model="filters.status">
+                  <select v-model="filters.status" @change="fetchProducts(1)">
                     <option value="">All Statuses</option>
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
@@ -76,7 +76,7 @@
               <label class="label">Stock</label>
               <div class="control">
                 <div class="select is-fullwidth">
-                  <select v-model="filters.stock">
+                  <select v-model="filters.stock" @change="fetchProducts(1)">
                     <option value="">All</option>
                     <option value="in_stock">In Stock</option>
                     <option value="low_stock">Low Stock</option>
@@ -161,8 +161,8 @@
                     <div class="product-name">{{ product.name }}</div>
                     <div class="product-sku">SKU: {{ product.sku || 'N/A' }}</div>
                   </td>
-                  <td>{{ product.categoryName }}</td>
-                  <td>{{ formatCurrency(product.price) }}</td>
+                  <td>{{ getCategoryName(product.categoryId) }}</td>
+                  <td>{{ formatCurrency(product.priceAmount || product.price) }}</td>
                   <td>
                     <span 
                       class="tag" 
@@ -247,6 +247,7 @@ const totalItems = ref(0);
 const itemsPerPage = ref(10);
 const showDeleteModal = ref(false);
 const productToDelete = ref(null);
+const searchTimeout = ref(null);
 
 // Filters
 const filters = reactive({
@@ -264,22 +265,32 @@ const fetchProducts = async (page = 1) => {
   try {
     const response = await productsService.getProducts({
       page: currentPage.value,
+      pageSize: itemsPerPage.value,
       limit: itemsPerPage.value,
       ...filters
     });
-    
-    if (response.products) {
+
+    console.log('Products API response:', response);
+
+    if (response.data) {
+      products.value = response.data;
+      console.log('Products loaded:', products.value.length);
+    } else if (response.products) {
       products.value = response.products;
+      console.log('Products loaded (products field):', products.value.length);
     } else if (response.items) {
       products.value = response.items;
+      console.log('Products loaded (items field):', products.value.length);
     } else {
       products.value = [];
+      console.log('No products found in response');
     }
-    
+
     if (response.pagination) {
       totalPages.value = response.pagination.totalPages;
       totalItems.value = response.pagination.total;
       currentPage.value = response.pagination.page;
+      console.log('Pagination:', response.pagination);
     }
   } catch (error) {
     console.error('Error fetching products:', error);
@@ -292,11 +303,23 @@ const fetchProducts = async (page = 1) => {
 const fetchCategories = async () => {
   try {
     const response = await categoriesService.getCategories();
+    console.log('Categories API response:', response);
+
+    // Handle different response structures
     if (response.categories) {
       categories.value = response.categories;
+    } else if (response.data) {
+      categories.value = response.data;
+    } else if (Array.isArray(response)) {
+      categories.value = response;
+    } else {
+      categories.value = [];
     }
+
+    console.log('Categories loaded:', categories.value.length);
   } catch (error) {
     console.error('Error fetching categories:', error);
+    categories.value = [];
   }
 };
 
@@ -312,6 +335,24 @@ const resetFilters = () => {
 // Handle page change
 const handlePageChange = (page) => {
   fetchProducts(page);
+};
+
+// Debounced search
+const debouncedSearch = () => {
+  if (searchTimeout.value) {
+    clearTimeout(searchTimeout.value);
+  }
+
+  searchTimeout.value = setTimeout(() => {
+    fetchProducts(1);
+    searchTimeout.value = null;
+  }, 500); // 500ms debounce
+};
+
+// Get category name
+const getCategoryName = (categoryId) => {
+  const category = categories.value.find(c => c.id === categoryId);
+  return category ? category.name : 'Unknown';
 };
 
 // Format currency

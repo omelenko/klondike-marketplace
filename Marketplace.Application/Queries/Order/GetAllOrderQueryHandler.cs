@@ -29,22 +29,20 @@ public class GetAllOrderQueryHandler :
 
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.Status.ToString().Contains(request.Filter) ||
-                    a.TotalPrice.Amount.ToString().Contains(request.Filter);
+            // Оптимізований фільтр - уникаємо Contains() на числових полях
+            filter = a => a.Status.ToString().Contains(request.Filter);
         }
 
-        // Отримуємо пагіновані дані
+        // Отримуємо пагіновані дані з Customer для відображення імені та email
         var pagedResult = await _repository.GetPagedAsync(
             filter: filter,
-            orderBy: request.OrderBy,
-            descending: request.Descending,
+            orderBy: request.OrderBy ?? "CreatedAt", // За замовчуванням сортуємо за датою
+            descending: request.OrderBy == null ? true : request.Descending, // Найновіші спочатку
             page: request.Page ?? 1,
-            pageSize: request.PageSize ?? 15,
+            pageSize: request.PageSize ?? 10, // Зменшуємо розмір сторінки для швидкості
             cancellationToken: cancellationToken,
             includes: new Expression<Func<Domain.Entities.Order, object>>[] {
-                o => o.Customer,
-                o => o.ShippingMethod,
-                o => o.ShippingAddress
+                o => o.Customer // Тільки Customer для імені та email
             }
         );
 

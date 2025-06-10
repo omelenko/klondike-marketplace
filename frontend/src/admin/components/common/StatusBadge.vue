@@ -9,7 +9,7 @@ import { computed } from 'vue';
 
 const props = defineProps({
   status: {
-    type: String,
+    type: [String, Number],
     required: true
   },
   label: {
@@ -25,33 +25,46 @@ const props = defineProps({
 
 // Format status text
 const formattedStatus = computed(() => {
-  if (!props.status) return 'Unknown';
+  if (props.status === null || props.status === undefined) return 'Unknown';
 
-  return props.label || props.status;
+  if (props.label) return props.label;
+
+  // Handle numeric status values
+  if (typeof props.status === 'number') {
+    switch (props.status) {
+      case 0: return 'Pending';
+      case 1: return 'Approved';
+      case 2: return 'Rejected';
+      default: return props.status.toString();
+    }
+  }
+
+  // Handle string status values
+  return props.status.toString();
 });
 
 // Determine status class based on status and type
 const statusClass = computed(() => {
-  if (!props.status) return 'is-light';
+  if (props.status === null || props.status === undefined) return 'is-light';
 
-  const status = props.status.toLowerCase();
+  // Convert to string and then to lowercase for consistent comparison
+  const status = props.status.toString().toLowerCase();
 
   // Default status classes
   if (props.type === 'default') {
     switch (status) {
       case 'active':
+      case 'approved':
+      case 'completed':
+      case '1':
         return 'is-success';
       case 'inactive':
-        return 'is-warning';
       case 'pending':
-        return 'is-info';
-      case 'approved':
-        return 'is-success';
+      case '0':
+        return 'is-warning';
       case 'rejected':
-        return 'is-danger';
-      case 'completed':
-        return 'is-success';
       case 'cancelled':
+      case '2':
         return 'is-danger';
       default:
         return 'is-light';
@@ -104,15 +117,20 @@ const statusClass = computed(() => {
   if (props.type === 'product') {
     switch (status) {
       case 'active':
+      case 'approved':
+      case '1':
         return 'is-success';
       case 'inactive':
+      case 'pending':
+      case 'draft':
+      case '0':
         return 'is-warning';
       case 'out of stock':
+      case 'rejected':
+      case '2':
         return 'is-danger';
       case 'low stock':
         return 'is-warning is-light';
-      case 'draft':
-        return 'is-info is-light';
       default:
         return 'is-light';
     }

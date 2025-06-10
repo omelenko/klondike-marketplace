@@ -1,0 +1,43 @@
+### Test Admin Order API Endpoints
+
+### 1. Get all orders (Admin)
+GET http://localhost:5296/api/admin/orders
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+### 2. Get specific order by ID (Admin)
+GET http://localhost:5296/api/admin/orders/{{orderId}}
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+### 3. Update order status (Admin)
+PATCH http://localhost:5296/api/admin/orders/{{orderId}}/status
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+{
+  "status": "Processing"
+}
+
+### 4. Add order note (Admin)
+POST http://localhost:5296/api/admin/orders/{{orderId}}/notes
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+{
+  "note": "Замовлення оброблено адміністратором. Очікується відправка."
+}
+
+### 5. Get order notes (Admin)
+GET http://localhost:5296/api/admin/orders/{{orderId}}/notes
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+### 6. Delete order (Admin)
+DELETE http://localhost:5296/api/admin/orders/{{orderId}}
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN
+
+### Variables (replace with actual values)
+# @orderId = actual-order-id-from-database
+# YOUR_ADMIN_TOKEN = actual-admin-jwt-token
