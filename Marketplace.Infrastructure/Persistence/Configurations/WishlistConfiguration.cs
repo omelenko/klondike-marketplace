@@ -1,12 +1,6 @@
 ﻿using Marketplace.Domain.Entities;
-using Marketplace.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Marketplace.Infrastructure.Persistence.Configurations;
 public class WishlistConfiguration : IEntityTypeConfiguration<Wishlist>
@@ -22,10 +16,6 @@ public class WishlistConfiguration : IEntityTypeConfiguration<Wishlist>
             .WithMany()
             .HasForeignKey(w => w.UserId)
             .OnDelete(DeleteBehavior.Cascade);
-
-        builder.Property(w => w.Name)
-            .HasMaxLength(100)
-            .IsRequired();
 
         builder.Property(w => w.CreatedAt)
             .IsRequired();

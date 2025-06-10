@@ -5,16 +5,13 @@ import LoginPage from '../views/auth/LoginPage.vue';
 import RegisterPage from '../views/auth/RegisterPage.vue';
 import UserProfile from '../views/profile/UserProfile.vue';
 import UserDashboardPage from '../views/UserDashboardPage.vue';
-import CatalogPage from '../views/catalog/ElectronicsPage.vue';
+import CatalogPage from '../views/catalog/CatalogPage.vue';
+import ElectronicsFiltersSidebar from '../components/catalog/ElectronicsFiltersSidebar.vue';
+import CartPage from '../views/cart/CartPage.vue';
 
 // Lazy-loaded components
-const Home = () => import('../views/home/HomePage.vue');
-const Login = () => import('../views/auth/LoginPage.vue');
-const Register = () => import('../views/auth/RegisterPage.vue');
-const Dashboard = () => import('../views/Dashboard.vue');
 const Cart = () => import('../views/cart/CartPage.vue');
 const NotFound = () => import('../views/NotFoundPage.vue');
-const Catalog = () => import('../views/catalog/ElectronicsPage.vue');
 
 // Admin components
 const AdminLayout = () => import('../admin/layouts/AdminLayout.vue');
@@ -73,7 +70,11 @@ const routes = [
   { path: '/login', name: 'Login', component: LoginPage, meta: { guestOnly: true } },
   { path: '/register', name: 'Register', component: RegisterPage, meta: { guestOnly: true } },
   { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true } },
-  { path: '/catalog', name: 'Catalog', component: Catalog, meta: {requiresAuth: false}},
+  { path: '/cart', name: 'Cart', component: CartPage, meta: {requiresAuth: true} },
+  { path: '/catalog/electronics', name: 'Electronics', component: CatalogPage, props: {
+    filterComponent: ElectronicsFiltersSidebar,
+    categorySlug: 'category-0',
+  }, meta: {requiresAuth: false}},
   {
     path: '/profile',
     name: 'Profile',
@@ -85,11 +86,6 @@ const routes = [
     name: 'UserProfile',
     component: UserProfile,
     meta: { requiresAuth: true }
-  },
-  {
-    path: '/cart',
-    name: 'Cart',
-    component: Cart
   },
   // Admin routes
   {

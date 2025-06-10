@@ -21,9 +21,6 @@ public class UpdateWishlistCommandHandler : IRequestHandler<UpdateWishlistComman
         if (item == null)
             throw new InvalidOperationException($"Wishlist with ID {command.Id} not found.");
 
-        item.Update(
-            name: command.Name
-        );
 
 
         await _repository.UpdateAsync(item, cancellationToken);

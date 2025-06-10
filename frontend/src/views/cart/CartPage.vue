@@ -4,7 +4,7 @@
       <router-link to="/" class="back-link">
         <i class="fas fa-arrow-left"></i>
       </router-link>
-      <h1 class="cart-title">Кошик <span class="cart-count">{{ totalItems }} товари (-{{discountToPercent}}%)</span></h1>
+      <h1 class="cart-title">Кошик <span class="cart-count">{{ totalItems }} товари </span><span v-if="discountToPercent != 0"  class="cart-count">(-{{discountToPercent}}%)</span></h1>
     </div>
 
     <div class="cart-content">
@@ -26,9 +26,10 @@
               <span class="availability-text">В наявності</span>
               </div>
               <h3 v-if="cartItem.productName" class="item-name">{{ cartItem.productName }}</h3>
-              <p v-if="cartItem.code" class="item-code">Код товару: {{ cartItem.code }}</p>
+              <p v-if="cartItem.id" class="item-code">Код товару: {{ cartItem.id }}</p>
               <div class="item-actions">
-                <button class="add-to-favorites">
+                <button class="add-to-favorites"
+                        @click="addToWishlist(cartItem.productId)">
                   <span class="add-to-favorites-heart"><i class="far fa-heart"></i></span>
                   <span class="add-to-favirites-text">В обрані</span>
                 </button>
@@ -40,11 +41,13 @@
                 <div v-if="cartItem.oldPrice" class="price-original">{{ cartItem.oldPrice}} ₴</div>
               </div>
               <div class="quantity-controls">
-                <button class="quantity-btn minus">
+                <button class="quantity-btn minus"
+                        @click="decreaseQuantity(cartItem)">
                   <i class="fas fa-minus"></i>
                 </button>
                 <input type="number" class="quantity-input" :value="cartItem.quantity" min="1" />
-                <button class="quantity-btn plus">
+                <button class="quantity-btn plus"
+                        @click="increaseQuantity(cartItem)">
                   <i class="fas fa-plus"></i>
                 </button>
               </div>
@@ -130,8 +133,11 @@
 </template>
 
 <script>
+import wishlistService from '../../services/wishlist.service';
 import ProductService from '../../services/product.service';
 import CartService from '../../services/cart.service';
+import cartService from '../../services/cart.service';
+import { number } from 'yup';
 
 export default {
   name: 'Cart',
@@ -147,25 +153,23 @@ export default {
       return this.cartItems.reduce((total, item) => total + item.quantity, 0);
     },
     subtotal() {
-      return this.cartItems.reduce((total, item) => total + (item.priceAmount * item.quantity), 0);
+      return  Number.isNaN(Number(this.cartItems.reduce((total, item) => total + item.total, 0))) ? this.originalTotal 
+      : this.cartItems.reduce((total, item) => total + item.total, 0);
     },
     originalTotal() {
-      return this.cartItems.reduce((total, item) => total + (item.oldPrice * item.quantity), 0);
+      return this.cartItems.reduce((total, item) => total + Math.round(item.totalPrice), 0);
     },
     discount() {
-      return this.originalTotal - this.subtotal;
+      return this.subtotal == this.originalTotal ? 0 : this.orginalTotal - this.subtotal;
     },
     discountToPercent() {
-      return 100 * (this.orginalTotal - this.subtotal) / this.originalTotal;
-    },
-    filteredProducts() {
-      return this.products.filter(product => cartItem.status == 1); // Skip out-of-stock products
-    },
+      return this.discount == 0 ? 0 : 100 * (this.orginalTotal - this.subtotal) / this.originalTotal;
+    }
   },
   async mounted()
   {
-    await this.fetchProducts();
     await this.fetchCart();
+    await this.fetchProducts();
   },
   methods: {
     
@@ -180,7 +184,7 @@ export default {
       }
     },
     
-    async fetchCart(params)
+    async fetchCart()
     {
         try {
           const response = await CartService.getCart();
@@ -192,19 +196,31 @@ export default {
         }
     },
 
-    increaseQuantity(item) {
-      item.quantity++;
-    },
-    decreaseQuantity(item) {
-      if (item.quantity > 1) {
-        item.quantity--;
+    async increaseQuantity(item) {
+      if(item.quantity < item.productStock)
+      {
+        await cartService.changeItemCount(item.id, item.quantity+1);
       }
+      await this.fetchCart();
     },
-    removeItem(itemId) {
-      this.cartItems = this.cartItem.filter(item => item.id !== itemId);
+    async decreaseQuantity(item) {
+      if (item.quantity > 1) {
+        await cartService.changeItemCount(item.id, item.quantity-1);
+      } else {
+        await cartService.deleteItem(item.id);
+      }
+      await this.fetchCart();
     },
-    clearCart() {
-      this.cartItems = [];
+    async removeItem(itemId) {
+      await cartService.deleteItem(itemId);
+      await this.fetchCart();
+    },
+    async clearCart() {
+      cartService.deleteCart();
+    },
+    async addToWishlist(productId)
+    {
+        await wishlistService.addToWishlist(productId);
     },
     addToFavorites(itemId) {
       // Implementation for adding to favorites
@@ -223,6 +239,10 @@ export default {
 </script>
 
 <style scoped>
+
+.add-to-favorites-heart {
+  margin-right: 5px;
+}
 
 .product-availability {
   display: flex;

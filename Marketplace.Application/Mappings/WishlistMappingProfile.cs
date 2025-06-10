@@ -11,14 +11,13 @@ public class WishlistMappingProfile : Profile
     {
         // Mapping for creating a wishlist (StoreWishlistCommand -> Wishlist)
         CreateMap<StoreWishlistCommand, Wishlist>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
             .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId))
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now))
             .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => (DateTime?)null));
 
         CreateMap<Wishlist, WishlistResponse>()
-            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
             .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId))
+            .ForMember(dest => dest.Items, opt => opt.Ignore())
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
             .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => src.UpdatedAt));
 

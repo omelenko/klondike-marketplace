@@ -66,6 +66,19 @@ class CategoryService {
     }
   }
 
+  async getBySlug(slug) 
+  {
+    try 
+    {
+      return await apiClient.get(`/categories/slug/${slug}`);
+    } 
+    catch (error) 
+    {
+      console.error(`Error fetching category ${slug}:`, error);
+      throw error;
+    }
+  }
+
   // Create new category
   async create(categoryData) {
     try {

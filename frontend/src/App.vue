@@ -14,12 +14,12 @@
         </div>
         
         <div class="header-left">
-          <button class="catalog-btn catalog">
-            <i class="fas fa-th-large"></i>
-            <router-link to="/catalog">
-              Каталог
+            <router-link to="/catalog/electronics">
+              <button class="catalog-btn catalog">
+                <i class="fas fa-th-large"></i>
+                  Каталог
+              </button>
             </router-link>
-          </button>
         </div>
 
         <div class="search-container">

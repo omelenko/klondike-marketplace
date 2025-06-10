@@ -15,6 +15,42 @@ class CartService {
     }
   }
 
+  async addToCart(productId, params={})
+  {
+    try
+    {
+      return await apiClient.post('/users/me/cart/items', params = { productId: productId});
+    }catch(error)
+    {
+      console.error(`Error adding item:`, error);
+      throw error;
+    }
+  }
+
+  async changeItemCount(itemId, quantity, params={})
+  {
+    try
+    {
+      return await apiClient.put(`/users/me/cart/items/${itemId}`, params =  { quantity: quantity} )
+    } catch(error)
+    {
+      console.error(`Error increasing item count:`, error);
+      throw error;
+    }
+  } 
+  
+  async deleteItem(itemId)
+  {
+    try
+    {
+      return await apiClient.delete(`/users/me/cart/items/${itemId}`)
+    } catch(error)
+    {
+      console.error(`Error increasing item count:`, error);
+      throw error;
+    }
+  }
+
   // Delete category
   async deleteCart() {
     try {

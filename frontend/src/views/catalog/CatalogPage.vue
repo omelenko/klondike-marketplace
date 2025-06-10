@@ -2,13 +2,13 @@
   <div class="electronics-page">
     <!-- Breadcrumbs -->
     <div class="breadcrumbs">
-      <a href="/">Смартфони, ТВ, електроніка</a> / <span>Електроніка</span>
+      <a v-if="description" href="/">{{ description }}</a> / <span v-if="categoryName">{{ categoryName }}</span>
     </div>
     
     <!-- Page Header -->
-    <h1 class="page-title">Електроніка</h1>
+    <h1 v-if="categoryName" class="page-title">{{ categoryName }}</h1>
     <div class="page-stats">
-      <span>Знайдено 10731 товарів</span>
+      <span v-if="totalCount" >Знайдено {{ totalCount }} товарів</span>
       <div class="sort-container">
         <span>За популярністю</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -19,12 +19,12 @@
     
     <!-- Filters and Products -->
     <div class="content-container">
-        <FiltersSidebar />
+        <filterComponent/>
       
       <!-- Products Grid -->
       <div class="products-grid">
-        <ElectronicProducts 
-        :products="filteredProducts"
+        <CatalogProducts 
+        :products="products"
         />
         
         <!-- More rows of products -->
@@ -32,7 +32,7 @@
         
           <Pagination
           :currentPage="currentPage"
-          :total-items="totalItems"
+          :total-items="totalCount"
           :items-per-page="itemsPerPage"
           :max-visible-pages="10"
           @page-changed="handlePageChange"
@@ -44,7 +44,7 @@
     <section class="recommended-products-section">
       <div class="container">
         <RecommendedProducts 
-        :products="filteredRecommendedProducts"
+        :products="recommendedProducts"
         />
       </div>
     </section>
@@ -52,14 +52,25 @@
 </template>
 
 <script setup>
-import FiltersSidebar from '@/components/catalog/FiltersSidebar.vue';
-import ElectronicProducts from '../../components/catalog/ElectronicProducts.vue';
+import CatalogProducts from '../../components/catalog/CatalogProducts.vue';
 import Pagination from '../../components/catalog/Pagination.vue';
 import RecommendedProducts from '../../components/home/RecommendedProducts.vue';
+
+const props = defineProps({
+  filterComponent: {
+    type: Object,
+    required: true,
+  },
+  categorySlug: {
+    type: string,
+    required: true,
+  }
+});
 </script>
 
 <script>
-import CategoryService from '@/services/category.service';
+import categoryService from '@/services/category.service';
+import { string } from 'yup';
 
 export default 
 {
@@ -68,34 +79,47 @@ export default
     return {
       products: [],
       recommendedProducts: [],
-      categorySlug: 'category-14',
       currentPage: 1,
-      totalItems: 1,
-      itemsPerPage: 1,
+      itemsPerPage: 24,
       error: null,
     };
-  },
-  computed: {
-    filteredProducts() {
-      return this.products.filter(product => product.status == 1); // Skip out-of-stock products
-    },
-    filteredRecommendedProducts() {
-      return this.recommendedProducts.filter(product => product.status == 1);
-    }
   },
   async mounted()
   {
     await this.fetchProducts();
+    await this.fetchAllCount();
+    await this.fetchCategoryInfo();
     await this.fetchRecommendedProducts();
   },
   methods: {
+    async fetchAllCount() 
+    {
+      try {
+        const response = await categoryService.getProducts(this.categorySlug);
+        this.totalCount = response.data.data.filter(product => product.status === 1).length;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load product count. Please try again.';
+        console.error(error);
+      }
+    },
+    async fetchCategoryInfo(params) {
+      try {
+        const response = await categoryService.getBySlug(this.categorySlug, params);
+        this.categoryName = response.data.name;
+        this.description = response.data.description;
+        this.error = null;
+      } catch(error) {
+        this.error = 'Failed to load category info. Please try again.';
+        console.error(error);
+      }
+    },
     async fetchProducts(params = {page: 1, pageSize: this.itemsPerPage}) {
       try {
-        const response = await CategoryService.getProducts(this.categorySlug, params);
+        const response = await categoryService.getProducts(this.categorySlug, params);
         //console.log(response);
         this.products = response.data.data;
         this.currentPage = response.data.currentPage;
-        this.totalItems = response.data.total;
         this.error = null;
       } catch (error) {
         this.error = 'Failed to load products. Please try again.';
@@ -104,7 +128,7 @@ export default
     },
     async fetchRecommendedProducts(params = {page: 1, pageSize: 4}) {
       try {
-        const response = await CategoryService.getProducts(this.categorySlug, params);
+        const response = await categoryService.getProducts(this.categorySlug, params);
         this.recommendedProducts = response.data.data;
         this.error = null;
       } catch (error) {
@@ -113,7 +137,6 @@ export default
       }
     },
     handlePageChange(newPage) {
-      console.log("catched emit");
       this.fetchProducts({ page: newPage, pageSize: this.itemsPerPage });
     },
   }
