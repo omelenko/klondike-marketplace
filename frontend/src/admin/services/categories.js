@@ -40,28 +40,25 @@ export const categoriesService = {
 
         return response.data;
       } catch (adminError) {
-        // If admin endpoint fails with 404, try the regular endpoint
-        if (adminError.response && adminError.response.status === 404) {
-          console.warn('Admin categories endpoint not found, falling back to regular endpoint');
-          const fallbackResponse = await apiService.get('/api/categories', { params });
+        // If admin endpoint fails (401, 403, 404, or network error), try the regular endpoint
+        console.warn('Admin categories endpoint failed, falling back to regular endpoint:', adminError.message);
+        const fallbackResponse = await apiService.get('/api/categories', { params });
 
-          // Transform the response to match the expected format
-          const transformedData = {
-            categories: fallbackResponse.data.items || [],
-            totalCount: fallbackResponse.data.totalCount || 0
-          };
+        // Transform the response to match the expected format
+        // The public API returns: { data: [...], total: number, ... }
+        // We need to transform it to: { categories: [...], totalCount: number }
+        const transformedData = {
+          categories: fallbackResponse.data.data || fallbackResponse.data.items || fallbackResponse.data || [],
+          totalCount: fallbackResponse.data.total || fallbackResponse.data.totalCount || 0
+        };
 
-          // Cache the transformed response
-          if (!hasFilters) {
-            cache.categories = transformedData;
-            cache.lastFetched.categories = new Date().getTime();
-          }
-
-          return transformedData;
-        } else {
-          // If it's not a 404, rethrow the original error
-          throw adminError;
+        // Cache the transformed response
+        if (!hasFilters) {
+          cache.categories = transformedData;
+          cache.lastFetched.categories = new Date().getTime();
         }
+
+        return transformedData;
       }
     } catch (error) {
       console.error('Error fetching categories:', error);
@@ -211,26 +208,21 @@ export const categoriesService = {
 
         return response.data;
       } catch (adminError) {
-        // If admin endpoint fails with 404, build tree from regular categories endpoint
-        if (adminError.response && adminError.response.status === 404) {
-          console.warn('Admin categories tree endpoint not found, building tree from regular categories');
+        // If admin endpoint fails, build tree from regular categories endpoint
+        console.warn('Admin categories tree endpoint failed, building tree from regular categories:', adminError.message);
 
-          // Get all categories and build tree manually
-          const categoriesResponse = await this.getCategories();
-          const allCategories = categoriesResponse.categories || [];
+        // Get all categories and build tree manually
+        const categoriesResponse = await this.getCategories();
+        const allCategories = categoriesResponse.categories || [];
 
-          // Build tree structure
-          const tree = this.buildCategoryTree(allCategories);
+        // Build tree structure
+        const tree = this.buildCategoryTree(allCategories);
 
-          // Cache the tree
-          cache.categoryTree = tree;
-          cache.lastFetched.categoryTree = new Date().getTime();
+        // Cache the tree
+        cache.categoryTree = tree;
+        cache.lastFetched.categoryTree = new Date().getTime();
 
-          return tree;
-        } else {
-          // If it's not a 404, rethrow the original error
-          throw adminError;
-        }
+        return tree;
       }
     } catch (error) {
       console.error('Error fetching category tree:', error);

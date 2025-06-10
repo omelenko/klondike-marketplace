@@ -58,6 +58,9 @@ const AdminChatDetail = () => import('../admin/views/chats/ChatDetail.vue');
 // Admin Addresses
 const AdminAddresses = () => import('../admin/views/addresses/AddressList.vue');
 
+// Test page
+const ApiTest = () => import('../admin/views/test/ApiTest.vue');
+
 const AdminSettings = () => import('../admin/views/Settings.vue');
 const AdminSecurity = () => import('../admin/views/Security.vue');
 const AdminReports = () => import('../admin/views/Reports.vue');
@@ -209,6 +212,11 @@ const routes = [
         path: 'addresses',
         name: 'AdminAddresses',
         component: AdminAddresses
+      },
+      {
+        path: 'test',
+        name: 'ApiTest',
+        component: ApiTest
       },
       {
         path: 'settings',

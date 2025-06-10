@@ -77,6 +77,13 @@ public class ProductRepository : Repository<Product>, IProductRepository
         return await query.Where(p => p.CategoryId == categoryId).ToListAsync(cancellationToken);
     }
 
+    public async Task<int> CountByCategoryAsync(Guid categoryId, CancellationToken cancellationToken)
+    {
+        return await _dbSet
+            .Where(p => p.CategoryId == categoryId)
+            .CountAsync(cancellationToken);
+    }
+
     public override async Task<IEnumerable<Product>> GetAllAsync(
         Expression<Func<Product, bool>>? filter = null,
         string? orderBy = null,

@@ -39,7 +39,12 @@
           <div class="field">
             <label class="label">&nbsp;</label>
             <div class="control">
-              <button class="button is-primary is-fullwidth" @click="generateReport">
+              <button
+                class="button is-primary is-fullwidth"
+                @click="generateReport"
+                :class="{ 'is-loading': loading }"
+                :disabled="loading"
+              >
                 Generate Report
               </button>
             </div>
@@ -47,9 +52,26 @@
         </div>
       </div>
     </div>
-    
+
+    <!-- Loading -->
+    <div class="box has-text-centered" v-if="loading">
+      <span class="icon is-large">
+        <i class="fas fa-spinner fa-pulse fa-2x"></i>
+      </span>
+      <p class="mt-2">Generating report...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="notification is-danger" v-else-if="error">
+      <p>{{ error }}</p>
+      <button class="button is-light mt-2" @click="generateReport">
+        <span class="icon"><i class="fas fa-redo"></i></span>
+        <span>Retry</span>
+      </button>
+    </div>
+
     <!-- Report Content -->
-    <div class="box" v-if="reportGenerated">
+    <div class="box" v-else-if="reportGenerated">
       <h2 class="subtitle">{{ reportTitle }}</h2>
       
       <!-- Sales Report -->
@@ -142,11 +164,21 @@
       
       <!-- Export Buttons -->
       <div class="buttons is-right mt-4">
-        <button class="button is-info" @click="exportPDF">
+        <button
+          class="button is-info"
+          @click="exportPDF"
+          :class="{ 'is-loading': loading }"
+          :disabled="loading"
+        >
           <span class="icon"><i class="fas fa-file-pdf"></i></span>
           <span>Export as PDF</span>
         </button>
-        <button class="button is-success" @click="exportCSV">
+        <button
+          class="button is-success"
+          @click="exportCSV"
+          :class="{ 'is-loading': loading }"
+          :disabled="loading"
+        >
           <span class="icon"><i class="fas fa-file-csv"></i></span>
           <span>Export as CSV</span>
         </button>
@@ -158,38 +190,40 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import Chart from 'chart.js/auto';
+import { reportsService } from '@/admin/services/reports';
 
 // Date range
 const startDate = ref(new Date(new Date().setMonth(new Date().getMonth() - 1)).toISOString().split('T')[0]);
 const endDate = ref(new Date().toISOString().split('T')[0]);
 const reportType = ref('sales');
 const reportGenerated = ref(false);
+const loading = ref(false);
+const error = ref(null);
 
 // Chart references
 const salesChart = ref(null);
 const customerChart = ref(null);
 
-// Mock data
+// Real data from API
 const salesSummary = ref({
-  total: 45678.90,
-  averageOrder: 123.45,
-  orderCount: 370,
-  conversionRate: 3.2
+  total: 0,
+  averageOrder: 0,
+  orderCount: 0,
+  conversionRate: 0
 });
 
-const productPerformance = ref([
-  { name: 'Product A', unitsSold: 120, revenue: 5980.00, profit: 2390.00, conversionRate: 4.5 },
-  { name: 'Product B', unitsSold: 85, revenue: 4250.00, profit: 1700.00, conversionRate: 3.8 },
-  { name: 'Product C', unitsSold: 210, revenue: 8400.00, profit: 3360.00, conversionRate: 5.2 },
-  { name: 'Product D', unitsSold: 65, revenue: 3250.00, profit: 1300.00, conversionRate: 2.9 },
-  { name: 'Product E', unitsSold: 150, revenue: 7500.00, profit: 3000.00, conversionRate: 4.1 }
-]);
+const productPerformance = ref([]);
 
 const customerAnalytics = ref({
-  newCustomers: 120,
-  returningCustomers: 250,
-  averageLifetimeValue: 540.25,
-  churnRate: 2.8
+  newCustomers: 0,
+  returningCustomers: 0,
+  averageLifetimeValue: 0,
+  churnRate: 0
+});
+
+const salesChartData = ref({
+  labels: [],
+  data: []
 });
 
 // Computed properties
@@ -220,33 +254,77 @@ const formatDate = (dateString) => {
   }).format(date);
 };
 
-const generateReport = () => {
-  reportGenerated.value = true;
-  
-  // Wait for DOM update before rendering charts
-  setTimeout(() => {
-    if (reportType.value === 'sales' && salesChart.value) {
-      renderSalesChart();
-    } else if (reportType.value === 'customers' && customerChart.value) {
-      renderCustomerChart();
+const generateReport = async () => {
+  loading.value = true;
+  error.value = null;
+
+  try {
+    const dateRange = {
+      startDate: startDate.value,
+      endDate: endDate.value
+    };
+
+    // Fetch data based on report type
+    switch (reportType.value) {
+      case 'sales':
+        await fetchSalesData(dateRange);
+        break;
+      case 'products':
+        await fetchProductData(dateRange);
+        break;
+      case 'customers':
+        await fetchCustomerData(dateRange);
+        break;
     }
-  }, 100);
+
+    reportGenerated.value = true;
+
+    // Wait for DOM update before rendering charts
+    setTimeout(() => {
+      if (reportType.value === 'sales' && salesChart.value) {
+        renderSalesChart();
+      } else if (reportType.value === 'customers' && customerChart.value) {
+        renderCustomerChart();
+      }
+    }, 100);
+  } catch (err) {
+    error.value = err.message || 'Failed to generate report';
+    console.error('Error generating report:', err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+const fetchSalesData = async (dateRange) => {
+  const [summary, chartData] = await Promise.all([
+    reportsService.getSalesSummary(dateRange),
+    reportsService.getSalesChart(dateRange)
+  ]);
+
+  salesSummary.value = summary.data || summary;
+  salesChartData.value = chartData.data || chartData;
+};
+
+const fetchProductData = async (dateRange) => {
+  const response = await reportsService.getProductPerformance(dateRange);
+  productPerformance.value = response.data || response;
+};
+
+const fetchCustomerData = async (dateRange) => {
+  const response = await reportsService.getCustomerAnalytics(dateRange);
+  customerAnalytics.value = response.data || response;
 };
 
 const renderSalesChart = () => {
   const ctx = salesChart.value.getContext('2d');
-  
-  // Sample data
-  const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-  const data = [4500, 5200, 4800, 5800, 6200, 7500];
-  
+
   new Chart(ctx, {
     type: 'line',
     data: {
-      labels: labels,
+      labels: salesChartData.value.labels || [],
       datasets: [{
         label: 'Sales',
-        data: data,
+        data: salesChartData.value.data || [],
         borderColor: '#3B82F6',
         backgroundColor: 'rgba(59, 130, 246, 0.1)',
         tension: 0.3,
@@ -318,12 +396,62 @@ const renderCustomerChart = () => {
   });
 };
 
-const exportPDF = () => {
-  alert('PDF export functionality would be implemented here');
+const exportPDF = async () => {
+  try {
+    loading.value = true;
+    const dateRange = {
+      startDate: startDate.value,
+      endDate: endDate.value,
+      reportType: reportType.value
+    };
+
+    const response = await reportsService.exportReportPDF(dateRange);
+
+    // Create download link
+    const blob = new Blob([response], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${reportType.value}-report-${startDate.value}-${endDate.value}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    error.value = err.message || 'Failed to export PDF';
+    console.error('Error exporting PDF:', err);
+  } finally {
+    loading.value = false;
+  }
 };
 
-const exportCSV = () => {
-  alert('CSV export functionality would be implemented here');
+const exportCSV = async () => {
+  try {
+    loading.value = true;
+    const dateRange = {
+      startDate: startDate.value,
+      endDate: endDate.value,
+      reportType: reportType.value
+    };
+
+    const response = await reportsService.exportReportCSV(dateRange);
+
+    // Create download link
+    const blob = new Blob([response], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${reportType.value}-report-${startDate.value}-${endDate.value}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    error.value = err.message || 'Failed to export CSV';
+    console.error('Error exporting CSV:', err);
+  } finally {
+    loading.value = false;
+  }
 };
 
 onMounted(() => {

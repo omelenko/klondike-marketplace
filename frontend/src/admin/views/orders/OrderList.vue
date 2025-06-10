@@ -29,12 +29,12 @@
             <div class="field">
               <label class="label">Search</label>
               <div class="control has-icons-left">
-                <input 
-                  class="input" 
-                  type="text" 
-                  placeholder="Order ID, customer name..." 
+                <input
+                  class="input"
+                  type="text"
+                  placeholder="Order ID, customer name, email..."
                   v-model="filters.search"
-                  @keyup.enter="fetchOrders">
+                  @input="debouncedSearch">
                 <span class="icon is-small is-left">
                   <i class="fas fa-search"></i>
                 </span>
@@ -175,32 +175,42 @@
               </thead>
               <tbody>
                 <tr v-for="order in orders" :key="order.id">
-                  <td>{{ order.id }}</td>
-                  <td>{{ order.userName }}</td>
-                  <td>{{ formatDate(order.createdAt) }}</td>
-                  <td>{{ formatCurrency(order.total) }}</td>
                   <td>
-                    <status-badge 
-                      :status="order.status" 
-                      type="order" />
+                    <code class="has-text-info">{{ order.id }}</code>
                   </td>
                   <td>
-                    <status-badge 
-                      :status="order.paymentStatus" 
-                      type="payment" />
+                    <div>
+                      <strong>{{ order.customerName || order.userName || 'N/A' }}</strong>
+                      <br>
+                      <small class="has-text-grey">{{ order.customerEmail || 'No email' }}</small>
+                    </div>
+                  </td>
+                  <td>{{ formatDate(order.createdAt) }}</td>
+                  <td>
+                    <strong class="has-text-success">{{ formatCurrency(order.total || order.totalPriceAmount) }}</strong>
+                  </td>
+                  <td>
+                    <span class="tag" :class="getOrderStatusClass(order.status)">
+                      {{ getOrderStatusText(order.status) }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="tag" :class="getPaymentStatusClass(order.paymentStatus)">
+                      {{ getPaymentStatusText(order.paymentStatus) }}
+                    </span>
                   </td>
                   <td>
                     <div class="buttons are-small">
-                      <router-link 
-                        :to="`/admin/orders/${order.id}`" 
-                        class="button is-info" 
+                      <router-link
+                        :to="`/admin/orders/${order.id}`"
+                        class="button is-info"
                         title="View">
                         <span class="icon is-small">
                           <i class="fas fa-eye"></i>
                         </span>
                       </router-link>
-                      <button 
-                        class="button is-primary" 
+                      <button
+                        class="button is-primary"
                         @click="openStatusModal(order)"
                         title="Update Status">
                         <span class="icon is-small">
@@ -317,6 +327,7 @@ const newStatus = ref('');
 const newPaymentStatus = ref('');
 const statusNote = ref('');
 const updatingStatus = ref(false);
+const searchTimeout = ref(null);
 
 // Filters
 const filters = reactive({
@@ -328,14 +339,25 @@ const filters = reactive({
   dateTo: ''
 });
 
+
+
 // Fetch orders
 const fetchOrders = async (page = 1) => {
   loading.value = true;
   currentPage.value = page;
-  
+
   try {
-    // Process date range filter
-    const dateFilters = {};
+    // Оптимізовані параметри для швидкості
+    const optimizedParams = {
+      page: currentPage.value,
+      pageSize: Math.min(itemsPerPage.value, 10), // Максимум 10 записів
+      limit: Math.min(itemsPerPage.value, 10),
+      search: filters.search,
+      status: filters.status,
+      paymentStatus: filters.paymentStatus
+    };
+
+    // Process date range filter only if needed
     if (filters.dateRange) {
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -371,31 +393,32 @@ const fetchOrders = async (page = 1) => {
           dateFilters.dateTo = endOfLastMonth.toISOString().split('T')[0];
           break;
         case 'custom':
-          if (filters.dateFrom) dateFilters.dateFrom = filters.dateFrom;
-          if (filters.dateTo) dateFilters.dateTo = filters.dateTo;
+          if (filters.dateFrom) optimizedParams.dateFrom = filters.dateFrom;
+          if (filters.dateTo) optimizedParams.dateTo = filters.dateTo;
           break;
       }
     }
-    
-    const response = await ordersService.getOrders({
-      page: currentPage.value,
-      limit: itemsPerPage.value,
-      search: filters.search,
-      status: filters.status,
-      paymentStatus: filters.paymentStatus,
-      ...dateFilters
-    });
-    
+
+    const response = await ordersService.getOrders(optimizedParams);
+
+    console.log('Orders API response:', response);
+
     if (response.orders) {
       orders.value = response.orders;
+      console.log('Orders loaded:', orders.value.length);
+    } else if (response.data) {
+      orders.value = response.data;
+      console.log('Orders loaded (data field):', orders.value.length);
     } else {
       orders.value = [];
+      console.log('No orders found in response');
     }
-    
+
     if (response.pagination) {
       totalPages.value = response.pagination.totalPages;
       totalItems.value = response.pagination.total;
       currentPage.value = response.pagination.page;
+      console.log('Pagination:', response.pagination);
     }
   } catch (error) {
     console.error('Error fetching orders:', error);
@@ -420,6 +443,18 @@ const handlePageChange = (page) => {
   fetchOrders(page);
 };
 
+// Debounced search
+const debouncedSearch = () => {
+  if (searchTimeout.value) {
+    clearTimeout(searchTimeout.value);
+  }
+
+  searchTimeout.value = setTimeout(() => {
+    fetchOrders(1);
+    searchTimeout.value = null;
+  }, 500); // 500ms debounce
+};
+
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return '';
@@ -435,10 +470,75 @@ const formatDate = (dateString) => {
 
 // Format currency
 const formatCurrency = (value) => {
+  if (!value) return '₴0.00';
+
+  // Округлюємо до 2 знаків після коми
+  const numValue = typeof value === 'string' ? parseFloat(value) : value;
+
   return new Intl.NumberFormat('uk-UA', {
     style: 'currency',
-    currency: 'UAH'
-  }).format(value);
+    currency: 'UAH',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(numValue);
+};
+
+// Order status functions
+const getOrderStatusText = (status) => {
+  const statusMap = {
+    'Pending': 'Pending',
+    'Paid': 'Paid',
+    'Shipped': 'Shipped',
+    'Delivered': 'Delivered',
+    'Cancelled': 'Cancelled',
+    0: 'Pending',
+    1: 'Paid',
+    2: 'Shipped',
+    3: 'Delivered',
+    4: 'Cancelled'
+  };
+  return statusMap[status] || status || 'Unknown';
+};
+
+const getOrderStatusClass = (status) => {
+  const classMap = {
+    'Pending': 'is-warning',
+    'Paid': 'is-info',
+    'Shipped': 'is-primary',
+    'Delivered': 'is-success',
+    'Cancelled': 'is-danger',
+    0: 'is-warning',
+    1: 'is-info',
+    2: 'is-primary',
+    3: 'is-success',
+    4: 'is-danger'
+  };
+  return classMap[status] || 'is-light';
+};
+
+// Payment status functions
+const getPaymentStatusText = (status) => {
+  const statusMap = {
+    'Pending': 'Pending',
+    'Completed': 'Completed',
+    'Failed': 'Failed',
+    0: 'Pending',
+    1: 'Completed',
+    2: 'Failed'
+  };
+  return statusMap[status] || status || 'Unknown';
+};
+
+const getPaymentStatusClass = (status) => {
+  const classMap = {
+    'Pending': 'is-warning',
+    'Completed': 'is-success',
+    'Failed': 'is-danger',
+    0: 'is-warning',
+    1: 'is-success',
+    2: 'is-danger'
+  };
+  return classMap[status] || 'is-light';
 };
 
 // Export orders

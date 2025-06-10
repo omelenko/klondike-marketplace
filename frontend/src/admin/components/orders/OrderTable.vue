@@ -9,6 +9,7 @@
             <th>Date</th>
             <th>Total</th>
             <th>Status</th>
+            <th>Payment</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -19,18 +20,10 @@
             <td>{{ formatDate(order.createdAt) }}</td>
             <td>{{ formatCurrency(order.total) }}</td>
             <td>
-              <div class="select is-small">
-                <select 
-                  :value="order.status" 
-                  @change="statusChanged($event, order.id)">
-                  <option value="Pending">Pending</option>
-                  <option value="Processing">Processing</option>
-                  <option value="Shipped">Shipped</option>
-                  <option value="Delivered">Delivered</option>
-                  <option value="Cancelled">Cancelled</option>
-                  <option value="Refunded">Refunded</option>
-                </select>
-              </div>
+              <status-badge :status="order.status" type="order" />
+            </td>
+            <td>
+              <status-badge :status="order.paymentStatus || 'Unknown'" type="payment" />
             </td>
             <td>
               <div class="buttons are-small">
@@ -45,7 +38,7 @@
         </tbody>
         <tbody v-else-if="loading">
           <tr>
-            <td colspan="6" class="has-text-centered">
+            <td colspan="7" class="has-text-centered">
               <div class="loader-wrapper">
                 <div class="loader is-loading"></div>
               </div>
@@ -54,7 +47,7 @@
         </tbody>
         <tbody v-else>
           <tr>
-            <td colspan="6" class="has-text-centered">
+            <td colspan="7" class="has-text-centered">
               No orders found.
             </td>
           </tr>
@@ -65,6 +58,8 @@
 </template>
 
 <script setup>
+import StatusBadge from '@/admin/components/common/StatusBadge.vue';
+
 defineProps({
   orders: {
     type: Array,
@@ -95,11 +90,6 @@ const formatCurrency = (value) => {
     style: 'currency',
     currency: 'USD'
   }).format(value);
-};
-
-const statusChanged = (event, orderId) => {
-  const newStatus = event.target.value;
-  emit('update-status', orderId, newStatus);
 };
 </script>
 

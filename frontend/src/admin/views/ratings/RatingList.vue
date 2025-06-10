@@ -3,55 +3,78 @@
     <div class="level">
       <div class="level-left">
         <div class="level-item">
-          <h1 class="title">Ratings</h1>
+          <h1 class="title">Ratings Management</h1>
         </div>
       </div>
       <div class="level-right">
         <div class="level-item">
-          <div class="field has-addons">
-            <div class="control">
-              <input
-                class="input"
-                type="text"
-                placeholder="Search ratings..."
-                v-model="searchQuery"
-                @input="debouncedSearch"
-              />
-            </div>
-            <div class="control">
-              <button class="button is-info" @click="search">
-                <span class="icon">
-                  <i class="fas fa-search"></i>
-                </span>
-              </button>
-            </div>
+          <div class="buttons">
+            <button
+              class="button is-danger"
+              @click="bulkDelete"
+              :disabled="selectedRatings.length === 0 || actionLoading"
+              v-if="selectedRatings.length > 0"
+            >
+              <span class="icon">
+                <i class="fas fa-trash"></i>
+              </span>
+              <span>Delete Selected ({{ selectedRatings.length }})</span>
+            </button>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- Search and Filters -->
+    <SearchAndFilters
+      :filters="filters"
+      :filter-fields="filterFields"
+      search-label="Search Ratings"
+      search-placeholder="Search by product name, user name, or comment..."
+      search-column-class="is-4"
+      :total-items="totalItems"
+      item-name="ratings"
+      :loading="loading"
+      @search-changed="handleSearchChange"
+      @filter-changed="handleFilterChange"
+      @reset-filters="handleResetFilters"
+    />
+
     <!-- Loading -->
-    <div class="has-text-centered" v-if="loading">
+    <div class="has-text-centered py-6" v-if="loading && isFirstLoad">
       <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-3x"></i>
+        <i class="fas fa-spinner fa-pulse fa-2x"></i>
       </span>
-      <p class="mt-3">Loading ratings...</p>
+      <p class="mt-2">Loading ratings...</p>
     </div>
 
     <!-- Error -->
     <div class="notification is-danger" v-else-if="error">
-      <button class="delete" @click="error = null"></button>
-      {{ error }}
+      <p>{{ error }}</p>
+      <button class="button is-light mt-2" @click="fetchRatings">
+        <span class="icon"><i class="fas fa-redo"></i></span>
+        <span>Retry</span>
+      </button>
     </div>
 
     <!-- Ratings Table -->
-    <div class="card" v-else-if="ratings.length > 0">
+    <div class="card" v-else>
       <div class="card-content">
-        <div class="table-container">
+        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
           <table class="table is-fullwidth is-hoverable">
             <thead>
               <tr>
-                <th>Order</th>
+                <th>
+                  <label class="checkbox">
+                    <input
+                      type="checkbox"
+                      @change="toggleSelectAll"
+                      :checked="allSelected"
+                      :indeterminate="someSelected"
+                    />
+                  </label>
+                </th>
+                <th>Product</th>
                 <th>User</th>
                 <th>Service</th>
                 <th>Delivery</th>
@@ -64,11 +87,18 @@
             <tbody>
               <tr v-for="rating in ratings" :key="rating.id">
                 <td>
-                  <router-link :to="{ name: 'AdminOrderDetail', params: { id: rating.orderId } }">
-                    #{{ rating.orderNumber || rating.orderId.substring(0, 8) }}
-                  </router-link>
+                  <label class="checkbox">
+                    <input
+                      type="checkbox"
+                      :value="rating.id"
+                      v-model="selectedRatings"
+                    />
+                  </label>
                 </td>
-                <td>{{ rating.userName }}</td>
+                <td>
+                  <strong>{{ rating.productName || 'Unknown Product' }}</strong>
+                </td>
+                <td>{{ rating.userName || 'Unknown User' }}</td>
                 <td>
                   <div class="stars">
                     <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= rating.service }">
@@ -122,129 +152,150 @@
       </div>
     </div>
 
-    <!-- No Data -->
-    <div class="notification is-warning" v-else>
-      <p><strong>No ratings found.</strong></p>
-      <p>Try adjusting your search criteria.</p>
-    </div>
-
     <!-- Pagination -->
-    <nav class="pagination is-centered" v-if="pagination.totalPages > 1">
-      <button
-        class="pagination-previous"
-        :disabled="pagination.currentPage === 1"
-        @click="changePage(pagination.currentPage - 1)">
-        Previous
-      </button>
-      <button
-        class="pagination-next"
-        :disabled="pagination.currentPage === pagination.totalPages"
-        @click="changePage(pagination.currentPage + 1)">
-        Next
-      </button>
-      <ul class="pagination-list">
-        <li v-for="page in visiblePages" :key="page">
-          <button
-            class="pagination-link"
-            :class="{ 'is-current': page === pagination.currentPage }"
-            @click="changePage(page)">
-            {{ page }}
-          </button>
-        </li>
-      </ul>
-    </nav>
+    <Pagination
+      v-if="totalPages > 1"
+      :current-page="currentPage"
+      :total-pages="totalPages"
+      @page-changed="handlePageChange"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, computed } from 'vue';
 import { ratingsService } from '@/admin/services/ratings';
-// Utility function for debouncing
-const debounce = (func, wait) => {
-  let timeout;
-  return function executedFunction(...args) {
-    const later = () => {
-      clearTimeout(timeout);
-      func(...args);
-    };
-    clearTimeout(timeout);
-    timeout = setTimeout(later, wait);
-  };
-};
+import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
+import Pagination from '@/components/admin/Pagination.vue';
+import { useAdminSearch } from '@/composables/useAdminSearch';
 
-// Reactive data
-const ratings = ref([]);
-const loading = ref(false);
-const error = ref(null);
-const actionLoading = ref(false);
-const searchQuery = ref('');
+// Filter configuration
+const filterFields = [
+  {
+    key: 'minRating',
+    label: 'Min Rating',
+    type: 'select',
+    columnClass: 'is-3',
+    options: [
+      { value: '', label: 'Any' },
+      { value: '1', label: '1 Star' },
+      { value: '2', label: '2 Stars' },
+      { value: '3', label: '3 Stars' },
+      { value: '4', label: '4 Stars' },
+      { value: '5', label: '5 Stars' }
+    ]
+  },
+  {
+    key: 'maxRating',
+    label: 'Max Rating',
+    type: 'select',
+    columnClass: 'is-3',
+    options: [
+      { value: '', label: 'Any' },
+      { value: '1', label: '1 Star' },
+      { value: '2', label: '2 Stars' },
+      { value: '3', label: '3 Stars' },
+      { value: '4', label: '4 Stars' },
+      { value: '5', label: '5 Stars' }
+    ]
+  },
+  {
+    key: 'sortBy',
+    label: 'Sort By',
+    type: 'select',
+    columnClass: 'is-3',
+    options: [
+      { value: 'CreatedAt', label: 'Date Created' },
+      { value: 'UpdatedAt', label: 'Date Updated' },
+      { value: 'Service', label: 'Service Rating' },
+      { value: 'DeliveryTime', label: 'Delivery Rating' },
+      { value: 'Accuracy', label: 'Accuracy Rating' }
+    ]
+  },
+  {
+    key: 'sortOrder',
+    label: 'Order',
+    type: 'select',
+    columnClass: 'is-3',
+    options: [
+      { value: 'desc', label: 'Descending' },
+      { value: 'asc', label: 'Ascending' }
+    ]
+  }
+];
 
-const sortBy = ref('createdAt');
-const sortOrder = ref('desc');
-
-// Pagination
-const pagination = ref({
-  currentPage: 1,
-  totalPages: 1,
-  totalItems: 0,
-  pageSize: 15
+// Use the admin search composable
+const {
+  items: ratingsData,
+  loading,
+  error,
+  isFirstLoad,
+  currentPage,
+  totalPages,
+  totalItems,
+  filters,
+  fetchData,
+  handlePageChange
+} = useAdminSearch({
+  fetchFunction: ratingsService.getRatings,
+  defaultFilters: {
+    minRating: '',
+    maxRating: '',
+    sortBy: 'CreatedAt',
+    sortOrder: 'desc'
+  },
+  debounceTime: 300,
+  defaultPageSize: 15,
+  clientSideSearch: false
 });
+
+// Transform ratings data to include average
+const ratings = computed(() => {
+  return ratingsData.value.map(rating => ({
+    ...rating,
+    average: (rating.service + rating.deliveryTime + rating.accuracy) / 3
+  }));
+});
+
+// Additional reactive data
+const actionLoading = ref(false);
+const selectedRatings = ref([]);
 
 // Computed
-const visiblePages = computed(() => {
-  const current = pagination.value.currentPage;
-  const total = pagination.value.totalPages;
-  const pages = [];
-
-  for (let i = Math.max(1, current - 2); i <= Math.min(total, current + 2); i++) {
-    pages.push(i);
-  }
-
-  return pages;
+const allSelected = computed(() => {
+  return ratings.value.length > 0 && selectedRatings.value.length === ratings.value.length;
 });
 
-// Methods
-const fetchRatings = async () => {
-  loading.value = true;
-  error.value = null;
+const someSelected = computed(() => {
+  return selectedRatings.value.length > 0 && selectedRatings.value.length < ratings.value.length;
+});
 
-  try {
-    const params = {
-      search: searchQuery.value,
-      orderBy: sortBy.value,
-      descending: sortOrder.value === 'desc',
-      page: pagination.value.currentPage,
-      pageSize: pagination.value.pageSize
-    };
+// Event handlers
+const handleSearchChange = (searchValue) => {
+  filters.search = searchValue;
+};
 
-    const response = await ratingsService.getRatings(params);
-    ratings.value = response.data.map(rating => ({
-      ...rating,
-      average: (rating.service + rating.deliveryTime + rating.accuracy) / 3
-    }));
-    pagination.value = {
-      currentPage: response.currentPage,
-      totalPages: response.totalPages,
-      totalItems: response.totalItems,
-      pageSize: response.pageSize
-    };
-  } catch (err) {
-    error.value = err.message || 'Failed to load ratings';
-  } finally {
-    loading.value = false;
+const handleFilterChange = (filterKey, filterValue) => {
+  filters[filterKey] = filterValue;
+};
+
+const handleResetFilters = () => {
+  Object.keys(filters).forEach(key => {
+    if (key === 'search') {
+      filters[key] = '';
+    } else {
+      filters[key] = filterFields.find(f => f.key === key)?.options?.[0]?.value || '';
+    }
+  });
+  fetchData(1);
+};
+
+const toggleSelectAll = () => {
+  if (allSelected.value) {
+    selectedRatings.value = [];
+  } else {
+    selectedRatings.value = ratings.value.map(rating => rating.id);
   }
-};
-
-const search = () => {
-  pagination.value.currentPage = 1;
-  fetchRatings();
-};
-
-const debouncedSearch = debounce(search, 300);
-
-const changePage = (page) => {
-  pagination.value.currentPage = page;
-  fetchRatings();
 };
 
 const deleteRating = async (id) => {
@@ -255,7 +306,7 @@ const deleteRating = async (id) => {
   actionLoading.value = true;
   try {
     await ratingsService.deleteRating(id);
-    await fetchRatings(); // Refresh data
+    await fetchData(); // Refresh data
   } catch (err) {
     error.value = err.message || 'Failed to delete rating';
   } finally {
@@ -263,15 +314,27 @@ const deleteRating = async (id) => {
   }
 };
 
-// Utility methods
-const formatDate = (dateString) => {
-  return new Date(dateString).toLocaleDateString();
+const bulkDelete = async () => {
+  if (!confirm(`Are you sure you want to delete ${selectedRatings.value.length} selected ratings?`)) {
+    return;
+  }
+
+  actionLoading.value = true;
+  try {
+    await ratingsService.bulkDeleteRatings(selectedRatings.value);
+    await fetchData(); // Refresh data
+  } catch (err) {
+    error.value = err.message || 'Failed to delete ratings';
+  } finally {
+    actionLoading.value = false;
+  }
 };
 
-// Lifecycle
-onMounted(() => {
-  fetchRatings();
-});
+// Utility methods
+const formatDate = (dateString) => {
+  if (!dateString) return 'N/A';
+  return new Date(dateString).toLocaleDateString();
+};
 </script>
 
 <style scoped>
@@ -279,8 +342,33 @@ onMounted(() => {
   padding: 1rem;
 }
 
+.title {
+  color: var(--text-primary);
+  margin-bottom: 1.5rem;
+}
+
 .table-container {
   overflow-x: auto;
+}
+
+.table {
+  background-color: var(--card-bg);
+  color: var(--text-primary);
+}
+
+.table th {
+  background-color: var(--darker-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.table td {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+.table tbody tr:hover {
+  background-color: var(--darker-bg);
 }
 
 .buttons {
@@ -301,5 +389,37 @@ onMounted(() => {
 
 .star.is-filled {
   color: #ffd700;
+}
+
+.checkbox input[type="checkbox"] {
+  background-color: var(--card-bg);
+  border-color: var(--border-color);
+}
+
+.has-text-grey {
+  color: var(--text-secondary) !important;
+}
+
+.button.is-danger {
+  background-color: var(--danger-color);
+  border-color: var(--danger-color);
+}
+
+.button.is-danger:hover {
+  background-color: var(--danger-color-dark);
+}
+
+.level {
+  margin-bottom: 1.5rem;
+}
+
+.card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+}
+
+.notification.is-danger {
+  background-color: var(--danger-color);
+  color: white;
 }
 </style>

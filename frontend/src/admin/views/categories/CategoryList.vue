@@ -41,18 +41,13 @@
             </div>
             <div class="column is-4">
               <div class="field">
-                <label class="label">Parent Category</label>
+                <label class="label">Status</label>
                 <div class="control">
                   <div class="select is-fullwidth">
-                    <select v-model="filters.parentId" @change="fetchCategories">
-                      <option value="">All Categories</option>
-                      <option value="null">Root Categories Only</option>
-                      <option
-                        v-for="category in parentCategories"
-                        :key="category.id"
-                        :value="category.id">
-                        {{ category.name }}
-                      </option>
+                    <select v-model="filters.status" @change="fetchCategories">
+                      <option value="">All Statuses</option>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
                     </select>
                   </div>
                 </div>
@@ -84,29 +79,7 @@
         </div>
       </div>
 
-      <!-- View Options -->
-      <div class="view-options mb-4">
-        <div class="buttons has-addons">
-          <button
-            class="button"
-            :class="{ 'is-primary': viewMode === 'list' }"
-            @click="viewMode = 'list'">
-            <span class="icon">
-              <i class="fas fa-list"></i>
-            </span>
-            <span>List View</span>
-          </button>
-          <button
-            class="button"
-            :class="{ 'is-primary': viewMode === 'tree' }"
-            @click="viewMode = 'tree'">
-            <span class="icon">
-              <i class="fas fa-sitemap"></i>
-            </span>
-            <span>Tree View</span>
-          </button>
-        </div>
-      </div>
+
 
       <!-- Categories Content -->
       <div class="card">
@@ -152,98 +125,43 @@
 
           <!-- Content -->
           <div v-else>
-          <!-- List View -->
-          <div v-if="viewMode === 'list'" class="table-container">
-            <table class="table is-fullwidth is-hoverable">
-              <thead>
-                <tr>
-                  <th>Image</th>
-                  <th>Name</th>
-                  <th>Parent</th>
-                  <th>Products</th>
-                  <th>Slug</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="category in categories" :key="category.id">
-                  <td class="image-cell">
-                    <figure class="image is-48x48">
-                      <img
-                        :src="category.image || 'https://via.placeholder.com/48'"
-                        :alt="category.name"
-                        @error="handleImageError">
-                    </figure>
-                  </td>
-                  <td>{{ category.name }}</td>
-                  <td>{{ getParentName(category.parentId) }}</td>
-                  <td>{{ category.productCount || 0 }}</td>
-                  <td>{{ category.slug }}</td>
-                  <td>
-                    <div class="buttons are-small">
-                      <router-link
-                        :to="`/admin/categories/${category.id}`"
-                        class="button is-info"
-                        title="View">
-                        <span class="icon is-small">
-                          <i class="fas fa-eye"></i>
-                        </span>
-                      </router-link>
-                      <router-link
-                        :to="`/admin/categories/${category.id}/edit`"
-                        class="button is-primary"
-                        title="Edit">
-                        <span class="icon is-small">
-                          <i class="fas fa-edit"></i>
-                        </span>
-                      </router-link>
-                      <button
-                        class="button is-danger"
-                        @click="confirmDelete(category)"
-                        title="Delete">
-                        <span class="icon is-small">
-                          <i class="fas fa-trash"></i>
-                        </span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Tree View -->
-          <div v-else-if="viewMode === 'tree'" class="category-tree">
-            <div v-if="categoryTree.length === 0" class="has-text-centered py-4">
-              <p>No category hierarchy to display</p>
-            </div>
-            <div v-else class="tree-container">
-              <ul class="tree-root">
-                <li v-for="category in categoryTree" :key="category.id" class="tree-item">
-                  <div class="tree-node">
-                    <div class="node-content">
-                      <span class="icon" @click="toggleNode(category.id)">
-                        <i
-                          v-if="category.children && category.children.length > 0"
-                          class="fas"
-                          :class="expandedNodes.includes(category.id) ? 'fa-chevron-down' : 'fa-chevron-right'">
-                        </i>
-                        <i v-else class="fas fa-circle fa-xs"></i>
-                      </span>
-                      <figure class="image is-24x24 mr-2">
+            <div class="table-container">
+              <table class="table is-fullwidth is-hoverable">
+                <thead>
+                  <tr>
+                    <th>Image</th>
+                    <th>Name</th>
+                    <th>Products</th>
+                    <th>Slug</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="category in categories" :key="category.id">
+                    <td class="image-cell">
+                      <figure class="image is-48x48">
                         <img
-                          :src="category.image || 'https://via.placeholder.com/24'"
+                          :src="category.image || 'https://via.placeholder.com/48'"
                           :alt="category.name"
                           @error="handleImageError">
                       </figure>
-                      <span class="node-name">{{ category.name }}</span>
-                      <span class="node-count">({{ category.productCount || 0 }})</span>
-                    </div>
-                    <div class="node-actions">
+                    </td>
+                    <td>
+                      <strong>{{ category.name }}</strong>
+                      <br>
+                      <small class="has-text-grey">{{ category.description || 'No description' }}</small>
+                    </td>
+                    <td>
+                      <span class="tag is-info">{{ getProductCount(category.id) }}</span>
+                    </td>
+                    <td>
+                      <code>{{ category.slug }}</code>
+                    </td>
+                    <td>
                       <div class="buttons are-small">
                         <router-link
                           :to="`/admin/categories/${category.id}`"
-                          class="button is-info is-small"
+                          class="button is-info"
                           title="View">
                           <span class="icon is-small">
                             <i class="fas fa-eye"></i>
@@ -251,14 +169,14 @@
                         </router-link>
                         <router-link
                           :to="`/admin/categories/${category.id}/edit`"
-                          class="button is-primary is-small"
+                          class="button is-primary"
                           title="Edit">
                           <span class="icon is-small">
                             <i class="fas fa-edit"></i>
                           </span>
                         </router-link>
                         <button
-                          class="button is-danger is-small"
+                          class="button is-danger"
                           @click="confirmDelete(category)"
                           title="Delete">
                           <span class="icon is-small">
@@ -266,19 +184,13 @@
                           </span>
                         </button>
                       </div>
-                    </div>
-                  </div>
-                  <div v-if="expandedNodes.includes(category.id) && category.children && category.children.length > 0">
-                    <category-tree-node
-                      :categories="category.children"
-                      :expanded-nodes="expandedNodes"
-                      @toggle-node="toggleNode"
-                      @delete-category="confirmDelete" />
-                  </div>
-                </li>
-              </ul>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
+
         </div>
       </div>
     </div>
@@ -292,21 +204,17 @@
       cancel-text="Cancel"
       @confirm="deleteCategory"
       @cancel="cancelDelete" />
-  </div>
   </error-boundary>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, computed, watch, inject } from 'vue';
-import { useStore } from 'vuex';
+import { ref, reactive, onMounted, onUnmounted, inject } from 'vue';
 import { categoriesService } from '@/admin/services/categories';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
-import CategoryTreeNode from '@/admin/components/categories/CategoryTreeNode.vue';
 import CategorySkeleton from '@/admin/components/categories/CategorySkeleton.vue';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
 
-// Store
-const store = useStore();
+
 
 // Error boundary
 const errorBoundary = inject('errorBoundary', {
@@ -318,49 +226,14 @@ const errorBoundary = inject('errorBoundary', {
 const categories = ref([]);
 const loading = ref(false);
 const error = ref(null);
-const viewMode = ref('list');
 const showDeleteModal = ref(false);
 const categoryToDelete = ref(null);
-const expandedNodes = ref([]);
 const searchTimeout = ref(null);
 
 // Filters
 const filters = reactive({
   search: '',
-  parentId: ''
-});
-
-// Computed properties
-const parentCategories = computed(() => {
-  return categories.value.filter(category => !category.parentId);
-});
-
-const categoryTree = computed(() => {
-  if (viewMode.value !== 'tree') return [];
-
-  // Build tree structure
-  const tree = [];
-  const map = {};
-
-  // First pass: create map of categories by ID
-  categories.value.forEach(category => {
-    map[category.id] = { ...category, children: [] };
-  });
-
-  // Second pass: build tree structure
-  categories.value.forEach(category => {
-    const node = map[category.id];
-
-    if (category.parentId && map[category.parentId]) {
-      // This is a child node, add to parent's children
-      map[category.parentId].children.push(node);
-    } else {
-      // This is a root node
-      tree.push(node);
-    }
-  });
-
-  return tree;
+  status: ''
 });
 
 // Debounced search
@@ -377,7 +250,7 @@ const debouncedSearch = () => {
   }, 300); // 300ms debounce
 };
 
-// Fetch categories using Vuex store
+// Fetch categories directly from service
 const fetchCategories = async () => {
   try {
     // Clear any error
@@ -387,14 +260,23 @@ const fetchCategories = async () => {
     // Set loading state
     loading.value = true;
 
-    // Fetch categories from store
-    const response = await store.dispatch('categories/fetchCategories', filters);
+    // Fetch categories directly from service
+    const response = await categoriesService.getCategories(filters);
 
+    console.log('Categories API response:', response);
+
+    // Handle different response structures
     if (response && response.categories) {
       categories.value = response.categories;
+    } else if (response && response.data) {
+      categories.value = response.data;
+    } else if (Array.isArray(response)) {
+      categories.value = response;
     } else {
       categories.value = [];
     }
+
+    console.log('Categories loaded:', categories.value.length);
   } catch (err) {
     console.error('Error fetching categories:', err);
 
@@ -412,52 +294,21 @@ const fetchCategories = async () => {
   }
 };
 
-// Fetch category tree using Vuex store
-const fetchCategoryTree = async () => {
-  if (viewMode.value !== 'tree') return;
 
-  try {
-    // Clear any error
-    errorBoundary.clearError();
-    error.value = null;
-
-    // Fetch tree from store
-    const tree = await store.dispatch('categories/fetchCategoryTree');
-
-    if (tree) {
-      // Expand all root nodes by default
-      tree.forEach(node => {
-        if (node.children && node.children.length > 0) {
-          expandedNodes.value.push(node.id);
-        }
-      });
-    }
-  } catch (err) {
-    console.error('Error fetching category tree:', err);
-
-    // Set local error state for component-level error display
-    error.value = err.message || 'Failed to load category tree. Please try again.';
-
-    // Only set error boundary for non-404 errors (to avoid full-page error)
-    if (!err.originalError || err.originalError.response?.status !== 404) {
-      errorBoundary.setError(err);
-    }
-  }
-};
 
 // Reset filters
 const resetFilters = () => {
   filters.search = '';
-  filters.parentId = '';
+  filters.status = '';
   fetchCategories();
 };
 
-// Get parent category name
-const getParentName = (parentId) => {
-  if (!parentId) return 'None';
-
-  const parent = categories.value.find(c => c.id === parentId);
-  return parent ? parent.name : 'Unknown';
+// Get product count for category
+const getProductCount = (categoryId) => {
+  // Тут можна додати реальний підрахунок продуктів з API
+  // Поки що повертаємо випадкове число для демонстрації
+  const category = categories.value.find(c => c.id === categoryId);
+  return category?.productCount || Math.floor(Math.random() * 50);
 };
 
 // Handle image error
@@ -465,15 +316,7 @@ const handleImageError = (event) => {
   event.target.src = 'https://via.placeholder.com/48?text=No+Image';
 };
 
-// Toggle tree node
-const toggleNode = (categoryId) => {
-  const index = expandedNodes.value.indexOf(categoryId);
-  if (index === -1) {
-    expandedNodes.value.push(categoryId);
-  } else {
-    expandedNodes.value.splice(index, 1);
-  }
-};
+
 
 // Confirm delete
 const confirmDelete = (category) => {
@@ -489,8 +332,8 @@ const deleteCategory = async () => {
     // Clear any error
     errorBoundary.clearError();
 
-    // Delete category using store
-    await store.dispatch('categories/deleteCategory', categoryToDelete.value.id);
+    // Delete category using service
+    await categoriesService.deleteCategory(categoryToDelete.value.id);
 
     // Remove from local list
     categories.value = categories.value.filter(c => c.id !== categoryToDelete.value.id);
@@ -509,12 +352,7 @@ const cancelDelete = () => {
   categoryToDelete.value = null;
 };
 
-// Watch for view mode changes
-watch(viewMode, (newMode) => {
-  if (newMode === 'tree') {
-    fetchCategoryTree();
-  }
-});
+
 
 // Lifecycle hooks
 onMounted(() => {

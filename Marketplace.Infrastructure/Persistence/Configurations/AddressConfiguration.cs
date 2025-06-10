@@ -46,5 +46,11 @@ class AddressConfiguration : IEntityTypeConfiguration<Address>
                 .HasMaxLength(AddressVO.MaxLengthPostalCode)
                 .IsRequired();
         });
+
+        builder.Property(a => a.CreatedAt)
+            .IsRequired();
+
+        builder.Property(a => a.UpdatedAt)
+            .IsRequired(false);
     }
 }

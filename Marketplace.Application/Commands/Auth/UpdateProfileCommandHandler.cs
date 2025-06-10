@@ -13,13 +13,14 @@ public class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileCommand,
     private readonly ITokenService _tokenService;
     private readonly IMapper _mapper;
     private readonly string _baseUrl;
-    private readonly IEmailService _emailService;
+    private readonly IEmailService? _emailService;
 
-    public UpdateProfileCommandHandler(IUserRepository userRepository, IConfiguration configuration, ITokenService tokenService, IMapper mapper)
+    public UpdateProfileCommandHandler(IUserRepository userRepository, IConfiguration configuration, ITokenService tokenService, IMapper mapper, IEmailService? emailService = null)
     {
         _userRepository = userRepository;
         _tokenService = tokenService;
         _mapper = mapper;
+        _emailService = emailService;
         _baseUrl = configuration["Frontend:BaseUrl"]
             ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
     }
@@ -47,11 +48,14 @@ public class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileCommand,
             user.EmailConfirmedAt = null;
 
             var confirmationLink = $"{_baseUrl}/confirm-email?id={user.Id}&token={Uri.EscapeDataString(user.EmailConfirmationToken)}";
-            await _emailService.SendEmailAsync(
-            user.Email,
-            "Підтвердження нової електронної пошти",
-            $"Будь ласка, підтвердьте вашу нову пошту, перейшовши за посиланням: <a href='{confirmationLink}'>Підтвердити</a>",
-            cancellationToken);
+            if (_emailService != null)
+            {
+                await _emailService.SendEmailAsync(
+                user.Email,
+                "Підтвердження нової електронної пошти",
+                $"Будь ласка, підтвердьте вашу нову пошту, перейшовши за посиланням: <a href='{confirmationLink}'>Підтвердити</a>",
+                cancellationToken);
+            }
         }
 
         // Оновлення дати народження

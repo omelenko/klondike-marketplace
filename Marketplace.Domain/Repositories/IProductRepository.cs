@@ -7,6 +7,7 @@ public interface IProductRepository : IRepository<Product>
 {
     Task<Product?> GetBySlugAsync(string Slug, CancellationToken cancellationToken, params Expression<Func<Product, object>>[] includes);
     Task<IEnumerable<Product>> GetProductsByCategoryAsync(Guid categoryId, CancellationToken cancellationToken, params Expression<Func<Product, object>>[] includes);
+    Task<int> CountByCategoryAsync(Guid categoryId, CancellationToken cancellationToken);
 
     Task ApproveAsync(Guid id, Guid userId, CancellationToken cancellationToken);
     Task RejectAsync(Guid id, string reason, CancellationToken cancellationToken);

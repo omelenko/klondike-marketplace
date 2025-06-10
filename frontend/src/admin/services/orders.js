@@ -1,14 +1,81 @@
 import api from '@/services/api';
 
+// Простий кеш для оптимізації
+const cache = new Map();
+const CACHE_DURATION = 30000; // 30 секунд
+
 export const ordersService = {
   async getOrders(params = {}) {
+    // Створюємо ключ кешу
+    const cacheKey = JSON.stringify(params);
+    const cached = cache.get(cacheKey);
+
+    // Перевіряємо кеш
+    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+      console.log('Orders loaded from cache');
+      return cached.data;
+    }
+
     try {
-      const response = await api.get('/api/admin/orders', { params });
-      return response.data;
+      // Оптимізовані параметри для швидкості
+      const optimizedParams = {
+        ...params,
+        pageSize: Math.min(params.pageSize || 10, 10), // Максимум 10 записів
+      };
+
+      // Try the admin endpoint (orders require authentication)
+      const response = await api.get('/api/admin/orders', { params: optimizedParams });
+
+      console.log('Orders API response:', response);
+
+      // Handle ApiResponse<PaginatedResponse<OrderResponse>> format
+      if (response.data && response.data.success && response.data.data) {
+        const responseData = response.data.data;
+
+        return {
+          orders: responseData.items || responseData.data || [],
+          pagination: {
+            total: responseData.totalItems || responseData.total || 0,
+            page: responseData.currentPage || responseData.page || params.page || 1,
+            limit: responseData.pageSize || responseData.perPage || params.pageSize || 10,
+            totalPages: responseData.totalPages || responseData.lastPage || 1
+          }
+        };
+      }
+
+      // Handle direct response format
+      if (response.data && response.data.items) {
+        return {
+          orders: response.data.items || [],
+          pagination: {
+            total: response.data.totalItems || response.data.total || 0,
+            page: response.data.currentPage || response.data.page || params.page || 1,
+            limit: response.data.pageSize || response.data.perPage || params.pageSize || 10,
+            totalPages: response.data.totalPages || response.data.lastPage || 1
+          }
+        };
+      }
+
+      // Fallback to direct data
+      const result = response.data;
+
+      // Кешуємо результат
+      cache.set(cacheKey, {
+        data: result,
+        timestamp: Date.now()
+      });
+
+      return result;
     } catch (error) {
       console.error('Error fetching orders:', error);
+
+      // Check if it's an authentication error
+      if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        console.warn('Authentication required for orders. Using mock data.');
+      }
+
       // Return mock data if API fails
-      return {
+      const mockResult = {
         orders: [
           {
             id: 'ORD-1001',
@@ -63,6 +130,14 @@ export const ordersService = {
           totalPages: 1
         }
       };
+
+      // Кешуємо mock результат
+      cache.set(cacheKey, {
+        data: mockResult,
+        timestamp: Date.now()
+      });
+
+      return mockResult;
     }
   },
 

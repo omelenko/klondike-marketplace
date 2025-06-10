@@ -16,22 +16,57 @@
       </div>
     </div>
 
-    <!-- Filters -->
-    <product-filters @filter-changed="applyFilters" />
+    <!-- Search and Filters -->
+    <SearchAndFilters
+      :filters="filters"
+      :filter-fields="filterFields"
+      search-label="Search Products"
+      search-placeholder="Search by name, description, or category..."
+      search-column-class="is-4"
+      :total-items="totalItems"
+      item-name="products"
+      :loading="loading"
+      @search-changed="handleSearchChange"
+      @filter-changed="handleFilterChange"
+      @reset-filters="handleResetFilters"
+    />
+
+    <!-- Loading -->
+    <div class="has-text-centered py-6" v-if="loading && isFirstLoad">
+      <span class="icon is-large">
+        <i class="fas fa-spinner fa-pulse fa-2x"></i>
+      </span>
+      <p class="mt-2">Loading products...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="notification is-danger" v-else-if="error">
+      <p>{{ error }}</p>
+      <button class="button is-light mt-2" @click="fetchData">
+        <span class="icon"><i class="fas fa-redo"></i></span>
+        <span>Retry</span>
+      </button>
+    </div>
 
     <!-- Products Table -->
-    <product-table
-      :products="products"
-      :loading="loading"
-      @edit="editProduct"
-      @delete="confirmDeleteProduct" />
+    <div class="card" v-else>
+      <div class="card-content">
+        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
+          <product-table
+            :products="items"
+            :loading="loading"
+            @edit="editProduct"
+            @delete="confirmDeleteProduct" />
+        </div>
+      </div>
+    </div>
 
     <!-- Pagination -->
-    <div class="pagination-wrapper">
+    <div class="pagination-wrapper" v-if="totalPages > 1">
       <pagination
         :current-page="currentPage"
         :total-pages="totalPages"
-        @page-changed="changePage" />
+        @page-changed="handlePageChange" />
     </div>
 
     <!-- Add/Edit Product Modal -->
@@ -52,52 +87,112 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import ProductFilters from '@/admin/components/products/ProductFilters.vue';
+import { ref } from 'vue';
+import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import ProductTable from '@/admin/components/products/ProductTable.vue';
 import ProductFormModal from '@/admin/components/products/ProductFormModal.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
 import { productsService } from '@/admin/services/products';
+import { useAdminSearch } from '@/composables/useAdminSearch';
 
-// State
-const products = ref([]);
-const loading = ref(false);
-const currentPage = ref(1);
-const totalPages = ref(1);
-const filters = ref({});
+// Filter configuration
+const filterFields = [
+  {
+    key: 'categoryId',
+    label: 'Category',
+    type: 'select',
+    columnClass: 'is-3',
+    allOption: 'All Categories',
+    options: [] // Will be populated dynamically
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    type: 'select',
+    columnClass: 'is-3',
+    allOption: 'All Statuses',
+    options: [
+      { value: 'Pending', label: 'Draft' },
+      { value: 'Approved', label: 'Active' },
+      { value: 'Rejected', label: 'Inactive' }
+    ]
+  },
+  {
+    key: 'sortBy',
+    label: 'Sort By',
+    type: 'select',
+    columnClass: 'is-3',
+    allOption: false,
+    options: [
+      { value: 'Name', label: 'Name' },
+      { value: 'CreatedAt', label: 'Created Date' },
+      { value: 'Price', label: 'Price' }
+    ]
+  },
+  {
+    key: 'sortOrder',
+    label: 'Order',
+    type: 'select',
+    columnClass: 'is-3',
+    options: [
+      { value: 'desc', label: 'Descending' },
+      { value: 'asc', label: 'Ascending' }
+    ]
+  }
+];
+
+// Use the admin search composable
+const {
+  items,
+  loading,
+  error,
+  isFirstLoad,
+  currentPage,
+  totalPages,
+  totalItems,
+  filters,
+  fetchData,
+  handlePageChange
+} = useAdminSearch({
+  fetchFunction: productsService.getProducts,
+  defaultFilters: {
+    categoryId: '',
+    status: '',
+    sortBy: 'CreatedAt',
+    sortOrder: 'desc'
+  },
+  debounceTime: 300,
+  defaultPageSize: 15,
+  clientSideSearch: false
+});
+
+// Modal state
 const isProductModalOpen = ref(false);
 const isDeleteModalOpen = ref(false);
 const selectedProduct = ref(null);
 
-// Fetch products with pagination and filters
-const fetchProducts = async () => {
-  loading.value = true;
-  try {
-    const response = await productsService.getProducts({
-      page: currentPage.value,
-      ...filters.value
-    });
-    products.value = response.items;
-    totalPages.value = response.totalPages;
-  } catch (error) {
-    console.error('Error fetching products:', error);
-  } finally {
-    loading.value = false;
-  }
+// Event handlers
+const handleSearchChange = (searchValue) => {
+  filters.search = searchValue;
 };
 
-// Change page
-const changePage = (page) => {
-  currentPage.value = page;
-  fetchProducts();
+const handleFilterChange = (filterKey, filterValue) => {
+  filters[filterKey] = filterValue;
 };
 
-// Apply filters
-const applyFilters = (newFilters) => {
-  filters.value = newFilters;
-  currentPage.value = 1; // Reset to first page when filters change
-  fetchProducts();
+const handleResetFilters = () => {
+  Object.keys(filters).forEach(key => {
+    if (key === 'search') {
+      filters[key] = '';
+    } else if (key === 'sortBy') {
+      filters[key] = 'CreatedAt';
+    } else if (key === 'sortOrder') {
+      filters[key] = 'desc';
+    } else {
+      filters[key] = '';
+    }
+  });
 };
 
 // Open add product modal
@@ -120,7 +215,6 @@ const closeProductModal = () => {
 
 // Save product (create or update)
 const saveProduct = async (productData) => {
-  loading.value = true;
   try {
     if (productData.id) {
       await productsService.updateProduct(productData.id, productData);
@@ -128,11 +222,9 @@ const saveProduct = async (productData) => {
       await productsService.createProduct(productData);
     }
     closeProductModal();
-    fetchProducts();
+    fetchData(currentPage.value);
   } catch (error) {
     console.error('Error saving product:', error);
-  } finally {
-    loading.value = false;
   }
 };
 
@@ -146,21 +238,14 @@ const confirmDeleteProduct = (product) => {
 const deleteProduct = async () => {
   if (!selectedProduct.value) return;
 
-  loading.value = true;
   try {
     await productsService.deleteProduct(selectedProduct.value.id);
     isDeleteModalOpen.value = false;
-    fetchProducts();
+    fetchData(currentPage.value);
   } catch (error) {
     console.error('Error deleting product:', error);
-  } finally {
-    loading.value = false;
   }
 };
-
-onMounted(() => {
-  fetchProducts();
-});
 </script>
 
 <style scoped>

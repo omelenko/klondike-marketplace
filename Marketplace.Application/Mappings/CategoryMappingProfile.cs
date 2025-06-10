@@ -28,7 +28,8 @@ public class CategoryMappingProfile : Profile
             .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId == Guid.Empty ? null : src.ParentId))
             .ForMember(dest => dest.MetaTitle, opt => opt.MapFrom(src => src.Meta.Title))
             .ForMember(dest => dest.MetaImage, opt => opt.MapFrom(src => src.Meta.Image != null ? src.Meta.Image.Value : null))
-            .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description));
+            .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description))
+            .ForMember(dest => dest.ProductCount, opt => opt.Ignore()); // Will be set manually in query handler
 
     }
 }

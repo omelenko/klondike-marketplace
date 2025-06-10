@@ -46,12 +46,14 @@ public class Review : IEntity
     )
     {
         if (comment != null) UpdateComment(comment);
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void UpdateComment(string comment)
     {
         if (comment.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(comment));
         _comment = comment;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     private void ValidateCreation(
