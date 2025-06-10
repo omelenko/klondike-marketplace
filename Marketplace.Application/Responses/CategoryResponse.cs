@@ -11,10 +11,11 @@ public class CategoryResponse
     public string MetaTitle { get; set; }
     public string MetaImage { get; set; }
     public string MetaDescription { get; set; }
+    public int ProductCount { get; set; }
 
     public CategoryResponse() { }
 
-    public CategoryResponse(Guid id, string name, string slug, string description, string image, Guid? parentId, string metaTitle, string metaImage, string metaDescription)
+    public CategoryResponse(Guid id, string name, string slug, string description, string image, Guid? parentId, string metaTitle, string metaImage, string metaDescription, int productCount = 0)
     {
         Id = id;
         Name = name;
@@ -25,6 +26,7 @@ public class CategoryResponse
         MetaTitle = metaTitle;
         MetaImage = metaImage;
         MetaDescription = metaDescription;
+        ProductCount = productCount;
     }
 }
 

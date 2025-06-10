@@ -20,7 +20,7 @@
             <span class="menu-text">Dashboard</span>
           </router-link>
         </li>
-        <li class="menu-label">Shop</li>
+        <li class="menu-label">Marketplace</li>
         <li>
           <router-link to="/admin/products" active-class="is-active">
             <span class="icon"><i class="fas fa-box"></i></span>
@@ -31,20 +31,12 @@
           <router-link to="/admin/orders" active-class="is-active">
             <span class="icon"><i class="fas fa-shopping-cart"></i></span>
             <span class="menu-text">Orders</span>
-            <span class="tag is-warning is-rounded ml-auto">107</span>
           </router-link>
         </li>
         <li>
-          <router-link to="/admin/customers" active-class="is-active">
+          <router-link to="/admin/users" active-class="is-active">
             <span class="icon"><i class="fas fa-users"></i></span>
-            <span class="menu-text">Customers</span>
-          </router-link>
-        </li>
-        <li class="menu-label">Blog</li>
-        <li>
-          <router-link to="/admin/posts" active-class="is-active">
-            <span class="icon"><i class="fas fa-file-alt"></i></span>
-            <span class="menu-text">Posts</span>
+            <span class="menu-text">Users</span>
           </router-link>
         </li>
         <li>
@@ -54,15 +46,60 @@
           </router-link>
         </li>
         <li>
-          <router-link to="/admin/authors" active-class="is-active">
-            <span class="icon"><i class="fas fa-user-edit"></i></span>
-            <span class="menu-text">Authors</span>
+          <router-link to="/admin/companies" active-class="is-active">
+            <span class="icon"><i class="fas fa-building"></i></span>
+            <span class="menu-text">Companies</span>
           </router-link>
         </li>
         <li>
-          <router-link to="/admin/links" active-class="is-active">
-            <span class="icon"><i class="fas fa-link"></i></span>
-            <span class="menu-text">Links</span>
+          <router-link to="/admin/seller-requests" active-class="is-active">
+            <span class="icon"><i class="fas fa-user-tie"></i></span>
+            <span class="menu-text">Seller Requests</span>
+          </router-link>
+        </li>
+        <li class="menu-label">Customer Service</li>
+        <li>
+          <router-link to="/admin/reviews" active-class="is-active">
+            <span class="icon"><i class="fas fa-star"></i></span>
+            <span class="menu-text">Reviews</span>
+          </router-link>
+        </li>
+        <li>
+          <router-link to="/admin/ratings" active-class="is-active">
+            <span class="icon"><i class="fas fa-thumbs-up"></i></span>
+            <span class="menu-text">Ratings</span>
+          </router-link>
+        </li>
+        <li>
+          <router-link to="/admin/chats" active-class="is-active">
+            <span class="icon"><i class="fas fa-comments"></i></span>
+            <span class="menu-text">Chats</span>
+          </router-link>
+        </li>
+        <li class="menu-label">Management</li>
+        <li>
+          <router-link to="/admin/addresses" active-class="is-active">
+            <span class="icon"><i class="fas fa-map-marker-alt"></i></span>
+            <span class="menu-text">Addresses</span>
+          </router-link>
+        </li>
+        <li>
+          <router-link to="/admin/reports" active-class="is-active">
+            <span class="icon"><i class="fas fa-chart-bar"></i></span>
+            <span class="menu-text">Reports</span>
+          </router-link>
+        </li>
+        <li class="menu-label">System</li>
+        <li>
+          <router-link to="/admin/settings" active-class="is-active">
+            <span class="icon"><i class="fas fa-cog"></i></span>
+            <span class="menu-text">Settings</span>
+          </router-link>
+        </li>
+        <li>
+          <router-link to="/admin/security" active-class="is-active">
+            <span class="icon"><i class="fas fa-shield-alt"></i></span>
+            <span class="menu-text">Security & Logs</span>
           </router-link>
         </li>
       </ul>
@@ -164,6 +201,14 @@ export default {
       if (routeName === 'AdminCategories') return 'Categories Management';
       if (routeName === 'AdminOrders') return 'Orders Management';
       if (routeName === 'AdminSellerRequests') return 'Seller Applications';
+      if (routeName === 'AdminCompanies') return 'Companies Management';
+      if (routeName === 'AdminReviews') return 'Reviews Management';
+      if (routeName === 'AdminRatings') return 'Ratings Management';
+      if (routeName === 'AdminChats') return 'Chat Management';
+      if (routeName === 'AdminAddresses') return 'Address Management';
+      if (routeName === 'AdminReports') return 'Reports & Analytics';
+      if (routeName === 'AdminSettings') return 'System Settings';
+      if (routeName === 'AdminSecurity') return 'Security & Logs';
       return 'Admin Panel';
     });
 

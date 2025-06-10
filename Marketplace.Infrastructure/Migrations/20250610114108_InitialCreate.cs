@@ -112,7 +112,9 @@ namespace Marketplace.Infrastructure.Migrations
                     AddressRegion = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     AddressCity = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     AddressStreet = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    AddressPostalCode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false)
+                    AddressPostalCode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -487,6 +489,27 @@ namespace Marketplace.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "OrderNotes",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    OrderId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Content = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_OrderNotes", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_OrderNotes_Orders_OrderId",
+                        column: x => x.OrderId,
+                        principalTable: "Orders",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Payments",
                 columns: table => new
                 {
@@ -820,6 +843,26 @@ namespace Marketplace.Infrastructure.Migrations
                 column: "ProductId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_OrderNotes_CreatedAt",
+                table: "OrderNotes",
+                column: "CreatedAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OrderNotes_OrderId",
+                table: "OrderNotes",
+                column: "OrderId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Orders_CreatedAt",
+                table: "Orders",
+                column: "CreatedAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Orders_CreatedAt_Status",
+                table: "Orders",
+                columns: new[] { "CreatedAt", "Status" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Orders_CustomerId",
                 table: "Orders",
                 column: "CustomerId");
@@ -833,6 +876,11 @@ namespace Marketplace.Infrastructure.Migrations
                 name: "IX_Orders_ShippingMethodId",
                 table: "Orders",
                 column: "ShippingMethodId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Orders_Status",
+                table: "Orders",
+                column: "Status");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Payments_OrderId",
@@ -939,6 +987,9 @@ namespace Marketplace.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "OrderItems");
+
+            migrationBuilder.DropTable(
+                name: "OrderNotes");
 
             migrationBuilder.DropTable(
                 name: "Payments");

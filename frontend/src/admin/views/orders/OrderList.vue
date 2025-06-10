@@ -486,18 +486,18 @@ const formatCurrency = (value) => {
 // Order status functions
 const getOrderStatusText = (status) => {
   const statusMap = {
-    'Pending': 'Очікує',
-    'Paid': 'Оплачено',
-    'Shipped': 'Відправлено',
-    'Delivered': 'Доставлено',
-    'Cancelled': 'Скасовано',
-    0: 'Очікує',
-    1: 'Оплачено',
-    2: 'Відправлено',
-    3: 'Доставлено',
-    4: 'Скасовано'
+    'Pending': 'Pending',
+    'Paid': 'Paid',
+    'Shipped': 'Shipped',
+    'Delivered': 'Delivered',
+    'Cancelled': 'Cancelled',
+    0: 'Pending',
+    1: 'Paid',
+    2: 'Shipped',
+    3: 'Delivered',
+    4: 'Cancelled'
   };
-  return statusMap[status] || status || 'Невідомо';
+  return statusMap[status] || status || 'Unknown';
 };
 
 const getOrderStatusClass = (status) => {
@@ -519,14 +519,14 @@ const getOrderStatusClass = (status) => {
 // Payment status functions
 const getPaymentStatusText = (status) => {
   const statusMap = {
-    'Pending': 'Очікує',
-    'Completed': 'Завершено',
-    'Failed': 'Помилка',
-    0: 'Очікує',
-    1: 'Завершено',
-    2: 'Помилка'
+    'Pending': 'Pending',
+    'Completed': 'Completed',
+    'Failed': 'Failed',
+    0: 'Pending',
+    1: 'Completed',
+    2: 'Failed'
   };
-  return statusMap[status] || status || 'Невідомо';
+  return statusMap[status] || status || 'Unknown';
 };
 
 const getPaymentStatusClass = (status) => {

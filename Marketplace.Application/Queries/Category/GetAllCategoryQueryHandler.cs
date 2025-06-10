@@ -13,13 +13,16 @@ public class GetAllCategoryQueryHandler :
     IRequestHandler<GetAllCategoryQuery, PaginatedResponse<CategoryResponse>>
 {
     private readonly ICategoryRepository _repository;
+    private readonly IProductRepository _productRepository;
 
     public GetAllCategoryQueryHandler(
         ICategoryRepository repository,
+        IProductRepository productRepository,
         IConfiguration configuration,
         IMapper mapper) : base(configuration, mapper)
     {
         _repository = repository;
+        _productRepository = productRepository;
     }
 
     public async Task<PaginatedResponse<CategoryResponse>> Handle(GetAllCategoryQuery request, CancellationToken cancellationToken)
@@ -47,7 +50,18 @@ public class GetAllCategoryQueryHandler :
             }
         );
 
-        // Створюємо пагіновану відповідь
-        return CreatePaginatedResponse(request, pagedResult, "categories");
+        // Мапимо категорії та додаємо кількість продуктів
+        var categoryResponses = new List<CategoryResponse>();
+        foreach (var category in pagedResult.Items)
+        {
+            var categoryResponse = Mapper.Map<CategoryResponse>(category);
+            categoryResponse.ProductCount = await _productRepository.CountByCategoryAsync(category.Id, cancellationToken);
+            categoryResponses.Add(categoryResponse);
+        }
+
+        // Створюємо пагіновану відповідь з оновленими даними
+        var response = CreatePaginatedResponse(request, pagedResult, "categories");
+        response.Data = categoryResponses;
+        return response;
     }
 }

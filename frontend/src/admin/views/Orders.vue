@@ -8,22 +8,57 @@
       </div>
     </div>
 
-    <!-- Filters -->
-    <order-filters @filter-changed="applyFilters" />
+    <!-- Search and Filters -->
+    <SearchAndFilters
+      :filters="filters"
+      :filter-fields="filterFields"
+      search-label="Search Orders"
+      search-placeholder="Search by order ID, customer name, or email..."
+      search-column-class="is-4"
+      :total-items="totalItems"
+      item-name="orders"
+      :loading="loading"
+      @search-changed="handleSearchChange"
+      @filter-changed="handleFilterChange"
+      @reset-filters="handleResetFilters"
+    />
+
+    <!-- Loading -->
+    <div class="has-text-centered py-6" v-if="loading && isFirstLoad">
+      <span class="icon is-large">
+        <i class="fas fa-spinner fa-pulse fa-2x"></i>
+      </span>
+      <p class="mt-2">Loading orders...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="notification is-danger" v-else-if="error">
+      <p>{{ error }}</p>
+      <button class="button is-light mt-2" @click="fetchData">
+        <span class="icon"><i class="fas fa-redo"></i></span>
+        <span>Retry</span>
+      </button>
+    </div>
 
     <!-- Orders Table -->
-    <order-table
-      :orders="orders"
-      :loading="loading"
-      @view="viewOrderDetails"
-      @update-status="updateOrderStatus" />
+    <div class="card" v-else>
+      <div class="card-content">
+        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
+          <order-table
+            :orders="items"
+            :loading="loading"
+            @view="viewOrderDetails"
+            @update-status="updateOrderStatus" />
+        </div>
+      </div>
+    </div>
 
     <!-- Pagination -->
-    <div class="pagination-wrapper">
+    <div class="pagination-wrapper" v-if="totalPages > 1">
       <pagination
         :current-page="currentPage"
         :total-pages="totalPages"
-        @page-changed="changePage" />
+        @page-changed="handlePageChange" />
     </div>
 
     <!-- Order Details Modal -->
@@ -36,50 +71,116 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import OrderFilters from '@/admin/components/orders/OrderFilters.vue';
+import { ref } from 'vue';
+import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import OrderTable from '@/admin/components/orders/OrderTable.vue';
 import OrderDetailsModal from '@/admin/components/orders/OrderDetailsModal.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import { ordersService } from '@/admin/services/orders';
+import { useAdminSearch } from '@/composables/useAdminSearch';
 
-// State
-const orders = ref([]);
-const loading = ref(false);
-const currentPage = ref(1);
-const totalPages = ref(1);
-const filters = ref({});
+// Filter configuration
+const filterFields = [
+  {
+    key: 'status',
+    label: 'Order Status',
+    type: 'select',
+    columnClass: 'is-3',
+    allOption: 'All Statuses',
+    options: [
+      { value: 'Pending', label: 'Pending' },
+      { value: 'Paid', label: 'Paid' },
+      { value: 'Shipped', label: 'Shipped' },
+      { value: 'Delivered', label: 'Delivered' },
+      { value: 'Cancelled', label: 'Cancelled' }
+    ]
+  },
+  {
+    key: 'paymentStatus',
+    label: 'Payment Status',
+    type: 'select',
+    columnClass: 'is-3',
+    allOption: 'All Payment Statuses',
+    options: [
+      { value: 'Pending', label: 'Pending' },
+      { value: 'Completed', label: 'Completed' },
+      { value: 'Failed', label: 'Failed' }
+    ]
+  },
+  {
+    key: 'sortBy',
+    label: 'Sort By',
+    type: 'select',
+    columnClass: 'is-3',
+    allOption: false,
+    options: [
+      { value: 'CreatedAt', label: 'Order Date' },
+      { value: 'TotalPrice', label: 'Total Amount' },
+      { value: 'CustomerName', label: 'Customer Name' }
+    ]
+  },
+  {
+    key: 'sortOrder',
+    label: 'Order',
+    type: 'select',
+    columnClass: 'is-3',
+    options: [
+      { value: 'desc', label: 'Descending' },
+      { value: 'asc', label: 'Ascending' }
+    ]
+  }
+];
+
+// Use the admin search composable
+const {
+  items,
+  loading,
+  error,
+  isFirstLoad,
+  currentPage,
+  totalPages,
+  totalItems,
+  filters,
+  fetchData,
+  handlePageChange
+} = useAdminSearch({
+  fetchFunction: ordersService.getOrders,
+  defaultFilters: {
+    status: '',
+    paymentStatus: '',
+    sortBy: 'CreatedAt',
+    sortOrder: 'desc'
+  },
+  debounceTime: 300,
+  defaultPageSize: 15,
+  clientSideSearch: false
+});
+
+// Modal state
 const isOrderDetailsModalOpen = ref(false);
 const selectedOrder = ref(null);
 
-// Fetch orders with pagination and filters
-const fetchOrders = async () => {
-  loading.value = true;
-  try {
-    const response = await ordersService.getOrders({
-      page: currentPage.value,
-      ...filters.value
-    });
-    orders.value = response.items;
-    totalPages.value = response.totalPages;
-  } catch (error) {
-    console.error('Error fetching orders:', error);
-  } finally {
-    loading.value = false;
-  }
+// Event handlers
+const handleSearchChange = (searchValue) => {
+  filters.search = searchValue;
 };
 
-// Change page
-const changePage = (page) => {
-  currentPage.value = page;
-  fetchOrders();
+const handleFilterChange = (filterKey, filterValue) => {
+  filters[filterKey] = filterValue;
 };
 
-// Apply filters
-const applyFilters = (newFilters) => {
-  filters.value = newFilters;
-  currentPage.value = 1; // Reset to first page when filters change
-  fetchOrders();
+const handleResetFilters = () => {
+  Object.keys(filters).forEach(key => {
+    if (key === 'search') {
+      filters[key] = '';
+    } else if (key === 'sortBy') {
+      filters[key] = 'CreatedAt';
+    } else if (key === 'sortOrder') {
+      filters[key] = 'desc';
+    } else {
+      filters[key] = '';
+    }
+  });
 };
 
 // View order details
@@ -104,7 +205,6 @@ const closeOrderDetailsModal = () => {
 
 // Update order status
 const updateOrderStatus = async (orderId, newStatus) => {
-  loading.value = true;
   try {
     await ordersService.updateOrderStatus(orderId, newStatus);
 
@@ -114,17 +214,11 @@ const updateOrderStatus = async (orderId, newStatus) => {
     }
 
     // Refresh the orders list
-    fetchOrders();
+    fetchData(currentPage.value);
   } catch (error) {
     console.error('Error updating order status:', error);
-  } finally {
-    loading.value = false;
   }
 };
-
-onMounted(() => {
-  fetchOrders();
-});
 </script>
 
 <style scoped>

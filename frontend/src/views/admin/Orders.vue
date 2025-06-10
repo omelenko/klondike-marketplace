@@ -475,7 +475,7 @@ const searchQuery = ref('');
 const filters = ref({
   status: '',
   dateRange: '',
-  sortBy: 'createdAt'
+  sortBy: 'CreatedAt'
 });
 
 // Modals

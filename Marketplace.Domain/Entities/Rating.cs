@@ -71,6 +71,7 @@ public class Rating : IEntity
         if (deliveryTime.HasValue) UpdateDeliveryTime(deliveryTime.Value);
         if (accuracy.HasValue) UpdateAccuracy(accuracy.Value);
         if (comment != null) UpdateComment(comment);
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void UpdateService(int service)
@@ -78,6 +79,7 @@ public class Rating : IEntity
         if (service < 1) throw new DomainException("Оцінка не може бути меншою за 1.");
         if (service > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
         _service = service;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void UpdateDeliveryTime(int deliveryTime)
@@ -85,6 +87,7 @@ public class Rating : IEntity
         if (deliveryTime < 1) throw new DomainException("Оцінка не може бути меншою за 1.");
         if (deliveryTime > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
         _deliveryTime = deliveryTime;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void UpdateAccuracy(int accuracy)
@@ -92,12 +95,14 @@ public class Rating : IEntity
         if (accuracy < 1) throw new DomainException("Оцінка не може бути меншою за 1.");
         if (accuracy > 5) throw new DomainException("Оцінка не може бути вищою за 5.");
         _accuracy = accuracy;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void UpdateComment(string comment)
     {
         if (comment.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(comment));
         _comment = comment;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     private void ValidateCreation(

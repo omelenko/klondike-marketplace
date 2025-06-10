@@ -90,9 +90,12 @@ public class Repository<TEntity> : IRepository<TEntity> where TEntity : class
         // Застосовуємо сортування
         if (!string.IsNullOrEmpty(orderBy))
         {
+            // Normalize property name to handle case sensitivity
+            var normalizedOrderBy = NormalizePropertyName(orderBy);
+
             query = descending
-                ? query.OrderByDescending(e => EF.Property<object>(e, orderBy))
-                : query.OrderBy(e => EF.Property<object>(e, orderBy));
+                ? query.OrderByDescending(e => EF.Property<object>(e, normalizedOrderBy))
+                : query.OrderBy(e => EF.Property<object>(e, normalizedOrderBy));
         }
 
         // Застосовуємо пагінацію
@@ -150,5 +153,31 @@ public class Repository<TEntity> : IRepository<TEntity> where TEntity : class
     public async Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken)
     {
         return await _dbSet.AnyAsync(e => EF.Property<Guid>(e, "Id") == id, cancellationToken);
+    }
+
+    /// <summary>
+    /// Normalizes property names to handle case sensitivity issues
+    /// Maps common lowercase property names to their correct PascalCase equivalents
+    /// </summary>
+    /// <param name="propertyName">The property name to normalize</param>
+    /// <returns>The normalized property name</returns>
+    private string NormalizePropertyName(string propertyName)
+    {
+        if (string.IsNullOrEmpty(propertyName))
+            return propertyName;
+
+        // Handle common timestamp properties
+        return propertyName.ToLowerInvariant() switch
+        {
+            "createdat" => "CreatedAt",
+            "updatedat" => "UpdatedAt",
+            "id" => "Id",
+            "name" => "Name",
+            "email" => "Email",
+            "username" => "Username",
+            "status" => "Status",
+            "approvedat" => "ApprovedAt",
+            _ => propertyName // Return original if no mapping found
+        };
     }
 }

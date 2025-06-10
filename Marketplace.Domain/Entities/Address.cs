@@ -11,11 +11,17 @@ public class Address : IEntity
         get => _addressVO;
         set => UpdateAddress(value);
     }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+
     private Address() { }
     public Address(AddressVO addresVO, Guid? userId = null)
     {
+        Id = Guid.NewGuid();
         AddressVO = addresVO;
         UserId = userId;
+        CreatedAt = DateTime.UtcNow;
+        UpdatedAt = null;
     }
 
     public void Update(
@@ -31,11 +37,13 @@ public class Address : IEntity
                 city ?? AddressVO.City,
                 street ?? AddressVO.Street,
                 postalCode ?? AddressVO.PostalCode));
+            UpdatedAt = DateTime.UtcNow;
         }
     }
 
     public void UpdateAddress(AddressVO address)
     {
         _addressVO = address;
+        UpdatedAt = DateTime.UtcNow;
     }
 }

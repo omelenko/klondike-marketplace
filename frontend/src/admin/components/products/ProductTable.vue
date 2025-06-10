@@ -30,7 +30,7 @@
             <td>{{ formatCurrency(product.price) }}</td>
             <td>{{ product.stock }}</td>
             <td>
-              <status-badge :status="product.status" />
+              <status-badge :status="product.status" type="product" />
             </td>
             <td>
               <div class="buttons are-small">
@@ -70,7 +70,7 @@
 </template>
 
 <script setup>
-import StatusBadge from '@/components/admin/common/StatusBadge.vue';
+import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 
 defineProps({
   products: {

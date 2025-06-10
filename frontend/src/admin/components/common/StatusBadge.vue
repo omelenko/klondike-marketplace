@@ -32,14 +32,50 @@ const formattedStatus = computed(() => {
   // Handle numeric status values
   if (typeof props.status === 'number') {
     switch (props.status) {
-      case 0: return 'Pending';
-      case 1: return 'Approved';
-      case 2: return 'Rejected';
+      case 0: return props.type === 'product' ? 'Draft' : 'Pending';
+      case 1: return props.type === 'product' ? 'Active' : 'Approved';
+      case 2: return props.type === 'product' ? 'Inactive' : 'Rejected';
       default: return props.status.toString();
     }
   }
 
-  // Handle string status values
+  // Handle string status values for products
+  if (props.type === 'product') {
+    const status = props.status.toString().toLowerCase();
+    switch (status) {
+      case 'pending': return 'Draft';
+      case 'approved': return 'Active';
+      case 'rejected': return 'Inactive';
+      default: return props.status.toString();
+    }
+  }
+
+  // Handle string status values for orders
+  if (props.type === 'order') {
+    const status = props.status.toString().toLowerCase();
+    switch (status) {
+      case 'pending': return 'Pending';
+      case 'paid': return 'Paid';
+      case 'shipped': return 'Shipped';
+      case 'delivered': return 'Delivered';
+      case 'cancelled': return 'Cancelled';
+      default: return props.status.toString();
+    }
+  }
+
+  // Handle string status values for payments
+  if (props.type === 'payment') {
+    const status = props.status.toString().toLowerCase();
+    switch (status) {
+      case 'pending': return 'Pending';
+      case 'completed': return 'Completed';
+      case 'failed': return 'Failed';
+      case 'unknown': return 'Unknown';
+      default: return props.status.toString();
+    }
+  }
+
+  // Handle string status values for other types
   return props.status.toString();
 });
 
@@ -120,17 +156,65 @@ const statusClass = computed(() => {
       case 'approved':
       case '1':
         return 'is-success';
-      case 'inactive':
-      case 'pending':
       case 'draft':
+      case 'pending':
       case '0':
         return 'is-warning';
-      case 'out of stock':
+      case 'inactive':
       case 'rejected':
       case '2':
         return 'is-danger';
+      case 'out of stock':
+        return 'is-danger';
       case 'low stock':
         return 'is-warning is-light';
+      default:
+        return 'is-light';
+    }
+  }
+
+  // Order status classes
+  if (props.type === 'order') {
+    switch (status) {
+      case 'pending':
+      case '0':
+        return 'is-warning';
+      case 'processing':
+      case 'paid':
+      case '1':
+        return 'is-info';
+      case 'shipped':
+      case '2':
+        return 'is-primary';
+      case 'delivered':
+      case 'completed':
+      case '3':
+        return 'is-success';
+      case 'cancelled':
+      case 'refunded':
+      case '4':
+        return 'is-danger';
+      default:
+        return 'is-light';
+    }
+  }
+
+  // Payment status classes
+  if (props.type === 'payment') {
+    switch (status) {
+      case 'pending':
+      case '0':
+        return 'is-warning';
+      case 'completed':
+      case 'paid':
+      case '1':
+        return 'is-success';
+      case 'failed':
+      case 'declined':
+      case '2':
+        return 'is-danger';
+      case 'unknown':
+        return 'is-light';
       default:
         return 'is-light';
     }

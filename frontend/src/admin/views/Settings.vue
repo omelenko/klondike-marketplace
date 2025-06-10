@@ -1,26 +1,35 @@
 <template>
   <div class="admin-settings">
     <h1 class="title">Settings</h1>
-    
-    <div class="tabs">
-      <ul>
-        <li :class="{ 'is-active': activeTab === 'general' }">
-          <a @click="activeTab = 'general'">General</a>
-        </li>
-        <li :class="{ 'is-active': activeTab === 'payment' }">
-          <a @click="activeTab = 'payment'">Payment</a>
-        </li>
-        <li :class="{ 'is-active': activeTab === 'shipping' }">
-          <a @click="activeTab = 'shipping'">Shipping</a>
-        </li>
-        <li :class="{ 'is-active': activeTab === 'email' }">
-          <a @click="activeTab = 'email'">Email</a>
-        </li>
-        <li :class="{ 'is-active': activeTab === 'api' }">
-          <a @click="activeTab = 'api'">API</a>
-        </li>
-      </ul>
+
+    <!-- Loading indicator -->
+    <div v-if="loading" class="has-text-centered" style="padding: 2rem;">
+      <div class="is-size-4">
+        <i class="fas fa-spinner fa-spin"></i>
+        Loading settings...
+      </div>
     </div>
+
+    <div v-else>
+      <div class="tabs">
+        <ul>
+          <li :class="{ 'is-active': activeTab === 'general' }">
+            <a @click="activeTab = 'general'">General</a>
+          </li>
+          <li :class="{ 'is-active': activeTab === 'payment' }">
+            <a @click="activeTab = 'payment'">Payment</a>
+          </li>
+          <li :class="{ 'is-active': activeTab === 'shipping' }">
+            <a @click="activeTab = 'shipping'">Shipping</a>
+          </li>
+          <li :class="{ 'is-active': activeTab === 'email' }">
+            <a @click="activeTab = 'email'">Email</a>
+          </li>
+          <li :class="{ 'is-active': activeTab === 'api' }">
+            <a @click="activeTab = 'api'">API</a>
+          </li>
+        </ul>
+      </div>
     
     <!-- General Settings -->
     <div v-if="activeTab === 'general'" class="settings-content">
@@ -279,79 +288,123 @@
     
     <!-- Save Button -->
     <div class="field is-grouped is-grouped-right mt-4">
+      <div class="control" v-if="activeTab === 'email'">
+        <button class="button is-info" @click="testEmailSettings" :disabled="loading || saving">
+          Test Email Settings
+        </button>
+      </div>
       <div class="control">
-        <button class="button is-primary" @click="saveSettings">
+        <button
+          class="button is-primary"
+          @click="saveSettings"
+          :class="{ 'is-loading': saving }"
+          :disabled="loading || saving"
+        >
           Save Settings
         </button>
       </div>
     </div>
+    </div> <!-- Close v-else div -->
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { settingsService } from '@/admin/services/settings';
 
 // Active tab
 const activeTab = ref('general');
 
+// Loading states
+const loading = ref(false);
+const saving = ref(false);
+
 // Settings data
 const settings = ref({
-  general: {
-    siteName: 'Marketplace',
-    siteDescription: 'Your one-stop shop for everything you need',
-    currency: 'USD',
-    language: 'en',
-    maintenanceMode: false
-  },
-  payment: {
-    methods: {
-      creditCard: true,
-      paypal: true,
-      bankTransfer: false
-    },
-    stripeApiKey: 'pk_test_51HZL5mJKLjSzjOQV...',
-    paypalClientId: 'AeJIxZ7K9KSj4XpP...',
-    commissionRate: 5
-  },
-  shipping: {
-    methods: {
-      standard: true,
-      express: true,
-      freeShipping: true
-    },
-    freeShippingMinimum: 50,
-    standardRate: 5.99,
-    expressRate: 15.99
-  },
-  email: {
-    smtpServer: 'smtp.example.com',
-    smtpPort: 587,
-    smtpUsername: 'noreply@example.com',
-    smtpPassword: '********',
-    fromEmail: 'noreply@example.com',
-    fromName: 'Marketplace'
-  },
-  api: {
-    apiKey: 'api_key_12345abcdef',
-    rateLimit: 60,
-    enableWebhooks: false,
-    webhookUrl: ''
-  }
+  general: {},
+  payment: {},
+  shipping: {},
+  email: {},
+  system: {}
 });
 
 // Methods
-const saveSettings = () => {
-  // Here you would call your API to save the settings
-  console.log('Saving settings:', settings.value);
-  alert('Settings saved successfully!');
+const loadSettings = async () => {
+  loading.value = true;
+  try {
+    const [general, payment, shipping, email, system] = await Promise.all([
+      settingsService.getGeneralSettings(),
+      settingsService.getPaymentSettings(),
+      settingsService.getShippingSettings(),
+      settingsService.getEmailSettings(),
+      settingsService.getSystemInfo()
+    ]);
+
+    settings.value = {
+      general: general.data || general,
+      payment: payment.data || payment,
+      shipping: shipping.data || shipping,
+      email: email.data || email,
+      system: system.data || system
+    };
+  } catch (error) {
+    console.error('Error loading settings:', error);
+    alert('Error loading settings. Please try again.');
+  } finally {
+    loading.value = false;
+  }
 };
 
-const regenerateApiKey = () => {
-  // Here you would call your API to regenerate the API key
-  const newApiKey = 'api_key_' + Math.random().toString(36).substring(2, 15);
-  settings.value.api.apiKey = newApiKey;
-  alert('API key regenerated successfully!');
+const saveSettings = async () => {
+  saving.value = true;
+  try {
+    const currentTab = activeTab.value;
+    let result;
+
+    switch (currentTab) {
+      case 'general':
+        result = await settingsService.updateGeneralSettings(settings.value.general);
+        break;
+      case 'payment':
+        result = await settingsService.updatePaymentSettings(settings.value.payment);
+        break;
+      case 'shipping':
+        result = await settingsService.updateShippingSettings(settings.value.shipping);
+        break;
+      case 'email':
+        result = await settingsService.updateEmailSettings(settings.value.email);
+        break;
+      default:
+        throw new Error('Unknown settings tab');
+    }
+
+    if (result.success !== false) {
+      alert('Settings saved successfully!');
+    } else {
+      throw new Error('Failed to save settings');
+    }
+  } catch (error) {
+    console.error('Error saving settings:', error);
+    alert('Error saving settings. Please try again.');
+  } finally {
+    saving.value = false;
+  }
 };
+
+const testEmailSettings = async () => {
+  try {
+    await settingsService.testEmailSettings(settings.value.email);
+    alert('Test email sent successfully!');
+  } catch (error) {
+    console.error('Error testing email settings:', error);
+    alert('Failed to send test email. Please check your settings.');
+  }
+};
+
+// Initialize
+onMounted(() => {
+  loadSettings();
+});
 </script>
 
 <style scoped>
