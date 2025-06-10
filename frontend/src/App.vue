@@ -14,12 +14,7 @@
         </div>
         
         <div class="header-left">
-            <router-link to="/catalog/electronics">
-              <button class="catalog-btn catalog">
-                <i class="fas fa-th-large"></i>
-                  Каталог
-              </button>
-            </router-link>
+            <category-menu-button/>
         </div>
 
         <div class="search-container">
@@ -111,12 +106,14 @@ import { useStore } from 'vuex';
 import { useRouter, useRoute } from 'vue-router';
 import GlobalLoading from '@/components/GlobalLoading.vue';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
+import CategoryMenuButton from '@/components/common/CategoryMenuButton.vue';
 
 export default {
   name: 'App',
   components: {
     GlobalLoading,
-    ErrorBoundary
+    ErrorBoundary,
+    CategoryMenuButton
   },
   setup() {
     const store = useStore();
