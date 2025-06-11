@@ -15,8 +15,9 @@
               <div class="category-icon">
                 <i :class="getCategoryIcon(category)"></i>
               </div>
-              <span class="category-label">{{ category.name }}</span>
-              <i class="fas fa-chevron-right category-arrow"></i>
+              <span class="category-label">{{ category.name }}
+                <i class="fas fa-chevron-right category-arrow"></i>
+              </span>
             </li>
           </ul>
         </div>
@@ -70,9 +71,10 @@ export default {
       isLoading.value = true;
       error.value = null;
       
-      try {
+      try 
+      {
         const response = await categoryService.getAll();
-        categories.value = response.data || [];
+        categories.value = response.data.data || [];
         
         // Select the first category by default if available
         if (categories.value.length > 0 && !selectedCategory.value) {
@@ -190,8 +192,10 @@ export default {
         'Товари для дому': 'fas fa-home',
         'Дача, сад і город': 'fas fa-seedling',
         'Спорт і хобі': 'fas fa-running',
+        'Спорт': 'fas fa-running',
         'Краса та здоров\'я': 'fas fa-heartbeat',
-        'Одяг, взуття та прикраси': 'fas fa-tshirt'
+        'Одяг, взуття та прикраси': 'fas fa-tshirt',
+        'Одяг': 'fas fa-tshirt'
       };
       
       return iconMap[category.name] || 'fas fa-folder';
@@ -217,6 +221,11 @@ export default {
 </script>
 
 <style scoped>
+
+.category-item.active .category-arrow {
+  display: none;
+}
+
 .category-menu-overlay {
   position: fixed;
   top: 0;
@@ -263,14 +272,13 @@ export default {
   align-items: center;
   padding: 12px 20px;
   cursor: pointer;
-  border-bottom: 1px solid #e0e0e0;
   transition: background-color 0.2s;
   position: relative;
 }
 
 .category-item:hover,
 .category-item.active {
-  background-color: #e8e8e8;
+  font-size: 20px;
 }
 
 .category-icon {

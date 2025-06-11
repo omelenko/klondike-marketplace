@@ -1,5 +1,5 @@
 <template>
-  <div class="category-menu-demo">
+  <div class="category-menu-Button">
     <button class="catalog-btn" @click="toggleMenu">
         <img src="@/assets/images/icons/catalog-icon.svg" alt="Klondike" class="catalog-pic"/>
         Каталог
@@ -14,7 +14,7 @@ import { ref } from 'vue';
 import CategoryMenu from './CategoryMenu.vue';
 
 export default {
-  name: 'CategoryMenuDemo',
+  name: 'CategoryMenuButton',
   components: {
     CategoryMenu
   },
@@ -46,7 +46,7 @@ export default {
   margin-left: -7px;
 }
 
-.category-menu-demo {
+.category-menu-Button {
   display: inline-block;
 }
 

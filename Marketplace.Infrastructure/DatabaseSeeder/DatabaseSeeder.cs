@@ -250,12 +250,55 @@ public class DatabaseSeeder
         // Список категорій для створення
         var categoryNames = new List<string>
         {
-            "Електроніка", "Одяг", "Взуття", "Аксесуари", "Меблі",
-            "Побутова техніка", "Спорт", "Краса та здоров'я", "Дитячі товари",
-            "Книги", "Продукти харчування", "Автотовари", "Інструменти",
-            "Сад і город", "Канцтовари", "Подарунки", "Ювелірні вироби",
-            "Товари для дому", "Товари для тварин", "Мистецтво"
+            "Ноутбуки та комп'ютери", "Смартфони, ТВ і електроніка", "Побутова техніка",
+            "Товари для дому", "Дача, сад і город", "Спорт і хобі", "Краса та здоров'я", "Одяг, взуття та прикраси"
         };
+
+        var subCategoryNames = new List<List<string>>
+        {
+            new List<string> {
+                "Ноутбуки", "Стаціонарні комп'ютери", "Монітори", "Комплектуючі", "Аксесуари"
+            },
+            new List<string> {
+                "Смартфони", "Планшети", "Телевізори", "Аудіо та відео", "Аксесуари"
+            },
+            new List<string> {
+                "Холодильники", "Пральні машини", "Посудомийні машини", "Кухонна техніка", "Аксесуари"
+            },
+            new List<string> {
+                "Меблі для вітальні", "Меблі для спальні", "Кухонні меблі", "Офісні меблі", "Аксесуари"
+            },
+            new List<string> {
+                "Іграшки", "Книги", "Спортивний інвентар", "Садовий інвентар", "Аксесуари"
+            },
+            new List<string> {
+                "Спортивний одяг", "Спортивне взуття", "Спортивні аксесуари", "Хобі та творчість", "Аксесуари"
+            },
+            new List<string> {
+                "Косметика", "Парфуми", "Засоби гігієни", "Вітаміни та добавки", "Аксесуари"
+            },
+            new List<string> {
+                "Жіночий одяг", "Чоловічий одяг", "Дитячий одяг", "Взуття", "Прикраси"
+            }
+        };
+
+        var subsubCategoryNames = new List<List<string>>
+        {
+            new List<string>
+            {
+                "Геймерські ноутбуки", "Бізнес-ноутбуки", "Монітори 4K", "Відеокарти", "Клавіатури та миші"
+            },
+            new List<string>
+            {
+                "Флагманські смартфони", "Бюджетні смартфони", "OLED телевізори", "Bluetooth навушники", "Зарядні пристрої"
+            },
+            new List<string>
+            {
+                "Смарт-холодильники", "Пральні машини з сушкою", "Кухонні комбайни", "Мікрохвильові печі", "Посудомийні засоби"
+            },
+        };
+
+
 
         // Обмежуємо кількість категорій до доступних назв
         categoriesToCreate = Math.Min(categoriesToCreate, categoryNames.Count);
@@ -291,6 +334,64 @@ public class DatabaseSeeder
             );
 
             newCategories.Add(category);
+        }
+        // Додаємо підкатегорії, якщо є
+        for (int i = 0; i < newCategories.Count; i++)
+        {
+            var category = newCategories[i];
+            if (i < subCategoryNames.Count)
+            {
+                foreach (var subCategoryName in subCategoryNames[i])
+                {
+                    // Створюємо слаг для підкатегорії
+                    var subSlugValue = Regex.Replace(subCategoryName.ToLower(), @"[^a-z0-9-]", "-");
+                    subSlugValue = Regex.Replace(subSlugValue, @"-+", "-").Trim('-');
+                    if (string.IsNullOrEmpty(subSlugValue))
+                    {
+                        subSlugValue = "subcategory-" + i;
+                    }
+                    var subSlug = new Slug(subSlugValue);
+                    // Створюємо підкатегорію
+                    var subCategory = new Category(
+                        name: subCategoryName,
+                        slug: subSlug,
+                        description: $"Підкатегорія для товарів типу {subCategoryName.ToLower()}",
+                        parentId: category.Id,
+                        meta: new Meta(
+                            title: $"{subCategoryName} - Найкращі товари",
+                            description: $"Широкий вибір товарів у підкатегорії {subCategoryName.ToLower()}"
+                        )
+                    );
+                    newCategories.Add(subCategory);
+                    // Додаємо підпідкатегорії, якщо є
+                    if (i < subsubCategoryNames.Count && i < subsubCategoryNames[i].Count)
+                    {
+                        foreach (var subsubCategoryName in subsubCategoryNames[i])
+                        {
+                            // Створюємо слаг для підпідкатегорії
+                            var subsubSlugValue = Regex.Replace(subsubCategoryName.ToLower(), @"[^a-z0-9-]", "-");
+                            subsubSlugValue = Regex.Replace(subsubSlugValue, @"-+", "-").Trim('-');
+                            if (string.IsNullOrEmpty(subsubSlugValue))
+                            {
+                                subsubSlugValue = "subsubcategory-" + i;
+                            }
+                            var subsubSlug = new Slug(subsubSlugValue);
+                            // Створюємо підпідкатегорію
+                            var subsubCategory = new Category(
+                                name: subsubCategoryName,
+                                slug: subsubSlug,
+                                description: $"Підпідкатегорія для товарів типу {subsubCategoryName.ToLower()}",
+                                parentId: category.Id,
+                                meta: new Meta(
+                                    title: $"{subsubCategoryName} - Найкращі товари",
+                                    description: $"Широкий вибір товарів у підпідкатегорії {subsubCategoryName.ToLower()}"
+                                )
+                                );
+                            newCategories.Add(subsubCategory);
+                        }
+                    }
+                }
+            }
         }
 
         // Додавання до бази

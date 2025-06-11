@@ -66,8 +66,13 @@ export default {
 .category-name {
   font-size: 15px;
   font-weight: 500;
+  color: black;
   max-width: 120px;
   line-height: 1.2;
+}
+
+.category-name:hover {
+  color: #ABAAAA;
 }
 
 @media (max-width: 1024px) {
