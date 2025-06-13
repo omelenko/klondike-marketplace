@@ -362,3 +362,5 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 /Marketplace.Application/Controllers
+/Marketplace.Application/Queries/Product/GetProductFiltersQuery.cs
+/Marketplace.Application/Queries/Product/GetProductFiltersQueryHandler.cs
