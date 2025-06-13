@@ -19,7 +19,8 @@
     
     <!-- Filters and Products -->
     <div class="content-container">
-        <filterComponent/>
+        <filterComponent
+        :listToScan="allProducts"/>
       
       <!-- Products Grid -->
       <div class="products-grid">
@@ -55,17 +56,6 @@
 import CatalogProducts from '../../components/catalog/CatalogProducts.vue';
 import Pagination from '../../components/catalog/Pagination.vue';
 import RecommendedProducts from '../../components/home/RecommendedProducts.vue';
-
-const props = defineProps({
-  filterComponent: {
-    type: Object,
-    required: true,
-  },
-  categorySlug: {
-    type: string,
-    required: true,
-  }
-});
 </script>
 
 <script>
@@ -77,10 +67,12 @@ export default
   data() 
   {
     return {
+      allProducts: [],
       products: [],
       recommendedProducts: [],
       currentPage: 1,
       itemsPerPage: 24,
+      categorySlug: this.$route.params.value,
       error: null,
     };
   },
@@ -90,6 +82,10 @@ export default
     await this.fetchAllCount();
     await this.fetchCategoryInfo();
     await this.fetchRecommendedProducts();
+    if(this.error != null)
+    {
+      this.$router.push("/");
+    }
   },
   methods: {
     async fetchAllCount() 
@@ -118,7 +114,19 @@ export default
       try {
         const response = await categoryService.getProducts(this.categorySlug, params);
         //console.log(response);
-        this.products = response.data.data;
+        this.products = response.data.data || [];
+        this.currentPage = response.data.currentPage;
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load products. Please try again.';
+        console.error(error);
+      }
+    },
+    async fetchAllProducts() {
+      try {
+        const response = await categoryService.getProducts(this.categorySlug);
+        //console.log(response);
+        this.products = response.data.data || [];
         this.currentPage = response.data.currentPage;
         this.error = null;
       } catch (error) {

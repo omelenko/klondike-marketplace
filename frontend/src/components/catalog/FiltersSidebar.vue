@@ -355,24 +355,35 @@
 <script>
 export default {
   name: 'FiltersSidebar',
-  data() {
-    return {
-      openFilters: {
-        brand: true,
-        price: true,
-        condition: true,
-        os: true,
-        memory: true,
-        material: true,
-        color: true,
-        country: true,
-        delivery: true
-      }
+  props: {
+    categorySlug: {
+      type: Array,
+      default: () => [],
     }
+  },
+  data() 
+  {
+    return {
+      filterElements: [],
+      error: null,
+    };
   },
   methods: {
     toggleFilter(filter) {
       this.openFilters[filter] = !this.openFilters[filter];
+    },
+    setupFilter() {
+        this.listToScan.forEach(element => {
+          var attributes = ref([]); 
+          attributes = element.attributes;
+          attributes.forEach(attribute => {
+            if(this.filterElements.find(attribute[0]) == undefined)
+            {
+              this.filterElements.push(attribute[0])
+              
+            }
+          })
+        })
     }
   }
 }

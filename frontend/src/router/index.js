@@ -6,7 +6,7 @@ import RegisterPage from '../views/auth/RegisterPage.vue';
 import UserProfile from '../views/profile/UserProfile.vue';
 import UserDashboardPage from '../views/UserDashboardPage.vue';
 import CatalogPage from '../views/catalog/CatalogPage.vue';
-import ElectronicsFiltersSidebar from '../components/catalog/ElectronicsFiltersSidebar.vue';
+import FiltersSidebar from '../components/catalog/FiltersSidebar.vue';
 import CartPage from '../views/cart/CartPage.vue';
 
 // Lazy-loaded components
@@ -71,22 +71,9 @@ const routes = [
   { path: '/register', name: 'Register', component: RegisterPage, meta: { guestOnly: true } },
   { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true } },
   { path: '/cart', name: 'Cart', component: CartPage, meta: {requiresAuth: true} },
-  { path: '/catalog/electronics', name: 'Electronics', component: CatalogPage, props: {
-    filterComponent: ElectronicsFiltersSidebar,
-    categorySlug: 'category-0',
-  }, meta: {requiresAuth: false}},
-  {
-    path: '/profile',
-    name: 'Profile',
-    component: UserProfile,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/user/profile',
-    name: 'UserProfile',
-    component: UserProfile,
-    meta: { requiresAuth: true }
-  },
+  { path: '/catalog/:value([a-zA-Z-0-9]+)', name: 'Catalog', component: CatalogPage, meta: {requiresAuth: false}},
+  { path: '/profile', name: 'Profile', component: UserProfile, meta: { requiresAuth: true }},
+  { path: '/user/profile', name: 'UserProfile', component: UserProfile, meta: { requiresAuth: true }},
   // Admin routes
   {
     path: '/admin',

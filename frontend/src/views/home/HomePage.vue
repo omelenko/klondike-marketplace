@@ -98,7 +98,7 @@ export default
   methods: {
     async fetchCategories(params = {pageSize: 18}) {
       try {
-        const response = await CategoryService.getAll(params);
+        const response = await CategoryService.getAllRootCategories(params);
         console.log(response);
         this.categories = response.data.data;
         this.error = null;

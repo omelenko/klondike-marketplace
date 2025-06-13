@@ -41,7 +41,7 @@ public class DatabaseSeeder
         var addresses = CreateAddressesIfNotExist(allUsers, count);
 
         // Створюємо категорії
-        var categories = CreateCategoriesIfNotExist(count);
+        var categories = CreateCategoriesIfNotExist(140);
 
         // Створюємо компанії
         var companies = CreateCompaniesIfNotExist(addresses, allUsers, count);
@@ -248,54 +248,224 @@ public class DatabaseSeeder
         Console.WriteLine($"Creating {categoriesToCreate} additional categories.");
 
         // Список категорій для створення
-        var categoryNames = new List<string>
+        var categoryNames = new Dictionary<string, Dictionary<string, List<string>>>
         {
-            "Ноутбуки та комп'ютери", "Смартфони, ТВ і електроніка", "Побутова техніка",
-            "Товари для дому", "Дача, сад і город", "Спорт і хобі", "Краса та здоров'я", "Одяг, взуття та прикраси"
-        };
-
-        var subCategoryNames = new List<List<string>>
-        {
-            new List<string> {
-                "Ноутбуки", "Стаціонарні комп'ютери", "Монітори", "Комплектуючі", "Аксесуари"
+            {
+                "Ноутбуки та комп'ютери", new Dictionary<string, List<string>>
+                {
+                    { "Ноутбуки",
+                        new List<string> {
+                            "Геймерські ноутбуки",
+                            "Бізнес-ноутбуки",
+                            "Монітори 4K",
+                            "Відеокарти",
+                            "Клавіатури та миші" } },
+                    { "Стаціонарні комп'ютери",
+                        new List<string> {
+                            "Системні блоки",
+                            "Монітори",
+                            "Клавіатури та миші" } },
+                    { "Комплектуючі",
+                        new List<string> {
+                            "Материнські плати",
+                            "Процесори",
+                            "Оперативна пам'ять" } },
+                    { "Аксесуари",
+                        new List<string> {
+                            "Мишки",
+                            "Клавіатури",
+                            "Навушники" }
+                    }
+                }
             },
-            new List<string> {
-                "Смартфони", "Планшети", "Телевізори", "Аудіо та відео", "Аксесуари"
+            {
+                "Смартфони, ТВ і електроніка", new Dictionary<string, List<string>>
+                {
+                    { "Смартфони",
+                        new List<string> {
+                            "Флагманські смартфони",
+                            "Бюджетні смартфони",
+                            "OLED телевізори",
+                            "Bluetooth навушники",
+                            "Зарядні пристрої" } },
+                    { "Планшети",
+                        new List<string> {
+                            "Android планшети",
+                            "iPad" } },
+                    { "Телевізори",
+                        new List<string> {
+                            "Smart TV",
+                            "4K телевізори" } },
+                    { "Аудіо та відео",
+                        new List<string> {
+                            "Аудіосистеми",
+                            "Проектори" } },
+                    { "Аксесуари",
+                        new List<string> {
+                            "Кабелі",
+                            "Зарядні пристрої" } }
+                }
             },
-            new List<string> {
-                "Холодильники", "Пральні машини", "Посудомийні машини", "Кухонна техніка", "Аксесуари"
+            {
+                "Побутова техніка", new Dictionary<string, List<string>>
+                {
+                    { "Холодильники",
+                        new List<string> {
+                            "Смарт-холодильники",
+                            "Холодильники з морозильною камерою" } },
+                    { "Пральні машини",
+                        new List<string> {
+                            "Пральні машини з сушкою",
+                            "Автоматичні пральні машини" } },
+                    { "Посудомийні машини",
+                        new List<string> {
+                            "Компактні посудомийні машини",
+                            "Посудомийні машини з сушкою" } },
+                    { "Кухонна техніка",
+                        new List<string> {
+                            "Кухонні комбайни",
+                            "Мікрохвильові печі" } },
+                    { "Аксесуари",
+                        new List<string> {
+                            "Кухонне приладдя",
+                            "Посуд" } }
+                }
             },
-            new List<string> {
-                "Меблі для вітальні", "Меблі для спальні", "Кухонні меблі", "Офісні меблі", "Аксесуари"
+            {
+                "Товари для дому", new Dictionary<string, List<string>>
+                {
+                    { "Меблі для вітальні",
+                        new List<string> {
+                            "Дивани",
+                            "Крісла",
+                            "Стільці" } },
+                    { "Меблі для спальні",
+                        new List<string> {
+                            "Ліжка",
+                            "Шафи",
+                            "Комоди" } },
+                    { "Кухонні меблі",
+                        new List<string> {
+                            "Кухонні столи",
+                            "Кухонні шафи" } },
+                    { "Офісні меблі",
+                        new List<string> {
+                            "Офісні столи",
+                            "Офісні стільці" } },
+                    { "Аксесуари",
+                        new List<string> {
+                            "Декор для дому",
+                            "Освітлення" }
+                    }
+                }
             },
-            new List<string> {
-                "Іграшки", "Книги", "Спортивний інвентар", "Садовий інвентар", "Аксесуари"
+            {
+                "Дача, сад і город", new Dictionary<string, List<string>>
+                {
+                    { "Іграшки",
+                        new List<string> {
+                            "Конструктори",
+                            "Плюшеві іграшки" } },
+                    { "Книги",
+                        new List<string> {
+                            "Художня література",
+                            "Навчальна література" } },
+                    { "Спортивний інвентар",
+                        new List<string> {
+                            "Футбольні м'ячі",
+                            "Баскетбольні м'ячі" } },
+                    { "Садовий інвентар",
+                        new List<string> {
+                            "Садові інструменти",
+                            "Грядки та горщики" } },
+                    { "Аксесуари",
+                        new List<string> {
+                            "Садові меблі",
+                            "Освітлення для саду" }
+                    }
+                }
             },
-            new List<string> {
-                "Спортивний одяг", "Спортивне взуття", "Спортивні аксесуари", "Хобі та творчість", "Аксесуари"
+            {
+                "Спорт і хобі", new Dictionary<string, List<string>>
+                {
+                    { "Спортивний одяг",
+                        new List<string> {
+                            "Футболки",
+                            "Шорти",
+                            "Спортивні костюми" } },
+                    { "Спортивне взуття",
+                        new List<string> {
+                            "Кросівки",
+                            "Бутси" } },
+                    { "Спортивні аксесуари",
+                        new List<string> {
+                            "Рюкзаки",
+                            "Гамаші" } },
+                    { "Хобі та творчість",
+                        new List<string> {
+                            "Набори для малювання",
+                            "Книги з рукоділля" } },
+                    { "Аксесуари",
+                        new List<string> {
+                            "Спортивні сумки",
+                            "Годинники" }
+                    }
+                }
             },
-            new List<string> {
-                "Косметика", "Парфуми", "Засоби гігієни", "Вітаміни та добавки", "Аксесуари"
+            {
+                "Краса та здоров'я", new Dictionary<string, List<string>>
+                {
+                    { "Косметика",
+                        new List<string> {
+                            "Макіяж",
+                            "Догляд за шкірою" } },
+                    { "Парфуми",
+                        new List<string> {
+                            "Чоловічі парфуми",
+                            "Жіночі парфуми" } },
+                    { "Засоби гігієни",
+                        new List<string> {
+                            "Зубні пасти",
+                            "Шампуні" } },
+                    { "Вітаміни та добавки",
+                        new List<string> {
+                            "Вітамінні комплекси",
+                            "БАДи" } },
+                    { "Аксесуари",
+                        new List<string> {
+                            "Косметички",
+                            "Гребінці" }
+                    }
+                }
             },
-            new List<string> {
-                "Жіночий одяг", "Чоловічий одяг", "Дитячий одяг", "Взуття", "Прикраси"
+            {
+                "Одяг, взуття та прикраси", new Dictionary<string, List<string>>
+                {
+                    { "Жіночий одяг",
+                        new List<string> {
+                            "Сукні",
+                            "Блузи",
+                            "Спідниці" } },
+                    { "Чоловічий одяг",
+                        new List<string> {
+                            "Сорочки",
+                            "Штани",
+                            "Куртки" } },
+                    { "Дитячий одяг",
+                        new List<string> {
+                            "Дитячі сукні",
+                            "Дитячі штани" } },
+                    { "Взуття",
+                        new List<string> {
+                            "Черевики",
+                            "Кросівки" } },
+                    { "Прикраси",
+                        new List<string> {
+                            "Кільця",
+                            "Браслети" }
+                    }
+                }
             }
-        };
-
-        var subsubCategoryNames = new List<List<string>>
-        {
-            new List<string>
-            {
-                "Геймерські ноутбуки", "Бізнес-ноутбуки", "Монітори 4K", "Відеокарти", "Клавіатури та миші"
-            },
-            new List<string>
-            {
-                "Флагманські смартфони", "Бюджетні смартфони", "OLED телевізори", "Bluetooth навушники", "Зарядні пристрої"
-            },
-            new List<string>
-            {
-                "Смарт-холодильники", "Пральні машини з сушкою", "Кухонні комбайни", "Мікрохвильові печі", "Посудомийні засоби"
-            },
         };
 
 
@@ -308,9 +478,10 @@ public class DatabaseSeeder
 
         for (int i = 0; i < categoriesToCreate; i++)
         {
-            var name = categoryNames[i];
+            var categoryName = categoryNames.Keys.ElementAt(i);
+            var subCategories = categoryNames[categoryName];
             // Створюємо слаг, який відповідає регулярному виразу ^[a-z0-9-]+$
-            var slugValue = Regex.Replace(name.ToLower(), @"[^a-z0-9-]", "-");
+            var slugValue = Regex.Replace(categoryName.ToLower(), @"[^a-z0-9-]", "-");
             // Замінюємо множинні дефіси на один
             slugValue = Regex.Replace(slugValue, @"-+", "-");
             // Видаляємо дефіси на початку та в кінці
@@ -321,76 +492,69 @@ public class DatabaseSeeder
                 slugValue = "category-" + i;
             }
             var slug = new Slug(slugValue);
-
             // Створюємо категорію без parentId
             var category = new Category(
-                name: name,
+                name: categoryName,
                 slug: slug,
-                description: $"Категорія для товарів типу {name.ToLower()}",
+                description: $"Категорія для товарів типу {categoryName.ToLower()}",
                 meta: new Meta(
-                    title: $"{name} - Найкращі товари",
-                    description: $"Широкий вибір товарів у категорії {name.ToLower()}"
+                    title: $"{categoryName} - Найкращі товари",
+                    description: $"Широкий вибір товарів у категорії {categoryName.ToLower()}"
                 )
             );
-
             newCategories.Add(category);
-        }
-        // Додаємо підкатегорії, якщо є
-        for (int i = 0; i < newCategories.Count; i++)
-        {
-            var category = newCategories[i];
-            if (i < subCategoryNames.Count)
+            // Додаємо підкатегорії, якщо є
+            foreach (var subCategory in subCategories)
             {
-                foreach (var subCategoryName in subCategoryNames[i])
+                // Створюємо слаг для підкатегорії
+                var subSlugValue = Regex.Replace(subCategory.Key.ToLower(), @"[^a-z0-9-]", "-");
+                subSlugValue = Regex.Replace(subSlugValue, @"-+", "-").Trim('-');
+                if (string.IsNullOrEmpty(subSlugValue))
                 {
-                    // Створюємо слаг для підкатегорії
-                    var subSlugValue = Regex.Replace(subCategoryName.ToLower(), @"[^a-z0-9-]", "-");
-                    subSlugValue = Regex.Replace(subSlugValue, @"-+", "-").Trim('-');
-                    if (string.IsNullOrEmpty(subSlugValue))
+                    subSlugValue = "subcategory-" + i;
+                }
+                var subSlug = new Slug(subSlugValue);
+
+                // Створюємо підкатегорію
+                var subCategoryEntity = new Category(
+                    name: subCategory.Key,
+                    slug: subSlug,
+                    description: $"Підкатегорія для товарів типу {subCategory.Key.ToLower()}",
+                    parentId: category.Id,
+                    meta: new Meta(
+                        title: $"{subCategory} - Найкращі товари",
+                        description: $"Широкий вибір товар, у підкатегорії {subCategory.Key.ToLower()}",
+                        image: new Url($"https://example.com/images/categories/{subSlug.Value}.jpg")
+                    ));
+                newCategories.Add(subCategoryEntity);
+                // Додаємо підпідкатегорії, якщо є
+                if (subCategory.Value != null && subCategory.Value.Count > 0)
+                {
+                    foreach (var subsubCategoryName in subCategory.Value)
                     {
-                        subSlugValue = "subcategory-" + i;
-                    }
-                    var subSlug = new Slug(subSlugValue);
-                    // Створюємо підкатегорію
-                    var subCategory = new Category(
-                        name: subCategoryName,
-                        slug: subSlug,
-                        description: $"Підкатегорія для товарів типу {subCategoryName.ToLower()}",
-                        parentId: category.Id,
-                        meta: new Meta(
-                            title: $"{subCategoryName} - Найкращі товари",
-                            description: $"Широкий вибір товарів у підкатегорії {subCategoryName.ToLower()}"
-                        )
-                    );
-                    newCategories.Add(subCategory);
-                    // Додаємо підпідкатегорії, якщо є
-                    if (i < subsubCategoryNames.Count && i < subsubCategoryNames[i].Count)
-                    {
-                        foreach (var subsubCategoryName in subsubCategoryNames[i])
+                        // Створюємо слаг для підпідкатегорії
+                        var subsubSlugValue = Regex.Replace(subsubCategoryName.ToLower(), @"[^a-z0-9-]", "-");
+                        subsubSlugValue = Regex.Replace(subsubSlugValue, @"-+", "-").Trim('-');
+                        if (string.IsNullOrEmpty(subsubSlugValue))
                         {
-                            // Створюємо слаг для підпідкатегорії
-                            var subsubSlugValue = Regex.Replace(subsubCategoryName.ToLower(), @"[^a-z0-9-]", "-");
-                            subsubSlugValue = Regex.Replace(subsubSlugValue, @"-+", "-").Trim('-');
-                            if (string.IsNullOrEmpty(subsubSlugValue))
-                            {
-                                subsubSlugValue = "subsubcategory-" + i;
-                            }
-                            var subsubSlug = new Slug(subsubSlugValue);
-                            // Створюємо підпідкатегорію
-                            var subsubCategory = new Category(
-                                name: subsubCategoryName,
-                                slug: subsubSlug,
-                                description: $"Підпідкатегорія для товарів типу {subsubCategoryName.ToLower()}",
-                                parentId: category.Id,
-                                meta: new Meta(
-                                    title: $"{subsubCategoryName} - Найкращі товари",
-                                    description: $"Широкий вибір товарів у підпідкатегорії {subsubCategoryName.ToLower()}"
-                                )
-                                );
-                            newCategories.Add(subsubCategory);
+                            subsubSlugValue = "subsubcategory-" + i;
                         }
+                        var subsubSlug = new Slug(subsubSlugValue);
+                        // Створюємо підпідкатегорію
+                        var subsubCategory = new Category(
+                            name: subsubCategoryName,
+                            slug: subsubSlug,
+                            description: $"Підпідкатегорія для товарів типу {subsubCategoryName.ToLower()}",
+                            parentId: subCategoryEntity.Id,
+                            meta: new Meta(
+                                title: $"{subsubCategoryName} - Найкращі товари",
+                                description: $"Широкий вибір товарів у підпідкатегорії {subsubCategoryName.ToLower()}"
+                            )
+                        );
+                        newCategories.Add(subsubCategory);
                     }
                 }
+
             }
         }
 

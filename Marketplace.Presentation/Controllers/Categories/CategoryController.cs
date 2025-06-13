@@ -16,7 +16,28 @@ public class CategoryController : BasicApiController
         _mediator = mediator;
     }
 
-    [HttpGet]
+    [HttpGet("all")]
+    public async Task<IActionResult> GetAll(
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetAllCategoryQuery(
+            filter,
+            orderBy,
+            descending,
+            page,
+            pageSize);
+
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpGet("root")]
     public async Task<IActionResult> GetRootCategories(
         [FromQuery] string? filter = null,
         [FromQuery] string? orderBy = null,

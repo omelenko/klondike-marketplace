@@ -2,11 +2,12 @@ import apiClient from './api.service';
 
 class CategoryService {
   // Get all categories with optional filtering and pagination
-  async getAll(params = {}) 
+
+  async getAll(params = {})
   {
     try 
     {
-      return await apiClient.get('/categories', { params });
+      return await apiClient.get('/categories/all', { params });
     } 
     catch (error) 
     {
@@ -16,6 +17,48 @@ class CategoryService {
       if (error.response && error.response.status === 404) 
       {
         console.warn('Categories endpoint not found, trying admin endpoint');
+        return await apiClient.get('/admin/categories', { params });
+      }
+
+      throw error;
+    }
+  }
+
+  async getAllRootCategories(params = {}) 
+  {
+    try 
+    {
+      return await apiClient.get('/categories/root', { params });
+    } 
+    catch (error) 
+    {
+      console.error('Error fetching categories:', error);
+
+      // If the endpoint doesn't exist, try the admin endpoint
+      if (error.response && error.response.status === 404) 
+      {
+        console.warn('Categories endpoint not found, trying admin endpoint');
+        return await apiClient.get('/admin/categories', { params });
+      }
+
+      throw error;
+    }
+  }
+
+  async getSubCategories(slug, params = {}) 
+  {
+    try 
+    {
+      return await apiClient.get(`/categories/${slug}/subcategories`, { params });
+    } 
+    catch (error) 
+    {
+      console.error('Error fetching subcategories:', error);
+
+      // If the endpoint doesn't exist, try the admin endpoint
+      if (error.response && error.response.status === 404) 
+      {
+        console.warn('subcategories endpoint not found, trying admin endpoint');
         return await apiClient.get('/admin/categories', { params });
       }
 

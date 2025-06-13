@@ -73,8 +73,11 @@ export default {
       
       try 
       {
-        const response = await categoryService.getAll();
+        const params = { pageSize: 152};
+        const response = await categoryService.getAll(params);
         categories.value = response.data.data || [];
+        console.log("category menu");
+        console.log(response);
         
         // Select the first category by default if available
         if (categories.value.length > 0 && !selectedCategory.value) {
@@ -132,42 +135,6 @@ export default {
           groups[child.name] = childItems;
         }
       });
-      
-      // If no groups were created (no grandchildren), create groups based on direct children
-      if (Object.keys(groups).length === 0) {
-        // Special case for "Ноутбуки та комп'ютери"
-        if (selectedCategory.value.name === 'Ноутбуки та комп\'ютери') {
-          // Find the "Ноутбуки" category
-          const laptopsCategory = directChildren.find(c => c.name === 'Ноутбуки');
-          if (laptopsCategory) {
-            // Get all laptop brands
-            const laptopBrands = categories.value.filter(c => c.parentId === laptopsCategory.id);
-            groups['Ноутбуки'] = laptopBrands;
-          }
-          
-          // Find the "Комп'ютери" category
-          const computersCategory = directChildren.find(c => c.name === 'Комп\'ютери');
-          if (computersCategory) {
-            // Get all computer subcategories
-            const computerItems = categories.value.filter(c => c.parentId === computersCategory.id);
-            groups['Комп\'ютери'] = computerItems;
-          }
-        } 
-        // Special case for "Смартфони, ТВ і електроніка"
-        else if (selectedCategory.value.name === 'Смартфони, ТВ і електроніка') {
-          // Find the "Планшети" category
-          const tabletsCategory = directChildren.find(c => c.name === 'Планшети');
-          if (tabletsCategory) {
-            // Get all tablet brands
-            const tabletBrands = categories.value.filter(c => c.parentId === tabletsCategory.id);
-            groups['Планшети'] = tabletBrands;
-          }
-        }
-        // For other categories or if special cases didn't create groups
-        if (Object.keys(groups).length === 0) {
-          groups[selectedCategory.value.name] = directChildren;
-        }
-      }
       
       return groups;
     });
@@ -251,26 +218,24 @@ export default {
 
 .category-menu-content {
   display: flex;
-  height: 500px;
+  height: 450px;
 }
 
 .category-menu-sidebar {
   width: 300px;
-  background-color: #f5f5f5;
-  border-right: 1px solid #e0e0e0;
   overflow-y: auto;
 }
 
 .category-list {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 15px 0 15px 15px;
 }
 
 .category-item {
   display: flex;
   align-items: center;
-  padding: 12px 20px;
+  padding: 6px 20px;
   cursor: pointer;
   transition: background-color 0.2s;
   position: relative;
@@ -328,13 +293,13 @@ export default {
 
 .subcategory-group {
   width: 33.33%;
-  padding: 0 15px 30px 0;
+  padding: 0 15px 20px 0;
 }
 
 .subcategory-group-title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
-  margin-bottom: 15px;
+  margin-bottom: 5px;
   color: #333;
 }
 
@@ -345,7 +310,7 @@ export default {
 }
 
 .subcategory-item {
-  margin-bottom: 10px;
+  margin-bottom: 3px;
 }
 
 .subcategory-link {
