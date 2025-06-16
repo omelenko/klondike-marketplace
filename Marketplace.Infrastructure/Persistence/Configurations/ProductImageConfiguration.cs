@@ -19,7 +19,7 @@ class ProductImageConfiguration : IEntityTypeConfiguration<ProductImage>
             .IsRequired();
 
         builder.HasOne(pi => pi.Product)
-            .WithMany(/*p => p.ProductImages*/)
+            .WithMany(p => p.Images)
             .HasForeignKey(pi => pi.ProductId)
             .OnDelete(DeleteBehavior.Cascade);
 
@@ -27,5 +27,22 @@ class ProductImageConfiguration : IEntityTypeConfiguration<ProductImage>
             .HasConversion(i => i.Value, a => new Url(a))
             .HasMaxLength(255)
             .IsRequired();
+
+        builder.Property(pi => pi.Order)
+            .HasDefaultValue(0);
+
+        builder.Property(pi => pi.IsMain)
+            .HasDefaultValue(false);
+
+        builder.Property(pi => pi.AltText)
+            .HasMaxLength(255)
+            .IsRequired(false);
+
+        builder.Property(pi => pi.CreatedAt)
+            .IsRequired();
+
+        // Index for better performance
+        builder.HasIndex(pi => new { pi.ProductId, pi.Order });
+        builder.HasIndex(pi => new { pi.ProductId, pi.IsMain });
     }
 }

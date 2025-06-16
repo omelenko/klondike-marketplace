@@ -16,7 +16,7 @@ public class PaymentMappingProfile : Profile
             .ForMember(dest => dest.PaymentMethod, opt => opt.MapFrom(src => src.PaymentMethod))
             .ForMember(dest => dest.Amount, opt => opt.MapFrom(src => new Money(src.AmountAmount, src.AmountCurrency)))
             .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status))
-            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now))
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow))
             .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore());  // Не мапимо UpdatedAt, бо воно буде null при створенні.
 
 

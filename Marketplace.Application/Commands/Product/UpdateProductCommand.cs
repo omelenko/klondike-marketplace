@@ -1,4 +1,5 @@
 ﻿using Marketplace.Domain.Entities;
+using Marketplace.Domain.ValueObjects;
 using MediatR;
 
 namespace Marketplace.Application.Commands.Product;
@@ -8,8 +9,8 @@ public record UpdateProductCommand(
     string? Name,
     string? Slug,
     string? Description,
-    string? PriceCurrency,
-    string? PriceAmount,
+    Currency? PriceCurrency,
+    decimal? PriceAmount,
     uint? Stock,
     Guid? CategoryId,
     Dictionary<string, string>? Attributes,

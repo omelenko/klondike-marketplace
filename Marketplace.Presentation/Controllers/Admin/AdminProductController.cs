@@ -27,9 +27,27 @@ public class AdminProductController : BasicApiController
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] PaginationRequest request,
+        [FromQuery] string? status = null,
+        [FromQuery] Guid? categoryId = null,
+        [FromQuery] string? stock = null,
         CancellationToken cancellationToken = default)
     {
-        var query = new GetAllProductQuery(request.Filter, request.OrderBy, request.Descending, request.Page, request.PageSize);
+        // Parse status if provided
+        Domain.Entities.ProductStatus? productStatus = null;
+        if (!string.IsNullOrEmpty(status) && Enum.TryParse<Domain.Entities.ProductStatus>(status, true, out var parsedStatus))
+        {
+            productStatus = parsedStatus;
+        }
+
+        var query = new GetAllProductQuery(
+            request.Filter,
+            request.OrderBy,
+            request.Descending,
+            request.Page,
+            request.PageSize,
+            productStatus,
+            categoryId,
+            stock);
         var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(response);
@@ -42,6 +60,17 @@ public class AdminProductController : BasicApiController
         var response = await _mediator.Send(query, cancellationToken);
 
         return response != null ? Ok(response) : NotFound(ApiResponse.Failure("Продукт не знайдено."));
+    }
+
+    [HttpGet("{id}/with-images")]
+    public async Task<IActionResult> GetByIdWithImages([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetProductWithImagesQuery(id);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null
+            ? Ok(ApiResponse<ProductWithImagesResponse>.SuccessWithData(response))
+            : NotFound(ApiResponse.Failure("Продукт не знайдено."));
     }
 
     [HttpPost]
@@ -84,24 +113,132 @@ public class AdminProductController : BasicApiController
     }
 
     [HttpPost("{id}/images")]
-    public async Task<IActionResult> UploadImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
+    public async Task<IActionResult> UploadImages([FromRoute] Guid id, IFormFileCollection images, CancellationToken cancellationToken)
     {
-        // Перевіряємо, чи продукт існує
-        var productQuery = new GetProductQuery(id);
-        var product = await _mediator.Send(productQuery, cancellationToken);
-
-        if (product == null)
+        try
         {
-            return NotFound(ApiResponse.Failure("Продукт не знайдено."));
+            // Debug logging
+            Console.WriteLine($"Received request to upload images for product {id}");
+            Console.WriteLine($"Number of files received: {images?.Count ?? 0}");
+
+            if (images == null || images.Count == 0)
+            {
+                return BadRequest(ApiResponse.Failure("Не вибрано жодного файлу для завантаження."));
+            }
+
+            // Validate file types and sizes
+            var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp", "image/jfif" };
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp", ".jfif" };
+            var maxFileSize = 5 * 1024 * 1024; // 5MB
+
+            foreach (var file in images)
+            {
+                var fileExtension = Path.GetExtension(file.FileName).ToLower();
+                var isValidType = allowedTypes.Contains(file.ContentType.ToLower()) || allowedExtensions.Contains(fileExtension);
+
+                if (!isValidType)
+                {
+                    return BadRequest(ApiResponse.Failure($"Файл {file.FileName} має недопустимий тип. Дозволені типи: JPEG, JPG, PNG, GIF, WebP, JFIF."));
+                }
+
+                if (file.Length > maxFileSize)
+                {
+                    return BadRequest(ApiResponse.Failure($"Файл {file.FileName} занадто великий. Максимальний розмір: 5MB."));
+                }
+            }
+
+            // Перевіряємо, чи продукт існує
+            var productQuery = new GetProductQuery(id);
+            var product = await _mediator.Send(productQuery, cancellationToken);
+
+            if (product == null)
+            {
+                return NotFound(ApiResponse.Failure("Продукт не знайдено."));
+            }
+
+            // Створюємо команду для завантаження кількох зображень
+            var command = new UploadMultipleProductImagesCommand(id, images);
+            var results = await _mediator.Send(command, cancellationToken);
+
+            return Ok(ApiResponse<List<ProductImageResponse>>.SuccessWithData(results, "Зображення успішно завантажено."));
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error uploading images: {ex.Message}");
+            Console.WriteLine($"Stack trace: {ex.StackTrace}");
+            return BadRequest(ApiResponse.Failure($"Помилка завантаження зображень: {ex.Message}"));
+        }
+    }
 
-        // Створюємо команду для завантаження зображення
-        var command = new UploadProductImageCommand(id, image);
-        var result = await _mediator.Send(command, cancellationToken);
+    [HttpPost("{id}/images/single")]
+    public async Task<IActionResult> UploadSingleImage([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Console.WriteLine($"Received request to upload single image for product {id}");
+            Console.WriteLine($"Content-Type: {Request.ContentType}");
+            Console.WriteLine($"Content-Length: {Request.ContentLength}");
 
-        return result != null
-            ? Ok(ApiResponse<Guid>.SuccessWithData(result.Id, "Зображення успішно завантажено."))
-            : BadRequest(ApiResponse.Failure("Не вдалося завантажити зображення."));
+            // Check if request has form content
+            if (!Request.HasFormContentType)
+            {
+                return BadRequest(ApiResponse.Failure("Request must be multipart/form-data"));
+            }
+
+            // Read form data
+            var form = await Request.ReadFormAsync(cancellationToken);
+            var image = form.Files.FirstOrDefault();
+
+            if (image == null)
+            {
+                return BadRequest(ApiResponse.Failure("Не вибрано файл для завантаження."));
+            }
+
+            Console.WriteLine($"File: {image.FileName}, Size: {image.Length}, ContentType: {image.ContentType}");
+
+            // Validate file type and size
+            var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp", "image/jfif" };
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp", ".jfif" };
+            var maxFileSize = 5 * 1024 * 1024; // 5MB
+
+            var fileExtension = Path.GetExtension(image.FileName).ToLower();
+            var isValidType = allowedTypes.Contains(image.ContentType.ToLower()) || allowedExtensions.Contains(fileExtension);
+
+            if (!isValidType)
+            {
+                return BadRequest(ApiResponse.Failure($"Файл {image.FileName} має недопустимий тип. Дозволені типи: JPEG, JPG, PNG, GIF, WebP, JFIF."));
+            }
+
+            if (image.Length > maxFileSize)
+            {
+                return BadRequest(ApiResponse.Failure($"Файл {image.FileName} занадто великий. Максимальний розмір: 5MB."));
+            }
+
+            // Перевіряємо, чи продукт існує
+            var productQuery = new GetProductQuery(id);
+            var product = await _mediator.Send(productQuery, cancellationToken);
+
+            if (product == null)
+            {
+                return NotFound(ApiResponse.Failure("Продукт не знайдено."));
+            }
+
+            // Створюємо команду для завантаження одного зображення
+            var command = new UploadProductImageCommand(id, image);
+            var result = await _mediator.Send(command, cancellationToken);
+
+            Console.WriteLine($"Upload result: Id={result.Id}, FileUrl={result.FileUrl}");
+
+            return result != null
+                ? Ok(ApiResponse<Guid>.SuccessWithData(result.Id, "Зображення успішно завантажено."))
+                : BadRequest(ApiResponse.Failure("Не вдалося завантажити зображення."));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error uploading single image: {ex.Message}");
+            Console.WriteLine($"Stack trace: {ex.StackTrace}");
+            return BadRequest(ApiResponse.Failure($"Помилка завантаження зображення: {ex.Message}"));
+        }
     }
 
     [HttpDelete("{productId}/images/{imageId}")]
@@ -121,6 +258,17 @@ public class AdminProductController : BasicApiController
         var result = await _mediator.Send(command, cancellationToken);
 
         return result ? NoContent() : NotFound(ApiResponse.Failure("Зображення не знайдено."));
+    }
+
+    [HttpPatch("{productId}/images/{imageId}/main")]
+    public async Task<IActionResult> SetMainImage([FromRoute] Guid productId, [FromRoute] Guid imageId, CancellationToken cancellationToken)
+    {
+        var command = new SetMainProductImageCommand(productId, imageId);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result
+            ? Ok(ApiResponse.SuccessResponse("Головне зображення встановлено."))
+            : BadRequest(ApiResponse.Failure("Не вдалося встановити головне зображення."));
     }
     [HttpPost("{id}/meta-image")]
     public async Task<IActionResult> UploadMetaImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
@@ -239,5 +387,48 @@ public class AdminProductController : BasicApiController
         return Ok(ApiResponse<object>.SuccessWithData(
             new { rejectedCount = result },
             $"Успішно відхилено {result} продуктів."));
+    }
+
+    // Simple test endpoint for file upload
+    [HttpPost("test-upload")]
+    [AllowAnonymous]
+    public async Task<IActionResult> TestUpload()
+    {
+        try
+        {
+            Console.WriteLine("=== TEST UPLOAD START ===");
+            Console.WriteLine($"Content-Type: {Request.ContentType}");
+            Console.WriteLine($"Content-Length: {Request.ContentLength}");
+            Console.WriteLine($"Has Form Content: {Request.HasFormContentType}");
+
+            if (!Request.HasFormContentType)
+            {
+                return BadRequest(new { error = "Request must be multipart/form-data" });
+            }
+
+            var form = await Request.ReadFormAsync();
+            var file = form.Files.FirstOrDefault();
+
+            if (file == null)
+            {
+                return BadRequest(new { error = "No file provided" });
+            }
+
+            Console.WriteLine($"File received: {file.FileName}, {file.ContentType}, {file.Length} bytes");
+
+            return Ok(new
+            {
+                success = true,
+                fileName = file.FileName,
+                contentType = file.ContentType,
+                size = file.Length,
+                message = "File received successfully"
+            });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Test upload error: {ex.Message}");
+            return BadRequest(new { error = ex.Message });
+        }
     }
 }

@@ -8,7 +8,7 @@ using Humanizer;
 namespace Marketplace.Domain.ValueObjects;
 public enum Currency
 {
-    HRN,
+    UAH,
     USD,
     EUR
 }

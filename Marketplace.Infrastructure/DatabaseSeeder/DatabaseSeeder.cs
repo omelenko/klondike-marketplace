@@ -630,10 +630,11 @@ public class DatabaseSeeder
         // Знаходимо адміністратора для затвердження
         var admin = users.FirstOrDefault(u => u.Role == Role.Admin);
 
-        // Встановлюємо деякі компанії як затверджені та рекомендовані
+        // Встановлюємо всі компанії як затверджені (за сценарієм незатверджених компаній не може бути)
         foreach (var company in newCompanies)
         {
-            if (new Random().Next(100) < 70 && admin != null) // 70% компаній затверджені
+            // Всі компанії затверджені за замовчуванням
+            if (admin != null)
             {
                 company.ApprovedAt = DateTime.UtcNow;
                 company.ApprovedByUserId = admin.Id;
@@ -727,7 +728,7 @@ public class DatabaseSeeder
                     name: productName,
                     slug: slug,
                     description: f.Commerce.ProductDescription(),
-                    price: new Money(f.Random.Decimal(100, 10000), Currency.HRN),
+                    price: new Money(f.Random.Decimal(100, 10000), Currency.UAH),
                     stock: (uint)f.Random.Number(1, 100),
                     categoryId: category.Id,
                     attributes: attributes,
@@ -973,17 +974,17 @@ public class DatabaseSeeder
         var shippingMethods = new List<ShippingMethod>
         {
             new ShippingMethod(
-                price: new Money(100, Currency.HRN),
+                price: new Money(100, Currency.UAH),
                 estimatedDays: 3,
                 name: Name.NovaPoshta
             ),
             new ShippingMethod(
-                price: new Money(150, Currency.HRN),
+                price: new Money(150, Currency.UAH),
                 estimatedDays: 1,
                 name: Name.Courier
             ),
             new ShippingMethod(
-                price: new Money(0.01m, Currency.HRN),
+                price: new Money(0.01m, Currency.UAH),
                 estimatedDays: 1,
                 name: Name.SelfPickup
             )
@@ -1110,7 +1111,7 @@ public class DatabaseSeeder
                 var shippingMethod = f.PickRandom(shippingMethods);
 
                 // Генеруємо випадкову суму замовлення
-                var totalPrice = new Money(f.Random.Decimal(100, 10000), Currency.HRN);
+                var totalPrice = new Money(f.Random.Decimal(100, 10000), Currency.UAH);
 
                 // Генеруємо випадковий статус замовлення
                 var orderStatus = f.PickRandom<OrderStatus>();
@@ -1170,7 +1171,7 @@ public class DatabaseSeeder
                 // Створюємо нову ціну, оскільки ціна продукту може бути не ініціалізована правильно
                 var price = new Money(
                     amount: f.Random.Decimal(100, 10000), // Від 100 до 10000 грн
-                    currency: Currency.HRN
+                    currency: Currency.UAH
                 );
 
                 // Створюємо елемент замовлення

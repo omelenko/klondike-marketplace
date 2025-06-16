@@ -60,8 +60,8 @@ public class GetSellerOrderAnalyticsQueryHandler : IRequestHandler<GetSellerOrde
                 ShippedOrders = 0,
                 DeliveredOrders = 0,
                 CancelledOrders = 0,
-                TotalRevenue = new Money(0, Currency.HRN),
-                AverageOrderValue = new Money(0, Currency.HRN),
+                TotalRevenue = new Money(0, Currency.UAH),
+                AverageOrderValue = new Money(0, Currency.UAH),
                 OrdersByStatus = new Dictionary<string, int>(),
                 RevenueByStatus = new Dictionary<string, Money>(),
                 OrdersByMonth = new Dictionary<string, int>(),
@@ -123,7 +123,7 @@ public class GetSellerOrderAnalyticsQueryHandler : IRequestHandler<GetSellerOrde
     private Money CalculateTotalRevenue(IEnumerable<Domain.Entities.OrderItem> orderItems)
     {
         if (!orderItems.Any())
-            return new Money(0, Currency.HRN);
+            return new Money(0, Currency.UAH);
 
         // Групуємо елементи замовлень за валютою
         var revenueByOrderAndCurrency = orderItems
@@ -143,7 +143,7 @@ public class GetSellerOrderAnalyticsQueryHandler : IRequestHandler<GetSellerOrde
             .FirstOrDefault();
 
         if (revenueByOrderAndCurrency == null)
-            return new Money(0, Currency.HRN);
+            return new Money(0, Currency.UAH);
 
         return new Money(revenueByOrderAndCurrency.Revenue, revenueByOrderAndCurrency.Currency);
     }
@@ -151,7 +151,7 @@ public class GetSellerOrderAnalyticsQueryHandler : IRequestHandler<GetSellerOrde
     private Money CalculateAverageOrderValue(IEnumerable<Domain.Entities.OrderItem> orderItems)
     {
         if (!orderItems.Any())
-            return new Money(0, Currency.HRN);
+            return new Money(0, Currency.UAH);
 
         // Групуємо елементи замовлень за замовленням та валютою
         var revenueByOrderAndCurrency = orderItems
@@ -171,7 +171,7 @@ public class GetSellerOrderAnalyticsQueryHandler : IRequestHandler<GetSellerOrde
             .FirstOrDefault();
 
         if (revenueByOrderAndCurrency == null)
-            return new Money(0, Currency.HRN);
+            return new Money(0, Currency.UAH);
 
         return new Money(revenueByOrderAndCurrency.Revenue, revenueByOrderAndCurrency.Currency);
     }
@@ -204,7 +204,7 @@ public class GetSellerOrderAnalyticsQueryHandler : IRequestHandler<GetSellerOrde
             .FirstOrDefault();
 
         if (mostCommonCurrency == default)
-            mostCommonCurrency = Currency.HRN;
+            mostCommonCurrency = Currency.UAH;
 
         // Створюємо словник з виручкою за статусом
         var result = new Dictionary<string, Money>();
@@ -253,7 +253,7 @@ public class GetSellerOrderAnalyticsQueryHandler : IRequestHandler<GetSellerOrde
             .FirstOrDefault();
 
         if (mostCommonCurrency == default)
-            mostCommonCurrency = Currency.HRN;
+            mostCommonCurrency = Currency.UAH;
 
         // Отримуємо всі місяці в діапазоні
         var allMonths = orderItems

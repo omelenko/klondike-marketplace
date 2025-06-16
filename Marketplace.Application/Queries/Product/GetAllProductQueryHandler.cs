@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Marketplace.Application.Queries.Common;
 using Marketplace.Application.Responses;
+using Marketplace.Application.Services;
 using Marketplace.Domain.Repositories;
 using MediatR;
 using Microsoft.Extensions.Configuration;
@@ -13,55 +14,78 @@ public class GetAllProductQueryHandler :
     IRequestHandler<GetAllProductQuery, PaginatedResponse<ProductResponse>>
 {
     private readonly IProductRepository _repository;
+    private readonly ICategoryRepository _categoryRepository;
+    private readonly ICategoryHierarchyService _categoryHierarchyService;
 
     public GetAllProductQueryHandler(
         IProductRepository repository,
+        ICategoryRepository categoryRepository,
         IConfiguration configuration,
-        IMapper mapper) : base(configuration, mapper)
+        IMapper mapper,
+        ICategoryHierarchyService categoryHierarchyService) : base(configuration, mapper)
     {
         _repository = repository;
+        _categoryRepository = categoryRepository;
+        _categoryHierarchyService = categoryHierarchyService;
     }
 
     public async Task<PaginatedResponse<ProductResponse>> Handle(GetAllProductQuery request, CancellationToken cancellationToken)
     {
-        // Створюємо фільтр
+        // Створюємо комбінований фільтр
         Expression<Func<Domain.Entities.Product, bool>>? filter = null;
 
-        if (!string.IsNullOrEmpty(request.Filter))
+        // Якщо вказана категорія, отримуємо всі її підкатегорії
+        List<Guid> categoryIds = new List<Guid>();
+        if (request.CategoryId.HasValue)
         {
-            filter = a => a.Slug.Value.Contains(request.Filter) ||
-                    a.Name.Contains(request.Filter) ||
-                    a.Status.ToString().Contains(request.Filter) ||
-                    //a.Attributes
-                    a.Description.Contains(request.Filter) ||
-                    a.Company.Name.Contains(request.Filter) ||
-                    a.Company.Slug.Value.Contains(request.Filter) ||
-                    a.Company.Address.City.Contains(request.Filter) ||
-                    a.Company.Address.Region.Contains(request.Filter) ||
-                    a.Company.Address.Street.Contains(request.Filter) ||
-                    a.Company.Address.PostalCode.Contains(request.Filter) ||
-                    a.Company.ContactEmail.Value.Contains(request.Filter) ||
-                    a.Company.ContactPhone.Value.Contains(request.Filter) ||
-                    a.Company.Description.Contains(request.Filter) ||
-                    a.Category.Name.Contains(request.Filter) ||
-                    a.Category.Slug.Value.Contains(request.Filter);
+            categoryIds.Add(request.CategoryId.Value);
+
+            // Отримуємо всі підкатегорії рекурсивно
+            var subcategories = await _categoryRepository.GetAllSubcategoriesRecursiveAsync(request.CategoryId.Value, cancellationToken);
+            categoryIds.AddRange(subcategories.Select(c => c.Id));
         }
 
-        // Отримуємо пагіновані дані
-        var pagedResult = await _repository.GetPagedAsync(
+        // Створюємо базовий фільтр без складних joins
+        filter = p =>
+            // Фільтр за статусом
+            (!request.Status.HasValue || p.Status == request.Status.Value) &&
+            // Фільтр за категорією (включаючи субкатегорії)
+            (!request.CategoryId.HasValue || categoryIds.Contains(p.CategoryId)) &&
+            // Фільтр за запасами
+            (string.IsNullOrEmpty(request.Stock) ||
+                (request.Stock == "in-stock" && p.Stock > 10) ||
+                (request.Stock == "low-stock" && p.Stock > 0 && p.Stock <= 10) ||
+                (request.Stock == "out-of-stock" && p.Stock == 0)) &&
+            // Простий текстовий пошук тільки по полях Product
+            (string.IsNullOrEmpty(request.Filter) ||
+                p.Name.Contains(request.Filter) ||
+                p.Description.Contains(request.Filter) ||
+                p.Slug.Value.Contains(request.Filter));
+
+        // Отримуємо пагіновані дані з ієрархією категорій
+        var pagedResult = await _repository.GetPagedWithCategoryHierarchyAsync(
             filter: filter,
             orderBy: request.OrderBy,
             descending: request.Descending,
             page: request.Page ?? 1,
             pageSize: request.PageSize ?? 15,
-            cancellationToken: cancellationToken,
-            includes: new Expression<Func<Domain.Entities.Product, object>>[] {
-                p => p.Company,
-                p => p.Category
-            }
+            cancellationToken: cancellationToken
         );
 
         // Створюємо пагіновану відповідь
-        return CreatePaginatedResponse(request, pagedResult, "products");
+        var response = CreatePaginatedResponse(request, pagedResult, "products");
+
+        // Оновлюємо CategoryName з ієрархією для кожного продукту
+        foreach (var productResponse in response.Data)
+        {
+            if (productResponse.CategoryId != Guid.Empty)
+            {
+                productResponse.CategoryName = await _categoryHierarchyService.GetCategoryHierarchyAsync(
+                    productResponse.CategoryId,
+                    cancellationToken);
+            }
+        }
+
+        return response;
     }
 }

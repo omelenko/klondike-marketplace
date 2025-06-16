@@ -32,20 +32,22 @@ public class AdminCompanyController : BasicApiController
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
         [FromQuery] bool? isFeatured = null,
+        [FromQuery] bool? isApproved = null,
         CancellationToken cancellationToken = default)
     {
-        // Завжди показуємо тільки схвалені компанії
+        // Для admin панелі показуємо всі компанії (схвалені та несхвалені)
+        // Якщо isApproved не вказано, показуємо всі
         var query = new GetAllCompanyQuery(
             filter,
             orderBy,
             descending,
             page,
             pageSize,
-            true, // isApproved завжди true
+            isApproved, // Дозволяємо фільтрувати за статусом схвалення
             isFeatured);
 
         var response = await _mediator.Send(query, cancellationToken);
-        return Ok(ApiResponse<PaginatedResponse<CompanyResponse>>.SuccessWithData(response));
+        return Ok(response); // Повертаємо дані напряму для сумісності з фронтендом
     }
 
     [HttpGet]

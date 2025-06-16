@@ -32,9 +32,9 @@ const formattedStatus = computed(() => {
   // Handle numeric status values
   if (typeof props.status === 'number') {
     switch (props.status) {
-      case 0: return props.type === 'product' ? 'Draft' : 'Pending';
-      case 1: return props.type === 'product' ? 'Active' : 'Approved';
-      case 2: return props.type === 'product' ? 'Inactive' : 'Rejected';
+      case 0: return props.type === 'product' ? 'Pending' : 'Pending';
+      case 1: return props.type === 'product' ? 'Approved' : 'Approved';
+      case 2: return props.type === 'product' ? 'Rejected' : 'Rejected';
       default: return props.status.toString();
     }
   }
@@ -43,9 +43,9 @@ const formattedStatus = computed(() => {
   if (props.type === 'product') {
     const status = props.status.toString().toLowerCase();
     switch (status) {
-      case 'pending': return 'Draft';
-      case 'approved': return 'Active';
-      case 'rejected': return 'Inactive';
+      case 'pending': return 'Pending';
+      case 'approved': return 'Approved';
+      case 'rejected': return 'Rejected';
       default: return props.status.toString();
     }
   }
@@ -152,15 +152,12 @@ const statusClass = computed(() => {
   // Product status classes
   if (props.type === 'product') {
     switch (status) {
-      case 'active':
       case 'approved':
       case '1':
         return 'is-success';
-      case 'draft':
       case 'pending':
       case '0':
         return 'is-warning';
-      case 'inactive':
       case 'rejected':
       case '2':
         return 'is-danger';

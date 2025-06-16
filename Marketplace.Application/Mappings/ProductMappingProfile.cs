@@ -22,7 +22,7 @@ namespace Marketplace.Application.Mappings
                 .ForMember(dest => dest.Attributes, opt => opt.MapFrom(src => src.Attributes))
                 .ForMember(dest => dest.Meta, opt => opt.MapFrom(src => new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage != null ? new Url(src.MetaImage) : null)))
                 .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid())) // генеруємо новий Id
-                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now)) // генеруємо час створення
+                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow)) // генеруємо час створення
                 .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => (DateTime?)null));
 
 
@@ -35,6 +35,7 @@ namespace Marketplace.Application.Mappings
                 .ForMember(dest => dest.PriceCurrency, opt => opt.MapFrom(src => src.Price.Currency))
                 .ForMember(dest => dest.Stock, opt => opt.MapFrom(src => src.Stock))
                 .ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
+                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : "Unknown"))
                 .ForMember(dest => dest.Attributes, opt => opt.MapFrom(src => src.Attributes))
                 .ForMember(dest => dest.MetaTitle, opt => opt.MapFrom(src => src.Meta.Title))
                 .ForMember(dest => dest.MetaImage, opt => opt.MapFrom(src => src.Meta.Image != null ? src.Meta.Image.Value : null))
@@ -51,6 +52,24 @@ namespace Marketplace.Application.Mappings
             //    .ForMember(dest => dest.Attributes, opt => opt.MapFrom(src => src.Attributes))
             //    .ForMember(dest => dest.Meta, opt => opt.MapFrom(src => new Meta(src.MetaTitle, src.MetaDescription, src.MetaImage)))
             //    .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => DateTime.Now)); // оновлюємо час останнього оновлення
+        }
+
+        private static string GetCategoryHierarchy(Category? category)
+        {
+            if (category == null)
+                return "Unknown";
+
+            var hierarchy = new List<string>();
+            var current = category;
+
+            // Збираємо ієрархію від поточної категорії до кореневої
+            while (current != null)
+            {
+                hierarchy.Insert(0, current.Name); // Вставляємо на початок для правильного порядку
+                current = current.Parent; // Переходимо до батьківської категорії
+            }
+
+            return string.Join(" > ", hierarchy);
         }
     }
 }

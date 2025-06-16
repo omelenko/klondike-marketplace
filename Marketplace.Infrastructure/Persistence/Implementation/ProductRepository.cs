@@ -144,4 +144,56 @@ public class ProductRepository : Repository<Product>, IProductRepository
             return await query.ToListAsync(cancellationToken);
         }
     }
+
+    public async Task<PagedResult<Product>> GetPagedWithCategoryHierarchyAsync(
+        Expression<Func<Product, bool>>? filter = null,
+        string? orderBy = null,
+        bool descending = false,
+        int page = 1,
+        int pageSize = 15,
+        CancellationToken cancellationToken = default)
+    {
+        IQueryable<Product> query = _dbSet
+            .Include(p => p.Company)
+            .Include(p => p.Category)
+                .ThenInclude(c => c.Parent);
+
+        // Застосовуємо фільтр
+        if (filter != null)
+        {
+            query = query.Where(filter);
+        }
+
+        // Отримуємо загальну кількість записів
+        int totalCount = await query.CountAsync(cancellationToken);
+
+        // Застосовуємо сортування
+        if (!string.IsNullOrEmpty(orderBy))
+        {
+            var normalizedOrderBy = NormalizePropertyName(orderBy);
+            query = descending
+                ? query.OrderByDescending(e => EF.Property<object>(e, normalizedOrderBy))
+                : query.OrderBy(e => EF.Property<object>(e, normalizedOrderBy));
+        }
+
+        // Застосовуємо пагінацію
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<Product>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize
+        };
+    }
+
+    private string NormalizePropertyName(string propertyName)
+    {
+        // Простий метод нормалізації назви властивості
+        return char.ToUpper(propertyName[0]) + propertyName.Substring(1);
+    }
 }

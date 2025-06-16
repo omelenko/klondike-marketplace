@@ -314,23 +314,33 @@ const fetchProduct = async () => {
 
 // Format currency
 const formatCurrency = (value) => {
+  if (!value || isNaN(value)) return '₴0.00';
+
   return new Intl.NumberFormat('uk-UA', {
     style: 'currency',
-    currency: 'UAH'
+    currency: 'UAH', // Display as UAH for user, but backend uses HRN
+    minimumFractionDigits: 2
   }).format(value);
 };
 
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A';
-  
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(new Date(dateString));
+  try {
+    // Handle backend date format: "2025-06-02 20:35:40.231835+03"
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat('uk-UA', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    }).format(date);
+  } catch (e) {
+    console.error('Error formatting date:', e, dateString);
+    return dateString;
+  }
 };
 
 // Get stock class

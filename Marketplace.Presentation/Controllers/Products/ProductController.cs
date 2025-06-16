@@ -26,9 +26,27 @@ public class ProductController : BasicApiController
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] PaginationRequest request,
+        [FromQuery] string? status = null,
+        [FromQuery] Guid? categoryId = null,
+        [FromQuery] string? stock = null,
         CancellationToken cancellationToken = default)
     {
-        var query = new GetAllProductQuery(request.Filter, request.OrderBy, request.Descending, request.Page, request.PageSize);
+        // Parse status if provided
+        Domain.Entities.ProductStatus? productStatus = null;
+        if (!string.IsNullOrEmpty(status) && Enum.TryParse<Domain.Entities.ProductStatus>(status, true, out var parsedStatus))
+        {
+            productStatus = parsedStatus;
+        }
+
+        var query = new GetAllProductQuery(
+            request.Filter,
+            request.OrderBy,
+            request.Descending,
+            request.Page,
+            request.PageSize,
+            productStatus,
+            categoryId,
+            stock);
         var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(response);

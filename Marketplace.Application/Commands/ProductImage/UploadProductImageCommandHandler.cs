@@ -14,65 +14,82 @@ namespace Marketplace.Application.Commands.ProductImage;
 public class UploadProductImageCommandHandler : IRequestHandler<UploadProductImageCommand, FileUploadResult>
 {
     private readonly string _baseUrl;
-    private readonly ICategoryRepository _categoryRepository;
+    private readonly IProductRepository _productRepository;
     private readonly IProductImageRepository _productImageRepository;
-    private readonly ICompanyRepository _companyRepository;
     private readonly IFileService _fileService;
     private readonly ILogger<UploadProductImageCommandHandler> _logger;
 
     public UploadProductImageCommandHandler(
         IConfiguration configuration,
-        ICategoryRepository categoryRepository,
-        IProductImageRepository productRepository,
-        ICompanyRepository companyRepository,
+        IProductRepository productRepository,
+        IProductImageRepository productImageRepository,
         IFileService fileService,
         ILogger<UploadProductImageCommandHandler> logger)
     {
         _baseUrl = configuration["Frontend:BaseUrl"]
             ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
-        _categoryRepository = categoryRepository;
-        _productImageRepository = productRepository;
-        _companyRepository = companyRepository;
+        _productRepository = productRepository;
+        _productImageRepository = productImageRepository;
         _fileService = fileService;
         _logger = logger;
     }
 
     public async Task<FileUploadResult> Handle(UploadProductImageCommand request, CancellationToken cancellationToken)
     {
-        var product = new Domain.Entities.ProductImage(productId: request.productId, new Url("http://example.com"));
-
-        // Завантажуємо файл
-        var file = await _fileService.SaveFileAsync(
-            request.File.OpenReadStream(),
-            request.File.FileName,
-            request.File.ContentType,
-            $"images/product/{request.productId}/{product.Id}",
-            cancellationToken);
-
-        var imageUrl = $"{_baseUrl}/{file}";
-
-        product.Update(new Url(imageUrl));
-
-
-        //var productImage = productImages.FirstOrDefault(x => x.Id == request.imageId);
-
-        //if (productImage == null)
-        //{
-        await _productImageRepository.AddAsync(product, cancellationToken);
-        //}
-        //else
-        //{
-        //    productImage.Update(new Url(imageUrl));
-        //    await _productImageRepository.UpdateAsync(productImage, cancellationToken);
-        //}
-
-        // Повертаємо результат
-        return new FileUploadResult
+        try
         {
-            FileUrl = imageUrl,
-            FileName = request.File.FileName,
-            ContentType = request.File.ContentType,
-            Size = request.File.Length
-        };
+            _logger.LogInformation($"Processing upload for product {request.productId}");
+            _logger.LogInformation($"File: {request.File.FileName}, Size: {request.File.Length}");
+
+            // Перевіряємо, чи продукт існує
+            var product = await _productRepository.GetByIdAsync(request.productId, cancellationToken);
+            if (product == null)
+            {
+                throw new InvalidOperationException($"Продукт з ID {request.productId} не знайдено.");
+            }
+
+            // Отримуємо поточні зображення для визначення порядку
+            var existingImages = await _productImageRepository.GetByProductIdAsync(request.productId, cancellationToken);
+            var nextOrder = existingImages.Any() ? existingImages.Max(pi => pi.Order) + 1 : 0;
+            var hasMainImage = existingImages.Any(pi => pi.IsMain);
+
+            // Завантажуємо файл
+            var fileUrl = await _fileService.SaveFileAsync(
+                request.File.OpenReadStream(),
+                request.File.FileName,
+                request.File.ContentType,
+                $"images/products/{request.productId}",
+                cancellationToken);
+
+            var imageUrl = $"{_baseUrl}/{fileUrl}";
+
+            // Створюємо нове зображення продукту
+            var productImage = new Domain.Entities.ProductImage(
+                request.productId,
+                new Url(imageUrl),
+                nextOrder,
+                !hasMainImage, // Перше зображення стає головним, якщо немає головного
+                request.File.FileName
+            );
+
+            await _productImageRepository.AddAsync(productImage, cancellationToken);
+
+            _logger.LogInformation($"Successfully uploaded image {productImage.Id} for product {request.productId}");
+
+            // Повертаємо результат
+            return new FileUploadResult
+            {
+                Id = productImage.Id,
+                FileUrl = imageUrl,
+                FileName = request.File.FileName,
+                ContentType = request.File.ContentType,
+                Size = request.File.Length
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, $"Error uploading image for product {request.productId}");
+            throw;
+        }
     }
 }

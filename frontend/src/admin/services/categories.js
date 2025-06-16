@@ -28,53 +28,102 @@ export const categoriesService = {
     }
 
     try {
-      // First try the admin endpoint
+      // First try the admin endpoint (which doesn't exist, so skip to public)
       try {
-        const response = await apiService.get('/api/admin/categories', { params });
+        console.log('Fetching categories with params:', params);
+        // Skip admin endpoint for now and use public endpoint directly
+        const response = await apiService.get('/api/categories/all', { params });
+        console.log('Categories API response:', response.data);
 
-        // Cache the response if no filters were applied
-        if (!hasFilters) {
-          cache.categories = response.data;
-          cache.lastFetched.categories = new Date().getTime();
+        // Handle different response structures from backend
+        let categoriesData = [];
+        let totalCount = 0;
+
+        if (response.data) {
+          // Check if it's a paginated response
+          if (response.data.data && Array.isArray(response.data.data)) {
+            categoriesData = response.data.data;
+            totalCount = response.data.total || response.data.totalItems || response.data.data.length;
+          }
+          // Check if it's a direct array
+          else if (Array.isArray(response.data)) {
+            categoriesData = response.data;
+            totalCount = response.data.length;
+          }
+          // Check if it's wrapped in another structure
+          else if (response.data.items && Array.isArray(response.data.items)) {
+            categoriesData = response.data.items;
+            totalCount = response.data.total || response.data.totalItems || response.data.items.length;
+          }
         }
 
-        return response.data;
-      } catch (adminError) {
-        // If admin endpoint fails (401, 403, 404, or network error), try the regular endpoint
-        console.warn('Admin categories endpoint failed, falling back to regular endpoint:', adminError.message);
-        const fallbackResponse = await apiService.get('/api/categories', { params });
-
-        // Transform the response to match the expected format
-        // The public API returns: { data: [...], total: number, ... }
-        // We need to transform it to: { categories: [...], totalCount: number }
+        // Transform to expected format
         const transformedData = {
-          categories: fallbackResponse.data.data || fallbackResponse.data.items || fallbackResponse.data || [],
-          totalCount: fallbackResponse.data.total || fallbackResponse.data.totalCount || 0
+          data: categoriesData,
+          total: totalCount,
+          categories: categoriesData, // For backward compatibility
+          totalCount: totalCount // For backward compatibility
         };
 
-        // Cache the transformed response
+        // Cache the response if no filters were applied
         if (!hasFilters) {
           cache.categories = transformedData;
           cache.lastFetched.categories = new Date().getTime();
         }
 
         return transformedData;
+      } catch (adminError) {
+        // If admin endpoint fails, try the public endpoint
+        console.warn('Admin categories endpoint failed, falling back to public endpoint:', adminError.message);
+
+        try {
+          const fallbackResponse = await apiService.get('/api/categories/all', { params });
+          console.log('Fallback categories API response:', fallbackResponse.data);
+
+          let categoriesData = [];
+          let totalCount = 0;
+
+          if (fallbackResponse.data) {
+            if (fallbackResponse.data.data && Array.isArray(fallbackResponse.data.data)) {
+              categoriesData = fallbackResponse.data.data;
+              totalCount = fallbackResponse.data.total || fallbackResponse.data.totalItems || fallbackResponse.data.data.length;
+            } else if (Array.isArray(fallbackResponse.data)) {
+              categoriesData = fallbackResponse.data;
+              totalCount = fallbackResponse.data.length;
+            }
+          }
+
+          const transformedData = {
+            data: categoriesData,
+            total: totalCount,
+            categories: categoriesData,
+            totalCount: totalCount
+          };
+
+          // Cache the transformed response
+          if (!hasFilters) {
+            cache.categories = transformedData;
+            cache.lastFetched.categories = new Date().getTime();
+          }
+
+          return transformedData;
+        } catch (publicError) {
+          console.error('Both admin and public categories endpoints failed:', publicError.message);
+
+          // Return empty data structure instead of throwing error
+          const emptyData = {
+            data: [],
+            total: 0,
+            categories: [],
+            totalCount: 0
+          };
+
+          return emptyData;
+        }
       }
     } catch (error) {
       console.error('Error fetching categories:', error);
-
-      // Provide a more user-friendly error message
-      const errorMessage = error.response?.status === 404
-        ? 'Categories endpoint not found. Please check API configuration.'
-        : error.response?.status === 403
-          ? 'You do not have permission to access categories.'
-          : error.response?.status === 401
-            ? 'Authentication required. Please log in again.'
-            : error.message || 'Failed to fetch categories';
-
-      const enhancedError = new Error(errorMessage);
-      enhancedError.originalError = error;
-      throw enhancedError;
+      throw error;
     }
   },
 

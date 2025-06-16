@@ -11,7 +11,7 @@ public class ChatMappingProfile : Profile
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid()))
             .ForMember(dest => dest.SellerId, opt => opt.MapFrom(src => src.SellerId))
             .ForMember(dest => dest.BuyerId, opt => opt.MapFrom(src => src.BuyerId))
-            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now))
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow))
             .ForMember(dest => dest.Messages, opt => opt.MapFrom(src => new List<Message>()));
 
         CreateMap<Chat, ChatResponse>()

@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Marketplace.Application.Behaviors;
+using Marketplace.Application.Services;
 using Marketplace.Application.Services.Auth;
 using Marketplace.Application.Services.UserRole;
 using MediatR;
@@ -18,6 +19,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IUserRoleService, UserRoleService>();
+        services.AddScoped<ICategoryHierarchyService, CategoryHierarchyService>();
 
         // Реєстрація AutoMapper
         services.AddAutoMapper(Assembly.GetExecutingAssembly());

@@ -25,7 +25,7 @@ public class StoreProductRequestValidator : AbstractValidator<StoreProductComman
             .MaximumLength(1000).WithMessage("Опис не може перевищувати 1000 символів.");
 
         RuleFor(x => x.PriceCurrency)
-            .NotEmpty().WithMessage("Валюта ціни не може бути пустою.");
+            .IsInEnum().WithMessage("Невірна валюта ціни.");
 
         RuleFor(x => x.PriceAmount)
             .NotEmpty().WithMessage("Сума ціни не може бути пустою.");
@@ -46,7 +46,8 @@ public class StoreProductRequestValidator : AbstractValidator<StoreProductComman
 
         RuleFor(x => x.MetaImage)
             .MustBeValueObject(value => new Url(value))
-            .WithName("MetaImage");
+            .WithName("MetaImage")
+            .When(x => !string.IsNullOrEmpty(x.MetaImage));
     }
 }
 
@@ -66,12 +67,12 @@ public class UpdateProductRequestValidator : AbstractValidator<UpdateProductComm
             .When(x => !string.IsNullOrEmpty(x.Description));
 
         RuleFor(x => x.PriceCurrency)
-            .NotEmpty().WithMessage("Валюта ціни не може бути пустою.")
-            .When(x => !string.IsNullOrEmpty(x.PriceCurrency));
+            .IsInEnum().WithMessage("Невірна валюта ціни.")
+            .When(x => x.PriceCurrency.HasValue);
 
         RuleFor(x => x.PriceAmount)
-            .Matches(@"^\d+(\.\d{1,2})?$").WithMessage("Невірний формат суми ціни (наприклад: 123.45).")
-            .When(x => !string.IsNullOrEmpty(x.PriceAmount));
+            .GreaterThan(0).WithMessage("Сума ціни має бути більшою за 0.")
+            .When(x => x.PriceAmount.HasValue);
 
         //RuleFor(x => x.Stock)
         //    .GreaterThan(0).WithMessage("Кількість на складі має бути більше за 0.")
@@ -107,7 +108,8 @@ public class UpdateProductRequestValidator : AbstractValidator<UpdateProductComm
 
         RuleFor(x => x.MetaImage)
             .MustBeValueObject(value => new Url(value))
-            .WithName("MetaImage");
+            .WithName("MetaImage")
+            .When(x => !string.IsNullOrEmpty(x.MetaImage));
     }
 }
 

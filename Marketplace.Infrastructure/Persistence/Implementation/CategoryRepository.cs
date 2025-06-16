@@ -169,4 +169,32 @@ public class CategoryRepository : Repository<Category>, ICategoryRepository
             CollectSubcategories(subcategory.Id, allCategories, result);
         }
     }
+
+    public async Task<string> GetCategoryHierarchyAsync(Guid categoryId, CancellationToken cancellationToken = default)
+    {
+        var category = await _dbSet.Include(c => c.Parent).FirstOrDefaultAsync(c => c.Id == categoryId, cancellationToken);
+
+        if (category == null)
+            return "Unknown";
+
+        var hierarchy = new List<string>();
+        var current = category;
+
+        // Збираємо ієрархію від поточної категорії до кореневої
+        while (current != null)
+        {
+            hierarchy.Insert(0, current.Name); // Вставляємо на початок для правильного порядку
+
+            if (current.ParentId.HasValue)
+            {
+                current = await _dbSet.FirstOrDefaultAsync(c => c.Id == current.ParentId.Value, cancellationToken);
+            }
+            else
+            {
+                current = null;
+            }
+        }
+
+        return string.Join(" > ", hierarchy);
+    }
 }

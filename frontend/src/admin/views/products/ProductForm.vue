@@ -287,9 +287,9 @@
                   <div class="control">
                     <div class="select is-fullwidth">
                       <select v-model="product.status">
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                        <option value="draft">Draft</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Rejected">Rejected</option>
                       </select>
                     </div>
                   </div>

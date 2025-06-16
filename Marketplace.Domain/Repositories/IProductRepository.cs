@@ -13,4 +13,12 @@ public interface IProductRepository : IRepository<Product>
     Task RejectAsync(Guid id, string reason, CancellationToken cancellationToken);
     Task BulkApproveAsync(List<Guid> ids, Guid userId, CancellationToken cancellationToken);
     Task BulkRejectAsync(List<Guid> ids, string reason, CancellationToken cancellationToken);
+
+    Task<PagedResult<Product>> GetPagedWithCategoryHierarchyAsync(
+        Expression<Func<Product, bool>>? filter = null,
+        string? orderBy = null,
+        bool descending = false,
+        int page = 1,
+        int pageSize = 15,
+        CancellationToken cancellationToken = default);
 }

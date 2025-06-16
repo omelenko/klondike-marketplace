@@ -49,6 +49,14 @@ internal class Program
             options.Filters.Add<ApiExceptionFilterAttribute>();
         });
 
+        // Configure form options for file uploads
+        builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+        {
+            options.ValueLengthLimit = int.MaxValue;
+            options.MultipartBodyLengthLimit = int.MaxValue; // or use a specific limit like 100MB
+            options.MultipartHeadersLengthLimit = int.MaxValue;
+        });
+
         builder.Services.AddSwaggerGen(c =>
         {
             c.SwaggerDoc("v1", new OpenApiInfo
@@ -129,6 +137,12 @@ internal class Program
 
 
         app.UseGlobalExceptionHandling();
+
+        // Add request logging middleware for debugging
+        if (app.Environment.IsDevelopment())
+        {
+            app.UseMiddleware<Marketplace.Presentation.Middleware.RequestLoggingMiddleware>();
+        }
 
         if (app.Environment.IsDevelopment())
         {

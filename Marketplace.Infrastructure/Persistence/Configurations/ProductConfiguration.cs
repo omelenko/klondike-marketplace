@@ -97,5 +97,11 @@ class ProductConfiguration : IEntityTypeConfiguration<Product>
                     .HasMaxLength(255);
             });
         });
+
+        // Configure relationship with ProductImages
+        builder.HasMany(p => p.Images)
+            .WithOne(pi => pi.Product)
+            .HasForeignKey(pi => pi.ProductId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

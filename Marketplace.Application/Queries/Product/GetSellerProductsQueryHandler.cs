@@ -43,15 +43,13 @@ public class GetSellerProductsQueryHandler :
         // Створюємо фільтр для отримання продуктів компаній продавця
         Expression<Func<Domain.Entities.Product, bool>> filter = p => companyIds.Contains(p.CompanyId);
 
-        // Додаємо додатковий фільтр, якщо він вказаний
+        // Додаємо додатковий фільтр, якщо він вказаний (без складних joins)
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = filter.And(p => 
+            filter = filter.And(p =>
                 p.Name.Contains(request.Filter) ||
                 p.Description.Contains(request.Filter) ||
-                p.Slug.Value.Contains(request.Filter) ||
-                p.Category.Name.Contains(request.Filter) ||
-                p.Category.Slug.Value.Contains(request.Filter));
+                p.Slug.Value.Contains(request.Filter));
         }
 
         // Отримуємо пагіновані дані

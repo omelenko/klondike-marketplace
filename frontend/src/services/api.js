@@ -4,7 +4,8 @@ import requestManager from './request-manager';
 
 // Create axios instance
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5296',
+  // Use relative URLs in development to leverage Vite proxy, direct URL in production
+  baseURL: import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || 'http://localhost:5296'),
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json'

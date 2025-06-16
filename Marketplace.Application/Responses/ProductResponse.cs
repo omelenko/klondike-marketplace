@@ -12,6 +12,7 @@ public class ProductResponse
     public decimal PriceAmount { get; set; }
     public uint Stock { get; set; }
     public Guid CategoryId { get; set; }
+    public string CategoryName { get; set; }
     public Dictionary<string, string> Attributes { get; set; }
     public ProductStatus Status { get; set; }
     public string MetaTitle { get; set; }
@@ -28,6 +29,7 @@ public class ProductResponse
         decimal priceAmount,
         uint stock,
         Guid categoryId,
+        string categoryName,
         Dictionary<string, string> attributes,
         ProductStatus status,
         string metaTitle,
@@ -43,6 +45,7 @@ public class ProductResponse
         PriceAmount = priceAmount;
         Stock = stock;
         CategoryId = categoryId;
+        CategoryName = categoryName;
         Attributes = attributes;
         Status = status;
         MetaTitle = metaTitle;

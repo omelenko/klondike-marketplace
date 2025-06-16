@@ -74,14 +74,38 @@ export function useAdminSearch(options = {}) {
         descending: sortOrder.value === 'desc'
       };
 
+      // Додаємо пошук як filter та search параметри
+      if (filters.search && filters.search.trim()) {
+        apiParams.filter = filters.search.trim();
+        apiParams.search = filters.search.trim();
+      }
+
       // Додаємо фільтри
       if (!clientSideSearch) {
         // Серверний пошук - додаємо всі фільтри до API запиту
         Object.entries(activeFilters.value).forEach(([key, value]) => {
-          if (key === 'sortBy') {
+          if (key === 'search') {
+            // Пошук вже додано як filter
+            return;
+          } else if (key === 'sortBy') {
             apiParams.orderBy = value;
           } else if (key === 'sortOrder') {
             apiParams.descending = value === 'desc';
+          } else if (key === 'status') {
+            // Конвертуємо статус в числове значення для backend
+            console.log('🔄 Converting status filter:', value);
+            apiParams.status = value;
+          } else if (key === 'categoryId') {
+            // Передаємо categoryId як є
+            apiParams.categoryId = value;
+          } else if (key === 'categoryIds') {
+            // Передаємо масив ID категорій (включаючи субкатегорії)
+            if (Array.isArray(value) && value.length > 0) {
+              apiParams.categoryIds = value.join(',');
+            }
+          } else if (key === 'stock') {
+            // Передаємо stock як є (in-stock, low-stock, out-of-stock)
+            apiParams.stock = value;
           } else {
             apiParams[key] = value;
           }
@@ -94,6 +118,17 @@ export function useAdminSearch(options = {}) {
               apiParams.orderBy = value;
             } else if (key === 'sortOrder') {
               apiParams.descending = value === 'desc';
+            } else if (key === 'status') {
+              console.log('🔄 Converting status filter (client-side):', value);
+              apiParams.status = value;
+            } else if (key === 'categoryId') {
+              apiParams.categoryId = value;
+            } else if (key === 'categoryIds') {
+              if (Array.isArray(value) && value.length > 0) {
+                apiParams.categoryIds = value.join(',');
+              }
+            } else if (key === 'stock') {
+              apiParams.stock = value;
             } else {
               apiParams[key] = value;
             }
@@ -109,37 +144,101 @@ export function useAdminSearch(options = {}) {
       let processedItems = [];
       let paginationData = {};
 
+      console.log('Processing response:', response);
+
       if (response) {
-        // Варіант 1: ApiResponse format
-        if (response.success && response.data) {
-          if (response.data.items) {
-            processedItems = response.data.items;
-            paginationData = response.data;
-          } else if (response.data.data) {
-            processedItems = response.data.data;
-            paginationData = response.data;
-          }
+        // Варіант 1: Our updated service format with data and pagination
+        if (response.data && Array.isArray(response.data) && response.pagination) {
+          console.log('Using updated service format with pagination');
+          processedItems = response.data;
+          paginationData = {
+            total: response.pagination.total || response.total,
+            page: response.pagination.page || response.currentPage,
+            totalPages: response.pagination.totalPages || response.totalPages,
+            perPage: response.pagination.pageSize || response.pagination.limit
+          };
         }
-        // Варіант 2: Direct response with data property
-        else if (response.data) {
-          if (Array.isArray(response.data)) {
-            processedItems = response.data;
-          } else if (response.data.data) {
-            processedItems = response.data.data;
-            paginationData = response.data;
-          } else if (response.data.Data) {
-            processedItems = response.data.Data;
-            paginationData = response.data;
-          }
+        // Варіант 2: Direct data array with separate pagination properties
+        else if (response.data && Array.isArray(response.data) && (response.total !== undefined || response.totalPages !== undefined)) {
+          console.log('Using data array with separate pagination');
+          processedItems = response.data;
+          paginationData = {
+            total: response.total || response.totalItems,
+            page: response.currentPage || response.page,
+            totalPages: response.totalPages || response.lastPage,
+            perPage: response.pageSize || response.perPage
+          };
         }
-        // Варіант 3: Direct array
-        else if (Array.isArray(response)) {
-          processedItems = response;
+        // Варіант 3: Categories service format
+        else if (response.categories && Array.isArray(response.categories)) {
+          console.log('Using categories service format');
+          processedItems = response.categories;
+          paginationData = {
+            total: response.totalCount || response.total,
+            page: 1,
+            totalPages: 1,
+            perPage: processedItems.length
+          };
         }
-        // Варіант 4: Users service format
+        // Варіант 4: Items array format
+        else if (response.items && Array.isArray(response.items)) {
+          console.log('Using items array format');
+          processedItems = response.items;
+          paginationData = {
+            total: response.total || response.totalItems || processedItems.length,
+            page: response.currentPage || response.page || 1,
+            totalPages: response.totalPages || response.lastPage || 1,
+            perPage: response.pageSize || response.perPage || processedItems.length
+          };
+        }
+        // Варіант 5: ApiResponse<PaginatedResponse> format
+        else if (response.success && response.data && response.data.data) {
+          console.log('Using ApiResponse<PaginatedResponse> format');
+          processedItems = response.data.data;
+          paginationData = {
+            total: response.data.total,
+            page: response.data.currentPage,
+            totalPages: response.data.lastPage,
+            perPage: response.data.perPage
+          };
+        }
+        // Варіант 6: Users service format
         else if (response.users) {
+          console.log('Using Users service format');
           processedItems = response.users;
           paginationData = response.pagination || {};
+        }
+        // Варіант 7: Direct array
+        else if (Array.isArray(response)) {
+          console.log('Using direct array format');
+          processedItems = response;
+          paginationData = {
+            total: response.length,
+            page: 1,
+            totalPages: 1,
+            perPage: response.length
+          };
+        }
+        // Варіант 8: Legacy format with data property
+        else if (response.data) {
+          console.log('Using legacy data format');
+          if (Array.isArray(response.data)) {
+            processedItems = response.data;
+            paginationData = response.pagination || {
+              total: response.data.length,
+              page: 1,
+              totalPages: 1,
+              perPage: response.data.length
+            };
+          } else if (response.data.data) {
+            processedItems = response.data.data;
+            paginationData = response.data;
+          }
+        }
+        else {
+          console.warn('Unknown response format:', response);
+          processedItems = [];
+          paginationData = {};
         }
       }
 
@@ -158,9 +257,25 @@ export function useAdminSearch(options = {}) {
         totalItems.value = processedItems.length;
         totalPages.value = Math.ceil(totalItems.value / pageSize.value) || 1;
       } else {
-        totalItems.value = paginationData.total || paginationData.totalItems || paginationData.Total || processedItems.length;
-        totalPages.value = paginationData.totalPages || paginationData.lastPage || paginationData.LastPage || 1;
-        currentPage.value = paginationData.page || paginationData.currentPage || paginationData.CurrentPage || 1;
+        // Отримуємо загальну кількість елементів
+        const totalCount = paginationData.total || paginationData.totalItems || paginationData.Total || processedItems.length;
+        totalItems.value = totalCount;
+
+        // Обчислюємо загальну кількість сторінок
+        const itemsPerPage = paginationData.perPage || paginationData.pageSize || pageSize.value;
+        const calculatedTotalPages = Math.ceil(totalCount / itemsPerPage);
+        totalPages.value = paginationData.totalPages || paginationData.lastPage || paginationData.LastPage || calculatedTotalPages || 1;
+
+        // Встановлюємо поточну сторінку
+        currentPage.value = paginationData.page || paginationData.currentPage || paginationData.CurrentPage || page;
+
+        console.log('Pagination updated:', {
+          totalItems: totalItems.value,
+          totalPages: totalPages.value,
+          currentPage: currentPage.value,
+          itemsPerPage: itemsPerPage,
+          paginationData: paginationData
+        });
       }
 
       console.log('Data fetched successfully:', {
@@ -172,7 +287,22 @@ export function useAdminSearch(options = {}) {
 
     } catch (err) {
       console.error('Error fetching data:', err);
-      error.value = err.message || 'Failed to load data';
+
+      // Provide more specific error messages
+      let errorMessage = 'Failed to load data';
+      if (err.code === 'ECONNREFUSED' || err.message.includes('ECONNREFUSED')) {
+        errorMessage = 'Cannot connect to server. Please ensure the backend is running.';
+      } else if (err.response?.status === 401) {
+        errorMessage = 'Authentication required. Please log in.';
+      } else if (err.response?.status === 403) {
+        errorMessage = 'Access denied. You do not have permission to view this data.';
+      } else if (err.response?.status === 404) {
+        errorMessage = 'API endpoint not found.';
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+
+      error.value = errorMessage;
       items.value = [];
       totalPages.value = 1;
       totalItems.value = 0;

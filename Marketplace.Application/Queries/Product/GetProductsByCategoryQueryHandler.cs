@@ -57,8 +57,7 @@ public class GetProductsByCategoryQueryHandler : IRequestHandler<GetProductsByCa
             filter = p => categoryIds.Contains(p.CategoryId) &&
                           (p.Name.Contains(request.Filter) ||
                            p.Description.Contains(request.Filter) ||
-                           p.Slug.Value.Contains(request.Filter) ||
-                           p.Company.Name.Contains(request.Filter)) &&
+                           p.Slug.Value.Contains(request.Filter)) &&
                            (p.Status == Domain.Entities.ProductStatus.Approved ||
                            p.IsApproved == true);
         }

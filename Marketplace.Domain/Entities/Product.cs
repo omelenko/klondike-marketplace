@@ -67,6 +67,9 @@ public class Product : IEntity
         set => UpdateMeta(value);
     }
 
+    // Navigation properties for images
+    public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
+
     private Product() { }
 
     public Product(
@@ -150,7 +153,7 @@ public class Product : IEntity
                 metaImage ?? Meta.Image));
         }
 
-        UpdatedAt = DateTime.Now;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void UpdateName(string name)

@@ -18,7 +18,7 @@ public class RatingMappingProfile : Profile
             .ForMember(dest => dest.Accuracy, opt => opt.MapFrom(src => src.Accuracy))
             .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => Guid.NewGuid())) // генеруємо новий Id
-            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now)); // генеруємо час створення
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow)); // генеруємо час створення
 
         CreateMap<Rating, RatingResponse>()
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))

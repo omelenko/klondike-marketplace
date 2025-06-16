@@ -210,9 +210,12 @@ const handleFilterChange = (filterKey, filterValue) => {
 };
 
 const resetFilters = () => {
+  // Reset local filters to empty values
   Object.keys(localFilters.value).forEach(key => {
     localFilters.value[key] = '';
   });
+
+  // Emit reset event to parent
   emit('reset-filters');
 };
 
@@ -234,10 +237,25 @@ const getFilterDisplayValue = (key, value) => {
   return value;
 };
 
-// Watch for external filter changes
+// Watch for external filter changes and sync immediately
 watch(() => props.filters, (newFilters) => {
   localFilters.value = { ...newFilters };
 }, { deep: true, immediate: true });
+
+// Watch for local filter changes and emit them
+watch(localFilters, (newLocalFilters) => {
+  // Sync search changes
+  if (newLocalFilters.search !== props.filters.search) {
+    emit('search-changed', newLocalFilters.search);
+  }
+
+  // Sync other filter changes
+  Object.keys(newLocalFilters).forEach(key => {
+    if (key !== 'search' && newLocalFilters[key] !== props.filters[key]) {
+      emit('filter-changed', key, newLocalFilters[key]);
+    }
+  });
+}, { deep: true });
 </script>
 
 <style scoped>

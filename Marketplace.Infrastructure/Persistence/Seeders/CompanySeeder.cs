@@ -58,6 +58,10 @@ public class CompanySeeder
             var faker = new Faker();
             var newCompanies = new List<Company>();
 
+            // Знаходимо адміністратора для затвердження компаній
+            var admin = await _context.Users
+                .FirstOrDefaultAsync(u => u.Role == Role.Admin, cancellationToken);
+
             for (int i = 0; i < companiesToCreate; i++)
             {
                 var companyName = faker.Company.CompanyName();
@@ -89,7 +93,8 @@ public class CompanySeeder
                     email,
                     phone,
                     address,
-                    meta
+                    meta,
+                    admin?.Id // Передаємо ID адміністратора для затвердження
                 );
 
                 newCompanies.Add(company);
@@ -118,7 +123,8 @@ public class CompanySeeder
         Email contactEmail,
         Phone contactPhone,
         AddressVO address,
-        Meta meta)
+        Meta meta,
+        Guid? adminId = null)
     {
         // Try to use the public constructor first
         try
@@ -160,6 +166,12 @@ public class CompanySeeder
             typeof(Company).GetProperty("Meta").SetValue(company, meta);
             typeof(Company).GetProperty("ApprovedAt").SetValue(company, DateTime.UtcNow);
             typeof(Company).GetProperty("IsFeatured").SetValue(company, false);
+
+            // Встановлюємо ApprovedByUserId, якщо є адміністратор
+            if (adminId.HasValue)
+            {
+                typeof(Company).GetProperty("ApprovedByUserId").SetValue(company, adminId.Value);
+            }
 
             return company;
         }

@@ -8,9 +8,9 @@
       </div>
       <div class="level-right">
         <div class="level-item">
-          <button class="button is-primary" @click="openAddProductModal">
+          <button class="button is-primary" @click="createProduct">
             <span class="icon"><i class="fas fa-plus"></i></span>
-            <span>Add Product</span>
+            <span>Create Product</span>
           </button>
         </div>
       </div>
@@ -54,7 +54,9 @@
         <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
           <product-table
             :products="items"
+            :categories="categories"
             :loading="loading"
+            @view="viewProduct"
             @edit="editProduct"
             @delete="confirmDeleteProduct" />
         </div>
@@ -62,7 +64,7 @@
     </div>
 
     <!-- Pagination -->
-    <div class="pagination-wrapper" v-if="totalPages > 1">
+    <div class="pagination-wrapper" v-if="totalPages > 1 || totalItems > 0">
       <pagination
         :current-page="currentPage"
         :total-pages="totalPages"
@@ -87,17 +89,22 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import ProductTable from '@/admin/components/products/ProductTable.vue';
 import ProductFormModal from '@/admin/components/products/ProductFormModal.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
 import { productsService } from '@/admin/services/products';
+import { categoriesService } from '@/admin/services/categories';
 import { useAdminSearch } from '@/composables/useAdminSearch';
 
+// Router
+const router = useRouter();
+
 // Filter configuration
-const filterFields = [
+const filterFields = ref([
   {
     key: 'categoryId',
     label: 'Category',
@@ -113,9 +120,21 @@ const filterFields = [
     columnClass: 'is-3',
     allOption: 'All Statuses',
     options: [
-      { value: 'Pending', label: 'Draft' },
-      { value: 'Approved', label: 'Active' },
-      { value: 'Rejected', label: 'Inactive' }
+      { value: '0', label: 'Pending' },
+      { value: '1', label: 'Approved' },
+      { value: '2', label: 'Rejected' }
+    ]
+  },
+  {
+    key: 'stock',
+    label: 'Stock Level',
+    type: 'select',
+    columnClass: 'is-3',
+    allOption: 'All Stock Levels',
+    options: [
+      { value: 'in-stock', label: 'In Stock (>10)' },
+      { value: 'low-stock', label: 'Low Stock (1-10)' },
+      { value: 'out-of-stock', label: 'Out of Stock (0)' }
     ]
   },
   {
@@ -127,7 +146,8 @@ const filterFields = [
     options: [
       { value: 'Name', label: 'Name' },
       { value: 'CreatedAt', label: 'Created Date' },
-      { value: 'Price', label: 'Price' }
+      { value: 'Stock', label: 'Stock' },
+      { value: 'Status', label: 'Status' }
     ]
   },
   {
@@ -140,7 +160,7 @@ const filterFields = [
       { value: 'asc', label: 'Ascending' }
     ]
   }
-];
+]);
 
 // Use the admin search composable
 const {
@@ -157,13 +177,15 @@ const {
 } = useAdminSearch({
   fetchFunction: productsService.getProducts,
   defaultFilters: {
+    search: '',
     categoryId: '',
     status: '',
+    stock: '',
     sortBy: 'CreatedAt',
     sortOrder: 'desc'
   },
   debounceTime: 300,
-  defaultPageSize: 15,
+  defaultPageSize: 20, // Збільшуємо розмір сторінки для кращого відображення
   clientSideSearch: false
 });
 
@@ -172,13 +194,121 @@ const isProductModalOpen = ref(false);
 const isDeleteModalOpen = ref(false);
 const selectedProduct = ref(null);
 
+// Categories state
+const categories = ref([]);
+
+// Load categories for filter
+const loadCategories = async () => {
+  try {
+    console.log('🗂️ Loading categories...');
+    const response = await categoriesService.getCategories();
+    console.log('📋 Categories service response:', response);
+
+    const categoriesData = response.data || response.categories || [];
+    console.log('📊 Categories data:', categoriesData);
+
+    // Store categories for the table component
+    categories.value = categoriesData;
+    console.log('✅ Categories stored for table:', categories.value.length, 'categories');
+
+    // Flatten categories and subcategories for the filter
+    const flattenCategories = (cats, prefix = '') => {
+      let result = [];
+      cats.forEach(category => {
+        const label = prefix ? `${prefix} > ${category.name}` : category.name;
+        result.push({
+          value: category.id,
+          label: label
+        });
+
+        // Add subcategories if they exist
+        if (category.children && category.children.length > 0) {
+          result = result.concat(flattenCategories(category.children, label));
+        }
+      });
+      return result;
+    };
+
+    const flattenedCategories = flattenCategories(categoriesData);
+    console.log('🔄 Flattened categories for filter:', flattenedCategories);
+
+    // Update the category filter options
+    const categoryFilter = filterFields.value.find(field => field.key === 'categoryId');
+    if (categoryFilter) {
+      categoryFilter.options = flattenedCategories;
+      console.log('✅ Category filter updated with', flattenedCategories.length, 'options');
+      console.log('📋 Sample categories:', flattenedCategories.slice(0, 3));
+
+      // Force reactivity update
+      filterFields.value = [...filterFields.value];
+    } else {
+      console.error('❌ Category filter field not found');
+    }
+  } catch (error) {
+    console.error('❌ Error loading categories:', error);
+  }
+};
+
+// Subcategories removed - not available in current data structure
+
 // Event handlers
 const handleSearchChange = (searchValue) => {
   filters.search = searchValue;
 };
 
 const handleFilterChange = (filterKey, filterValue) => {
-  filters[filterKey] = filterValue;
+  console.log(`🔄 Filter changed: ${filterKey} = "${filterValue}"`);
+
+  // Special handling for category filter to include subcategories
+  if (filterKey === 'categoryId' && filterValue) {
+    const selectedCategoryIds = getCategoryAndSubcategoryIds(filterValue);
+    console.log(`📂 Selected category includes subcategories:`, selectedCategoryIds);
+
+    // Send all category IDs to backend
+    filters.categoryIds = selectedCategoryIds;
+    filters[filterKey] = filterValue; // Keep original for UI
+  } else if (filterKey === 'categoryId' && !filterValue) {
+    // Clear category filter
+    delete filters.categoryIds;
+    filters[filterKey] = filterValue;
+  } else {
+    filters[filterKey] = filterValue;
+  }
+
+  console.log('📊 Current filters state:', { ...filters });
+};
+
+// Helper function to get category and all its subcategory IDs
+const getCategoryAndSubcategoryIds = (categoryId) => {
+  const ids = [categoryId];
+
+  const collectSubcategoryIds = (cats, targetId) => {
+    for (const category of cats) {
+      if (category.id === targetId) {
+        // Found the category, now collect all subcategory IDs
+        const collectAllChildren = (cat) => {
+          if (cat.children && cat.children.length > 0) {
+            cat.children.forEach(child => {
+              ids.push(child.id);
+              collectAllChildren(child); // Recursive for nested subcategories
+            });
+          }
+        };
+        collectAllChildren(category);
+        return true;
+      }
+
+      if (category.children && category.children.length > 0) {
+        if (collectSubcategoryIds(category.children, targetId)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  collectSubcategoryIds(categories.value, categoryId);
+  return ids;
 };
 
 const handleResetFilters = () => {
@@ -193,6 +323,12 @@ const handleResetFilters = () => {
       filters[key] = '';
     }
   });
+
+  // Clear categoryIds as well
+  delete filters.categoryIds;
+
+  // Викликаємо fetchData після скидання фільтрів
+  fetchData(1);
 };
 
 // Open add product modal
@@ -201,10 +337,22 @@ const openAddProductModal = () => {
   isProductModalOpen.value = true;
 };
 
+// Create product
+const createProduct = () => {
+  // Navigate to product create page
+  router.push('/admin/products/create');
+};
+
+// View product
+const viewProduct = (product) => {
+  // Navigate to product view page
+  router.push(`/admin/products/${product.id}/view`);
+};
+
 // Edit product
 const editProduct = (product) => {
-  selectedProduct.value = { ...product };
-  isProductModalOpen.value = true;
+  // Navigate to product edit page
+  router.push(`/admin/products/${product.id}/edit`);
 };
 
 // Close product modal
@@ -246,6 +394,13 @@ const deleteProduct = async () => {
     console.error('Error deleting product:', error);
   }
 };
+
+// Initialize component
+onMounted(async () => {
+  await loadCategories();
+  // Fetch initial data
+  fetchData(1);
+});
 </script>
 
 <style scoped>

@@ -18,7 +18,12 @@ public class ProductImageMappingProfile : Profile
 
         CreateMap<ProductImage, ProductImageResponse>()
             .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image.Value))
-            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id));
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+            .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
+            .ForMember(dest => dest.Order, opt => opt.MapFrom(src => src.Order))
+            .ForMember(dest => dest.IsMain, opt => opt.MapFrom(src => src.IsMain))
+            .ForMember(dest => dest.AltText, opt => opt.MapFrom(src => src.AltText))
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt));
 
         // Мапінг для оновлення зображення продукту (UpdateProductImageCommand -> ProductImage)
         //CreateMap<UpdateProductImageCommand, ProductImage>()

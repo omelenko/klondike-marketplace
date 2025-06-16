@@ -29,22 +29,10 @@ public class GetAllProductImageQueryHandler :
 
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.Product.Slug.Value.Contains(request.Filter) ||
-                    a.Product.Name.Contains(request.Filter) ||
-                    a.Product.Status.ToString().Contains(request.Filter) ||
-                    //a.Attributes
+            // Спрощений пошук без складних joins
+            filter = a => a.Product.Name.Contains(request.Filter) ||
                     a.Product.Description.Contains(request.Filter) ||
-                    a.Product.Company.Name.Contains(request.Filter) ||
-                    a.Product.Company.Slug.Value.Contains(request.Filter) ||
-                    a.Product.Company.Address.City.Contains(request.Filter) ||
-                    a.Product.Company.Address.Region.Contains(request.Filter) ||
-                    a.Product.Company.Address.Street.Contains(request.Filter) ||
-                    a.Product.Company.Address.PostalCode.Contains(request.Filter) ||
-                    a.Product.Company.ContactEmail.Value.Contains(request.Filter) ||
-                    a.Product.Company.ContactPhone.Value.Contains(request.Filter) ||
-                    a.Product.Company.Description.Contains(request.Filter) ||
-                    a.Product.Category.Name.Contains(request.Filter) ||
-                    a.Product.Category.Slug.Value.Contains(request.Filter);
+                    a.Product.Slug.Value.Contains(request.Filter);
         }
 
         // Отримуємо пагіновані дані

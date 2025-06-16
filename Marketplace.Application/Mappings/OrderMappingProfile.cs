@@ -16,7 +16,7 @@ public class OrderMappingProfile : Profile
             .ForMember(dest => dest.TotalPrice, opt => opt.MapFrom(src => new Money(src.TotalPriceAmount, src.TotalPriceCurrency)))
             .ForMember(dest => dest.ShippingAddressId, opt => opt.MapFrom(src => src.ShippingAddressId))
             .ForMember(dest => dest.ShippingMethodId, opt => opt.MapFrom(src => src.ShippingMethodId))
-            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.Now));
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow));
 
         CreateMap<Order, OrderResponse>()
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))

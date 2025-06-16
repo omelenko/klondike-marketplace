@@ -624,7 +624,10 @@ namespace Marketplace.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     ProductId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Order = table.Column<int>(type: "integer", nullable: false),
+                    Order = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
+                    IsMain = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    AltText = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     Image = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false)
                 },
                 constraints: table =>
@@ -888,9 +891,14 @@ namespace Marketplace.Infrastructure.Migrations
                 column: "OrderId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProductImages_ProductId",
+                name: "IX_ProductImages_ProductId_IsMain",
                 table: "ProductImages",
-                column: "ProductId");
+                columns: new[] { "ProductId", "IsMain" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductImages_ProductId_Order",
+                table: "ProductImages",
+                columns: new[] { "ProductId", "Order" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Products_ApprovedByUserId",

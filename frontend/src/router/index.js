@@ -22,9 +22,10 @@ const AdminUsers = () => import('../admin/views/users/UserList.vue');
 const AdminUserDetail = () => import('../admin/views/users/UserDetail.vue');
 
 // Admin Products
-const AdminProducts = () => import('../admin/views/products/ProductList.vue');
-const AdminProductDetail = () => import('../admin/views/products/ProductDetail.vue');
-const AdminProductForm = () => import('../admin/views/products/ProductForm.vue');
+const AdminProducts = () => import('../admin/views/Products.vue');
+const AdminProductView = () => import('../admin/components/products/ProductView.vue');
+const AdminProductEdit = () => import('../admin/components/products/ProductEdit.vue');
+const AdminProductCreate = () => import('../admin/components/products/ProductCreate.vue');
 
 // Admin Categories
 const AdminCategories = () => import('../admin/views/categories/CategoryList.vue');
@@ -103,17 +104,17 @@ const routes = [
       {
         path: 'products/create',
         name: 'AdminProductCreate',
-        component: AdminProductForm
+        component: AdminProductCreate
       },
       {
-        path: 'products/:id',
-        name: 'AdminProductDetail',
-        component: AdminProductDetail
+        path: 'products/:id/view',
+        name: 'AdminProductView',
+        component: AdminProductView
       },
       {
         path: 'products/:id/edit',
         name: 'AdminProductEdit',
-        component: AdminProductForm
+        component: AdminProductEdit
       },
       {
         path: 'categories',

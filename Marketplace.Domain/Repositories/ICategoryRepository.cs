@@ -26,4 +26,7 @@ public interface ICategoryRepository : IRepository<Category>
 
     // Новий метод для отримання всіх підкатегорій рекурсивно
     Task<IEnumerable<Category>> GetAllSubcategoriesRecursiveAsync(Guid categoryId, CancellationToken cancellationToken = default);
+
+    // Метод для отримання повної ієрархії категорії (Parent > Child)
+    Task<string> GetCategoryHierarchyAsync(Guid categoryId, CancellationToken cancellationToken = default);
 }

@@ -24,7 +24,7 @@ public class StoreCouponRequestValidator : AbstractValidator<StoreCouponCommand>
         //    .When(x => x.UsageLimit.HasValue);
 
         RuleFor(x => x.ExpiresAt)
-            .GreaterThan(DateTime.Now).WithMessage("Дата закінчення не може бути в минулому.")
+            .GreaterThan(DateTime.UtcNow).WithMessage("Дата закінчення не може бути в минулому.")
             .When(x => x.ExpiresAt.HasValue);
     }
 }
@@ -51,7 +51,7 @@ public class UpdateCouponRequestValidator : AbstractValidator<UpdateCouponComman
         //    .When(x => x.UsageLimit.HasValue);
 
         RuleFor(x => x.ExpiresAt)
-            .GreaterThan(DateTime.Now).WithMessage("Дата закінчення не може бути в минулому.")
+            .GreaterThan(DateTime.UtcNow).WithMessage("Дата закінчення не може бути в минулому.")
             .When(x => x.ExpiresAt.HasValue);
     }
 }

@@ -30,9 +30,23 @@ export const companiesService = {
 
       console.log('Final API params for companies:', apiParams);
 
-      const response = await api.get('/api/admin/companies', { params: apiParams });
+      // Спробуємо спочатку admin endpoint, потім fallback до публічного
+      let response;
+      try {
+        response = await api.get('/api/admin/companies', { params: apiParams });
+        console.log('Admin companies API response:', response.data);
 
-      console.log('Companies API response:', response.data);
+        // Admin endpoint повертає дані в response.data.data
+        if (response.data && response.data.data) {
+          return response.data.data;
+        }
+      } catch (adminError) {
+        console.warn('Admin companies endpoint failed, falling back to public endpoint:', adminError.message);
+        response = await api.get('/api/companies', { params: apiParams });
+        console.log('Public companies API response:', response.data);
+        return response.data;
+      }
+
       return response.data;
     } catch (error) {
       console.error('Error fetching companies:', error);
