@@ -15,9 +15,9 @@
               <div class="category-icon">
                 <i :class="getCategoryIcon(category)"></i>
               </div>
-              <span class="category-label">{{ category.name }}
+              <a :href="`/catalog/${category.slug} `" class="category-label">{{ category.name }}
                 <i class="fas fa-chevron-right category-arrow"></i>
-              </span>
+              </a>
             </li>
           </ul>
         </div>
@@ -76,8 +76,8 @@ export default {
         const params = { pageSize: 152};
         const response = await categoryService.getAll(params);
         categories.value = response.data.data || [];
-        console.log("category menu");
-        console.log(response);
+        // console.log("category menu");
+        // console.log(response);
         
         // Select the first category by default if available
         if (categories.value.length > 0 && !selectedCategory.value) {

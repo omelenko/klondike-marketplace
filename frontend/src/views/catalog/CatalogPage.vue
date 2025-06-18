@@ -19,8 +19,8 @@
     
     <!-- Filters and Products -->
     <div class="content-container">
-        <filterComponent
-        :listToScan="allProducts"/>
+        <FiltersSidebar
+        :filterList="filters"/>
       
       <!-- Products Grid -->
       <div class="products-grid">
@@ -49,30 +49,46 @@
         />
       </div>
     </section>
+    
+    <!-- Add Category Reviews Section -->
+    <section class="category-reviews-section">
+      <div class="container">
+        <CategoryReviews 
+        :reviews="categoryReviews"
+        />
+      </div>
+    </section>
  </div>
 </template>
 
 <script setup>
 import CatalogProducts from '../../components/catalog/CatalogProducts.vue';
+import FiltersSidebar from '../../components/catalog/FiltersSidebar.vue';
 import Pagination from '../../components/catalog/Pagination.vue';
 import RecommendedProducts from '../../components/home/RecommendedProducts.vue';
+import CategoryReviews from '../../components/catalog/CategoryReviews.vue';
 </script>
 
 <script>
 import categoryService from '@/services/category.service';
-import { string } from 'yup';
+import productService from '@/services/product.service';
+import reviewService from '@/services/review.service';
 
 export default 
 {
   data() 
   {
     return {
-      allProducts: [],
+      filters: [],
       products: [],
       recommendedProducts: [],
+      categoryReviews: [],
       currentPage: 1,
       itemsPerPage: 24,
+      totalCount: 0,
       categorySlug: this.$route.params.value,
+      categoryName: '',
+      description: '',
       error: null,
     };
   },
@@ -80,12 +96,14 @@ export default
   {
     await this.fetchProducts();
     await this.fetchAllCount();
+    await this.fetchFilters();
     await this.fetchCategoryInfo();
     await this.fetchRecommendedProducts();
-    if(this.error != null)
-    {
-      this.$router.push("/");
-    }
+    await this.fetchCategoryReviews();
+    // if(this.error != null)
+    // {
+    //   this.$router.push("/");
+    // }
   },
   methods: {
     async fetchAllCount() 
@@ -122,15 +140,15 @@ export default
         console.error(error);
       }
     },
-    async fetchAllProducts() {
+    async fetchFilters() {
       try {
-        const response = await categoryService.getProducts(this.categorySlug);
-        //console.log(response);
-        this.products = response.data.data || [];
-        this.currentPage = response.data.currentPage;
+        const response = await productService.getFilters(this.categorySlug);
+        console.log(response);
+        this.filters = response.data.data || [];
+        console.log(filters);
         this.error = null;
-      } catch (error) {
-        this.error = 'Failed to load products. Please try again.';
+      } catch(error) {
+        this.error = 'Failed to load filters. Please try again.';
         console.error(error);
       }
     },
@@ -147,6 +165,16 @@ export default
     handlePageChange(newPage) {
       this.fetchProducts({ page: newPage, pageSize: this.itemsPerPage });
     },
+    async fetchCategoryReviews(params = {page: 1, pageSize: 5}) {
+      try {
+        const response = await reviewService.getCategoryReviews(this.categorySlug, params);
+        this.categoryReviews = response.data.data || [];
+        this.error = null;
+      } catch (error) {
+        this.error = 'Failed to load category reviews. Please try again.';
+        console.error(error);
+      }
+    },
   }
 };
 </script>
@@ -154,6 +182,11 @@ export default
 <style scoped>
 
 .recommended-products-section {
+  margin-top: 48px;
+  margin-bottom: 48px;
+}
+
+.category-reviews-section {
   margin-top: 48px;
   margin-bottom: 48px;
 }

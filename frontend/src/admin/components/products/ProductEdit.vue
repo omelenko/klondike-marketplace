@@ -530,35 +530,12 @@ const handleImageUpload = async (event) => {
   const file = event.target.files[0];
   if (file) {
     imageFileName.value = file.name;
-
     try {
-      // If we're editing an existing product, upload to server
-      if (!props.isCreate && currentProductId.value) {
-        uploadingImage.value = true;
-
-        // Upload meta image to server
-        const formData = new FormData();
-        formData.append('image', file);
-
-        const response = await api.post(`/api/admin/products/${currentProductId.value}/meta-image`, formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data'
-          }
-        });
-
-        // Use the server URL
-        if (response.data && response.data.success) {
-          // Reload product to get updated metaImage URL
-          await loadProduct();
-        }
-      } else {
-        // For create mode, just create preview URL
         const reader = new FileReader();
         reader.onload = (e) => {
           form.value.metaImage = e.target.result;
         };
         reader.readAsDataURL(file);
-      }
     } catch (err) {
       console.error('Error uploading image:', err);
       error.value = 'Failed to upload image. Please try again.';

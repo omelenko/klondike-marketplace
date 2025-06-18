@@ -2,7 +2,7 @@
   <section class="household-appliances-section">
     <div class="section-header">
       <h2 class="section-title">Побутова техніка</h2>
-      <a href="/category/appliances" class="view-all">Більше товарів з категорії</a>
+      <a href="/catalog/category-2" class="view-all">Більше товарів з категорії</a>
     </div>
     <div class="products-grid">
       <div v-for="product in products" :key="product.id" class="product-card">

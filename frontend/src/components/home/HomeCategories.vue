@@ -6,7 +6,7 @@
             <div class="category-icon">
               <img v-if="category.image" :src="category.image || '@assets/images/icons/placeholder-icon.svg'" :alt="category.name">
             </div>
-            <a class="category-name" v-if="category.name">{{ category.name }}</a>
+            <a :href="`/catalog/${category.slug}`" class="category-name" v-if="category.name">{{ category.name }}</a>
           </div>
         </div>
       <div v-else>Loading categories...</div>
