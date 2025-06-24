@@ -232,12 +232,30 @@ const loadCategories = async () => {
     const flattenedCategories = flattenCategories(categoriesData);
     console.log('🔄 Flattened categories for filter:', flattenedCategories);
 
+    // Remove duplicates by name and id
+    const uniqueCategories = [];
+    const seenNames = new Set();
+    const seenIds = new Set();
+
+    flattenedCategories.forEach(category => {
+      const nameKey = category.label.toLowerCase();
+      if (!seenNames.has(nameKey) && !seenIds.has(category.value)) {
+        uniqueCategories.push(category);
+        seenNames.add(nameKey);
+        seenIds.add(category.value);
+      } else {
+        console.log('🔄 Removing duplicate category:', category.label);
+      }
+    });
+
+    console.log('✅ Unique categories after deduplication:', uniqueCategories.length);
+
     // Update the category filter options
     const categoryFilter = filterFields.value.find(field => field.key === 'categoryId');
     if (categoryFilter) {
-      categoryFilter.options = flattenedCategories;
-      console.log('✅ Category filter updated with', flattenedCategories.length, 'options');
-      console.log('📋 Sample categories:', flattenedCategories.slice(0, 3));
+      categoryFilter.options = uniqueCategories;
+      console.log('✅ Category filter updated with', uniqueCategories.length, 'options');
+      console.log('📋 Sample categories:', uniqueCategories.slice(0, 3));
 
       // Force reactivity update
       filterFields.value = [...filterFields.value];

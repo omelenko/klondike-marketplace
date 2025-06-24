@@ -26,7 +26,7 @@ public class FileMiddleware
     {
         _next = next;
         _logger = logger;
-        _baseUrl = options.Value.BaseUrl.TrimStart('/');
+        _baseUrl = options.Value.BaseUrl.TrimStart('/').TrimEnd('/');
         _storagePath = options.Value.StoragePath;
     }
 
@@ -41,7 +41,7 @@ public class FileMiddleware
             var relativePath = path.Substring($"/{_baseUrl}".Length).TrimStart('/');
 
             // Формуємо повний шлях до файлу
-            var filePath = Path.Combine(_storagePath, relativePath);
+            var filePath = Path.Combine(_storagePath, relativePath.Replace('/', Path.DirectorySeparatorChar));
 
             // Перевіряємо, чи файл існує
             if (File.Exists(filePath))

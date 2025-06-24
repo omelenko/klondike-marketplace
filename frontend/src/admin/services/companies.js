@@ -30,24 +30,23 @@ export const companiesService = {
 
       console.log('Final API params for companies:', apiParams);
 
-      // Спробуємо спочатку admin endpoint, потім fallback до публічного
-      let response;
-      try {
-        response = await api.get('/api/admin/companies', { params: apiParams });
-        console.log('Admin companies API response:', response.data);
+      // Використовуємо admin endpoint
+      const response = await api.get('/api/admin/companies', { params: apiParams });
+      console.log('Admin companies API response:', response.data);
+      console.log('API params sent:', apiParams);
 
-        // Admin endpoint повертає дані в response.data.data
-        if (response.data && response.data.data) {
-          return response.data.data;
-        }
-      } catch (adminError) {
-        console.warn('Admin companies endpoint failed, falling back to public endpoint:', adminError.message);
-        response = await api.get('/api/companies', { params: apiParams });
-        console.log('Public companies API response:', response.data);
-        return response.data;
+      // Admin endpoint повертає дані в response.data.data (ApiResponse<PaginatedResponse<CompanyResponse>>)
+      if (response.data && response.data.success && response.data.data) {
+        console.log('Returning paginated data:', response.data.data);
+        console.log('Total items:', response.data.data.total);
+        console.log('Current page:', response.data.data.currentPage);
+        console.log('Total pages:', response.data.data.lastPage);
+        console.log('Items count:', response.data.data.data?.length);
+        return response.data.data;
       }
 
-      return response.data;
+      console.error('Invalid response format:', response.data);
+      throw new Error('Invalid response format from server');
     } catch (error) {
       console.error('Error fetching companies:', error);
       throw new Error(error.response?.data?.message || 'Failed to load companies');

@@ -45,364 +45,317 @@
         </div>
       </div>
 
-      <!-- Form Content -->
-      <div class="columns">
-        <!-- Left Column -->
-        <div class="column is-8">
-          <!-- Basic Information -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">📋 Basic Information</h2>
-            <div class="columns is-multiline">
-              <div class="column is-6">
-                <CompanySelect
-                  v-model="form.companyId"
-                  label="Company"
-                  placeholder="Search and select company..."
-                  :required="true"
-                  @change="onCompanyChange"
-                />
-              </div>
-              <div class="column is-6">
-                <CategorySelect
-                  v-model="form.categoryId"
-                  label="Category"
-                  placeholder="Search and select category..."
-                  :required="true"
-                  @change="onCategoryChange"
-                />
-              </div>
-              <div class="column is-12">
-                <div class="field">
-                  <label class="label">Product Name *</label>
-                  <div class="control">
-                    <input v-model="form.name" class="input" type="text" 
-                           placeholder="Enter product name" required>
-                  </div>
-                </div>
-              </div>
-              <div class="column is-12">
-                <div class="field">
-                  <label class="label">Slug</label>
-                  <div class="control">
-                    <input v-model="form.slug" class="input" type="text" 
-                           placeholder="Auto-generated from name">
-                  </div>
-                  <p class="help">Leave empty to auto-generate from product name</p>
-                </div>
-              </div>
-              <div class="column is-12">
-                <div class="field">
-                  <label class="label">Description</label>
-                  <div class="control">
-                    <textarea v-model="form.description" class="textarea" 
-                              placeholder="Enter product description" rows="4"></textarea>
-                  </div>
+      <!-- Form Content - Sequential Layout -->
+      <div class="form-sections">
+        <!-- Basic Information -->
+        <div class="box mb-5">
+          <h2 class="title is-4 mb-5">
+            <span class="icon-text">
+              <span class="icon has-text-primary">
+                <i class="fas fa-info-circle"></i>
+              </span>
+              <span>Basic Information</span>
+            </span>
+          </h2>
+          <div class="columns is-multiline">
+            <div class="column is-6">
+              <CompanySelect
+                v-model="form.companyId"
+                label="Company"
+                placeholder="Search and select company..."
+                :required="true"
+                @change="onCompanyChange"
+              />
+            </div>
+            <div class="column is-6">
+              <CategorySelect
+                v-model="form.categoryId"
+                label="Category"
+                placeholder="Search and select category..."
+                :required="true"
+                @change="onCategoryChange"
+              />
+            </div>
+            <div class="column is-12">
+              <div class="field">
+                <label class="label">Product Name *</label>
+                <div class="control">
+                  <input v-model="form.name" class="input" type="text"
+                         placeholder="Enter product name" required>
                 </div>
               </div>
             </div>
-          </div>
-
-          <!-- Pricing & Inventory -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">💰 Pricing & Inventory</h2>
-            <div class="columns">
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">Price *</label>
-                  <div class="control">
-                    <input v-model.number="form.priceAmount" class="input" type="number" 
-                           step="0.01" placeholder="0.00" required>
-                  </div>
+            <div class="column is-12">
+              <div class="field">
+                <label class="label">Slug</label>
+                <div class="control">
+                  <input v-model="form.slug" class="input" type="text"
+                         placeholder="Auto-generated from name">
+                </div>
+                <p class="help">Leave empty to auto-generate from product name</p>
+              </div>
+            </div>
+            <div class="column is-12">
+              <div class="field">
+                <label class="label">Description</label>
+                <div class="control">
+                  <textarea v-model="form.description" class="textarea"
+                            placeholder="Enter product description" rows="4"></textarea>
                 </div>
               </div>
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">Stock *</label>
-                  <div class="control">
-                    <input v-model.number="form.stock" class="input" type="number" 
-                           min="0" placeholder="0" required>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Attributes -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">🏷️ Product Attributes</h2>
-            
-            <!-- Add New Attribute -->
-            <div class="field is-grouped">
-              <div class="control is-expanded">
-                <input v-model="newAttribute.key" class="input" type="text" 
-                       placeholder="Attribute name (e.g., Color, Size)">
-              </div>
-              <div class="control is-expanded">
-                <input v-model="newAttribute.value" class="input" type="text" 
-                       placeholder="Attribute value (e.g., Red, Large)">
-              </div>
-              <div class="control">
-                <button type="button" class="button is-primary" @click="addAttribute">
-                  <span class="icon">
-                    <i class="fas fa-plus"></i>
-                  </span>
-                  <span>Add</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Attributes Table -->
-            <div v-if="Object.keys(form.attributes).length > 0" class="table-container">
-              <table class="table is-fullwidth is-striped">
-                <thead>
-                  <tr>
-                    <th>Attribute</th>
-                    <th>Values</th>
-                    <th width="100">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(values, key) in form.attributes" :key="key">
-                    <td><strong>{{ key }}</strong></td>
-                    <td>
-                      <span class="tags">
-                        <span v-for="(value, index) in (Array.isArray(values) ? values : [values])" 
-                              :key="index" class="tag is-light">
-                          {{ value }}
-                          <button type="button" class="delete is-small" 
-                                  @click="removeAttributeValue(key, index)"></button>
-                        </span>
-                      </span>
-                    </td>
-                    <td>
-                      <button type="button" class="button is-small is-danger" 
-                              @click="removeAttribute(key)">
-                        <span class="icon">
-                          <i class="fas fa-trash"></i>
-                        </span>
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div v-else class="has-text-grey has-text-centered py-4">
-              No attributes added yet. Use the form above to add product attributes.
             </div>
           </div>
         </div>
 
-        <!-- Right Column -->
-        <div class="column is-4">
-          <!-- Status & Approval -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">📊 Status & Approval</h2>
-            <div class="field">
-              <label class="label">Status</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="form.status">
-                    <option value="0">Pending</option>
-                    <option value="1">Approved</option>
-                    <option value="2">Rejected</option>
-                  </select>
-                </div>
-              </div>
-            </div>
+        <!-- Product Images Manager -->
+        <div class="box mb-5">
+          <h2 class="title is-4 mb-5">
+            <span class="icon-text">
+              <span class="icon has-text-link">
+                <i class="fas fa-images"></i>
+              </span>
+              <span>Product Images</span>
+            </span>
+          </h2>
+          <ProductImageManager
+            ref="imageManager"
+            :product-id="currentProductId"
+            :images="productImages"
+            :is-create="props.isCreate"
+            @images-updated="loadProductImages"
+            @main-image-changed="handleMainImageChanged"
+            @image-uploaded="handleImageUploaded"
+            @image-deleted="handleImageDeleted"
+            @pending-images-changed="handlePendingImagesChanged"
+          />
+        </div>
 
-          </div>
-
-          <!-- SEO Meta -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">🔍 SEO Meta</h2>
-            <div class="field">
-              <label class="label">Meta Title</label>
-              <div class="control">
-                <input v-model="form.metaTitle" class="input" type="text" 
-                       placeholder="SEO title for search engines">
-              </div>
-            </div>
-            <div class="field">
-              <label class="label">Meta Description</label>
-              <div class="control">
-                <textarea v-model="form.metaDescription" class="textarea" 
-                          placeholder="SEO description for search engines" rows="3"></textarea>
-              </div>
-            </div>
-            <div class="field">
-              <label class="label">Meta Image</label>
-              <div class="control">
-                <div class="file has-name is-fullwidth">
-                  <label class="file-label">
-                    <input class="file-input" type="file" accept="image/*" @change="handleImageUpload" :disabled="uploadingImage">
-                    <span class="file-cta" :class="{ 'is-loading': uploadingImage }">
-                      <span class="file-icon" v-if="!uploadingImage">
-                        <i class="fas fa-upload"></i>
-                      </span>
-                      <span class="file-label">{{ uploadingImage ? 'Uploading...' : 'Choose image...' }}</span>
-                    </span>
-                    <span class="file-name">{{ imageFileName || 'No file selected' }}</span>
-                  </label>
-                </div>
-              </div>
-              <div v-if="form.metaImage" class="mt-3">
-                <figure class="image is-128x128">
-                  <img :src="form.metaImage" :alt="form.name" class="is-rounded">
-                </figure>
-              </div>
-            </div>
-          </div>
-
-          <!-- Product Images -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">🖼️ Product Images</h2>
-
-            <!-- Upload Multiple Images -->
-            <div class="field">
-              <label class="label">Upload Images</label>
-              <div class="control">
-                <div class="file has-name is-fullwidth">
-                  <label class="file-label">
-                    <input class="file-input" type="file" accept="image/*,.jfif" multiple
-                           @change="handleMultipleImagesUpload" :disabled="uploadingImages">
-                    <span class="file-cta" :class="{ 'is-loading': uploadingImages }">
-                      <span class="file-icon" v-if="!uploadingImages">
-                        <i class="fas fa-images"></i>
-                      </span>
-                      <span class="file-label">{{ uploadingImages ? 'Uploading...' : 'Choose images...' }}</span>
-                    </span>
-                    <span class="file-name">{{ selectedImagesText }}</span>
-                  </label>
-                </div>
-              </div>
-              <p class="help">You can select multiple images at once</p>
-            </div>
-
-            <!-- Current Images -->
-            <div v-if="productImages.length > 0" class="field">
-              <label class="label">Current Images</label>
-              <div class="columns is-multiline">
-                <div v-for="image in productImages" :key="image.id" class="column is-6">
-                  <div class="card">
-                    <div class="card-image">
-                      <figure class="image is-4by3">
-                        <img :src="image.imageUrl" :alt="image.altText || 'Product image'">
-                      </figure>
-                    </div>
-                    <div class="card-content">
-                      <div class="level is-mobile">
-                        <div class="level-left">
-                          <div class="level-item">
-                            <span class="tag" :class="image.isMain ? 'is-primary' : 'is-light'">
-                              {{ image.isMain ? 'Main' : `#${image.order}` }}
-                            </span>
-                          </div>
-                        </div>
-                        <div class="level-right">
-                          <div class="level-item">
-                            <div class="buttons are-small">
-                              <button v-if="!image.isMain" class="button is-info is-small"
-                                      @click="setMainImage(image.id)" title="Set as main">
-                                <span class="icon"><i class="fas fa-star"></i></span>
-                              </button>
-                              <button class="button is-danger is-small"
-                                      @click="deleteImage(image.id)" title="Delete">
-                                <span class="icon"><i class="fas fa-trash"></i></span>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Pending Images (to be uploaded) -->
-            <div v-if="pendingImages.length > 0" class="field">
-              <label class="label">Images to Upload ({{ pendingImages.length }})</label>
-              <div class="notification is-warning is-light">
-                <span class="icon-text">
-                  <span class="icon">
-                    <i class="fas fa-info-circle"></i>
+        <!-- Pricing & Inventory -->
+        <div class="box mb-5">
+          <h2 class="title is-4 mb-5">
+            <span class="icon-text">
+              <span class="icon has-text-success">
+                <i class="fas fa-dollar-sign"></i>
+              </span>
+              <span>Pricing & Inventory</span>
+            </span>
+          </h2>
+          <div class="columns">
+            <div class="column is-4">
+              <div class="field">
+                <label class="label">Price *</label>
+                <div class="control has-icons-left">
+                  <input v-model.number="form.priceAmount" class="input" type="number"
+                         step="0.01" placeholder="0.00" required>
+                  <span class="icon is-small is-left">
+                    <i class="fas fa-hryvnia-sign"></i>
                   </span>
-                  <span>These images will be uploaded when you save the product.</span>
-                </span>
-              </div>
-              <div class="columns is-multiline">
-                <div v-for="image in pendingImages" :key="image.id" class="column is-6">
-                  <div class="card">
-                    <div class="card-image">
-                      <figure class="image is-4by3">
-                        <img :src="image.preview" :alt="image.name">
-                      </figure>
-                    </div>
-                    <div class="card-content">
-                      <div class="level is-mobile">
-                        <div class="level-left">
-                          <div class="level-item">
-                            <span class="tag" :class="image.isMain ? 'is-warning' : 'is-light'">
-                              {{ image.isMain ? 'Will be Main' : 'Pending' }}
-                            </span>
-                          </div>
-                        </div>
-                        <div class="level-right">
-                          <div class="level-item">
-                            <div class="buttons are-small">
-                              <button v-if="!image.isMain" class="button is-warning is-small"
-                                      @click="setPendingImageAsMain(image.id)" title="Set as main">
-                                <span class="icon"><i class="fas fa-star"></i></span>
-                              </button>
-                              <button class="button is-danger is-small"
-                                      @click="removePendingImage(image.id)" title="Remove">
-                                <span class="icon"><i class="fas fa-times"></i></span>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="content is-small">
-                        <p><strong>{{ image.name }}</strong></p>
-                        <p>{{ (image.size / 1024 / 1024).toFixed(2) }} MB</p>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
-            <div v-else-if="!props.isCreate && pendingImages.length === 0" class="has-text-grey has-text-centered py-4">
-              No images uploaded yet. Use the form above to add product images.
+            <div class="column is-4">
+              <div class="field">
+                <label class="label">Stock *</label>
+                <div class="control has-icons-left">
+                  <input v-model.number="form.stock" class="input" type="number"
+                         min="0" placeholder="0" required>
+                  <span class="icon is-small is-left">
+                    <i class="fas fa-boxes"></i>
+                  </span>
+                </div>
+              </div>
             </div>
-
-            <!-- Upload Progress -->
-            <div v-if="uploadingImages" class="notification is-info">
-              <div class="level">
-                <div class="level-left">
-                  <div class="level-item">
-                    <span class="icon">
-                      <i class="fas fa-spinner fa-spin"></i>
-                    </span>
-                    <span>Uploading images...</span>
+            <div class="column is-4">
+              <div class="field">
+                <label class="label">Status</label>
+                <div class="control">
+                  <div class="select is-fullwidth">
+                    <select v-model="form.status">
+                      <option value="0">Pending</option>
+                      <option value="1">Approved</option>
+                      <option value="2">Rejected</option>
+                    </select>
                   </div>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Timestamps (Read-only for edit) -->
-          <div v-if="!isCreate" class="box">
-            <h2 class="title is-5 mb-4">⏰ Timestamps</h2>
-            <div class="field">
-              <label class="label">Created At</label>
-              <div class="control">
-                <input class="input" type="text" :value="formatDate(form.createdAt)" readonly>
+        <!-- Product Attributes -->
+        <div class="box mb-5">
+          <h2 class="title is-4 mb-5">
+            <span class="icon-text">
+              <span class="icon has-text-info">
+                <i class="fas fa-tags"></i>
+              </span>
+              <span>Product Attributes</span>
+            </span>
+          </h2>
+
+          <!-- Add New Attribute -->
+          <div class="field is-grouped mb-4">
+            <div class="control is-expanded">
+              <input v-model="newAttribute.key" class="input" type="text"
+                     placeholder="Attribute name (e.g., Color, Size)">
+            </div>
+            <div class="control is-expanded">
+              <input v-model="newAttribute.value" class="input" type="text"
+                     placeholder="Attribute value (e.g., Red, Large)">
+            </div>
+            <div class="control">
+              <button type="button" class="button is-primary" @click="addAttribute">
+                <span class="icon">
+                  <i class="fas fa-plus"></i>
+                </span>
+                <span>Add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Attributes Table -->
+          <div v-if="Object.keys(form.attributes).length > 0" class="table-container">
+            <table class="table is-fullwidth is-striped is-hoverable">
+              <thead>
+                <tr>
+                  <th>Attribute</th>
+                  <th>Values</th>
+                  <th width="100">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(values, key) in form.attributes" :key="key">
+                  <td><strong>{{ key }}</strong></td>
+                  <td>
+                    <span class="tags">
+                      <span v-for="(value, index) in (Array.isArray(values) ? values : [values])"
+                            :key="index" class="tag is-light">
+                        {{ value }}
+                        <button type="button" class="delete is-small"
+                                @click="removeAttributeValue(key, index)"></button>
+                      </span>
+                    </span>
+                  </td>
+                  <td>
+                    <button type="button" class="button is-small is-danger"
+                            @click="removeAttribute(key)">
+                      <span class="icon">
+                        <i class="fas fa-trash"></i>
+                      </span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-else class="notification is-light has-text-centered">
+            <span class="icon-text">
+              <span class="icon">
+                <i class="fas fa-info-circle"></i>
+              </span>
+              <span>No attributes added yet. Use the form above to add product attributes.</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- SEO Meta -->
+        <div class="box mb-5">
+          <h2 class="title is-4 mb-5">
+            <span class="icon-text">
+              <span class="icon has-text-warning">
+                <i class="fas fa-search"></i>
+              </span>
+              <span>SEO Meta Information</span>
+            </span>
+          </h2>
+          <div class="columns is-multiline">
+            <div class="column is-12">
+              <div class="field">
+                <label class="label">Meta Title</label>
+                <div class="control">
+                  <input v-model="form.metaTitle" class="input" type="text"
+                         placeholder="SEO title for search engines">
+                </div>
               </div>
             </div>
-            <div v-if="form.updatedAt" class="field">
-              <label class="label">Updated At</label>
-              <div class="control">
-                <input class="input" type="text" :value="formatDate(form.updatedAt)" readonly>
+            <div class="column is-12">
+              <div class="field">
+                <label class="label">Meta Description</label>
+                <div class="control">
+                  <textarea v-model="form.metaDescription" class="textarea"
+                            placeholder="SEO description for search engines" rows="3"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="column is-12">
+              <div class="field">
+                <label class="label">Meta Image</label>
+                <div class="field has-addons">
+                  <div class="control is-expanded">
+                    <div class="file has-name is-fullwidth">
+                      <label class="file-label">
+                        <input class="file-input" type="file" accept="image/*" @change="handleImageUpload" :disabled="uploadingImage">
+                        <span class="file-cta" :class="{ 'is-loading': uploadingImage }">
+                          <span class="file-icon" v-if="!uploadingImage">
+                            <i class="fas fa-upload"></i>
+                          </span>
+                          <span class="file-label">{{ uploadingImage ? 'Uploading...' : 'Choose image...' }}</span>
+                        </span>
+                        <span class="file-name">{{ imageFileName || 'No file selected' }}</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div v-if="form.metaImage" class="control">
+                    <button type="button" class="button is-danger" @click="handleDeleteMetaImage" :disabled="uploadingImage">
+                      <span class="icon">
+                        <i class="fas fa-trash"></i>
+                      </span>
+                      <span>Clear</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-if="form.metaImage" class="has-text-centered mt-4">
+            <div class="box has-background-light p-4">
+              <figure class="image is-128x128 is-inline-block">
+                <img :src="form.metaImage" :alt="form.name" class="is-rounded">
+              </figure>
+              <p class="has-text-grey mt-2">
+                <small>Meta Image Preview</small>
+              </p>
+            </div>
+          </div>
+        </div>
+
+
+
+        <!-- Timestamps (Read-only for edit) -->
+        <div v-if="!isCreate" class="box mb-5">
+          <h2 class="title is-4 mb-5">
+            <span class="icon-text">
+              <span class="icon has-text-grey">
+                <i class="fas fa-clock"></i>
+              </span>
+              <span>Timestamps</span>
+            </span>
+          </h2>
+          <div class="columns">
+            <div class="column is-6">
+              <div class="field">
+                <label class="label">Created At</label>
+                <div class="control">
+                  <input class="input" type="text" :value="formatDate(form.createdAt)" readonly>
+                </div>
+              </div>
+            </div>
+            <div v-if="form.updatedAt" class="column is-6">
+              <div class="field">
+                <label class="label">Updated At</label>
+                <div class="control">
+                  <input class="input" type="text" :value="formatDate(form.updatedAt)" readonly>
+                </div>
               </div>
             </div>
           </div>
@@ -418,6 +371,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { productsService } from '@/admin/services/products';
 import CategorySelect from '@/admin/components/common/CategorySelect.vue';
 import CompanySelect from '@/admin/components/common/CompanySelect.vue';
+import ProductImageManager from './ProductImageManager.vue';
 import api from '@/services/api';
 
 // Props
@@ -443,12 +397,11 @@ const router = useRouter();
 const loading = ref(false);
 const saving = ref(false);
 const uploadingImage = ref(false);
-const uploadingImages = ref(false);
 const error = ref(null);
 const imageFileName = ref('');
-const selectedImagesText = ref('No files selected');
 const productImages = ref([]);
-const pendingImages = ref([]); // Тимчасові зображення для завантаження
+const imageManager = ref(null); // Reference to ProductImageManager component
+const originalMetaImage = ref(''); // Зберігаємо оригінальне MetaImage для порівняння
 
 // Form data
 const form = ref({
@@ -530,132 +483,72 @@ const handleImageUpload = async (event) => {
   const file = event.target.files[0];
   if (file) {
     imageFileName.value = file.name;
+    uploadingImage.value = true;
+
     try {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          form.value.metaImage = e.target.result;
-        };
-        reader.readAsDataURL(file);
+      // Завжди тільки показуємо превью, не завантажуємо на сервер
+      // Завантаження буде відбуватися при збереженні форми
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        form.value.metaImage = e.target.result;
+      };
+      reader.readAsDataURL(file);
     } catch (err) {
-      console.error('Error uploading image:', err);
-      error.value = 'Failed to upload image. Please try again.';
+      console.error('Error processing meta image:', err);
+      error.value = 'Failed to process meta image. Please try again.';
     } finally {
       uploadingImage.value = false;
     }
   }
 };
 
-const handleMultipleImagesUpload = async (event) => {
-  const files = Array.from(event.target.files);
-  if (files.length === 0) return;
-
-  // Validate files
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/jfif'];
-  const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.jfif'];
-  const maxFileSize = 5 * 1024 * 1024; // 5MB
-
-  for (const file of files) {
-    const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
-    const isValidType = allowedTypes.includes(file.type.toLowerCase()) || allowedExtensions.includes(fileExtension);
-
-    if (!isValidType) {
-      error.value = `File ${file.name} has invalid type. Allowed types: JPEG, JPG, PNG, GIF, WebP, JFIF.`;
-      return;
-    }
-
-    if (file.size > maxFileSize) {
-      error.value = `File ${file.name} is too large. Maximum size: 5MB.`;
-      return;
-    }
-  }
-
-  selectedImagesText.value = `${files.length} file(s) selected`;
-
-  try {
-    uploadingImages.value = true;
-
-    // Створюємо preview для всіх файлів
-    for (const file of files) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const imagePreview = {
-          id: `temp-${Date.now()}-${Math.random()}`,
-          file: file,
-          preview: e.target.result,
-          name: file.name,
-          size: file.size,
-          isTemp: true,
-          isMain: pendingImages.value.length === 0 && productImages.value.length === 0 // Перше зображення стає головним
-        };
-        pendingImages.value.push(imagePreview);
-      };
-      reader.readAsDataURL(file);
-    }
-
-    selectedImagesText.value = 'No files selected';
-    event.target.value = ''; // Clear file input
-
-    console.log(`✅ Added ${files.length} images to pending upload`);
-  } catch (err) {
-    console.error('Error processing images:', err);
-    error.value = 'Failed to process images. Please try again.';
-  } finally {
-    uploadingImages.value = false;
-  }
+const handleDeleteMetaImage = () => {
+  // Просто очищуємо превью, фактичне видалення буде при збереженні форми
+  form.value.metaImage = '';
+  imageFileName.value = '';
 };
 
-const setMainImage = async (imageId) => {
-  if (!currentProductId.value) return;
-
-  try {
-    const response = await api.patch(`/api/admin/products/${currentProductId.value}/images/${imageId}/main`);
-
-    if (response.data && response.data.success) {
-      // Reload images to update main status
-      await loadProductImages();
-    }
-  } catch (err) {
-    console.error('Error setting main image:', err);
-    error.value = 'Failed to set main image. Please try again.';
-  }
-};
-
-const deleteImage = async (imageId) => {
-  if (!confirm('Are you sure you want to delete this image?')) return;
-
-  // Перевіряємо, чи це тимчасове зображення
-  const tempImageIndex = pendingImages.value.findIndex(img => img.id === imageId);
-  if (tempImageIndex !== -1) {
-    pendingImages.value.splice(tempImageIndex, 1);
+// Функція для завантаження MetaImage
+const uploadMetaImage = async (productId) => {
+  if (!form.value.metaImage || !form.value.metaImage.startsWith('data:')) {
     return;
   }
 
-  // Якщо це збережене зображення
-  if (!currentProductId.value) return;
+  // Конвертуємо data URL в File
+  const response = await fetch(form.value.metaImage);
+  const blob = await response.blob();
+  const file = new File([blob], imageFileName.value || 'meta-image.jpg', { type: blob.type });
 
-  try {
-    await api.delete(`/api/admin/products/${currentProductId.value}/images/${imageId}`);
+  const formData = new FormData();
+  formData.append('image', file);
 
-    // Reload images
-    await loadProductImages();
-  } catch (err) {
-    console.error('Error deleting image:', err);
-    error.value = 'Failed to delete image. Please try again.';
-  }
-};
-
-const removePendingImage = (imageId) => {
-  const index = pendingImages.value.findIndex(img => img.id === imageId);
-  if (index !== -1) {
-    pendingImages.value.splice(index, 1);
-  }
-};
-
-const setPendingImageAsMain = (imageId) => {
-  // Скидаємо головне зображення для всіх тимчасових зображень
-  pendingImages.value.forEach(img => {
-    img.isMain = img.id === imageId;
+  await api.post(`/api/admin/products/${productId}/meta-image`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
   });
+};
+
+// Event handlers for ProductImageManager
+const handleMainImageChanged = (imageId) => {
+  console.log('Main image changed:', imageId);
+  // The component will handle the API call
+};
+
+const handleImageUploaded = (uploadResult) => {
+  console.log('Image uploaded:', uploadResult);
+  // Reload images to show the new one
+  loadProductImages();
+};
+
+const handleImageDeleted = (imageId) => {
+  console.log('Image deleted:', imageId);
+  // The component will handle the API call and emit this event
+};
+
+const handlePendingImagesChanged = (pendingImages) => {
+  console.log('Pending images changed:', pendingImages.length);
+  // Store reference for save operation
 };
 
 const loadProductImages = async () => {
@@ -673,72 +566,7 @@ const loadProductImages = async () => {
   }
 };
 
-const uploadPendingImages = async (productId) => {
-  if (pendingImages.value.length === 0) return;
 
-  try {
-    uploadingImages.value = true;
-
-    // Завантажуємо зображення по одному, щоб контролювати порядок
-    for (const pendingImage of pendingImages.value) {
-      const formData = new FormData();
-      formData.append('image', pendingImage.file);
-
-      try {
-        console.log(`🔄 Uploading: ${pendingImage.name} (${(pendingImage.size / 1024 / 1024).toFixed(2)} MB)`);
-
-        // Спочатку тестуємо простий endpoint
-        try {
-          const testResponse = await api.post(`/api/test/upload`, formData);
-          console.log('✅ Test upload successful:', testResponse.data);
-        } catch (testError) {
-          console.error('❌ Test upload failed:', testError.response?.data || testError.message);
-          throw new Error(`Test upload failed: ${testError.response?.data?.error || testError.message}`);
-        }
-
-        // Якщо тест пройшов, спробуємо справжній endpoint
-        const response = await api.post(`/api/admin/products/${productId}/images/single`, formData);
-        console.log(`✅ Uploaded image: ${pendingImage.name}`, response.data);
-
-        // Якщо це головне зображення, встановлюємо його як головне
-        if (pendingImage.isMain && response.data && response.data.success && response.data.data) {
-          const uploadedImageId = response.data.data;
-          console.log(`🌟 Setting as main image: ${uploadedImageId}`);
-          await setMainImage(uploadedImageId);
-        }
-      } catch (err) {
-        console.error(`❌ Failed to upload image: ${pendingImage.name}`, err);
-
-        // Extract detailed error message
-        let errorMessage = `Failed to upload image: ${pendingImage.name}`;
-        if (err.response && err.response.data) {
-          if (err.response.data.message) {
-            errorMessage = err.response.data.message;
-          } else if (typeof err.response.data === 'string') {
-            errorMessage = err.response.data;
-          }
-        } else if (err.message) {
-          errorMessage = err.message;
-        }
-
-        throw new Error(errorMessage);
-      }
-    }
-
-    // Очищуємо тимчасові зображення після успішного завантаження
-    pendingImages.value = [];
-
-    // Перезавантажуємо зображення продукту
-    await loadProductImages();
-
-    console.log('✅ All pending images uploaded successfully');
-  } catch (err) {
-    console.error('Error uploading pending images:', err);
-    throw err;
-  } finally {
-    uploadingImages.value = false;
-  }
-};
 
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A';
@@ -829,9 +657,10 @@ const handleSubmit = async () => {
       attributes: form.value.attributes || null, // Can be null according to command
       metaTitle: form.value.metaTitle || form.value.name || '',
       metaDescription: form.value.metaDescription || form.value.description || '',
-      metaImage: form.value.metaImage && form.value.metaImage.trim() && form.value.metaImage.trim() !== '' && !form.value.metaImage.startsWith('data:')
+      // MetaImage: для створення - placeholder, для редагування - існуюче значення або placeholder
+      metaImage: (form.value.metaImage && !form.value.metaImage.startsWith('data:'))
         ? form.value.metaImage.trim()
-        : 'https://via.placeholder.com/300x200.png?text=Product+Image' // Always provide valid URL, skip data URLs
+        : 'https://via.placeholder.com/300x200.png?text=Product+Image'
     };
 
     console.log('📤 Sending product data:', productData);
@@ -841,16 +670,51 @@ const handleSubmit = async () => {
       const result = await productsService.createProduct(productData);
       console.log('✅ Product created:', result);
       productId = result.data || result;
+
+      // Завантажуємо MetaImage якщо це data URL (тобто користувач вибрав файл)
+      if (form.value.metaImage && form.value.metaImage.startsWith('data:') && productId) {
+        try {
+          await uploadMetaImage(productId);
+          console.log('✅ Meta image uploaded for new product');
+        } catch (metaImageError) {
+          console.error('❌ Error uploading meta image:', metaImageError);
+          // Не блокуємо збереження продукту через помилку з meta image
+        }
+      }
     } else {
       const result = await productsService.updateProduct(currentProductId.value, productData);
       console.log('✅ Product updated:', result);
       productId = currentProductId.value;
+
+      // Обробляємо MetaImage при редагуванні
+      if (form.value.metaImage && form.value.metaImage.startsWith('data:')) {
+        // Користувач вибрав нове зображення - завантажуємо його
+        try {
+          await uploadMetaImage(productId);
+          console.log('✅ Meta image updated');
+        } catch (metaImageError) {
+          console.error('❌ Error updating meta image:', metaImageError);
+        }
+      } else if (!form.value.metaImage && originalMetaImage.value) {
+        // Користувач очистив MetaImage (було зображення, а тепер немає) - видаляємо його
+        try {
+          await api.delete(`/api/admin/products/${productId}/meta-image`);
+          console.log('✅ Meta image deleted');
+        } catch (metaImageError) {
+          console.error('❌ Error deleting meta image:', metaImageError);
+          // Не блокуємо збереження через помилку видалення
+        }
+      }
+      // Якщо metaImage не змінилося (не data URL і не очищено), нічого не робимо
     }
 
     // Завантажуємо тимчасові зображення після збереження продукту
-    if (pendingImages.value.length > 0 && productId) {
-      console.log(`🔄 Uploading ${pendingImages.value.length} pending images...`);
-      await uploadPendingImages(productId);
+    if (imageManager.value && productId) {
+      const pendingImages = imageManager.value.getPendingImages();
+      if (pendingImages.length > 0) {
+        console.log(`🔄 Uploading ${pendingImages.length} pending images...`);
+        await imageManager.value.uploadPendingImages(productId);
+      }
     }
 
     emit('save', productData);
@@ -906,6 +770,9 @@ const loadProduct = async () => {
         form.value[key] = product[key];
       }
     });
+
+    // Зберігаємо оригінальне MetaImage для порівняння
+    originalMetaImage.value = product.metaImage || '';
     
     // Parse attributes
     if (product.attributes) {

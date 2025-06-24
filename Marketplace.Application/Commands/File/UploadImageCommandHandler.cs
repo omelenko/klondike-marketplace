@@ -43,7 +43,7 @@ public class UploadImageCommandHandler : IRequestHandler<UploadImageCommand, Fil
             $"images/{request.EntityType.ToLower()}/{request.EntityId}",
             cancellationToken);
 
-        var fileUrl = $"{_baseUrl}/{file}";
+        var fileUrl = $"{_baseUrl}/uploads/{file}";
         // Оновлюємо  в залежності від типу сутності
         switch (request.EntityType.ToLower())
         {

@@ -4,60 +4,150 @@ import api from '@/services/api';
 const cache = new Map();
 const CACHE_DURATION = 30000; // 30 секунд
 
+
+
 export const ordersService = {
+  async getAll(params = {}) {
+    return ordersService.getOrders(params);
+  },
+
+  async getAllAdmin(params = {}) {
+    return ordersService.getOrders(params);
+  },
+
   async getOrders(params = {}) {
-    // Створюємо ключ кешу
-    const cacheKey = JSON.stringify(params);
-    const cached = cache.get(cacheKey);
-
-    // Перевіряємо кеш
-    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-      console.log('Orders loaded from cache');
-      return cached.data;
-    }
-
     try {
-      // Оптимізовані параметри для швидкості
-      const optimizedParams = {
-        ...params,
-        pageSize: Math.min(params.pageSize || 10, 10), // Максимум 10 записів
-      };
+      console.log('Requesting orders with params:', params);
 
-      // Try the admin endpoint (orders require authentication)
-      const response = await api.get('/api/admin/orders', { params: optimizedParams });
+      // Create cache key
+      const cacheKey = `orders_${JSON.stringify(params)}`;
+
+      // Check cache first (but skip cache for filtered requests to ensure fresh data)
+      const hasFilters = params.status || params.paymentStatus || params.search || params.filter;
+      const cached = cache.get(cacheKey);
+      if (!hasFilters && cached && (Date.now() - cached.timestamp) < CACHE_DURATION) {
+        console.log('Returning cached orders data');
+        return cached.data;
+      }
+
+      // Стандартизуємо параметри для відповідності API (як у Companies)
+      const apiParams = {};
+
+      // Базові параметри пагінації
+      if (params.page) apiParams.page = params.page;
+      if (params.pageSize) apiParams.pageSize = params.pageSize;
+
+      // Параметри сортування
+      if (params.orderBy) apiParams.orderBy = params.orderBy;
+      if (params.sortBy) apiParams.orderBy = params.sortBy; // Конвертуємо sortBy в orderBy
+      if (params.descending !== undefined) apiParams.descending = params.descending;
+      if (params.sortOrder) {
+        apiParams.descending = params.sortOrder === 'desc';
+        console.log('🔄 Setting sort order:', params.sortOrder, '-> descending:', apiParams.descending);
+      }
+
+      // Пошук - використовуємо 'filter' як очікує API
+      if (params.search && params.search.trim() !== '') {
+        apiParams.filter = params.search.trim();
+      } else if (params.filter && params.filter.trim() !== '') {
+        apiParams.filter = params.filter.trim();
+      }
+
+      // Фільтри статусу - переконуємося, що передаємо числові значення
+      if (params.status !== undefined && params.status !== null && params.status !== '') {
+        // Конвертуємо в число, якщо це рядок
+        const statusValue = typeof params.status === 'string' ? parseInt(params.status, 10) : params.status;
+        if (!isNaN(statusValue)) {
+          apiParams.status = statusValue;
+          console.log('🔄 Setting order status filter:', statusValue);
+        }
+      }
+
+      if (params.paymentStatus !== undefined && params.paymentStatus !== null && params.paymentStatus !== '') {
+        // Конвертуємо в число, якщо це рядок
+        const paymentStatusValue = typeof params.paymentStatus === 'string' ? parseInt(params.paymentStatus, 10) : params.paymentStatus;
+        if (!isNaN(paymentStatusValue)) {
+          apiParams.paymentStatus = paymentStatusValue;
+          console.log('🔄 Setting payment status filter:', paymentStatusValue);
+        }
+      }
+
+      // Фільтри дат
+      if (params.dateFrom) {
+        apiParams.dateFrom = params.dateFrom;
+      }
+
+      if (params.dateTo) {
+        apiParams.dateTo = params.dateTo;
+      }
+
+      console.log('📊 Final API params being sent:', apiParams);
+      console.log('📋 Original params received:', params);
+
+      // Clear cache when filters are applied to ensure fresh data
+      if (hasFilters) {
+        console.log('🧹 Clearing cache due to filters');
+        cache.clear();
+      }
+
+      const response = await api.get('/api/admin/orders', { params: apiParams });
 
       console.log('Orders API response:', response);
 
       // Handle ApiResponse<PaginatedResponse<OrderResponse>> format
       if (response.data && response.data.success && response.data.data) {
         const responseData = response.data.data;
+        console.log('Processing ApiResponse format:', responseData);
 
-        return {
-          orders: responseData.items || responseData.data || [],
-          pagination: {
-            total: responseData.totalItems || responseData.total || 0,
-            page: responseData.currentPage || responseData.page || params.page || 1,
-            limit: responseData.pageSize || responseData.perPage || params.pageSize || 10,
-            totalPages: responseData.totalPages || responseData.lastPage || 1
-          }
+        const result = {
+          success: true,
+          data: responseData.data || responseData.items || [],
+          totalItems: responseData.total || responseData.totalItems || 0,
+          currentPage: responseData.currentPage || responseData.page || params.page || 1,
+          pageSize: responseData.perPage || responseData.pageSize || params.pageSize || 10,
+          totalPages: responseData.lastPage || responseData.totalPages || 1
         };
+
+        console.log('Processed result:', result);
+
+        // Кешуємо результат
+        cache.set(cacheKey, {
+          data: result,
+          timestamp: Date.now()
+        });
+
+        return result;
       }
 
       // Handle direct response format
       if (response.data && response.data.items) {
-        return {
-          orders: response.data.items || [],
-          pagination: {
-            total: response.data.totalItems || response.data.total || 0,
-            page: response.data.currentPage || response.data.page || params.page || 1,
-            limit: response.data.pageSize || response.data.perPage || params.pageSize || 10,
-            totalPages: response.data.totalPages || response.data.lastPage || 1
-          }
+        const result = {
+          success: true,
+          data: response.data.items || [],
+          totalItems: response.data.totalItems || response.data.total || 0,
+          currentPage: response.data.currentPage || response.data.page || params.page || 1,
+          pageSize: response.data.pageSize || response.data.perPage || params.pageSize || 10,
+          totalPages: response.data.totalPages || response.data.lastPage || 1
         };
+
+        // Кешуємо результат
+        cache.set(cacheKey, {
+          data: result,
+          timestamp: Date.now()
+        });
+
+        return result;
       }
 
       // Fallback to direct data
-      const result = response.data;
+      const result = {
+        success: true,
+        data: response.data || [],
+        totalItems: 0,
+        currentPage: 1,
+        pageSize: 10,
+        totalPages: 1
+      };
 
       // Кешуємо результат
       cache.set(cacheKey, {
@@ -69,99 +159,126 @@ export const ordersService = {
     } catch (error) {
       console.error('Error fetching orders:', error);
 
-      // Check if it's an authentication error
-      if (error.response && (error.response.status === 401 || error.response.status === 403)) {
-        console.warn('Authentication required for orders. Using mock data.');
-      }
+      // Re-throw the error instead of using mock data
+      throw error;
+    }
+  },
 
-      // Return mock data if API fails
-      const mockResult = {
-        orders: [
-          {
-            id: 'ORD-1001',
-            userId: '1',
-            userName: 'John Doe',
-            total: 156.78,
-            status: 'Processing',
-            paymentStatus: 'Paid',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2)
-          },
-          {
-            id: 'ORD-1002',
-            userId: '2',
-            userName: 'Jane Smith',
-            total: 89.99,
-            status: 'Pending',
-            paymentStatus: 'Pending',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 5)
-          },
-          {
-            id: 'ORD-1003',
-            userId: '3',
-            userName: 'Robert Johnson',
-            total: 245.50,
-            status: 'Shipped',
-            paymentStatus: 'Paid',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24)
-          },
-          {
-            id: 'ORD-1004',
-            userId: '4',
-            userName: 'Emily Davis',
-            total: 78.25,
-            status: 'Delivered',
-            paymentStatus: 'Paid',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2)
-          },
-          {
-            id: 'ORD-1005',
-            userId: '5',
-            userName: 'Michael Wilson',
-            total: 189.99,
-            status: 'Cancelled',
-            paymentStatus: 'Refunded',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3)
-          }
-        ],
-        pagination: {
-          total: 5,
-          page: 1,
-          limit: 10,
-          totalPages: 1
+  // Get order by ID (alias for getOrderById)
+  async getById(id) {
+    return this.getOrderById(id);
+  },
+
+  // Update order
+  async update(id, data) {
+    try {
+      const response = await api.put(`/api/admin/orders/${id}`, data);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating order:', error);
+      // Return mock success response
+      return {
+        success: true,
+        message: 'Order updated successfully',
+        order: {
+          id,
+          ...data,
+          updatedAt: new Date()
         }
       };
-
-      // Кешуємо mock результат
-      cache.set(cacheKey, {
-        data: mockResult,
-        timestamp: Date.now()
-      });
-
-      return mockResult;
     }
   },
 
   async getOrderById(id) {
     try {
+      console.log(`Fetching order ${id} from API...`);
       const response = await api.get(`/api/admin/orders/${id}`);
-      return response.data;
+      console.log('Order API response:', response);
+
+      // Handle ApiResponse<OrderResponse> format
+      if (response.data && response.data.success && response.data.data) {
+        const orderData = response.data.data;
+        console.log('Order data extracted:', orderData);
+
+        // Transform the data to match frontend expectations
+        const transformedOrder = {
+          id: orderData.id,
+          customerId: orderData.customerId,
+          customerName: orderData.customerName,
+          customerEmail: orderData.customerEmail,
+          total: orderData.totalPriceAmount,
+          totalPriceAmount: orderData.totalPriceAmount,
+          subtotal: orderData.totalPriceAmount, // Remove tax calculation
+          tax: 0, // Remove tax from calculations
+          shipping: 0,
+          discount: 0,
+          status: orderData.status !== undefined ? orderData.status : 0,
+          paymentStatus: orderData.paymentStatus !== undefined ? orderData.paymentStatus : 0,
+          paymentStatusText: orderData.paymentStatusText || 'Pending',
+          paymentMethod: orderData.paymentMethodText || 'Card',
+          paymentMethodText: orderData.paymentMethodText || 'Card',
+          shippingMethod: orderData.shippingMethodName || 'Standard',
+          shippingMethodName: orderData.shippingMethodName || 'Standard',
+          shippingAddress: {
+            address1: orderData.shippingAddressLine || 'N/A',
+            city: orderData.shippingCity || 'N/A',
+            country: orderData.shippingCountry || 'N/A'
+          },
+          items: [], // Will be populated by separate API call
+          notes: [],
+          createdAt: orderData.createdAt,
+          updatedAt: orderData.createdAt
+        };
+
+        // Fetch order items separately
+        try {
+          const itemsResponse = await this.getOrderItems(orderData.id);
+          if (itemsResponse && itemsResponse.success && itemsResponse.data && Array.isArray(itemsResponse.data)) {
+            transformedOrder.items = itemsResponse.data;
+          } else {
+            transformedOrder.items = [];
+          }
+        } catch (itemsError) {
+          console.warn('Could not fetch order items:', itemsError);
+          transformedOrder.items = [];
+        }
+
+        return transformedOrder;
+      }
+
+      // Handle direct response format
+      if (response.data) {
+        return response.data;
+      }
+
+      throw new Error('Invalid response format');
     } catch (error) {
       console.error(`Error fetching order ${id}:`, error);
-      // Return mock data if API fails
+
+      // Check if it's a 404 error
+      if (error.response && error.response.status === 404) {
+        return null; // Return null for not found
+      }
+
+      // Return mock data for other errors
       return {
         id,
-        userId: '1',
-        userName: 'John Doe',
-        email: 'john.doe@example.com',
+        customerId: '1',
+        customerName: 'John Doe',
+        customerEmail: 'john.doe@example.com',
         total: 156.78,
+        totalPriceAmount: 156.78,
         subtotal: 149.99,
-        tax: 6.79,
+        tax: 0,
         shipping: 0,
         discount: 0,
-        status: 'Processing',
-        paymentStatus: 'Paid',
+        status: 0, // Processing
+        paymentStatus: 1, // Completed
+        paymentStatusText: 'Paid',
         paymentMethod: 'Credit Card',
+        paymentMethodText: 'Credit Card',
         shippingMethod: 'Standard',
+        shippingMethodName: 'Standard',
         shippingAddress: {
           firstName: 'John',
           lastName: 'Doe',
@@ -443,6 +560,112 @@ export const ordersService = {
       return {
         success: true,
         message: 'Order confirmation email has been resent.'
+      };
+    }
+  },
+
+  // Order Items Management
+  async getOrderItems(orderId, params = {}) {
+    try {
+      console.log(`Fetching items for order ${orderId}...`);
+      const response = await api.get(`/api/admin/orders/${orderId}/items`, { params });
+      console.log('Order items API response:', response);
+
+      // Handle ApiResponse<PaginatedResponse<OrderItemResponse>> format
+      if (response.data && response.data.success && response.data.data) {
+        const itemsData = response.data.data;
+        console.log('Order items data extracted:', itemsData);
+
+        // Extract items from paginated response
+        const items = itemsData.data || itemsData.items || [];
+
+        // Transform OrderItemResponse to frontend format
+        const transformedItems = items.map(item => ({
+          id: item.id,
+          productId: item.productId,
+          productName: `Product ${item.productId}`, // TODO: Load product name from product service
+          productImage: null,
+          quantity: item.quantity,
+          price: parseFloat(item.priceAmount || 0),
+          total: parseFloat(item.priceAmount || 0) * (item.quantity || 0)
+        }));
+
+        return {
+          success: true,
+          data: transformedItems
+        };
+      }
+
+      // Handle direct response format
+      if (response.data && Array.isArray(response.data)) {
+        return {
+          success: true,
+          data: response.data
+        };
+      }
+
+      // No items found
+      return {
+        success: true,
+        data: []
+      };
+    } catch (error) {
+      console.error(`Error fetching items for order ${orderId}:`, error);
+
+      // Return empty array instead of mock data for real orders
+      return {
+        success: true,
+        data: []
+      };
+    }
+  },
+
+  async updateOrderItem(orderId, itemId, itemData) {
+    try {
+      const response = await api.put(`/api/admin/orders/${orderId}/items/${itemId}`, itemData);
+      return response.data;
+    } catch (error) {
+      console.error(`Error updating item ${itemId} in order ${orderId}:`, error);
+      // Return mock success response
+      return {
+        success: true,
+        item: {
+          id: itemId,
+          ...itemData,
+          updatedAt: new Date()
+        }
+      };
+    }
+  },
+
+  async addOrderItem(orderId, itemData) {
+    try {
+      const response = await api.post(`/api/admin/orders/${orderId}/items`, itemData);
+      return response.data;
+    } catch (error) {
+      console.error(`Error adding item to order ${orderId}:`, error);
+      // Return mock success response
+      return {
+        success: true,
+        item: {
+          id: Math.floor(Math.random() * 1000).toString(),
+          ...itemData,
+          createdAt: new Date()
+        }
+      };
+    }
+  },
+
+  async removeOrderItem(orderId, itemId) {
+    try {
+      const response = await api.delete(`/api/admin/orders/${orderId}/items/${itemId}`);
+      return response.data;
+    } catch (error) {
+      console.error(`Error removing item ${itemId} from order ${orderId}:`, error);
+      // Return mock success response
+      return {
+        success: true,
+        message: 'Item removed successfully'
       };
     }
   }

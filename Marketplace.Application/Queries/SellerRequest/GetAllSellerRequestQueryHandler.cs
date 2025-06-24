@@ -43,7 +43,7 @@ public class GetAllSellerRequestQueryHandler :
         // Текстовий фільтр
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            Console.WriteLine($"🔍 Applying text filter: {request.Filter}");
+            Console.WriteLine($"🔍 Applying text filter: '{request.Filter}'");
             var textFilter = (Expression<Func<Domain.Entities.SellerRequest, bool>>)(a =>
                 a.AdditionalInformation.Contains(request.Filter) ||
                 a.User.Username.Contains(request.Filter) ||
@@ -52,10 +52,12 @@ public class GetAllSellerRequestQueryHandler :
             // Комбінуємо фільтри
             if (filter != null)
             {
+                Console.WriteLine($"🔍 Combining status filter with text filter");
                 filter = filter.And(textFilter);
             }
             else
             {
+                Console.WriteLine($"🔍 Using only text filter");
                 filter = textFilter;
             }
         }

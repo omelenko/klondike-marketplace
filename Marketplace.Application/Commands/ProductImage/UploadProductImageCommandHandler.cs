@@ -61,7 +61,7 @@ public class UploadProductImageCommandHandler : IRequestHandler<UploadProductIma
                 $"images/products/{request.productId}",
                 cancellationToken);
 
-            var imageUrl = $"{_baseUrl}/{fileUrl}";
+            var imageUrl = $"{_baseUrl}/uploads/{fileUrl}";
 
             // Створюємо нове зображення продукту
             var productImage = new Domain.Entities.ProductImage(

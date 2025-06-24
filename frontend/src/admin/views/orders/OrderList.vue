@@ -21,143 +21,36 @@
       </div>
     </div>
 
-    <!-- Filters -->
-    <div class="card mb-4">
-      <div class="card-content">
-        <div class="columns is-multiline">
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Search</label>
-              <div class="control has-icons-left">
-                <input
-                  class="input"
-                  type="text"
-                  placeholder="Order ID, customer name, email..."
-                  v-model="filters.search"
-                  @input="debouncedSearch">
-                <span class="icon is-small is-left">
-                  <i class="fas fa-search"></i>
-                </span>
-              </div>
-            </div>
-          </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Status</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="filters.status">
-                    <option value="">All Statuses</option>
-                    <option value="pending">Pending</option>
-                    <option value="processing">Processing</option>
-                    <option value="shipped">Shipped</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="cancelled">Cancelled</option>
-                    <option value="refunded">Refunded</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Payment Status</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="filters.paymentStatus">
-                    <option value="">All Payment Statuses</option>
-                    <option value="paid">Paid</option>
-                    <option value="pending">Pending</option>
-                    <option value="failed">Failed</option>
-                    <option value="refunded">Refunded</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Date Range</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="filters.dateRange">
-                    <option value="">All Time</option>
-                    <option value="today">Today</option>
-                    <option value="yesterday">Yesterday</option>
-                    <option value="last7days">Last 7 Days</option>
-                    <option value="last30days">Last 30 Days</option>
-                    <option value="thisMonth">This Month</option>
-                    <option value="lastMonth">Last Month</option>
-                    <option value="custom">Custom Range</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div v-if="filters.dateRange === 'custom'" class="column is-6">
-            <div class="columns">
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">From</label>
-                  <div class="control">
-                    <input 
-                      class="input" 
-                      type="date" 
-                      v-model="filters.dateFrom">
-                  </div>
-                </div>
-              </div>
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">To</label>
-                  <div class="control">
-                    <input 
-                      class="input" 
-                      type="date" 
-                      v-model="filters.dateTo">
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="column is-12">
-            <div class="field is-grouped is-grouped-right">
-              <div class="control">
-                <button 
-                  class="button is-light" 
-                  @click="resetFilters">
-                  Reset
-                </button>
-              </div>
-              <div class="control">
-                <button 
-                  class="button is-primary" 
-                  @click="fetchOrders"
-                  :class="{ 'is-loading': loading }">
-                  Apply Filters
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Search and Filters -->
+    <SearchAndFilters
+      :filters="filters"
+      :filter-fields="filterFields"
+      search-label="Search Orders"
+      search-placeholder="Order ID, customer name, email..."
+      search-column-class="is-4"
+      :total-items="totalItems"
+      item-name="orders"
+      :loading="loading"
+      @search-changed="handleSearchChange"
+      @filter-changed="handleFilterChange"
+      @reset-filters="handleResetFilters"
+    />
 
     <!-- Orders Table -->
     <div class="card">
       <div class="card-content">
-        <div v-if="loading && !orders.length" class="has-text-centered py-6">
+        <div v-if="loading && (!items || !items.length)" class="has-text-centered py-6">
           <span class="icon is-large">
             <i class="fas fa-spinner fa-pulse fa-2x"></i>
           </span>
           <p class="mt-2">Loading orders...</p>
         </div>
-        <div v-else-if="!orders.length" class="has-text-centered py-6">
+        <div v-else-if="!items || !items.length" class="has-text-centered py-6">
           <span class="icon is-large">
             <i class="fas fa-shopping-cart fa-2x"></i>
           </span>
           <p class="mt-2">No orders found</p>
-          <p class="mt-2">Try adjusting your filters</p>
+          <p class="mt-2">Try adjusting your search criteria or filters</p>
         </div>
         <div v-else>
           <div class="table-container">
@@ -174,7 +67,7 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="order in orders" :key="order.id">
+                <tr v-for="order in items" :key="order.id">
                   <td>
                     <code class="has-text-info">{{ order.id }}</code>
                   </td>
@@ -195,26 +88,34 @@
                     </span>
                   </td>
                   <td>
-                    <span class="tag" :class="getPaymentStatusClass(order.paymentStatus)">
-                      {{ getPaymentStatusText(order.paymentStatus) }}
+                    <span class="tag" :class="getPaymentStatusClass(order.paymentStatusText || order.paymentStatus)">
+                      {{ getPaymentStatusText(order.paymentStatusText || order.paymentStatus) }}
                     </span>
                   </td>
                   <td>
                     <div class="buttons are-small">
                       <router-link
-                        :to="`/admin/orders/${order.id}`"
+                        :to="`/admin/orders/${order.id}/view`"
                         class="button is-info"
-                        title="View">
+                        title="View Order">
                         <span class="icon is-small">
                           <i class="fas fa-eye"></i>
                         </span>
                       </router-link>
-                      <button
+                      <router-link
+                        :to="`/admin/orders/${order.id}/edit`"
                         class="button is-primary"
+                        title="Edit Order">
+                        <span class="icon is-small">
+                          <i class="fas fa-edit"></i>
+                        </span>
+                      </router-link>
+                      <button
+                        class="button is-warning"
                         @click="openStatusModal(order)"
                         title="Update Status">
                         <span class="icon is-small">
-                          <i class="fas fa-edit"></i>
+                          <i class="fas fa-cog"></i>
                         </span>
                       </button>
                     </div>
@@ -225,8 +126,8 @@
           </div>
 
           <!-- Pagination -->
-          <pagination 
-            :current-page="currentPage" 
+          <pagination
+            :current-page="currentPage"
             :total-pages="totalPages"
             @page-changed="handlePageChange" />
         </div>
@@ -308,151 +209,143 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import { ordersService } from '@/admin/services/orders';
+import { exportService } from '@/admin/services/exportService';
+import { useAdminSearch } from '@/composables/useAdminSearch';
+import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 
-// State
-const orders = ref([]);
-const loading = ref(false);
+// Action loading state
 const exporting = ref(false);
-const currentPage = ref(1);
-const totalPages = ref(1);
-const totalItems = ref(0);
-const itemsPerPage = ref(10);
 const showStatusModal = ref(false);
 const selectedOrder = ref(null);
 const newStatus = ref('');
 const newPaymentStatus = ref('');
 const statusNote = ref('');
 const updatingStatus = ref(false);
-const searchTimeout = ref(null);
 
-// Filters
-const filters = reactive({
-  search: '',
-  status: '',
-  paymentStatus: '',
-  dateRange: '',
-  dateFrom: '',
-  dateTo: ''
+// Filter fields configuration (matching backend enums exactly)
+const filterFields = [
+  {
+    key: 'status',
+    label: 'Order Status',
+    type: 'select',
+    options: [
+      { value: '', label: 'All Order Status' },
+      { value: 0, label: 'Processing' },  // OrderStatus.Processing = 0
+      { value: 1, label: 'Pending' },     // OrderStatus.Pending = 1
+      { value: 2, label: 'Shipped' },     // OrderStatus.Shipped = 2
+      { value: 3, label: 'Delivered' },   // OrderStatus.Delivered = 3
+      { value: 4, label: 'Cancelled' }    // OrderStatus.Cancelled = 4
+    ]
+  },
+  {
+    key: 'paymentStatus',
+    label: 'Payment Status',
+    type: 'select',
+    options: [
+      { value: '', label: 'All Payment Status' },
+      { value: 0, label: 'Pending' },     // PaymentStatus.Pending = 0
+      { value: 1, label: 'Completed' },   // PaymentStatus.Completed = 1
+      { value: 2, label: 'Refunded' },    // PaymentStatus.Refunded = 2
+      { value: 3, label: 'Failed' }       // PaymentStatus.Failed = 3
+    ]
+  },
+  {
+    key: 'dateRange',
+    label: 'Date Range',
+    type: 'select',
+    options: [
+      { value: '', label: 'All Time' },
+      { value: 'today', label: 'Today' },
+      { value: 'yesterday', label: 'Yesterday' },
+      { value: 'last7days', label: 'Last 7 Days' },
+      { value: 'last30days', label: 'Last 30 Days' },
+      { value: 'thisMonth', label: 'This Month' },
+      { value: 'lastMonth', label: 'Last Month' }
+    ]
+  }
+];
+
+// Use the admin search composable
+const {
+  items,
+  loading,
+  error,
+  isFirstLoad,
+  currentPage,
+  totalPages,
+  totalItems,
+  filters,
+  fetchData,
+  handlePageChange
+} = useAdminSearch({
+  fetchFunction: ordersService.getAllAdmin,
+  defaultFilters: {
+    status: '',
+    paymentStatus: '',
+    dateRange: ''
+  },
+  debounceTime: 300,
+  defaultPageSize: 10,
+  clientSideSearch: false
 });
 
 
 
-// Fetch orders
-const fetchOrders = async (page = 1) => {
-  loading.value = true;
-  currentPage.value = page;
+// Event handlers
+const handleSearchChange = (searchValue) => {
+  console.log('Search changed to:', searchValue);
+  filters.search = searchValue;
+};
 
-  try {
-    // Оптимізовані параметри для швидкості
-    const optimizedParams = {
-      page: currentPage.value,
-      pageSize: Math.min(itemsPerPage.value, 10), // Максимум 10 записів
-      limit: Math.min(itemsPerPage.value, 10),
-      search: filters.search,
-      status: filters.status,
-      paymentStatus: filters.paymentStatus
-    };
+const handleFilterChange = (filterKey, filterValue) => {
+  console.log(`Filter ${filterKey} changed to:`, filterValue);
+  filters[filterKey] = filterValue;
+};
 
-    // Process date range filter only if needed
-    if (filters.dateRange) {
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      
-      switch (filters.dateRange) {
-        case 'today':
-          dateFilters.dateFrom = today.toISOString().split('T')[0];
-          break;
-        case 'yesterday':
-          const yesterday = new Date(today);
-          yesterday.setDate(yesterday.getDate() - 1);
-          dateFilters.dateFrom = yesterday.toISOString().split('T')[0];
-          dateFilters.dateTo = today.toISOString().split('T')[0];
-          break;
-        case 'last7days':
-          const last7days = new Date(today);
-          last7days.setDate(last7days.getDate() - 7);
-          dateFilters.dateFrom = last7days.toISOString().split('T')[0];
-          break;
-        case 'last30days':
-          const last30days = new Date(today);
-          last30days.setDate(last30days.getDate() - 30);
-          dateFilters.dateFrom = last30days.toISOString().split('T')[0];
-          break;
-        case 'thisMonth':
-          const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-          dateFilters.dateFrom = thisMonth.toISOString().split('T')[0];
-          break;
-        case 'lastMonth':
-          const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-          const endOfLastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
-          dateFilters.dateFrom = lastMonth.toISOString().split('T')[0];
-          dateFilters.dateTo = endOfLastMonth.toISOString().split('T')[0];
-          break;
-        case 'custom':
-          if (filters.dateFrom) optimizedParams.dateFrom = filters.dateFrom;
-          if (filters.dateTo) optimizedParams.dateTo = filters.dateTo;
-          break;
-      }
-    }
-
-    const response = await ordersService.getOrders(optimizedParams);
-
-    console.log('Orders API response:', response);
-
-    if (response.orders) {
-      orders.value = response.orders;
-      console.log('Orders loaded:', orders.value.length);
-    } else if (response.data) {
-      orders.value = response.data;
-      console.log('Orders loaded (data field):', orders.value.length);
+const handleResetFilters = () => {
+  console.log('Resetting filters');
+  Object.keys(filters).forEach(key => {
+    if (key === 'search') {
+      filters[key] = '';
     } else {
-      orders.value = [];
-      console.log('No orders found in response');
+      filters[key] = '';
     }
+  });
+  // Trigger data fetch after reset
+  fetchData(1);
+};
 
-    if (response.pagination) {
-      totalPages.value = response.pagination.totalPages;
-      totalItems.value = response.pagination.total;
-      currentPage.value = response.pagination.page;
-      console.log('Pagination:', response.pagination);
-    }
+// Export orders
+const exportOrders = async () => {
+  try {
+    exporting.value = true;
+
+    // Prepare export filters using current filters
+    const exportFilters = { ...filters };
+
+    // Remove empty filters
+    Object.keys(exportFilters).forEach(key => {
+      if (!exportFilters[key]) {
+        delete exportFilters[key];
+      }
+    });
+
+    const result = await exportService.exportOrdersToExcel(exportFilters, 'orders_export');
+
+    // Show success notification
+    console.log('Export successful:', result);
+    alert(`Successfully exported orders to ${result.filename}`);
+
   } catch (error) {
-    console.error('Error fetching orders:', error);
+    console.error('Export failed:', error);
+    alert(`Export failed: ${error.message}`);
   } finally {
-    loading.value = false;
+    exporting.value = false;
   }
-};
-
-// Reset filters
-const resetFilters = () => {
-  filters.search = '';
-  filters.status = '';
-  filters.paymentStatus = '';
-  filters.dateRange = '';
-  filters.dateFrom = '';
-  filters.dateTo = '';
-  fetchOrders(1);
-};
-
-// Handle page change
-const handlePageChange = (page) => {
-  fetchOrders(page);
-};
-
-// Debounced search
-const debouncedSearch = () => {
-  if (searchTimeout.value) {
-    clearTimeout(searchTimeout.value);
-  }
-
-  searchTimeout.value = setTimeout(() => {
-    fetchOrders(1);
-    searchTimeout.value = null;
-  }, 500); // 500ms debounce
 };
 
 // Format date
@@ -483,106 +376,95 @@ const formatCurrency = (value) => {
   }).format(numValue);
 };
 
-// Order status functions
+// Order status functions (matching backend enums)
 const getOrderStatusText = (status) => {
   const statusMap = {
+    // Numeric values (backend enum values)
+    0: 'Processing',  // OrderStatus.Processing = 0
+    1: 'Pending',     // OrderStatus.Pending = 1
+    2: 'Shipped',     // OrderStatus.Shipped = 2
+    3: 'Delivered',   // OrderStatus.Delivered = 3
+    4: 'Cancelled',   // OrderStatus.Cancelled = 4
+    // String values (for backward compatibility)
+    'Processing': 'Processing',
     'Pending': 'Pending',
-    'Paid': 'Paid',
     'Shipped': 'Shipped',
     'Delivered': 'Delivered',
-    'Cancelled': 'Cancelled',
-    0: 'Pending',
-    1: 'Paid',
-    2: 'Shipped',
-    3: 'Delivered',
-    4: 'Cancelled'
+    'Cancelled': 'Cancelled'
   };
   return statusMap[status] || status || 'Unknown';
 };
 
 const getOrderStatusClass = (status) => {
   const classMap = {
+    // Numeric values (backend enum values)
+    0: 'is-info',     // Processing
+    1: 'is-warning',  // Pending
+    2: 'is-primary',  // Shipped
+    3: 'is-success',  // Delivered
+    4: 'is-danger',   // Cancelled
+    // String values (for backward compatibility)
+    'Processing': 'is-info',
     'Pending': 'is-warning',
-    'Paid': 'is-info',
     'Shipped': 'is-primary',
     'Delivered': 'is-success',
-    'Cancelled': 'is-danger',
-    0: 'is-warning',
-    1: 'is-info',
-    2: 'is-primary',
-    3: 'is-success',
-    4: 'is-danger'
+    'Cancelled': 'is-danger'
   };
   return classMap[status] || 'is-light';
 };
 
-// Payment status functions
+// Payment status functions (matching backend enums)
 const getPaymentStatusText = (status) => {
+  // Handle null/undefined values
+  if (status === null || status === undefined) {
+    return 'Unknown';
+  }
+
   const statusMap = {
+    // Numeric values (backend enum values)
+    0: 'Pending',     // PaymentStatus.Pending = 0
+    1: 'Completed',   // PaymentStatus.Completed = 1
+    2: 'Refunded',    // PaymentStatus.Refunded = 2
+    3: 'Failed',      // PaymentStatus.Failed = 3
+    // String values (for backward compatibility)
     'Pending': 'Pending',
     'Completed': 'Completed',
-    'Failed': 'Failed',
-    0: 'Pending',
-    1: 'Completed',
-    2: 'Failed'
+    'Refunded': 'Refunded',
+    'Failed': 'Failed'
   };
   return statusMap[status] || status || 'Unknown';
 };
 
 const getPaymentStatusClass = (status) => {
+  // Handle null/undefined values
+  if (status === null || status === undefined) {
+    return 'is-light';
+  }
+
   const classMap = {
+    // Numeric values (backend enum values)
+    0: 'is-warning',  // Pending
+    1: 'is-success',  // Completed
+    2: 'is-info',     // Refunded
+    3: 'is-danger',   // Failed
+    // String values (for backward compatibility)
     'Pending': 'is-warning',
     'Completed': 'is-success',
-    'Failed': 'is-danger',
-    0: 'is-warning',
-    1: 'is-success',
-    2: 'is-danger'
+    'Refunded': 'is-info',
+    'Failed': 'is-danger'
   };
   return classMap[status] || 'is-light';
 };
 
-// Export orders
-const exportOrders = async () => {
-  exporting.value = true;
-  
-  try {
-    // Process date range filter
-    const dateFilters = {};
-    if (filters.dateRange) {
-      if (filters.dateRange === 'custom') {
-        if (filters.dateFrom) dateFilters.dateFrom = filters.dateFrom;
-        if (filters.dateTo) dateFilters.dateTo = filters.dateTo;
-      }
-    }
-    
-    const blob = await ordersService.exportOrders({
-      search: filters.search,
-      status: filters.status,
-      paymentStatus: filters.paymentStatus,
-      ...dateFilters
-    });
-    
-    // Create a download link
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.style.display = 'none';
-    a.href = url;
-    a.download = `orders-export-${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    window.URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('Error exporting orders:', error);
-  } finally {
-    exporting.value = false;
-  }
-};
+
+
+
 
 // Open status modal
 const openStatusModal = (order) => {
   selectedOrder.value = order;
   newStatus.value = order.status;
-  newPaymentStatus.value = order.paymentStatus;
+  newPaymentStatus.value = order.paymentStatusText || order.paymentStatus;
   statusNote.value = '';
   showStatusModal.value = true;
 };
@@ -604,22 +486,22 @@ const updateOrderStatus = async () => {
     if (newStatus.value !== selectedOrder.value.status) {
       await ordersService.updateOrderStatus(selectedOrder.value.id, newStatus.value);
     }
-    
+
     // Update payment status
     if (newPaymentStatus.value !== selectedOrder.value.paymentStatus) {
       await ordersService.updatePaymentStatus(selectedOrder.value.id, newPaymentStatus.value);
     }
-    
+
     // Add note if provided
     if (statusNote.value.trim()) {
       await ordersService.addOrderNote(selectedOrder.value.id, statusNote.value);
     }
     
     // Update the order in the list
-    const index = orders.value.findIndex(o => o.id === selectedOrder.value.id);
+    const index = items.value.findIndex(o => o.id === selectedOrder.value.id);
     if (index !== -1) {
-      orders.value[index].status = newStatus.value;
-      orders.value[index].paymentStatus = newPaymentStatus.value;
+      items.value[index].status = newStatus.value;
+      items.value[index].paymentStatusText = newPaymentStatus.value;
     }
     
     // Close modal
@@ -631,9 +513,13 @@ const updateOrderStatus = async () => {
   }
 };
 
+
+
+
+
 // Lifecycle hooks
 onMounted(() => {
-  fetchOrders();
+  fetchData();
 });
 </script>
 

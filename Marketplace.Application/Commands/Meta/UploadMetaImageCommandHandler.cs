@@ -47,7 +47,7 @@ public class UploadMetaImageCommandHandler : IRequestHandler<UploadMetaImageComm
             $"meta/{request.EntityType.ToLower()}/{request.EntityId}",
             cancellationToken);
 
-        var fileUrl = $"{_baseUrl}/{file}";
+        var fileUrl = $"{_baseUrl}/uploads/{file}";
         // Оновлюємо Meta в залежності від типу сутності
         switch (request.EntityType.ToLower())
         {

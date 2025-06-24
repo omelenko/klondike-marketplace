@@ -60,7 +60,7 @@ public class UploadMultipleProductImagesCommandHandler : IRequestHandler<UploadM
                 $"images/products/{request.ProductId}",
                 cancellationToken);
 
-            var imageUrl = $"{_baseUrl}/{fileUrl}";
+            var imageUrl = $"{_baseUrl}/uploads/{fileUrl}";
 
             // Створюємо нове зображення продукту
             var productImage = new Domain.Entities.ProductImage(

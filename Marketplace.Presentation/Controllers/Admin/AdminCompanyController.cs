@@ -47,7 +47,7 @@ public class AdminCompanyController : BasicApiController
             isFeatured);
 
         var response = await _mediator.Send(query, cancellationToken);
-        return Ok(response); // Повертаємо дані напряму для сумісності з фронтендом
+        return Ok(ApiResponse<PaginatedResponse<CompanyResponse>>.SuccessWithData(response));
     }
 
     [HttpGet]

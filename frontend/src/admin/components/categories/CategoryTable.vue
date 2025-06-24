@@ -4,33 +4,131 @@
       <table class="table is-fullwidth is-striped">
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Slug</th>
-            <th>Description</th>
+            <th width="60">Image</th>
+            <th>Category</th>
+            <th>Hierarchy</th>
             <th>Products</th>
-            <th>Actions</th>
+            <th>SEO</th>
+            <th width="120">Actions</th>
           </tr>
         </thead>
         <tbody v-if="!loading && categories.length > 0">
-          <tr v-for="category in categories" :key="category.id">
-            <td>{{ category.id }}</td>
-            <td>{{ category.name }}</td>
-            <td>{{ category.slug }}</td>
-            <td>{{ truncateText(category.description, 50) }}</td>
-            <td>{{ category.productCount }}</td>
+          <tr v-for="category in categories" :key="category.id" class="category-row">
+            <!-- Image -->
+            <td>
+              <figure v-if="category.image" class="image is-48x48">
+                <img :src="category.image" :alt="category.name" class="is-rounded">
+              </figure>
+              <span v-else class="icon is-large has-text-grey-light">
+                <i class="fas fa-folder fa-2x"></i>
+              </span>
+            </td>
+
+            <!-- Category Info -->
+            <td>
+              <div class="content">
+                <div>
+                  <strong class="title is-6">{{ category.name }}</strong>
+                  <br>
+                  <small class="has-text-grey">{{ category.slug }}</small>
+                  <br>
+                  <p v-if="category.description" class="is-size-7 has-text-grey mt-1">
+                    {{ truncateText(category.description, 80) }}
+                  </p>
+                </div>
+              </div>
+            </td>
+
+            <!-- Hierarchy -->
+            <td>
+              <div class="tags">
+                <span v-if="!category.parentId" class="tag is-primary is-small">
+                  <span class="icon is-small">
+                    <i class="fas fa-layer-group"></i>
+                  </span>
+                  <span>Root</span>
+                </span>
+                <span v-else class="tag is-info is-small">
+                  <span class="icon is-small">
+                    <i class="fas fa-sitemap"></i>
+                  </span>
+                  <span>Child</span>
+                </span>
+              </div>
+            </td>
+
+            <!-- Products -->
+            <td>
+              <div class="level is-mobile">
+                <div class="level-left">
+                  <div class="level-item">
+                    <span class="tag is-medium" :class="getProductCountClass(category.productCount)">
+                      <span class="icon is-small">
+                        <i class="fas fa-cube"></i>
+                      </span>
+                      <span>{{ category.productCount || 0 }}</span>
+                    </span>
+                  </div>
+                </div>
+                <div class="level-right" v-if="category.productCount > 0">
+                  <div class="level-item">
+                    <button
+                      class="button is-small is-text"
+                      @click="$emit('view-products', category)"
+                      title="View products">
+                      <span class="icon is-small">
+                        <i class="fas fa-external-link-alt"></i>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <!-- SEO -->
+            <td>
+              <div class="tags">
+                <span v-if="category.metaTitle" class="tag is-success is-small" title="Has Meta Title">
+                  <span class="icon is-small">
+                    <i class="fas fa-heading"></i>
+                  </span>
+                </span>
+                <span v-if="category.metaDescription" class="tag is-info is-small" title="Has Meta Description">
+                  <span class="icon is-small">
+                    <i class="fas fa-align-left"></i>
+                  </span>
+                </span>
+                <span v-if="category.metaImage" class="tag is-warning is-small" title="Has Meta Image">
+                  <span class="icon is-small">
+                    <i class="fas fa-image"></i>
+                  </span>
+                </span>
+                <span v-if="!category.metaTitle && !category.metaDescription && !category.metaImage"
+                      class="tag is-light is-small">
+                  No SEO
+                </span>
+              </div>
+            </td>
+
+            <!-- Actions -->
             <td>
               <div class="buttons are-small">
-                <button 
-                  class="button is-primary" 
-                  @click="$emit('edit', category)">
-                  <span class="icon"><i class="fas fa-edit"></i></span>
+                <button
+                  class="button is-primary is-small"
+                  @click="$emit('edit', category)"
+                  title="Edit category">
+                  <span class="icon is-small">
+                    <i class="fas fa-edit"></i>
+                  </span>
                 </button>
-                <button 
-                  class="button is-danger" 
+                <button
+                  class="button is-danger is-small"
                   @click="$emit('delete', category)"
-                  :disabled="category.productCount > 0">
-                  <span class="icon"><i class="fas fa-trash"></i></span>
+                  :disabled="category.productCount > 0"
+                  title="Delete category">
+                  <span class="icon is-small">
+                    <i class="fas fa-trash"></i>
+                  </span>
                 </button>
               </div>
             </td>
@@ -69,13 +167,56 @@ defineProps({
   }
 });
 
-defineEmits(['edit', 'delete']);
+defineEmits(['edit', 'delete', 'view-products']);
 
 const truncateText = (text, maxLength) => {
   if (!text) return '';
   return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
 };
+
+const getProductCountClass = (count) => {
+  if (!count || count === 0) return 'is-light';
+  if (count < 5) return 'is-warning';
+  if (count < 20) return 'is-info';
+  return 'is-success';
+};
 </script>
+
+<style scoped>
+.category-row {
+  transition: background-color 0.2s ease;
+}
+
+.category-row:hover {
+  background-color: #f8f9fa;
+}
+
+.image img {
+  object-fit: cover;
+}
+
+.buttons {
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+}
+
+.category-row:hover .buttons {
+  opacity: 1;
+}
+
+.tags .tag {
+  margin-right: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.level.is-mobile {
+  margin-bottom: 0;
+}
+
+.content {
+  margin-bottom: 0;
+}
+</style>
 
 <style scoped>
 .loader-wrapper {

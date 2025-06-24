@@ -31,6 +31,16 @@ public class CategoryMappingProfile : Profile
             .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description))
             .ForMember(dest => dest.ProductCount, opt => opt.Ignore()); // Will be set manually in query handler
 
+        CreateMap<Category, CategoryTreeResponse>()
+            .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
+            .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => src.Slug.Value))
+            .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
+            .ForMember(dest => dest.Image, opt => opt.MapFrom(src => src.Image != null ? src.Image.Value : null))
+            .ForMember(dest => dest.ParentId, opt => opt.MapFrom(src => src.ParentId == Guid.Empty ? null : src.ParentId))
+            .ForMember(dest => dest.Children, opt => opt.Ignore())
+            .ForMember(dest => dest.Level, opt => opt.Ignore())
+            .ForMember(dest => dest.ProductCount, opt => opt.Ignore());
+
     }
 }
 

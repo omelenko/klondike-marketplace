@@ -41,6 +41,24 @@ public class AdminCategoryController : BasicApiController
         return Ok(response);
     }
 
+    [HttpGet("stats")]
+    public async Task<IActionResult> GetCategoryStats(CancellationToken cancellationToken)
+    {
+        var query = new GetCategoryStatsQuery();
+        var response = await _mediator.Send(query, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpGet("tree")]
+    public async Task<IActionResult> GetCategoryTree(
+        [FromQuery] string? filter = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetCategoryTreeQuery(filter);
+        var response = await _mediator.Send(query, cancellationToken);
+        return Ok(response);
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetCategoryById([FromRoute] Guid id, CancellationToken cancellationToken)
     {

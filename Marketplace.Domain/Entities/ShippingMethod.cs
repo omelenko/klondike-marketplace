@@ -6,6 +6,7 @@ namespace Marketplace.Domain.Entities;
 public enum Name
 {
     NovaPoshta,
+    UkrPoshta,
     Courier,
     SelfPickup
 }

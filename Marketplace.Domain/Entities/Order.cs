@@ -4,11 +4,11 @@ namespace Marketplace.Domain.Entities;
 
 public enum OrderStatus
 {
-    Pending,
-    Paid,
-    Shipped,
-    Delivered,
-    Cancelled
+    Processing = 0,
+    Pending = 1,
+    Shipped = 2,
+    Delivered = 3,
+    Cancelled = 4
 }
 
 public class Order : IEntity

@@ -22,80 +22,83 @@ public class DatabaseSeeder
         _logger = logger;
     }
 
-    public void Seed(int count = 10, int productCount = 40)
+    public void Seed(int count = 30, int productCount = 300)
     {
-        // Create admin user if it doesn't exist
+        // 1. UserSeeder - Create admin user and regular users
         var adminUser = CreateAdminUserIfNotExists();
+        var moderatorUser = CreateModeratorUserIfNotExists();
+        var users = CreateUsersIfNotExist(100);
 
-        // Create regular users if they don't exist
-        var users = CreateUsersIfNotExist(count);
-
-        // Додаємо адміністратора до списку користувачів
+        // Додаємо адміністратора та модератора до списку користувачів
         var allUsers = new List<User>(users);
         if (adminUser != null)
         {
             allUsers.Add(adminUser);
         }
+        if (moderatorUser != null)
+        {
+            allUsers.Add(moderatorUser);
+        }
 
-        // Створюємо адреси
+        // 2. SellerRequestSeeder - Create seller requests for buyer users (not seller owners)
+        CreateSellerRequestsIfNotExist(allUsers, count);
+
+        // 3. CompanySeeder - Create companies only for approved seller requests
+        var companies = CreateCompaniesFromApprovedRequests(allUsers, count);
+
+        // 4. CompanyUserSeeder - Create company-user relationships
+        CreateCompanyUsersIfNotExist(companies, allUsers);
+
+        // 5. CompanyFinanceSeeder - Create financial data for companies
+        CreateCompanyFinancesIfNotExist(companies);
+
+        // 6. CompanyScheduleSeeder - Create schedules for companies
+        CreateCompanySchedulesIfNotExist(companies);
+
+        // 7. CategorySeeder - Create categories with 3-level hierarchy (8 + 24 + 32 = 64 categories)
+        var categories = CreateCategoriesIfNotExist();
+
+        // 8. ProductSeeder - Create products distributed across categories
+        var products = CreateProductsIfNotExist(companies, categories, allUsers, 300);
+
+        // 9. AddressSeeder - Create addresses for users
         var addresses = CreateAddressesIfNotExist(allUsers, count);
 
-        // Створюємо категорії
-        var categories = CreateCategoriesIfNotExist(140);
-
-        // Створюємо компанії
-        var companies = CreateCompaniesIfNotExist(addresses, allUsers, count);
-
-        // Створюємо продукти
-        var products = CreateProductsIfNotExist(companies, categories, allUsers, count * 3);
-
-        // Створюємо зображення продуктів
-        CreateProductImagesIfNotExist(products, count * 5);
-
-        // Створюємо рейтинги та відгуки
-        var ratings = CreateRatingsIfNotExist(products, allUsers, count * 2);
-        CreateReviewsIfNotExist(products, allUsers, ratings, count);
-
-        // Створюємо методи доставки
+        // 10. ShippingMethodSeeder - Create shipping methods
         var shippingMethods = CreateShippingMethodsIfNotExist();
 
-        // Створюємо купони
-        var coupons = CreateCouponsIfNotExist(count);
+        // 11. OrderSeeder - Create orders for buyer users
+        var orders = CreateOrdersIfNotExist(allUsers, addresses, shippingMethods, count * 8);
 
-        // Створюємо замовлення та пов'язані сутності
-        var orders = CreateOrdersIfNotExist(allUsers, addresses, shippingMethods, count * 2);
-        CreateOrderItemsIfNotExist(orders, products, count * 5);
-        CreateOrderCouponsIfNotExist(orders, coupons);
+        // 12. OrderItemSeeder - Create order items for ALL orders
+        CreateOrderItemsForAllOrders(orders, products);
+
+        // 12.1. Update order total prices based on order items
+        UpdateOrderTotalPrices(orders);
+
+        // 13. PaymentSeeder - Create payments for orders
         CreatePaymentsIfNotExist(orders);
 
-        // Створюємо кошики та елементи кошиків
+        // 14. CartSeeder - Create carts for all users
         var carts = CreateCartsIfNotExist(allUsers, count);
         CreateCartItemsIfNotExist(carts, products, count * 3);
 
-        // Створюємо списки бажань
+        // 15. WishlistSeeder - Create wishlists for all users
         var wishlists = CreateWishlistsIfNotExist(allUsers, count);
         CreateWishlistItemsIfNotExist(wishlists, products, count * 3);
 
-        // Створюємо чати та повідомлення
+        // 16. RatingSeeder - Create ratings for ordered products
+        var ratings = CreateRatingsIfNotExist(products, allUsers, count * 2);
+
+        // 17. ReviewSeeder - Create reviews for some ratings
+        CreateReviewsIfNotExist(products, allUsers, ratings, count);
+
+        // Additional entities (not in main plan but needed)
+        var coupons = CreateCouponsIfNotExist(count);
+        CreateOrderCouponsIfNotExist(orders, coupons);
         var chats = CreateChatsIfNotExist(allUsers, companies, count);
         CreateMessagesIfNotExist(chats, allUsers, count * 5);
-
-        // Створюємо сповіщення
         CreateNotificationsIfNotExist(allUsers, count * 3);
-
-        // Створюємо запити на продавця
-        CreateSellerRequestsIfNotExist(allUsers, count);
-
-        // Створюємо розклад компаній
-        CreateCompanySchedulesIfNotExist(companies);
-
-        // Створюємо користувачів компаній
-        CreateCompanyUsersIfNotExist(companies, allUsers);
-
-        // Створюємо фінансові налаштування компаній
-        CreateCompanyFinancesIfNotExist(companies);
-
-        // Створюємо улюблені
         CreateFavoritesIfNotExist(allUsers, products, count * 2);
 
         Console.WriteLine("Database seeding completed successfully.");
@@ -143,15 +146,60 @@ public class DatabaseSeeder
         }
     }
 
+    private User? CreateModeratorUserIfNotExists()
+    {
+        // Check if moderator user exists - спочатку отримуємо всіх модераторів, потім фільтруємо на клієнті
+        var moderatorUser = _context.Users
+            .Where(u => u.Role == Role.Moderator)
+            .AsEnumerable()
+            .FirstOrDefault(u => u.Email.Value == "moder@marketplace.com");
+
+        if (moderatorUser == null)
+        {
+            // Hash the password
+            string hashedPassword = _passwordHasher.HashPassword("Moder123!");
+
+            // Create default moderator user
+            moderatorUser = new User(
+                "moderator",
+                new Email("moder@marketplace.com"),
+                new Password(hashedPassword),
+                Role.Moderator
+            );
+
+            // Встановлюємо додаткові властивості
+            moderatorUser.Update(
+                null, null, null, null, null,
+                DateTime.UtcNow, null, null, DateTime.UtcNow
+            );
+            moderatorUser.Approve(moderatorUser.Id);
+
+            _context.Users.Add(moderatorUser);
+            _context.SaveChanges();
+
+            Console.WriteLine("Default moderator user created:");
+            Console.WriteLine($"Username: {moderatorUser.Username}");
+            Console.WriteLine($"Password: Moder123!");
+            Console.WriteLine($"Email: {moderatorUser.Email}");
+
+            return moderatorUser;
+        }
+        else
+        {
+            Console.WriteLine("Moderator user already exists.");
+            return moderatorUser;
+        }
+    }
+
     private List<User> CreateUsersIfNotExist(int count)
     {
-        // Перевіряємо, чи є вже звичайні користувачі (не адміністратори)
-        var existingUserCount = _context.Users.Count(u => u.Role == Role.Buyer);
+        // Перевіряємо, чи є вже користувачі (не адміністратори та не модератори)
+        var existingUserCount = _context.Users.Count(u => u.Role != Role.Admin && u.Role != Role.Moderator);
 
         if (existingUserCount >= count)
         {
             Console.WriteLine($"Already have {existingUserCount} regular users.");
-            return _context.Users.Where(u => u.Role == Role.Buyer).ToList();
+            return _context.Users.Where(u => u.Role != Role.Admin && u.Role != Role.Moderator).ToList();
         }
 
         // Створюємо додаткових користувачів, якщо потрібно
@@ -161,11 +209,34 @@ public class DatabaseSeeder
         // Hash the password once for all users
         string hashedPassword = _passwordHasher.HashPassword("Password123!");
 
-        var userFaker = new Faker<User>()
+        // Розподіл ролей: 20% Seller, 80% Buyer (30 з Buyer стануть SellerOwner після схвалення заявки)
+        var sellersCount = (int)(usersToCreate * 0.20); // 20% Seller
+        var buyersCount = usersToCreate - sellersCount; // 80% Buyer (включаючи майбутніх SellerOwner)
+
+        var newUsers = new List<User>();
+
+        // Створюємо Seller користувачів
+        var sellerFaker = new Faker<User>()
             .CustomInstantiator(f => new User(
                 f.Internet.UserName(),
                 new Email(f.Internet.Email()),
-                new Password(hashedPassword), // Використовуємо хешований пароль для всіх тестових користувачів
+                new Password(hashedPassword),
+                Role.Seller
+            ))
+            .RuleFor(u => u.Id, f => Guid.NewGuid())
+            .RuleFor(u => u.EmailConfirmed, f => true)
+            .RuleFor(u => u.EmailConfirmedAt, f => DateTime.UtcNow)
+            .RuleFor(u => u.LastSeenAt, f => DateTime.UtcNow);
+
+        var sellers = sellerFaker.Generate(sellersCount);
+        newUsers.AddRange(sellers);
+
+        // Створюємо Buyer користувачів
+        var buyerFaker = new Faker<User>()
+            .CustomInstantiator(f => new User(
+                f.Internet.UserName(),
+                new Email(f.Internet.Email()),
+                new Password(hashedPassword),
                 Role.Buyer
             ))
             .RuleFor(u => u.Id, f => Guid.NewGuid())
@@ -173,16 +244,27 @@ public class DatabaseSeeder
             .RuleFor(u => u.EmailConfirmedAt, f => DateTime.UtcNow)
             .RuleFor(u => u.LastSeenAt, f => DateTime.UtcNow);
 
-        var newUsers = userFaker.Generate(usersToCreate);
+        var buyers = buyerFaker.Generate(buyersCount);
+        newUsers.AddRange(buyers);
+
+        // Затверджуємо всіх користувачів
+        var adminUser = _context.Users.FirstOrDefault(u => u.Role == Role.Admin);
+        if (adminUser != null)
+        {
+            foreach (var user in newUsers)
+            {
+                user.Approve(adminUser.Id);
+            }
+        }
 
         // Додаємо нових користувачів до бази даних
         _context.Users.AddRange(newUsers);
         _context.SaveChanges();
 
-        Console.WriteLine($"Created {usersToCreate} regular users.");
+        Console.WriteLine($"Created {sellersCount} sellers and {buyersCount} buyers (30 buyers will become seller owners after request approval).");
 
-        // Повертаємо всіх звичайних користувачів
-        return _context.Users.Where(u => u.Role == Role.Buyer).ToList();
+        // Повертаємо всіх користувачів (крім адміністратора та модератора)
+        return _context.Users.Where(u => u.Role != Role.Admin && u.Role != Role.Moderator).ToList();
     }
 
     private List<Address> CreateAddressesIfNotExist(List<User> users, int count)
@@ -232,22 +314,20 @@ public class DatabaseSeeder
         return _context.Addresses.ToList();
     }
 
-    private List<Category> CreateCategoriesIfNotExist(int count)
+    private List<Category> CreateCategoriesIfNotExist()
     {
         // Перевірка, чи є вже категорії
         var existingCount = _context.Categories.Count();
 
-        if (existingCount >= count)
+        if (existingCount > 0)
         {
             Console.WriteLine($"Already have {existingCount} categories.");
             return _context.Categories.ToList();
         }
 
-        // Створюємо додаткові категорії, якщо потрібно
-        var categoriesToCreate = count - existingCount;
-        Console.WriteLine($"Creating {categoriesToCreate} additional categories.");
+        Console.WriteLine("Creating category hierarchy with 8 top-level categories...");
 
-        // Список категорій для створення
+        // Точна структура категорій згідно з планом
         var categoryNames = new Dictionary<string, Dictionary<string, List<string>>>
         {
             {
@@ -256,26 +336,15 @@ public class DatabaseSeeder
                     { "Ноутбуки",
                         new List<string> {
                             "Геймерські ноутбуки",
-                            "Бізнес-ноутбуки",
-                            "Монітори 4K",
-                            "Відеокарти",
-                            "Клавіатури та миші" } },
+                            "Бізнес-ноутбуки" } },
                     { "Стаціонарні комп'ютери",
                         new List<string> {
                             "Системні блоки",
-                            "Монітори",
-                            "Клавіатури та миші" } },
+                            "Монітори" } },
                     { "Комплектуючі",
                         new List<string> {
                             "Материнські плати",
-                            "Процесори",
-                            "Оперативна пам'ять" } },
-                    { "Аксесуари",
-                        new List<string> {
-                            "Мишки",
-                            "Клавіатури",
-                            "Навушники" }
-                    }
+                            "Процесори" } }
                 }
             },
             {
@@ -284,10 +353,7 @@ public class DatabaseSeeder
                     { "Смартфони",
                         new List<string> {
                             "Флагманські смартфони",
-                            "Бюджетні смартфони",
-                            "OLED телевізори",
-                            "Bluetooth навушники",
-                            "Зарядні пристрої" } },
+                            "Бюджетні смартфони" } },
                     { "Планшети",
                         new List<string> {
                             "Android планшети",
@@ -295,15 +361,7 @@ public class DatabaseSeeder
                     { "Телевізори",
                         new List<string> {
                             "Smart TV",
-                            "4K телевізори" } },
-                    { "Аудіо та відео",
-                        new List<string> {
-                            "Аудіосистеми",
-                            "Проектори" } },
-                    { "Аксесуари",
-                        new List<string> {
-                            "Кабелі",
-                            "Зарядні пристрої" } }
+                            "4K телевізори" } }
                 }
             },
             {
@@ -316,19 +374,7 @@ public class DatabaseSeeder
                     { "Пральні машини",
                         new List<string> {
                             "Пральні машини з сушкою",
-                            "Автоматичні пральні машини" } },
-                    { "Посудомийні машини",
-                        new List<string> {
-                            "Компактні посудомийні машини",
-                            "Посудомийні машини з сушкою" } },
-                    { "Кухонна техніка",
-                        new List<string> {
-                            "Кухонні комбайни",
-                            "Мікрохвильові печі" } },
-                    { "Аксесуари",
-                        new List<string> {
-                            "Кухонне приладдя",
-                            "Посуд" } }
+                            "Автоматичні пральні машини" } }
                 }
             },
             {
@@ -395,7 +441,7 @@ public class DatabaseSeeder
                             "Спортивні костюми" } },
                     { "Спортивне взуття",
                         new List<string> {
-                            "Кросівки",
+                            "Спортивні кросівки",
                             "Бутси" } },
                     { "Спортивні аксесуари",
                         new List<string> {
@@ -455,31 +501,23 @@ public class DatabaseSeeder
                         new List<string> {
                             "Дитячі сукні",
                             "Дитячі штани" } },
-                    { "Взуття",
+                    { "Взуття та прикраси",
                         new List<string> {
                             "Черевики",
-                            "Кросівки" } },
-                    { "Прикраси",
-                        new List<string> {
                             "Кільця",
-                            "Браслети" }
-                    }
+                            "Браслети" } }
                 }
             }
         };
 
-
-
-        // Обмежуємо кількість категорій до доступних назв
-        categoriesToCreate = Math.Min(categoriesToCreate, categoryNames.Count);
-
-        // Створюємо категорії
+        // Створюємо всі категорії згідно з планом
         var newCategories = new List<Category>();
 
-        for (int i = 0; i < categoriesToCreate; i++)
+        // Створюємо всі 8 категорій верхнього рівня
+        foreach (var topLevelCategory in categoryNames)
         {
-            var categoryName = categoryNames.Keys.ElementAt(i);
-            var subCategories = categoryNames[categoryName];
+            var categoryName = topLevelCategory.Key;
+            var subCategories = topLevelCategory.Value;
             // Створюємо слаг, який відповідає регулярному виразу ^[a-z0-9-]+$
             var slugValue = Regex.Replace(categoryName.ToLower(), @"[^a-z0-9-]", "-");
             // Замінюємо множинні дефіси на один
@@ -489,7 +527,7 @@ public class DatabaseSeeder
             // Перевіряємо, чи не порожній слаг
             if (string.IsNullOrEmpty(slugValue))
             {
-                slugValue = "category-" + i;
+                slugValue = "category-" + Guid.NewGuid().ToString("N")[..8];
             }
             var slug = new Slug(slugValue);
             // Створюємо категорію без parentId
@@ -511,7 +549,7 @@ public class DatabaseSeeder
                 subSlugValue = Regex.Replace(subSlugValue, @"-+", "-").Trim('-');
                 if (string.IsNullOrEmpty(subSlugValue))
                 {
-                    subSlugValue = "subcategory-" + i;
+                    subSlugValue = "subcategory-" + Guid.NewGuid().ToString("N")[..8];
                 }
                 var subSlug = new Slug(subSlugValue);
 
@@ -523,8 +561,8 @@ public class DatabaseSeeder
                     parentId: category.Id,
                     meta: new Meta(
                         title: $"{subCategory} - Найкращі товари",
-                        description: $"Широкий вибір товар, у підкатегорії {subCategory.Key.ToLower()}",
-                        image: new Url($"https://example.com/images/categories/{subSlug.Value}.jpg")
+                        description: $"Широкий вибір товар, у підкатегорії {subCategory.Key.ToLower()}"
+                        // Не встановлюємо image
                     ));
                 newCategories.Add(subCategoryEntity);
                 // Додаємо підпідкатегорії, якщо є
@@ -537,7 +575,7 @@ public class DatabaseSeeder
                         subsubSlugValue = Regex.Replace(subsubSlugValue, @"-+", "-").Trim('-');
                         if (string.IsNullOrEmpty(subsubSlugValue))
                         {
-                            subsubSlugValue = "subsubcategory-" + i;
+                            subsubSlugValue = "subsubcategory-" + Guid.NewGuid().ToString("N")[..8];
                         }
                         var subsubSlug = new Slug(subsubSlugValue);
                         // Створюємо підпідкатегорію
@@ -562,10 +600,94 @@ public class DatabaseSeeder
         _context.Categories.AddRange(newCategories);
         _context.SaveChanges();
 
-        Console.WriteLine($"Created {categoriesToCreate} categories.");
+        Console.WriteLine($"Created {newCategories.Count} categories (8 top-level + subcategories + sub-subcategories).");
 
         // Повертаємо всі категорії
         return _context.Categories.ToList();
+    }
+
+    private List<Company> CreateCompaniesFromApprovedRequests(List<User> users, int count)
+    {
+        // Отримуємо схвалені SellerRequest
+        var approvedRequests = _context.SellerRequests
+            .Where(sr => sr.Status == RequestStatus.Approved)
+            .ToList();
+
+        if (!approvedRequests.Any())
+        {
+            Console.WriteLine("No approved seller requests found. Skipping company creation.");
+            return new List<Company>();
+        }
+
+        // Перевірка, чи є вже компанії
+        var existingCount = _context.Companies.Count();
+
+        // Створюємо компанії для всіх схвалених заявок
+        var companiesToCreate = approvedRequests.Count - existingCount;
+
+        if (companiesToCreate <= 0)
+        {
+            Console.WriteLine($"Already have {existingCount} companies for {approvedRequests.Count} approved requests.");
+            return _context.Companies.ToList();
+        }
+
+        Console.WriteLine($"Creating {companiesToCreate} companies from approved seller requests.");
+
+        var newCompanies = new List<Company>();
+        var admin = users.FirstOrDefault(u => u.Role == Role.Admin);
+
+        for (int i = 0; i < companiesToCreate && i < approvedRequests.Count; i++)
+        {
+            var request = approvedRequests[i];
+            var companyData = request.CompanyRequestData;
+
+            // Створюємо правильний слаг з назви компанії
+            var slugValue = Regex.Replace(companyData.Name.ToLower(), @"[^a-z0-9-]", "-");
+            slugValue = Regex.Replace(slugValue, @"-+", "-").Trim('-');
+            if (string.IsNullOrEmpty(slugValue))
+            {
+                slugValue = "company-" + Guid.NewGuid().ToString("N")[..8];
+            }
+
+            // Створюємо компанію на основі даних з SellerRequest
+            var company = new Company(
+                name: companyData.Name,
+                slug: new Slug(slugValue),
+                description: companyData.Description,
+                image: new Url("https://example.com/placeholder-company.jpg"), // Placeholder image
+                contactEmail: new Email(companyData.ContactEmail),
+                contactPhone: new Phone(companyData.ContactPhone),
+                address: new AddressVO(
+                    region: companyData.AddressRegion,
+                    city: companyData.AddressCity,
+                    street: companyData.AddressStreet,
+                    postalCode: companyData.AddressPostalCode
+                ),
+                meta: new Meta(
+                    title: companyData.MetaTitle,
+                    description: companyData.MetaDescription
+                    // Не встановлюємо meta image
+                )
+            );
+
+            // Встановлюємо затвердження компанії
+            if (admin != null && request.ApprovedByUser.HasValue)
+            {
+                company.ApprovedAt = request.ApprovedAt;
+                company.ApprovedByUserId = request.ApprovedByUser.Value;
+            }
+
+            newCompanies.Add(company);
+        }
+
+        // Додавання до бази
+        _context.Companies.AddRange(newCompanies);
+        _context.SaveChanges();
+
+        Console.WriteLine($"Created {newCompanies.Count} companies.");
+
+        // Повертаємо всі компанії
+        return _context.Companies.ToList();
     }
 
     private List<Company> CreateCompaniesIfNotExist(List<Address> addresses, List<User> users, int count)
@@ -671,76 +793,173 @@ public class DatabaseSeeder
         var productsToCreate = count - existingCount;
         Console.WriteLine($"Creating {productsToCreate} additional products.");
 
-        // Список можливих продуктів для різних категорій
+        // Отримуємо категорії найнижчого рівня (підпідкатегорії)
+        var leafCategories = categories.Where(c => !categories.Any(child => child.ParentId == c.Id)).ToList();
+
+        // Список продуктів для кожної підпідкатегорії
         var productsByCategory = new Dictionary<string, List<string>>
         {
-            { "Електроніка", new List<string> { "Смартфон", "Ноутбук", "Планшет", "Телевізор", "Навушники" } },
-            { "Одяг", new List<string> { "Футболка", "Джинси", "Сукня", "Куртка", "Светр" } },
-            { "Взуття", new List<string> { "Кросівки", "Туфлі", "Черевики", "Сандалі", "Мокасини" } },
-            { "Меблі", new List<string> { "Диван", "Стіл", "Стілець", "Шафа", "Ліжко" } },
-            { "Побутова техніка", new List<string> { "Холодильник", "Пральна машина", "Мікрохвильова піч", "Пилосос", "Кавоварка" } }
+            // Ноутбуки та комп'ютери
+            { "Геймерські ноутбуки", new List<string> { "Ігровий ноутбук Acer Predator Helios 300", "ASUS ROG Strix G15", "MSI Gaming Laptop", "HP Omen Gaming" } },
+            { "Бізнес-ноутбуки", new List<string> { "Dell Latitude 7420", "HP EliteBook 840 G8", "Lenovo ThinkPad X1", "ASUS ExpertBook" } },
+            { "Системні блоки", new List<string> { "Ігровий ПК Cobra Advanced", "Офісний комп'ютер HP ProDesk", "Dell OptiPlex", "Lenovo ThinkCentre" } },
+            { "Монітори", new List<string> { "Samsung Odyssey G7", "LG UltraGear 27GN950", "ASUS ProArt Display", "Dell UltraSharp" } },
+            { "Материнські плати", new List<string> { "ASUS ROG Strix Z690-A", "MSI MPG B550 GAMING PLUS", "Gigabyte AORUS", "ASRock B450M" } },
+            { "Процесори", new List<string> { "Intel Core i9-12900K", "AMD Ryzen 9 5950X", "Intel Core i7-11700K", "AMD Ryzen 7 5800X" } },
+
+            // Смартфони, ТВ і електроніка
+            { "Флагманські смартфони", new List<string> { "iPhone 15 Pro Max", "Samsung Galaxy S23 Ultra", "Google Pixel 8 Pro", "OnePlus 11" } },
+            { "Бюджетні смартфони", new List<string> { "Xiaomi Redmi Note 12", "Samsung Galaxy A54", "Realme 10", "POCO X5" } },
+            { "Android планшети", new List<string> { "Samsung Galaxy Tab S9", "Lenovo Tab P12 Pro", "Xiaomi Pad 6", "Huawei MatePad" } },
+            { "iPad", new List<string> { "Apple iPad Pro 12.9", "Apple iPad Air 5", "Apple iPad 10.9", "Apple iPad mini 6" } },
+            { "Smart TV", new List<string> { "Samsung Neo QLED QN90C", "LG OLED C3", "Sony Bravia XR", "TCL QLED C735" } },
+            { "4K телевізори", new List<string> { "Sony Bravia XR A80L", "Philips OLED 808", "Samsung QN85C", "LG NANO86" } },
+
+            // Побутова техніка
+            { "Смарт-холодильники", new List<string> { "Samsung Family Hub", "LG InstaView", "Bosch Serie 8", "Electrolux CombiCool" } },
+            { "Холодильники з морозильною камерою", new List<string> { "Bosch Serie 4", "Electrolux ENN2853COW", "Samsung RB37", "LG GBB92" } },
+            { "Пральні машини з сушкою", new List<string> { "Samsung WD90T534DBW", "Bosch WDU28590", "LG F4V9", "Electrolux EW9W" } },
+            { "Автоматичні пральні машини", new List<string> { "LG F4V5VG0W", "Electrolux EW6F4R28WU", "Samsung WW90", "Bosch WAU28" } },
+
+            // Товари для дому
+            { "Дивани", new List<string> { "Кутовий диван 'Мілан'", "Розкладний диван 'Барселона'", "Диван 'Честер'", "Модульний диван 'Токіо'" } },
+            { "Крісла", new List<string> { "Крісло-гойдалка 'Релакс'", "Крісло 'Лондон'", "Офісне крісло 'Ергономік'", "Крісло 'Скандинавія'" } },
+            { "Стільці", new List<string> { "Обідній стілець 'Комфорт'", "Барний стілець 'Модерн'", "Дитячий стілець 'Веселка'", "Складний стілець 'Практик'" } },
+            { "Ліжка", new List<string> { "Двоспальне ліжко 'Венеція'", "Ліжко з підйомним механізмом 'Прага'", "Односпальне ліжко 'Мінімал'", "Ліжко 'Класик'" } },
+            { "Шафи", new List<string> { "Шафа-купе 'Токіо'", "Гардеробна система 'Нью-Йорк'", "Шафа 'Прованс'", "Модульна шафа 'Лофт'" } },
+            { "Комоди", new List<string> { "Комод 'Класик'", "Комод з дзеркалом 'Елеганс'", "Дитячий комод 'Казка'", "Комод 'Мінімал'" } },
+            { "Кухонні столи", new List<string> { "Обідній стіл 'Родинний'", "Барний стіл 'Лофт'", "Розкладний стіл 'Практик'", "Круглий стіл 'Класик'" } },
+            { "Кухонні шафи", new List<string> { "Кухонна шафа 'Модерн'", "Навісна шафа 'Компакт'", "Шафа під мийку 'Практик'", "Кутова шафа 'Оптимал'" } },
+            { "Офісні столи", new List<string> { "Робочий стіл 'Професіонал'", "Комп'ютерний стіл 'Геймер'", "Письмовий стіл 'Класик'", "Стіл-трансформер 'Універсал'" } },
+            { "Офісні стільці", new List<string> { "Офісне крісло 'Ергономік'", "Комп'ютерне крісло 'Комфорт'", "Керівницьке крісло 'Престиж'", "Операторське крісло 'Практик'" } },
+            { "Декор для дому", new List<string> { "Картина 'Абстракція'", "Ваза 'Елеганс'", "Свічка ароматична 'Релакс'", "Статуетка 'Мистецтво'" } },
+            { "Освітлення", new List<string> { "Люстра 'Кришталь'", "Настільна лампа 'Класик'", "Торшер 'Модерн'", "LED-стрічка 'Декор'" } },
+
+            // Дача, сад і город
+            { "Конструктори", new List<string> { "LEGO Classic", "Конструктор 'Замок'", "Дерев'яний конструктор", "Магнітний конструктор" } },
+            { "Плюшеві іграшки", new List<string> { "Ведмедик 'Тедді'", "Зайчик 'Пухнастик'", "Собачка 'Друг'", "Котик 'М'якуш'" } },
+            { "Художня література", new List<string> { "Роман 'Класика'", "Детектив 'Таємниця'", "Фантастика 'Майбутнє'", "Поезія 'Душа'" } },
+            { "Навчальна література", new List<string> { "Підручник з математики", "Словник англійської мови", "Енциклопедія 'Світ'", "Атлас географії" } },
+            { "Футбольні м'ячі", new List<string> { "М'яч FIFA", "Тренувальний м'яч", "Дитячий м'яч", "Професійний м'яч" } },
+            { "Баскетбольні м'ячі", new List<string> { "М'яч NBA", "Вуличний м'яч", "Тренувальний м'яч", "Дитячий м'яч" } },
+            { "Садові інструменти", new List<string> { "Набір садових інструментів Fiskars", "Секатор Gardena", "Лопата 'Садівник'", "Грабли 'Професіонал'" } },
+            { "Грядки та горщики", new List<string> { "Збірна грядка 'Городник'", "Горщик для рослин 'Флора'", "Кашпо 'Декор'", "Вазон 'Класик'" } },
+            { "Садові меблі", new List<string> { "Набір садових меблів 'Прованс'", "Гамак 'Відпочинок'", "Стіл садовий 'Комфорт'", "Лавка 'Релакс'" } },
+            { "Освітлення для саду", new List<string> { "Сонячні ліхтарі 'Еко'", "Гірлянда садова 'Фея'", "Прожектор 'Світло'", "Ліхтар 'Класик'" } },
+
+            // Спорт і хобі
+            { "Футболки", new List<string> { "Спортивна футболка Nike Dri-FIT", "Футболка Adidas Performance", "Under Armour HeatGear", "Puma DryCELL" } },
+            { "Шорти", new List<string> { "Шорти для бігу Puma", "Тренувальні шорти Under Armour", "Nike Flex Shorts", "Adidas 3-Stripes" } },
+            { "Спортивні костюми", new List<string> { "Костюм Nike Sportswear", "Костюм Adidas Essentials", "Костюм Puma Classics", "Костюм Under Armour Rival" } },
+            { "Спортивні кросівки", new List<string> { "Бігові кросівки Nike Air Zoom", "Тренувальні кросівки Reebok Nano", "Adidas Ultraboost", "New Balance Fresh Foam" } },
+            { "Бутси", new List<string> { "Футбольні бутси Adidas Predator", "Бутси Nike Mercurial", "Puma Future Z", "Under Armour Magnetico" } },
+            { "Рюкзаки", new List<string> { "Спортивний рюкзак Nike", "Туристичний рюкзак Deuter", "Міський рюкзак Adidas", "Рюкзак для фітнесу Under Armour" } },
+            { "Гамаші", new List<string> { "Компресійні гамаші Nike", "Бігові гамаші Adidas", "Фітнес гамаші Under Armour", "Йога гамаші Puma" } },
+            { "Набори для малювання", new List<string> { "Набір акварелі 'Художник'", "Набір олівців 'Майстер'", "Набір фарб 'Творець'", "Набір пензлів 'Професіонал'" } },
+            { "Книги з рукоділля", new List<string> { "Книга 'В'язання спицями'", "Книга 'Вишивка хрестиком'", "Книга 'Декупаж'", "Книга 'Скрапбукінг'" } },
+            { "Спортивні сумки", new List<string> { "Сумка для спортзалу Nike", "Сумка для тенісу Wilson", "Сумка для плавання Speedo", "Сумка для йоги Adidas" } },
+            { "Годинники", new List<string> { "Спортивні годинники Garmin", "Фітнес-браслет Fitbit", "Смарт-годинник Apple Watch", "Годинники для бігу Polar" } },
+
+            // Краса та здоров'я
+            { "Макіяж", new List<string> { "Тональний крем Estée Lauder", "Палетка тіней Urban Decay", "Помада MAC", "Тушь для вій Maybelline" } },
+            { "Догляд за шкірою", new List<string> { "Сироватка з вітаміном С The Ordinary", "Крем для обличчя La Roche-Posay", "Очищувальний гель CeraVe", "Зволожувач Neutrogena" } },
+            { "Чоловічі парфуми", new List<string> { "Dior Sauvage", "Chanel Bleu de Chanel", "Tom Ford Oud Wood", "Versace Eros" } },
+            { "Жіночі парфуми", new List<string> { "Chanel Coco Mademoiselle", "Yves Saint Laurent Black Opium", "Dior J'adore", "Lancôme La Vie Est Belle" } },
+            { "Зубні пасти", new List<string> { "Зубна паста Colgate Total", "Зубна паста Sensodyne", "Зубна паста Oral-B", "Зубна паста Lacalut" } },
+            { "Шампуні", new List<string> { "Шампунь L'Oréal Elvive", "Шампунь Head & Shoulders", "Шампунь Pantene Pro-V", "Шампунь Garnier Fructis" } },
+            { "Вітамінні комплекси", new List<string> { "Вітаміни Centrum", "Вітаміни Vitrum", "Вітаміни Complivit", "Вітаміни Solgar" } },
+            { "БАДи", new List<string> { "Омега-3 Now Foods", "Магній B6", "Вітамін D3", "Коензим Q10" } },
+            { "Косметички", new List<string> { "Косметичка 'Елеганс'", "Косметичка 'Подорож'", "Косметичка 'Компакт'", "Косметичка 'Професіонал'" } },
+            { "Гребінці", new List<string> { "Гребінець дерев'яний", "Гребінець масажний", "Гребінець для укладки", "Гребінець антистатичний" } },
+
+            // Одяг, взуття та прикраси
+            { "Сукні", new List<string> { "Вечірня сукня 'Елеганс'", "Повсякденна сукня 'Комфорт'", "Коктейльна сукня 'Шарм'", "Літня сукня 'Легкість'" } },
+            { "Блузи", new List<string> { "Шовкова блуза 'Париж'", "Офісна блуза 'Бізнес'", "Повсякденна блуза 'Кежуал'", "Святкова блуза 'Глем'" } },
+            { "Спідниці", new List<string> { "Класична спідниця 'Офіс'", "Джинсова спідниця 'Кежуал'", "Плісирована спідниця 'Романтик'", "Міні-спідниця 'Молодіжна'" } },
+            { "Сорочки", new List<string> { "Класична сорочка 'Брістоль'", "Повсякденна сорочка 'Кежуал'", "Офісна сорочка 'Професіонал'", "Святкова сорочка 'Елегант'" } },
+            { "Штани", new List<string> { "Джинси 'Урбан'", "Класичні брюки 'Престиж'", "Спортивні штани 'Комфорт'", "Літні штани 'Легкість'" } },
+            { "Куртки", new List<string> { "Зимова куртка 'Тепло'", "Демісезонна куртка 'Стиль'", "Шкіряна куртка 'Рок'", "Спортивна куртка 'Актив'" } },
+            { "Дитячі сукні", new List<string> { "Святкова сукня 'Принцеса'", "Повсякденна сукня 'Веселка'", "Шкільна сукня 'Акуратна'", "Літня сукня 'Сонечко'" } },
+            { "Дитячі штани", new List<string> { "Дитячі джинси 'Міцні'", "Спортивні штани 'Активні'", "Класичні штани 'Школа'", "Літні шорти 'Гра'" } },
+            { "Черевики", new List<string> { "Зимові черевики 'Тепло'", "Демісезонні черевики 'Стиль'", "Робочі черевики 'Міцність'", "Модні черевики 'Тренд'" } },
+            { "Кільця", new List<string> { "Обручка 'Вічність'", "Кільце з діамантом 'Блиск'", "Срібне кільце 'Класик'", "Золоте кільце 'Розкіш'" } },
+            { "Браслети", new List<string> { "Золотий браслет 'Елеганс'", "Срібний браслет 'Мінімал'", "Браслет з камінням 'Шарм'", "Спортивний браслет 'Актив'" } }
         };
 
-        // Налаштування генератора фейкових даних для Product
-        var productFaker = new Faker<Product>()
-            .CustomInstantiator(f =>
-            {
-                // Вибираємо випадкову компанію та категорію
-                var company = f.PickRandom(companies);
-                var category = f.PickRandom(categories);
+        // Забезпечуємо заповнення всіх категорій
+        var productsPerCategory = Math.Max(1, productsToCreate / leafCategories.Count);
+        var remainingProducts = productsToCreate;
+        var newProducts = new List<Product>();
 
-                // Визначаємо назву продукту на основі категорії
-                string productName;
-                if (productsByCategory.ContainsKey(category.Name) && productsByCategory[category.Name].Any())
+        // Створюємо продукти для кожної категорії
+        foreach (var category in leafCategories)
+        {
+            var productsForThisCategory = Math.Min(productsPerCategory, remainingProducts);
+            if (productsForThisCategory <= 0) break;
+
+            // Налаштування генератора фейкових даних для Product для конкретної категорії
+            var productFaker = new Faker<Product>()
+                .CustomInstantiator(f =>
                 {
-                    var productType = f.PickRandom(productsByCategory[category.Name]);
-                    productName = $"{productType} {f.Commerce.ProductAdjective()} {f.Random.AlphaNumeric(3)}";
-                }
-                else
-                {
-                    productName = f.Commerce.ProductName();
-                }
+                    // Вибираємо випадкову компанію
+                    var company = f.PickRandom(companies);
 
-                // Створюємо слаг, який відповідає регулярному виразу ^[a-z0-9-]+$
-                var slugValue = Regex.Replace(productName.ToLower(), @"[^a-z0-9-]", "-");
-                // Замінюємо множинні дефіси на один
-                slugValue = Regex.Replace(slugValue, @"-+", "-");
-                // Видаляємо дефіси на початку та в кінці
-                slugValue = slugValue.Trim('-');
-                // Перевіряємо, чи не порожній слаг
-                if (string.IsNullOrEmpty(slugValue))
-                {
-                    slugValue = "product-" + f.Random.AlphaNumeric(5).ToLower();
-                }
-                var slug = new Slug(slugValue);
+                    // Визначаємо назву продукту на основі категорії
+                    string productName;
+                    if (productsByCategory.ContainsKey(category.Name) && productsByCategory[category.Name].Any())
+                    {
+                        var productType = f.PickRandom(productsByCategory[category.Name]);
+                        productName = productType;
+                    }
+                    else
+                    {
+                        productName = f.Commerce.ProductName();
+                    }
 
-                // Створюємо атрибути продукту
-                var attributes = new Dictionary<string, string>
-                {
-                    { "Колір", f.Commerce.Color() },
-                    { "Матеріал", f.Commerce.ProductMaterial() },
-                    { "Вага", $"{f.Random.Number(1, 10)} кг" },
-                    { "Розміри", $"{f.Random.Number(10, 100)}x{f.Random.Number(10, 100)}x{f.Random.Number(10, 100)} см" }
-                };
+                    // Створюємо слаг, який відповідає регулярному виразу ^[a-z0-9-]+$
+                    var slugValue = Regex.Replace(productName.ToLower(), @"[^a-z0-9-]", "-");
+                    // Замінюємо множинні дефіси на один
+                    slugValue = Regex.Replace(slugValue, @"-+", "-");
+                    // Видаляємо дефіси на початку та в кінці
+                    slugValue = slugValue.Trim('-');
+                    // Перевіряємо, чи не порожній слаг
+                    if (string.IsNullOrEmpty(slugValue))
+                    {
+                        slugValue = "product-" + f.Random.AlphaNumeric(5).ToLower();
+                    }
+                    var slug = new Slug(slugValue);
 
-                return new Product(
-                    companyId: company.Id,
-                    name: productName,
-                    slug: slug,
-                    description: f.Commerce.ProductDescription(),
-                    price: new Money(f.Random.Decimal(100, 10000), Currency.UAH),
-                    stock: (uint)f.Random.Number(1, 100),
-                    categoryId: category.Id,
-                    attributes: attributes,
-                    meta: new Meta(
-                        title: $"{productName} - Купити в інтернет-магазині",
-                        description: $"Купити {productName.ToLower()} за найкращою ціною. Доставка по всій Україні."
-                    )
-                );
-            });
+                    // Створюємо атрибути продукту
+                    var attributes = new Dictionary<string, string>
+                    {
+                        { "Колір", f.Commerce.Color() },
+                        { "Матеріал", f.Commerce.ProductMaterial() },
+                        { "Вага", $"{f.Random.Number(1, 10)} кг" },
+                        { "Розміри", $"{f.Random.Number(10, 100)}x{f.Random.Number(10, 100)}x{f.Random.Number(10, 100)} см" }
+                    };
 
-        // Генерація даних
-        var newProducts = productFaker.Generate(productsToCreate);
+                    return new Product(
+                        companyId: company.Id,
+                        name: productName,
+                        slug: slug,
+                        description: f.Commerce.ProductDescription(),
+                        price: new Money(f.Random.Decimal(100, 10000), Currency.UAH),
+                        stock: (uint)f.Random.Number(1, 100),
+                        categoryId: category.Id,
+                        attributes: attributes,
+                        meta: new Meta(
+                            title: $"{productName} - Купити в інтернет-магазині",
+                            description: $"Купити {productName.ToLower()} за найкращою ціною. Доставка по всій Україні."
+                            // Не встановлюємо image для meta
+                        )
+                    );
+                });
+
+            // Генерація продуктів для цієї категорії
+            var categoryProducts = productFaker.Generate(productsForThisCategory);
+            newProducts.AddRange(categoryProducts);
+            remainingProducts -= productsForThisCategory;
+        }
 
         // Знаходимо адміністратора для затвердження
         var admin = users.FirstOrDefault(u => u.Role == Role.Admin);
@@ -776,11 +995,11 @@ public class DatabaseSeeder
                 }
             }
 
-            // Встановлюємо дати створення та оновлення
-            product.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
+            // Встановлюємо дати створення та оновлення (5 місяців = 150 днів)
+            product.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 150));
             if (new Random().Next(100) < 50) // 50% продуктів оновлені
             {
-                product.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 10));
+                product.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
             }
         }
 
@@ -794,44 +1013,7 @@ public class DatabaseSeeder
         return _context.Products.ToList();
     }
 
-    private void CreateProductImagesIfNotExist(List<Product> products, int count)
-    {
-        // Перевірка, чи є вже зображення продуктів
-        var existingCount = _context.ProductImages.Count();
 
-        if (existingCount >= count)
-        {
-            Console.WriteLine($"Already have {existingCount} product images.");
-            return;
-        }
-
-        // Створюємо додаткові зображення продуктів, якщо потрібно
-        var imagesToCreate = count - existingCount;
-        Console.WriteLine($"Creating {imagesToCreate} additional product images.");
-
-        // Налаштування генератора фейкових даних для ProductImage
-        var productImageFaker = new Faker<ProductImage>()
-            .CustomInstantiator(f =>
-            {
-                // Вибираємо випадковий продукт
-                var product = f.PickRandom(products);
-
-                return new ProductImage(
-                    productId: product.Id,
-                    image: new Url($"https://example.com/images/products/{product.Slug.Value}-{f.Random.Number(1, 5)}.jpg")
-                );
-            })
-            .RuleFor(pi => pi.Order, f => f.Random.Number(1, 5));
-
-        // Генерація даних
-        var newProductImages = productImageFaker.Generate(imagesToCreate);
-
-        // Додавання до бази
-        _context.ProductImages.AddRange(newProductImages);
-        _context.SaveChanges();
-
-        Console.WriteLine($"Created {imagesToCreate} product images.");
-    }
 
     private List<Rating> CreateRatingsIfNotExist(List<Product> products, List<User> users, int count)
     {
@@ -856,10 +1038,10 @@ public class DatabaseSeeder
                 var product = f.PickRandom(products);
                 var user = f.PickRandom(users);
 
-                // Генеруємо випадкові оцінки від 1 до 5
-                var service = f.Random.Number(1, 5);
-                var deliveryTime = f.Random.Number(1, 5);
-                var accuracy = f.Random.Number(1, 5);
+                // Генеруємо оцінки з більшою ймовірністю для 4-5 балів
+                var service = f.Random.WeightedRandom(new[] { 1, 2, 3, 4, 5 }, new[] { 0.05f, 0.1f, 0.15f, 0.35f, 0.35f });
+                var deliveryTime = f.Random.WeightedRandom(new[] { 1, 2, 3, 4, 5 }, new[] { 0.05f, 0.1f, 0.15f, 0.35f, 0.35f });
+                var accuracy = f.Random.WeightedRandom(new[] { 1, 2, 3, 4, 5 }, new[] { 0.05f, 0.1f, 0.15f, 0.35f, 0.35f });
 
                 // Генеруємо коментар (всі рейтинги мають коментар)
                 string comment = f.Lorem.Sentence();
@@ -877,13 +1059,13 @@ public class DatabaseSeeder
         // Генерація даних
         var newRatings = ratingFaker.Generate(ratingsToCreate);
 
-        // Встановлюємо дати створення та оновлення
+        // Встановлюємо дати створення та оновлення (5 місяців)
         foreach (var rating in newRatings)
         {
-            rating.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
+            rating.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 150));
             if (new Random().Next(100) < 20) // 20% рейтингів оновлені
             {
-                rating.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 10));
+                rating.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
             }
         }
 
@@ -940,13 +1122,13 @@ public class DatabaseSeeder
         // Генерація даних
         var newReviews = reviewFaker.Generate(reviewsToCreate);
 
-        // Встановлюємо дати створення та оновлення
+        // Встановлюємо дати створення та оновлення (5 місяців)
         foreach (var review in newReviews)
         {
-            review.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
+            review.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 150));
             if (new Random().Next(100) < 20) // 20% відгуків оновлені
             {
-                review.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 10));
+                review.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
             }
         }
 
@@ -970,23 +1152,28 @@ public class DatabaseSeeder
 
         Console.WriteLine("Creating shipping methods.");
 
-        // Створюємо стандартні методи доставки
+        // Створюємо методи доставки відповідно до плану
         var shippingMethods = new List<ShippingMethod>
         {
             new ShippingMethod(
-                price: new Money(100, Currency.UAH),
-                estimatedDays: 3,
+                price: new Money(50, Currency.UAH),
+                estimatedDays: 2,
                 name: Name.NovaPoshta
             ),
             new ShippingMethod(
-                price: new Money(150, Currency.UAH),
-                estimatedDays: 1,
-                name: Name.Courier
+                price: new Money(40, Currency.UAH),
+                estimatedDays: 5,
+                name: Name.UkrPoshta
             ),
             new ShippingMethod(
                 price: new Money(0.01m, Currency.UAH),
                 estimatedDays: 1,
                 name: Name.SelfPickup
+            ),
+            new ShippingMethod(
+                price: new Money(100, Currency.UAH),
+                estimatedDays: 1,
+                name: Name.Courier
             )
         };
 
@@ -1062,13 +1249,13 @@ public class DatabaseSeeder
         // Генерація даних
         var newCoupons = couponFaker.Generate(couponsToCreate);
 
-        // Встановлюємо дати створення та оновлення
+        // Встановлюємо дати створення та оновлення (5 місяців)
         foreach (var coupon in newCoupons)
         {
-            coupon.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
+            coupon.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 150));
             if (new Random().Next(100) < 20) // 20% купонів оновлені
             {
-                coupon.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 10));
+                coupon.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
             }
         }
 
@@ -1097,12 +1284,21 @@ public class DatabaseSeeder
         var ordersToCreate = count - existingCount;
         Console.WriteLine($"Creating {ordersToCreate} additional orders.");
 
+        // Отримуємо тільки Buyer користувачів
+        var buyerUsers = users.Where(u => u.Role == Role.Buyer).ToList();
+
+        if (!buyerUsers.Any())
+        {
+            Console.WriteLine("No buyer users found. Skipping order creation.");
+            return new List<Order>();
+        }
+
         // Налаштування генератора фейкових даних для Order
         var orderFaker = new Faker<Order>()
             .CustomInstantiator(f =>
             {
-                // Вибираємо випадкового користувача, адресу та метод доставки
-                var user = f.PickRandom(users);
+                // Вибираємо випадкового Buyer користувача, адресу та метод доставки
+                var user = f.PickRandom(buyerUsers);
 
                 // Вибираємо адресу, яка належить цьому користувачу, або будь-яку іншу
                 var userAddresses = addresses.Where(a => a.UserId == user.Id).ToList();
@@ -1110,11 +1306,15 @@ public class DatabaseSeeder
 
                 var shippingMethod = f.PickRandom(shippingMethods);
 
-                // Генеруємо випадкову суму замовлення
-                var totalPrice = new Money(f.Random.Decimal(100, 10000), Currency.UAH);
+                // Створюємо тимчасову ціну, яка буде оновлена після створення OrderItems
+                var totalPrice = new Money(1.00m, Currency.UAH);
 
-                // Генеруємо випадковий статус замовлення
-                var orderStatus = f.PickRandom<OrderStatus>();
+                // Генеруємо випадковий статус замовлення з більшою ймовірністю для активних статусів
+                // Додаємо більше замовлень зі статусом Cancelled
+                var orderStatus = f.Random.WeightedRandom(
+                    new[] { OrderStatus.Processing, OrderStatus.Pending, OrderStatus.Shipped, OrderStatus.Delivered, OrderStatus.Cancelled },
+                    new[] { 0.15f, 0.25f, 0.25f, 0.2f, 0.15f }  // 15% замовлень скасовані
+                );
 
                 var order = new Order(
                     customerId: user.Id,
@@ -1125,6 +1325,9 @@ public class DatabaseSeeder
 
                 // Встановлюємо статус замовлення
                 order.Status = orderStatus;
+
+                // Встановлюємо дату створення з діапазоном 5 місяців (150 днів назад)
+                order.CreatedAt = DateTime.UtcNow.AddDays(-f.Random.Int(1, 150));
 
                 return order;
             });
@@ -1142,57 +1345,50 @@ public class DatabaseSeeder
         return _context.Orders.ToList();
     }
 
-    private void CreateOrderItemsIfNotExist(List<Order> orders, List<Product> products, int count)
+    private void CreateOrderItemsForAllOrders(List<Order> orders, List<Product> products)
     {
-        // Перевірка, чи є вже елементи замовлень
-        var existingCount = _context.OrderItems.Count();
+        // Перевіряємо, чи є вже OrderItems
+        var existingOrderItems = _context.OrderItems.ToList();
+        var ordersWithItems = existingOrderItems.Select(oi => oi.OrderId).Distinct().ToList();
+        var ordersWithoutItems = orders.Where(o => !ordersWithItems.Contains(o.Id)).ToList();
 
-        if (existingCount >= count)
+        if (!ordersWithoutItems.Any())
         {
-            Console.WriteLine($"Already have {existingCount} order items.");
+            Console.WriteLine($"All {orders.Count} orders already have order items.");
             return;
         }
 
-        // Створюємо додаткові елементи замовлень, якщо потрібно
-        var orderItemsToCreate = count - existingCount;
-        Console.WriteLine($"Creating {orderItemsToCreate} additional order items.");
+        Console.WriteLine($"Creating order items for {ordersWithoutItems.Count} orders without items.");
 
-        // Налаштування генератора фейкових даних для OrderItem
-        var orderItemFaker = new Faker<OrderItem>()
-            .CustomInstantiator(f =>
+        var faker = new Faker();
+        var newOrderItems = new List<OrderItem>();
+
+        foreach (var order in ordersWithoutItems)
+        {
+            // Кожне замовлення має від 1 до 5 товарів
+            var itemsCount = faker.Random.Number(1, 5);
+            var selectedProducts = faker.PickRandom(products, itemsCount).ToList();
+
+            foreach (var product in selectedProducts)
             {
-                // Вибираємо випадкове замовлення та продукт
-                var order = f.PickRandom(orders);
-                var product = f.PickRandom(products);
-
                 // Генеруємо кількість
-                var quantity = (uint)f.Random.Number(1, 10);
+                var quantity = (uint)faker.Random.Number(1, 3);
 
-                // Створюємо нову ціну, оскільки ціна продукту може бути не ініціалізована правильно
-                var price = new Money(
-                    amount: f.Random.Decimal(100, 10000), // Від 100 до 10000 грн
-                    currency: Currency.UAH
-                );
+                // Використовуємо ТОЧНУ ціну продукту без варіацій
+                // Створюємо новий об'єкт Money, щоб уникнути проблем з Entity Framework tracking
+                var itemPrice = new Money(product.Price.Amount, product.Price.Currency);
 
-                // Створюємо елемент замовлення
-                return new OrderItem(
+                var orderItem = new OrderItem(
                     orderId: order.Id,
                     productId: product.Id,
                     quantity: quantity,
-                    price: price
+                    price: itemPrice
                 );
-            });
 
-        // Генерація даних
-        var newOrderItems = orderItemFaker.Generate(orderItemsToCreate);
+                // Встановлюємо дату створення близько до дати замовлення
+                orderItem.CreatedAt = order.CreatedAt.AddMinutes(faker.Random.Number(1, 60));
 
-        // Встановлюємо дати створення та оновлення
-        foreach (var orderItem in newOrderItems)
-        {
-            orderItem.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
-            if (new Random().Next(100) < 20) // 20% елементів замовлень оновлені
-            {
-                orderItem.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 10));
+                newOrderItems.Add(orderItem);
             }
         }
 
@@ -1200,7 +1396,48 @@ public class DatabaseSeeder
         _context.OrderItems.AddRange(newOrderItems);
         _context.SaveChanges();
 
-        Console.WriteLine($"Created {orderItemsToCreate} order items.");
+        Console.WriteLine($"Created {newOrderItems.Count} order items for {ordersWithoutItems.Count} orders.");
+    }
+
+    private void UpdateOrderTotalPrices(List<Order> orders)
+    {
+        Console.WriteLine("Updating order total prices based on order items...");
+
+        var orderItems = _context.OrderItems.ToList();
+        var ordersToUpdate = new List<Order>();
+
+        foreach (var order in orders)
+        {
+            var orderItemsForOrder = orderItems.Where(oi => oi.OrderId == order.Id).ToList();
+
+            if (orderItemsForOrder.Any())
+            {
+                // Розраховуємо правильну загальну суму: сума всіх (ціна × кількість)
+                var totalAmount = orderItemsForOrder.Sum(oi => oi.Price.Amount * oi.Quantity);
+                var newTotalPrice = new Money(totalAmount, Currency.UAH);
+
+                // Завжди оновлюємо ціну, оскільки вона була тимчасовою
+                order.TotalPrice = newTotalPrice;
+                ordersToUpdate.Add(order);
+
+                Console.WriteLine($"Order {order.Id}: {orderItemsForOrder.Count} items, Total: {totalAmount:F2} UAH");
+            }
+            else
+            {
+                Console.WriteLine($"Warning: Order {order.Id} has no order items!");
+            }
+        }
+
+        if (ordersToUpdate.Any())
+        {
+            _context.Orders.UpdateRange(ordersToUpdate);
+            _context.SaveChanges();
+            Console.WriteLine($"Updated total prices for {ordersToUpdate.Count} orders.");
+        }
+        else
+        {
+            Console.WriteLine("No orders to update.");
+        }
     }
 
     private void CreateOrderCouponsIfNotExist(List<Order> orders, List<Coupon> coupons)
@@ -1241,27 +1478,46 @@ public class DatabaseSeeder
 
     private void CreatePaymentsIfNotExist(List<Order> orders)
     {
-        // Перевірка, чи є вже платежі
-        var existingCount = _context.Payments.Count();
-
-        if (existingCount > 0)
+        // Видаляємо всі існуючі платежі для повного перестворення
+        var existingPayments = _context.Payments.ToList();
+        if (existingPayments.Any())
         {
-            Console.WriteLine($"Already have {existingCount} payments.");
-            return;
+            Console.WriteLine($"Removing {existingPayments.Count} existing payments to recreate them with correct enum values.");
+            _context.Payments.RemoveRange(existingPayments);
+            _context.SaveChanges();
         }
 
-        Console.WriteLine("Creating payments.");
+        Console.WriteLine($"Creating payments for all {orders.Count} orders.");
 
-        // Створюємо платежі для всіх замовлень
+        // Створюємо платежі для замовлень без платежів
         var payments = new List<Payment>();
+
+        var faker = new Faker();
 
         foreach (var order in orders)
         {
-            // Генеруємо випадковий метод оплати
-            var paymentMethod = (PaymentMethod)new Random().Next(0, 3); // 0 - CreditCard, 1 - PayPal, 2 - BankTransfer
+            // Генеруємо випадковий метод оплати відповідно до плану: Картка, Готівка, PayPal
+            var paymentMethods = new[] { PaymentMethod.Card, PaymentMethod.BankTransfer, PaymentMethod.PayPal };
+            var paymentMethod = faker.PickRandom(paymentMethods);
 
-            // Генеруємо випадковий статус оплати
-            var paymentStatus = (PaymentStatus)new Random().Next(0, 3); // 0 - Pending, 1 - Completed, 2 - Failed
+            // Генеруємо статус оплати залежно від статусу замовлення
+            var paymentStatus = order.Status switch
+            {
+                OrderStatus.Delivered => PaymentStatus.Completed,  // Доставлені замовлення завжди оплачені
+                OrderStatus.Shipped => faker.Random.WeightedRandom(
+                    new[] { PaymentStatus.Completed, PaymentStatus.Pending },
+                    new[] { 0.8f, 0.2f }
+                ),
+                OrderStatus.Cancelled => faker.Random.WeightedRandom(
+                    new[] { PaymentStatus.Refunded, PaymentStatus.Failed, PaymentStatus.Pending },
+                    new[] { 0.6f, 0.3f, 0.1f }  // Більшість скасованих замовлень повернуті
+                ),
+                OrderStatus.Processing => faker.Random.WeightedRandom(
+                    new[] { PaymentStatus.Pending, PaymentStatus.Completed },
+                    new[] { 0.7f, 0.3f }
+                ),
+                _ => faker.PickRandom<PaymentStatus>()
+            };
 
             payments.Add(new Payment(
                 orderId: order.Id,
@@ -1271,13 +1527,18 @@ public class DatabaseSeeder
             ));
         }
 
-        // Встановлюємо дати створення та оновлення
+        // Встановлюємо дати створення та оновлення відносно дати замовлення
         foreach (var payment in payments)
         {
-            payment.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
-            if (new Random().Next(100) < 20) // 20% платежів оновлені
+            var order = orders.First(o => o.Id == payment.OrderId);
+
+            // Платіж створюється в той же день або через кілька днів після замовлення
+            payment.CreatedAt = order.CreatedAt.AddDays(faker.Random.Int(0, 3));
+
+            // Якщо платіж оновлювався (статус змінювався)
+            if (faker.Random.Int(100) < 30) // 30% платежів оновлені
             {
-                payment.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 10));
+                payment.UpdatedAt = payment.CreatedAt.AddDays(faker.Random.Int(1, 7));
             }
         }
 
@@ -1437,10 +1698,10 @@ public class DatabaseSeeder
         // Генерація даних
         var newChats = chatFaker.Generate(chatsToCreate);
 
-        // Встановлюємо дати створення
+        // Встановлюємо дати створення (5 місяців)
         foreach (var chat in newChats)
         {
-            chat.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
+            chat.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 150));
         }
 
         // Додавання до бази
@@ -1493,10 +1754,10 @@ public class DatabaseSeeder
                     messageText: f.Lorem.Sentence()
                 );
 
-                // Встановлюємо додаткові властивості
+                // Встановлюємо додаткові властивості (5 місяців)
                 message.IsRead = f.Random.Bool();
-                message.CreatedAt = DateTime.UtcNow.AddDays(-f.Random.Int(1, 30));
-                message.UpdatedAt = DateTime.UtcNow.AddDays(-f.Random.Int(0, 10));
+                message.CreatedAt = DateTime.UtcNow.AddDays(-f.Random.Int(1, 150));
+                message.UpdatedAt = DateTime.UtcNow.AddDays(-f.Random.Int(0, 30));
 
                 return message;
             });
@@ -1574,21 +1835,139 @@ public class DatabaseSeeder
 
     private void CreateSellerRequestsIfNotExist(List<User> users, int count)
     {
-        try
-        {
-            // Use the SellerRequestSeeder with a null logger for simplicity
-            var seeder = new Persistence.Seeders.SellerRequestSeeder(_context, _logger);
-            var task = seeder.SeedAsync(count);
-            task.Wait(); // Wait for async operation to complete
+        // Отримуємо тільки Buyer користувачів для створення заявок (звичайні користувачі подають заявки)
+        var buyerUsers = users.Where(u => u.Role == Role.Buyer).ToList();
 
-            Console.WriteLine($"✅ SellerRequest seeding completed successfully");
-        }
-        catch (Exception ex)
+        if (!buyerUsers.Any())
         {
-            Console.WriteLine($"❌ Error seeding SellerRequests: {ex.Message}");
-            _logger.LogError(ex, "Error seeding SellerRequests");
+            Console.WriteLine("No buyer users found. Skipping seller request creation.");
+            return;
         }
+
+        // Перевірка, чи є вже SellerRequest
+        var existingCount = _context.SellerRequests.Count();
+
+        // Створюємо заявки: 30 схвалених (для компаній), 10 pending, 15 rejected
+        var totalRequestsNeeded = 55; // 30 + 10 + 15
+        var requestsToCreate = Math.Min(buyerUsers.Count, totalRequestsNeeded) - existingCount;
+
+        if (requestsToCreate <= 0)
+        {
+            Console.WriteLine($"Already have {existingCount} seller requests.");
+            return;
+        }
+
+        Console.WriteLine($"Creating {requestsToCreate} seller requests.");
+
+        var newRequests = new List<SellerRequest>();
+        var admin = users.FirstOrDefault(u => u.Role == Role.Admin);
+        var faker = new Faker("uk");
+
+        for (int i = 0; i < requestsToCreate && i < buyerUsers.Count; i++)
+        {
+            var buyer = buyerUsers[i];
+
+            // Створюємо дані для запиту
+            var companyName = faker.Company.CompanyName();
+            var slugValue = Regex.Replace(companyName.ToLower(), @"[^a-z0-9-]", "-");
+            slugValue = Regex.Replace(slugValue, @"-+", "-").Trim('-');
+            if (string.IsNullOrEmpty(slugValue))
+            {
+                slugValue = "company-" + faker.Random.AlphaNumeric(5).ToLower();
+            }
+
+            var companyRequestData = new CompanyRequestData(
+                name: companyName,
+                slug: slugValue,
+                description: faker.Lorem.Paragraph(),
+                imageUrl: "https://example.com/placeholder-company.jpg", // Placeholder
+                contactEmail: faker.Internet.Email(),
+                contactPhone: "+380" + faker.Random.Number(10, 99) + faker.Random.Number(1000000, 9999999),
+                addressRegion: faker.Address.State(),
+                addressCity: faker.Address.City(),
+                addressStreet: faker.Address.StreetName(),
+                addressPostalCode: faker.Address.ZipCode("#####"),
+                metaTitle: companyName + " - Офіційний магазин",
+                metaDescription: faker.Lorem.Sentence(),
+                metaImageUrl: "https://example.com/placeholder-meta.jpg" // Placeholder
+            );
+
+            var financeRequestData = new FinanceRequestData(
+                bankAccount: faker.Finance.Account(20),
+                bankName: faker.Company.CompanyName() + " Банк",
+                bankCode: faker.Random.Number(10000, 99999).ToString(),
+                taxId: faker.Random.Number(100000000, 999999999).ToString(),
+                paymentDetails: faker.Lorem.Sentence()
+            );
+
+            var scheduleRequestData = new ScheduleRequestData(
+                new List<DayScheduleData>
+                {
+                    new DayScheduleData(Day.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(18), false),
+                    new DayScheduleData(Day.Tuesday, TimeSpan.FromHours(9), TimeSpan.FromHours(18), false),
+                    new DayScheduleData(Day.Wednesday, TimeSpan.FromHours(9), TimeSpan.FromHours(18), false),
+                    new DayScheduleData(Day.Thursday, TimeSpan.FromHours(9), TimeSpan.FromHours(18), false),
+                    new DayScheduleData(Day.Friday, TimeSpan.FromHours(9), TimeSpan.FromHours(18), false),
+                    new DayScheduleData(Day.Saturday, TimeSpan.FromHours(10), TimeSpan.FromHours(16), false),
+                    new DayScheduleData(Day.Sunday, TimeSpan.FromHours(0), TimeSpan.FromHours(0), true)
+                }
+            );
+
+            var request = new SellerRequest(
+                userId: buyer.Id,
+                companyRequestData: companyRequestData,
+                financeRequestData: financeRequestData,
+                scheduleRequestData: scheduleRequestData,
+                additionalInfo: faker.Lorem.Paragraph()
+            );
+
+            // Розподіл статусів: перші 30 - Approved (для компаній), наступні 10 - Pending, останні 15 - Rejected
+            if (i < 30)
+            {
+                request.Status = RequestStatus.Approved;
+                request.ApprovedAt = DateTime.UtcNow.AddDays(-faker.Random.Int(1, 150));
+                request.ApprovedByUser = admin?.Id;
+
+                // Змінюємо роль користувача на SellerOwner після схвалення заявки
+                buyer.UpdateRole(Role.SellerOwner);
+            }
+            else if (i < 40) // 10 pending заявок
+            {
+                request.Status = RequestStatus.Pending;
+                // Користувач залишається Buyer поки заявка не схвалена
+            }
+            else // 15 rejected заявок
+            {
+                request.Status = RequestStatus.Rejected;
+                request.RejectedAt = DateTime.UtcNow.AddDays(-faker.Random.Int(1, 150));
+                request.RejectedByUser = admin?.Id;
+                request.RejectionReason = faker.PickRandom(new[] {
+                    "Недостатньо документів для підтвердження",
+                    "Невірні банківські реквізити",
+                    "Неповна інформація про компанію",
+                    "Не відповідає вимогам платформи"
+                });
+                // Користувач залишається Buyer після відхилення заявки
+            }
+
+            newRequests.Add(request);
+        }
+
+        // Додавання до бази
+        _context.SellerRequests.AddRange(newRequests);
+        _context.SaveChanges();
+
+        // Оновлюємо користувачів після збереження заявок
+        _context.SaveChanges();
+
+        var approvedCount = newRequests.Count(r => r.Status == RequestStatus.Approved);
+        var pendingCount = newRequests.Count(r => r.Status == RequestStatus.Pending);
+        var rejectedCount = newRequests.Count(r => r.Status == RequestStatus.Rejected);
+
+        Console.WriteLine($"Created {newRequests.Count} seller requests: {approvedCount} approved, {pendingCount} pending, {rejectedCount} rejected.");
     }
+
+
 
     private void CreateCompanySchedulesIfNotExist(List<Company> companies)
     {
@@ -1670,24 +2049,47 @@ public class DatabaseSeeder
         // Створюємо зв'язки для кожної компанії
         var companyUsers = new List<CompanyUser>();
 
+        // Отримуємо схвалені заявки для знаходження власників компаній
+        var approvedRequests = _context.SellerRequests
+            .Where(sr => sr.Status == RequestStatus.Approved)
+            .ToList();
+
+        // Отримуємо Seller користувачів для додаткових працівників
+        var sellers = users.Where(u => u.Role == Role.Seller).ToList();
+
         foreach (var company in companies)
         {
-            // Вибираємо випадкову кількість користувачів для компанії (від 1 до 3)
-            int userCount = new Random().Next(1, 4);
+            // Знаходимо схвалену заявку для цієї компанії
+            var approvedRequest = approvedRequests.FirstOrDefault(ar =>
+                ar.CompanyRequestData.Name == company.Name);
 
-            // Вибираємо випадкових користувачів
-            var companyUsersList = users
-                .Where(u => u.Role == Role.Seller || u.Role == Role.Admin)
+            if (approvedRequest != null)
+            {
+                // Знаходимо користувача який подав заявку (тепер він SellerOwner)
+                var owner = users.FirstOrDefault(u => u.Id == approvedRequest.UserId);
+                if (owner != null && owner.Role == Role.SellerOwner)
+                {
+                    companyUsers.Add(new CompanyUser(
+                        companyId: company.Id,
+                        userId: owner.Id,
+                        isOwner: true
+                    ));
+                }
+            }
+
+            // Додаємо 1-2 додаткових Seller працівників
+            int additionalUserCount = new Random().Next(1, 3);
+            var additionalUsers = sellers
                 .OrderBy(u => Guid.NewGuid())
-                .Take(userCount)
+                .Take(additionalUserCount)
                 .ToList();
 
-            foreach (var user in companyUsersList)
+            foreach (var user in additionalUsers)
             {
                 companyUsers.Add(new CompanyUser(
                     companyId: company.Id,
                     userId: user.Id,
-                    isOwner: user == companyUsersList.First() // Перший користувач - власник
+                    isOwner: false
                 ));
             }
         }
@@ -1917,4 +2319,6 @@ public class DatabaseSeeder
 
         Console.WriteLine($"Created {companyFinances.Count} company finances.");
     }
+
+
 }

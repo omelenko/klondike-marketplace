@@ -28,7 +28,7 @@
       <button class="delete" @click="error = null"></button>
       {{ error }}
     </div>
-    <div v-else-if="!order.id" class="notification is-warning">
+    <div v-else-if="!order || !order.id" class="notification is-warning">
       <p>Order not found.</p>
       <router-link to="/admin/orders" class="button is-primary mt-4">
         Back to Orders
@@ -45,11 +45,19 @@
             </div>
             <div class="column is-4 has-text-right">
               <div class="buttons is-right">
-                <button 
-                  class="button is-primary" 
-                  @click="openStatusModal">
+                <button
+                  class="button is-primary"
+                  @click="$router.push(`/admin/orders/${orderId}/edit`)">
                   <span class="icon">
                     <i class="fas fa-edit"></i>
+                  </span>
+                  <span>Edit Order</span>
+                </button>
+                <button
+                  class="button is-info"
+                  @click="openStatusModal">
+                  <span class="icon">
+                    <i class="fas fa-cog"></i>
                   </span>
                   <span>Update Status</span>
                 </button>
@@ -78,8 +86,8 @@
               <div class="info-group">
                 <h3 class="info-label">Status</h3>
                 <p class="info-value">
-                  <status-badge 
-                    :status="order.status" 
+                  <status-badge
+                    :status="order.status || 0"
                     type="order" />
                 </p>
               </div>
@@ -87,8 +95,8 @@
               <div class="info-group">
                 <h3 class="info-label">Payment Status</h3>
                 <p class="info-value">
-                  <status-badge 
-                    :status="order.paymentStatus" 
+                  <status-badge
+                    :status="order.paymentStatus || 0"
                     type="payment" />
                 </p>
               </div>
@@ -112,13 +120,13 @@
             <div class="card-content">
               <div class="info-group">
                 <h3 class="info-label">Customer</h3>
-                <p class="info-value">{{ order.userName }}</p>
+                <p class="info-value">{{ order.customerName || order.userName || 'N/A' }}</p>
               </div>
 
               <div class="info-group">
                 <h3 class="info-label">Email</h3>
                 <p class="info-value">
-                  <a :href="`mailto:${order.email}`">{{ order.email }}</a>
+                  <a :href="`mailto:${order.customerEmail || order.email}`">{{ order.customerEmail || order.email || 'N/A' }}</a>
                 </p>
               </div>
 
@@ -162,30 +170,40 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="item in order.items" :key="item.id">
+                    <tr v-if="!order.items || order.items.length === 0">
+                      <td colspan="4" class="has-text-centered has-text-grey">
+                        <div class="py-4">
+                          <span class="icon is-large">
+                            <i class="fas fa-shopping-cart fa-2x"></i>
+                          </span>
+                          <p class="mt-2">No items in this order</p>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr v-else v-for="(item, index) in order.items" :key="item?.id || item?.productId || index">
                       <td>
                         <div class="product-info">
                           <figure class="image is-48x48 mr-2">
-                            <img 
-                              :src="item.image || 'https://via.placeholder.com/48'" 
-                              :alt="item.productName"
+                            <img
+                              :src="item.image || item.productImage || 'https://via.placeholder.com/48'"
+                              :alt="item.productName || 'Product'"
                               @error="handleImageError">
                           </figure>
                           <div>
-                            <p class="product-name">{{ item.productName }}</p>
-                            <p class="product-id">ID: {{ item.productId }}</p>
+                            <p class="product-name">{{ item.productName || 'Unknown Product' }}</p>
+                            <p class="product-id">ID: {{ item.productId || 'N/A' }}</p>
                           </div>
                         </div>
                       </td>
-                      <td>{{ formatCurrency(item.price) }}</td>
-                      <td>{{ item.quantity }}</td>
-                      <td class="has-text-right">{{ formatCurrency(item.total) }}</td>
+                      <td>{{ formatCurrency(item.price || 0) }}</td>
+                      <td>{{ item.quantity || 0 }}</td>
+                      <td class="has-text-right">{{ formatCurrency(item.total || (item.price * item.quantity) || 0) }}</td>
                     </tr>
                   </tbody>
                   <tfoot>
                     <tr>
                       <td colspan="3" class="has-text-right"><strong>Subtotal:</strong></td>
-                      <td class="has-text-right">{{ formatCurrency(order.subtotal) }}</td>
+                      <td class="has-text-right">{{ formatCurrency(order.subtotal || order.totalPriceAmount || 0) }}</td>
                     </tr>
                     <tr v-if="order.discount">
                       <td colspan="3" class="has-text-right"><strong>Discount:</strong></td>
@@ -193,15 +211,12 @@
                     </tr>
                     <tr>
                       <td colspan="3" class="has-text-right"><strong>Shipping:</strong></td>
-                      <td class="has-text-right">{{ formatCurrency(order.shipping) }}</td>
+                      <td class="has-text-right">{{ formatCurrency(order.shipping || 0) }}</td>
                     </tr>
-                    <tr>
-                      <td colspan="3" class="has-text-right"><strong>Tax:</strong></td>
-                      <td class="has-text-right">{{ formatCurrency(order.tax) }}</td>
-                    </tr>
+
                     <tr>
                       <td colspan="3" class="has-text-right"><strong>Total:</strong></td>
-                      <td class="has-text-right total-cell">{{ formatCurrency(order.total) }}</td>
+                      <td class="has-text-right total-cell">{{ formatCurrency(order.total || order.totalPriceAmount || 0) }}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -314,8 +329,8 @@
           <div class="content">
             <p><strong>Order ID:</strong> {{ order.id }}</p>
             <p><strong>Current Status:</strong> 
-              <status-badge 
-                :status="order.status" 
+              <status-badge
+                :status="order.status || 0"
                 type="order" />
             </p>
             
@@ -324,26 +339,26 @@
               <div class="control">
                 <div class="select is-fullwidth">
                   <select v-model="newStatus">
-                    <option value="pending">Pending</option>
-                    <option value="processing">Processing</option>
-                    <option value="shipped">Shipped</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="cancelled">Cancelled</option>
-                    <option value="refunded">Refunded</option>
+                    <option :value="0">Processing</option>
+                    <option :value="1">Pending</option>
+                    <option :value="2">Paid</option>
+                    <option :value="3">Shipped</option>
+                    <option :value="4">Delivered</option>
+                    <option :value="5">Cancelled</option>
                   </select>
                 </div>
               </div>
             </div>
-            
+
             <div class="field">
               <label class="label">Payment Status</label>
               <div class="control">
                 <div class="select is-fullwidth">
                   <select v-model="newPaymentStatus">
-                    <option value="pending">Pending</option>
-                    <option value="paid">Paid</option>
-                    <option value="failed">Failed</option>
-                    <option value="refunded">Refunded</option>
+                    <option :value="0">Pending</option>
+                    <option :value="1">Completed</option>
+                    <option :value="2">Refunded</option>
+                    <option :value="3">Failed</option>
                   </select>
                 </div>
               </div>
@@ -384,24 +399,24 @@
         <section class="modal-card-body">
           <div class="content">
             <p><strong>Order ID:</strong> {{ order.id }}</p>
-            <p><strong>Order Total:</strong> {{ formatCurrency(order.total) }}</p>
-            
+            <p><strong>Order Total:</strong> {{ formatCurrency(order.total || order.totalPriceAmount || 0) }}</p>
+
             <div class="field">
               <label class="label">Refund Amount</label>
               <div class="control has-icons-left">
-                <input 
-                  class="input" 
-                  type="number" 
-                  v-model="refundAmount" 
-                  min="0" 
-                  :max="order.total"
+                <input
+                  class="input"
+                  type="number"
+                  v-model="refundAmount"
+                  min="0"
+                  :max="order.total || order.totalPriceAmount || 0"
                   step="0.01">
                 <span class="icon is-small is-left">
                   <i class="fas fa-hryvnia"></i>
                 </span>
               </div>
               <p class="help">
-                <a href="#" @click.prevent="refundAmount = order.total">Refund full amount</a>
+                <a href="#" @click.prevent="refundAmount = order.total || order.totalPriceAmount || 0">Refund full amount</a>
               </p>
             </div>
             
@@ -433,7 +448,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ordersService } from '@/admin/services/orders';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
@@ -470,17 +485,27 @@ const orderId = computed(() => route.params.id);
 const fetchOrder = async () => {
   loading.value = true;
   error.value = null;
-  
+
   try {
+    console.log('Fetching order with ID:', orderId.value);
     const data = await ordersService.getOrderById(orderId.value);
-    order.value = data;
-    
-    // Set initial values for status modal
-    newStatus.value = data.status;
-    newPaymentStatus.value = data.paymentStatus;
+    console.log('Received order data:', data);
+
+    if (data === null) {
+      // Order not found
+      order.value = null;
+      error.value = 'Order not found.';
+    } else {
+      order.value = data;
+
+      // Set initial values for status modal
+      newStatus.value = data.status || 0;
+      newPaymentStatus.value = data.paymentStatus || 0;
+    }
   } catch (err) {
     console.error('Error fetching order:', err);
     error.value = 'Failed to load order data. Please try again.';
+    order.value = null;
   } finally {
     loading.value = false;
   }
@@ -548,8 +573,8 @@ const addNote = async () => {
 
 // Open status modal
 const openStatusModal = () => {
-  newStatus.value = order.value.status;
-  newPaymentStatus.value = order.value.paymentStatus;
+  newStatus.value = order.value.status || 0;
+  newPaymentStatus.value = order.value.paymentStatus || 0;
   statusNote.value = '';
   showStatusModal.value = true;
 };
@@ -595,7 +620,7 @@ const updateOrderStatus = async () => {
 
 // Open refund modal
 const openRefundModal = () => {
-  refundAmount.value = order.value.total;
+  refundAmount.value = order.value.total || order.value.totalPriceAmount || 0;
   refundReason.value = '';
   showRefundModal.value = true;
 };

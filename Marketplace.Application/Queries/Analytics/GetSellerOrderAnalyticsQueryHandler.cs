@@ -55,8 +55,8 @@ public class GetSellerOrderAnalyticsQueryHandler : IRequestHandler<GetSellerOrde
             return new OrderAnalyticsResponse
             {
                 TotalOrders = 0,
+                ProcessingOrders = 0,
                 PendingOrders = 0,
-                PaidOrders = 0,
                 ShippedOrders = 0,
                 DeliveredOrders = 0,
                 CancelledOrders = 0,
@@ -103,8 +103,8 @@ public class GetSellerOrderAnalyticsQueryHandler : IRequestHandler<GetSellerOrde
         var response = new OrderAnalyticsResponse
         {
             TotalOrders = orders.Count(),
+            ProcessingOrders = orders.Count(o => o.Status == OrderStatus.Processing),
             PendingOrders = orders.Count(o => o.Status == OrderStatus.Pending),
-            PaidOrders = orders.Count(o => o.Status == OrderStatus.Paid),
             ShippedOrders = orders.Count(o => o.Status == OrderStatus.Shipped),
             DeliveredOrders = orders.Count(o => o.Status == OrderStatus.Delivered),
             CancelledOrders = orders.Count(o => o.Status == OrderStatus.Cancelled),

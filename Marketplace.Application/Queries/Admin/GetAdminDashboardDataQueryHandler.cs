@@ -83,7 +83,7 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
         {
             var orderItemsBatch = await _orderItemRepository.GetAllAsync(
                 filter: oi => oi.Order != null &&
-                    (oi.Order.Status == Domain.Entities.OrderStatus.Paid ||
+                    (oi.Order.Status == Domain.Entities.OrderStatus.Shipped ||
                      oi.Order.Status == Domain.Entities.OrderStatus.Delivered),
                 orderBy: null,
                 descending: false,

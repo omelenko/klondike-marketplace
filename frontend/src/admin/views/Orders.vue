@@ -48,6 +48,7 @@
             :orders="items"
             :loading="loading"
             @view="viewOrderDetails"
+            @edit="editOrderDetails"
             @update-status="updateOrderStatus" />
         </div>
       </div>
@@ -72,6 +73,7 @@
 
 <script setup>
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import OrderTable from '@/admin/components/orders/OrderTable.vue';
 import OrderDetailsModal from '@/admin/components/orders/OrderDetailsModal.vue';
@@ -79,20 +81,23 @@ import Pagination from '@/admin/components/common/Pagination.vue';
 import { ordersService } from '@/admin/services/orders';
 import { useAdminSearch } from '@/composables/useAdminSearch';
 
-// Filter configuration
+// Router
+const router = useRouter();
+
+// Filter configuration (matching backend enums exactly)
 const filterFields = [
   {
     key: 'status',
     label: 'Order Status',
     type: 'select',
     columnClass: 'is-3',
-    allOption: 'All Statuses',
+    allOption: 'All Order Status',
     options: [
-      { value: 'Pending', label: 'Pending' },
-      { value: 'Paid', label: 'Paid' },
-      { value: 'Shipped', label: 'Shipped' },
-      { value: 'Delivered', label: 'Delivered' },
-      { value: 'Cancelled', label: 'Cancelled' }
+      { value: 0, label: 'Processing' },  // OrderStatus.Processing = 0
+      { value: 1, label: 'Pending' },     // OrderStatus.Pending = 1
+      { value: 2, label: 'Shipped' },     // OrderStatus.Shipped = 2
+      { value: 3, label: 'Delivered' },   // OrderStatus.Delivered = 3
+      { value: 4, label: 'Cancelled' }    // OrderStatus.Cancelled = 4
     ]
   },
   {
@@ -100,11 +105,12 @@ const filterFields = [
     label: 'Payment Status',
     type: 'select',
     columnClass: 'is-3',
-    allOption: 'All Payment Statuses',
+    allOption: 'All Payment Status',
     options: [
-      { value: 'Pending', label: 'Pending' },
-      { value: 'Completed', label: 'Completed' },
-      { value: 'Failed', label: 'Failed' }
+      { value: 0, label: 'Pending' },     // PaymentStatus.Pending = 0
+      { value: 1, label: 'Completed' },   // PaymentStatus.Completed = 1
+      { value: 2, label: 'Refunded' },    // PaymentStatus.Refunded = 2
+      { value: 3, label: 'Failed' }       // PaymentStatus.Failed = 3
     ]
   },
   {
@@ -160,13 +166,17 @@ const {
 const isOrderDetailsModalOpen = ref(false);
 const selectedOrder = ref(null);
 
-// Event handlers
+// Event handlers (matching Companies pattern)
 const handleSearchChange = (searchValue) => {
   filters.search = searchValue;
 };
 
 const handleFilterChange = (filterKey, filterValue) => {
+  console.log(`🔄 Filter changed: ${filterKey} = "${filterValue}"`);
   filters[filterKey] = filterValue;
+
+  // Trigger data fetch when filter changes
+  fetchData(1); // Reset to page 1 when filtering
 };
 
 const handleResetFilters = () => {
@@ -185,16 +195,14 @@ const handleResetFilters = () => {
 
 // View order details
 const viewOrderDetails = async (orderId) => {
-  loading.value = true;
-  try {
-    const orderDetails = await ordersService.getOrderById(orderId);
-    selectedOrder.value = orderDetails;
-    isOrderDetailsModalOpen.value = true;
-  } catch (error) {
-    console.error('Error fetching order details:', error);
-  } finally {
-    loading.value = false;
-  }
+  // Navigate to the new order view page
+  router.push(`/admin/orders/${orderId}/view`);
+};
+
+// Edit order details
+const editOrderDetails = async (orderId) => {
+  // Navigate to the order edit page
+  router.push(`/admin/orders/${orderId}/edit`);
 };
 
 // Close order details modal
@@ -218,6 +226,76 @@ const updateOrderStatus = async (orderId, newStatus) => {
   } catch (error) {
     console.error('Error updating order status:', error);
   }
+};
+
+// Order status functions (matching backend enums)
+const getOrderStatusText = (status) => {
+  const statusMap = {
+    // Numeric values (backend enum values)
+    0: 'Processing',  // OrderStatus.Processing = 0
+    1: 'Pending',     // OrderStatus.Pending = 1
+    2: 'Shipped',     // OrderStatus.Shipped = 2
+    3: 'Delivered',   // OrderStatus.Delivered = 3
+    4: 'Cancelled',   // OrderStatus.Cancelled = 4
+    // String values (for backward compatibility)
+    'Processing': 'Processing',
+    'Pending': 'Pending',
+    'Shipped': 'Shipped',
+    'Delivered': 'Delivered',
+    'Cancelled': 'Cancelled'
+  };
+  return statusMap[status] || status || 'Unknown';
+};
+
+const getOrderStatusClass = (status) => {
+  const classMap = {
+    // Numeric values (backend enum values)
+    0: 'is-info',     // Processing
+    1: 'is-warning',  // Pending
+    2: 'is-primary',  // Shipped
+    3: 'is-success',  // Delivered
+    4: 'is-danger',   // Cancelled
+    // String values (for backward compatibility)
+    'Processing': 'is-info',
+    'Pending': 'is-warning',
+    'Shipped': 'is-primary',
+    'Delivered': 'is-success',
+    'Cancelled': 'is-danger'
+  };
+  return classMap[status] || 'is-light';
+};
+
+// Payment status functions (matching backend enums)
+const getPaymentStatusText = (status) => {
+  const statusMap = {
+    // Numeric values (backend enum values)
+    0: 'Pending',     // PaymentStatus.Pending = 0
+    1: 'Completed',   // PaymentStatus.Completed = 1
+    2: 'Refunded',    // PaymentStatus.Refunded = 2
+    3: 'Failed',      // PaymentStatus.Failed = 3
+    // String values (for backward compatibility)
+    'Pending': 'Pending',
+    'Completed': 'Completed',
+    'Refunded': 'Refunded',
+    'Failed': 'Failed'
+  };
+  return statusMap[status] || status || 'Unknown';
+};
+
+const getPaymentStatusClass = (status) => {
+  const classMap = {
+    // Numeric values (backend enum values)
+    0: 'is-warning',  // Pending
+    1: 'is-success',  // Completed
+    2: 'is-info',     // Refunded
+    3: 'is-danger',   // Failed
+    // String values (for backward compatibility)
+    'Pending': 'is-warning',
+    'Completed': 'is-success',
+    'Refunded': 'is-info',
+    'Failed': 'is-danger'
+  };
+  return classMap[status] || 'is-light';
 };
 </script>
 

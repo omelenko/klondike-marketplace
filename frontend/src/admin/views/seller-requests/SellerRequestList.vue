@@ -272,7 +272,7 @@ const searchQuery = ref('');
 const currentPage = ref(1);
 const totalPages = ref(1);
 const totalItems = ref(0);
-const itemsPerPage = ref(10);
+const itemsPerPage = ref(6);
 
 // Process state
 const showApproveModal = ref(false);
@@ -310,15 +310,21 @@ const fetchRequests = async (page = 1) => {
     if (response && response.success && response.data) {
       const data = response.data;
       console.log('📊 Data structure:', data);
+      console.log('📊 Data keys:', Object.keys(data));
 
-      // Дані знаходяться в data.data (PaginatedResponse)
+      // Дані знаходяться в data.data (PaginatedResponse.Data)
       if (data.data && Array.isArray(data.data)) {
         requestsData = data.data;
         paginationData = data;
+        console.log('📋 Found data in data.data:', requestsData.length, 'items');
       }
       // Альтернативний варіант - дані безпосередньо в data
       else if (Array.isArray(data)) {
         requestsData = data;
+        console.log('📋 Found data directly in data:', requestsData.length, 'items');
+      }
+      else {
+        console.warn('📋 Unexpected data structure:', data);
       }
     }
 
@@ -332,9 +338,18 @@ const fetchRequests = async (page = 1) => {
     }));
 
     // Встановлюємо пагінацію
-    totalPages.value = paginationData.totalPages || Math.ceil((paginationData.totalItems || requestsData.length) / (paginationData.pageSize || 10));
-    totalItems.value = paginationData.totalItems || requestsData.length;
+    totalPages.value = paginationData.lastPage || paginationData.totalPages || Math.ceil((paginationData.total || requestsData.length) / (paginationData.pageSize || itemsPerPage.value));
+    totalItems.value = paginationData.total || paginationData.totalItems || requestsData.length;
     currentPage.value = paginationData.currentPage || 1;
+
+    console.log('📊 Pagination details:', {
+      lastPage: paginationData.lastPage,
+      totalPages: paginationData.totalPages,
+      total: paginationData.total,
+      totalItems: paginationData.totalItems,
+      currentPage: paginationData.currentPage,
+      pageSize: paginationData.pageSize
+    });
 
     console.log('✅ Final state:', {
       requestsCount: requests.value.length,

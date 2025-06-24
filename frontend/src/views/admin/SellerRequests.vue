@@ -88,10 +88,29 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="application in applications" :key="application.id">
-            <td>{{ application.id }}</td>
-            <td>{{ application.applicantName }}</td>
-            <td>{{ application.companyName }}</td>
+          <tr v-if="loading">
+            <td colspan="6" class="has-text-centered">
+              <div class="is-loading">Loading applications...</div>
+            </td>
+          </tr>
+          <tr v-else-if="error">
+            <td colspan="6" class="has-text-centered has-text-danger">
+              {{ error }}
+              <br>
+              <button class="button is-small is-primary mt-2" @click="fetchApplications">
+                Retry
+              </button>
+            </td>
+          </tr>
+          <tr v-else-if="applications.length === 0">
+            <td colspan="6" class="has-text-centered">
+              No applications found
+            </td>
+          </tr>
+          <tr v-else v-for="application in applications" :key="application.id">
+            <td>{{ application.id.substring(0, 8) }}...</td>
+            <td>{{ application.userName || 'N/A' }}</td>
+            <td>{{ application.companyName || 'N/A' }}</td>
             <td>{{ formatDate(application.createdAt) }}</td>
             <td>
               <span class="tag" :class="getStatusTagClass(application.status)">
@@ -100,20 +119,22 @@
             </td>
             <td>
               <div class="buttons are-small">
-                <button class="button is-info" @click="viewApplication(application)">
+                <button class="button is-info" @click="viewApplication(application)" :disabled="loading">
                   <span class="icon"><i class="fas fa-eye"></i></span>
                 </button>
-                <button 
-                  v-if="application.status === 'pending'"
-                  class="button is-success" 
+                <button
+                  v-if="application.status?.toLowerCase() === 'pending'"
+                  class="button is-success"
                   @click="approveApplication(application)"
+                  :disabled="loading"
                 >
                   <span class="icon"><i class="fas fa-check"></i></span>
                 </button>
-                <button 
-                  v-if="application.status === 'pending'"
-                  class="button is-danger" 
+                <button
+                  v-if="application.status?.toLowerCase() === 'pending'"
+                  class="button is-danger"
                   @click="rejectApplication(application)"
+                  :disabled="loading"
                 >
                   <span class="icon"><i class="fas fa-times"></i></span>
                 </button>
@@ -124,14 +145,26 @@
       </table>
       
       <!-- Pagination -->
-      <nav class="pagination is-centered" role="navigation" aria-label="pagination">
-        <a class="pagination-previous" :disabled="currentPage === 1" @click="changePage(currentPage - 1)">Previous</a>
-        <a class="pagination-next" :disabled="currentPage === totalPages" @click="changePage(currentPage + 1)">Next</a>
+      <nav class="pagination is-centered" role="navigation" aria-label="pagination" v-if="totalPages > 1">
+        <a
+          class="pagination-previous"
+          :class="{ 'is-disabled': currentPage === 1 || loading }"
+          @click="changePage(currentPage - 1)"
+        >
+          Previous
+        </a>
+        <a
+          class="pagination-next"
+          :class="{ 'is-disabled': currentPage === totalPages || loading }"
+          @click="changePage(currentPage + 1)"
+        >
+          Next
+        </a>
         <ul class="pagination-list">
-          <li v-for="page in paginationItems" :key="page.value">
-            <a 
-              v-if="page.type === 'page'" 
-              class="pagination-link" 
+          <li v-for="page in paginationItems" :key="page.value || page.type">
+            <a
+              v-if="page.type === 'page'"
+              class="pagination-link"
               :class="{ 'is-current': page.value === currentPage }"
               @click="changePage(page.value)"
             >
@@ -141,6 +174,15 @@
           </li>
         </ul>
       </nav>
+
+      <!-- Pagination Info -->
+      <div class="has-text-centered mt-3" v-if="totalItems > 0">
+        <p class="is-size-7 has-text-grey">
+          Showing {{ ((currentPage - 1) * itemsPerPage) + 1 }} to
+          {{ Math.min(currentPage * itemsPerPage, totalItems) }} of
+          {{ totalItems }} applications
+        </p>
+      </div>
     </div>
     
     <!-- View Application Modal -->
@@ -155,63 +197,36 @@
           <div class="columns">
             <div class="column">
               <h3 class="title is-5">Applicant Information</h3>
-              <p><strong>Name:</strong> {{ selectedApplication.applicantName }}</p>
-              <p><strong>Email:</strong> {{ selectedApplication.email }}</p>
-              <p><strong>Phone:</strong> {{ selectedApplication.phone }}</p>
+              <p><strong>Name:</strong> {{ selectedApplication.userName || 'N/A' }}</p>
+              <p><strong>Email:</strong> {{ selectedApplication.userEmail || 'N/A' }}</p>
               <p><strong>Date Applied:</strong> {{ formatDate(selectedApplication.createdAt) }}</p>
             </div>
             <div class="column">
               <h3 class="title is-5">Company Information</h3>
-              <p><strong>Company Name:</strong> {{ selectedApplication.companyName }}</p>
-              <p><strong>Business Type:</strong> {{ selectedApplication.businessType }}</p>
-              <p><strong>Registration Number:</strong> {{ selectedApplication.registrationNumber }}</p>
-              <p><strong>Years in Business:</strong> {{ selectedApplication.yearsInBusiness }}</p>
+              <p><strong>Company Name:</strong> {{ selectedApplication.companyName || 'N/A' }}</p>
+              <p><strong>Additional Information:</strong> {{ selectedApplication.additionalInformation || 'N/A' }}</p>
             </div>
           </div>
-          
+
           <hr>
-          
-          <h3 class="title is-5">Business Address</h3>
-          <p>{{ selectedApplication.address.street }}</p>
-          <p>{{ selectedApplication.address.city }}, {{ selectedApplication.address.region }} {{ selectedApplication.address.postalCode }}</p>
-          
-          <hr>
-          
-          <h3 class="title is-5">Business Description</h3>
-          <p>{{ selectedApplication.description }}</p>
-          
-          <hr>
-          
-          <h3 class="title is-5">Product Categories</h3>
-          <div class="tags">
-            <span class="tag is-medium" v-for="(category, index) in selectedApplication.categories" :key="index">
-              {{ category }}
-            </span>
-          </div>
-          
-          <hr>
-          
+
           <h3 class="title is-5">Application Status</h3>
           <div class="field">
             <div class="control">
-              <div class="select is-fullwidth">
-                <select v-model="selectedApplication.status" :disabled="selectedApplication.status !== 'pending'">
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-              </div>
+              <span class="tag is-large" :class="getStatusTagClass(selectedApplication.status)">
+                {{ selectedApplication.status }}
+              </span>
             </div>
           </div>
-          
-          <div class="field" v-if="selectedApplication.status !== 'pending'">
+
+          <div class="field" v-if="selectedApplication.status?.toLowerCase() !== 'pending'">
             <label class="label">Decision Date</label>
             <div class="control">
-              <input class="input" type="text" :value="formatDate(selectedApplication.decisionDate)" disabled>
+              <input class="input" type="text" :value="formatDate(selectedApplication.updatedAt)" disabled>
             </div>
           </div>
-          
-          <div class="field" v-if="selectedApplication.status === 'rejected'">
+
+          <div class="field" v-if="selectedApplication.status?.toLowerCase() === 'rejected' && selectedApplication.rejectionReason">
             <label class="label">Rejection Reason</label>
             <div class="control">
               <textarea class="textarea" v-model="selectedApplication.rejectionReason" :disabled="true"></textarea>
@@ -219,9 +234,16 @@
           </div>
         </section>
         <footer class="modal-card-foot">
-          <div class="buttons" v-if="selectedApplication && selectedApplication.status === 'pending'">
-            <button class="button is-success" @click="approveApplication(selectedApplication)">Approve</button>
-            <button class="button is-danger" @click="showRejectModal = true; showViewModal = false">Reject</button>
+          <div class="buttons" v-if="selectedApplication && selectedApplication.status?.toLowerCase() === 'pending'">
+            <button class="button is-success" @click="approveApplication(selectedApplication)" :disabled="loading">
+              <span v-if="loading" class="icon">
+                <i class="fas fa-spinner fa-spin"></i>
+              </span>
+              <span>Approve</span>
+            </button>
+            <button class="button is-danger" @click="showRejectModal = true; showViewModal = false" :disabled="loading">
+              Reject
+            </button>
           </div>
           <button class="button" @click="showViewModal = false">Close</button>
         </footer>
@@ -245,8 +267,13 @@
           </div>
         </section>
         <footer class="modal-card-foot">
-          <button class="button is-danger" @click="confirmReject">Confirm Rejection</button>
-          <button class="button" @click="showRejectModal = false">Cancel</button>
+          <button class="button is-danger" @click="confirmReject" :disabled="loading || !rejectionReason.trim()">
+            <span v-if="loading" class="icon">
+              <i class="fas fa-spinner fa-spin"></i>
+            </span>
+            <span>Confirm Rejection</span>
+          </button>
+          <button class="button" @click="showRejectModal = false" :disabled="loading">Cancel</button>
         </footer>
       </div>
     </div>
@@ -254,133 +281,25 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
+import { sellerRequestService } from '@/services/seller-request.service';
 
-// Mock data - would be replaced with API calls
-const applications = ref([
-  {
-    id: 'APP-12345',
-    applicantName: 'John Smith',
-    email: 'john.smith@example.com',
-    phone: '(555) 123-4567',
-    companyName: 'Smith Electronics',
-    businessType: 'Retail',
-    registrationNumber: 'REG-98765',
-    yearsInBusiness: 5,
-    address: {
-      street: '123 Main St',
-      city: 'Anytown',
-      region: 'CA',
-      postalCode: '12345'
-    },
-    description: 'We specialize in selling high-quality electronic devices and accessories.',
-    categories: ['Electronics', 'Accessories', 'Gadgets'],
-    createdAt: new Date(2023, 10, 15),
-    status: 'pending',
-    decisionDate: null,
-    rejectionReason: null
-  },
-  {
-    id: 'APP-12346',
-    applicantName: 'Jane Doe',
-    email: 'jane.doe@example.com',
-    phone: '(555) 234-5678',
-    companyName: 'Doe Fashion',
-    businessType: 'Retail',
-    registrationNumber: 'REG-87654',
-    yearsInBusiness: 3,
-    address: {
-      street: '456 Oak Ave',
-      city: 'Somewhere',
-      region: 'NY',
-      postalCode: '67890'
-    },
-    description: 'We offer trendy and affordable fashion items for all ages.',
-    categories: ['Clothing', 'Accessories', 'Footwear'],
-    createdAt: new Date(2023, 10, 14),
-    status: 'approved',
-    decisionDate: new Date(2023, 10, 16),
-    rejectionReason: null
-  },
-  {
-    id: 'APP-12347',
-    applicantName: 'Mike Johnson',
-    email: 'mike.johnson@example.com',
-    phone: '(555) 345-6789',
-    companyName: 'Johnson Furniture',
-    businessType: 'Manufacturing',
-    registrationNumber: 'REG-76543',
-    yearsInBusiness: 10,
-    address: {
-      street: '789 Pine St',
-      city: 'Elsewhere',
-      region: 'TX',
-      postalCode: '54321'
-    },
-    description: 'We design and manufacture high-quality furniture for homes and offices.',
-    categories: ['Furniture', 'Home Decor', 'Office Supplies'],
-    createdAt: new Date(2023, 10, 13),
-    status: 'rejected',
-    decisionDate: new Date(2023, 10, 17),
-    rejectionReason: 'Incomplete documentation provided. Missing business license and tax information.'
-  },
-  {
-    id: 'APP-12348',
-    applicantName: 'Sarah Williams',
-    email: 'sarah.williams@example.com',
-    phone: '(555) 456-7890',
-    companyName: 'Williams Bakery',
-    businessType: 'Food & Beverage',
-    registrationNumber: 'REG-65432',
-    yearsInBusiness: 2,
-    address: {
-      street: '321 Maple Dr',
-      city: 'Nowhere',
-      region: 'FL',
-      postalCode: '98765'
-    },
-    description: 'We bake and sell fresh bread, pastries, and cakes using traditional recipes.',
-    categories: ['Food', 'Bakery', 'Desserts'],
-    createdAt: new Date(2023, 10, 12),
-    status: 'pending',
-    decisionDate: null,
-    rejectionReason: null
-  },
-  {
-    id: 'APP-12349',
-    applicantName: 'David Brown',
-    email: 'david.brown@example.com',
-    phone: '(555) 567-8901',
-    companyName: 'Brown Books',
-    businessType: 'Retail',
-    registrationNumber: 'REG-54321',
-    yearsInBusiness: 7,
-    address: {
-      street: '654 Cedar Ln',
-      city: 'Someplace',
-      region: 'WA',
-      postalCode: '43210'
-    },
-    description: 'We sell new and used books, as well as rare and collectible editions.',
-    categories: ['Books', 'Magazines', 'Stationery'],
-    createdAt: new Date(2023, 10, 11),
-    status: 'approved',
-    decisionDate: new Date(2023, 10, 18),
-    rejectionReason: null
-  }
-]);
+// Data
+const applications = ref([]);
+const loading = ref(false);
+const error = ref(null);
 
 // Pagination
 const currentPage = ref(1);
-const itemsPerPage = ref(10);
-const totalItems = ref(25);
+const itemsPerPage = ref(15);
+const totalItems = ref(0);
 
 const totalPages = computed(() => Math.ceil(totalItems.value / itemsPerPage.value));
 
 const paginationItems = computed(() => {
   const items = [];
   const maxVisiblePages = 5;
-  
+
   if (totalPages.value <= maxVisiblePages) {
     // Show all pages
     for (let i = 1; i <= totalPages.value; i++) {
@@ -389,30 +308,30 @@ const paginationItems = computed(() => {
   } else {
     // Always show first page
     items.push({ type: 'page', value: 1 });
-    
+
     // Calculate start and end of visible pages
     let startPage = Math.max(2, currentPage.value - Math.floor(maxVisiblePages / 2));
     let endPage = Math.min(totalPages.value - 1, startPage + maxVisiblePages - 3);
-    
+
     // Adjust if we're near the beginning
     if (startPage > 2) {
       items.push({ type: 'ellipsis' });
     }
-    
+
     // Add visible pages
     for (let i = startPage; i <= endPage; i++) {
       items.push({ type: 'page', value: i });
     }
-    
+
     // Adjust if we're near the end
     if (endPage < totalPages.value - 1) {
       items.push({ type: 'ellipsis' });
     }
-    
+
     // Always show last page
     items.push({ type: 'page', value: totalPages.value });
   }
-  
+
   return items;
 });
 
@@ -424,16 +343,48 @@ const filters = ref({
   sortBy: 'createdAt'
 });
 
+// Computed for API parameters
+const apiParams = computed(() => ({
+  filter: searchQuery.value || undefined,
+  status: filters.value.status || undefined,
+  orderBy: filters.value.sortBy || 'createdAt',
+  descending: true,
+  page: currentPage.value,
+  pageSize: itemsPerPage.value
+}));
+
 // Modals
 const showViewModal = ref(false);
 const showRejectModal = ref(false);
 const selectedApplication = ref(null);
 const rejectionReason = ref('');
 
+// API Methods
+const fetchApplications = async () => {
+  try {
+    loading.value = true;
+    error.value = null;
+
+    const result = await sellerRequestService.getAllSellerRequests(apiParams.value);
+
+    applications.value = result.requests;
+    totalItems.value = result.pagination.total;
+
+  } catch (err) {
+    console.error('Error fetching applications:', err);
+    error.value = 'Failed to load applications. Please try again.';
+    applications.value = [];
+    totalItems.value = 0;
+  } finally {
+    loading.value = false;
+  }
+};
+
 // Methods
-const formatDate = (date) => {
-  if (!date) return 'N/A';
-  
+const formatDate = (dateString) => {
+  if (!dateString) return 'N/A';
+
+  const date = new Date(dateString);
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -442,7 +393,7 @@ const formatDate = (date) => {
 };
 
 const getStatusTagClass = (status) => {
-  switch (status) {
+  switch (status?.toLowerCase()) {
     case 'pending':
       return 'is-warning';
     case 'approved':
@@ -455,32 +406,47 @@ const getStatusTagClass = (status) => {
 };
 
 const searchApplications = () => {
-  // Here you would call your API with search parameters
-  console.log('Searching for:', searchQuery.value, 'with filters:', filters.value);
+  currentPage.value = 1; // Reset to first page when searching
+  fetchApplications();
 };
 
 const changePage = (page) => {
-  currentPage.value = page;
-  // Here you would fetch the data for the new page
-};
-
-const viewApplication = (application) => {
-  selectedApplication.value = { ...application };
-  showViewModal.value = true;
-};
-
-const approveApplication = (application) => {
-  // Here you would call your API to approve the application
-  console.log('Approving application:', application.id);
-  
-  // Mock implementation - update in local array
-  const index = applications.value.findIndex(a => a.id === application.id);
-  if (index !== -1) {
-    applications.value[index].status = 'approved';
-    applications.value[index].decisionDate = new Date();
+  if (page >= 1 && page <= totalPages.value) {
+    currentPage.value = page;
   }
-  
-  showViewModal.value = false;
+};
+
+const viewApplication = async (application) => {
+  try {
+    // Fetch detailed application data
+    const detailedApplication = await sellerRequestService.getSellerRequestById(application.id);
+    selectedApplication.value = detailedApplication;
+    showViewModal.value = true;
+  } catch (err) {
+    console.error('Error fetching application details:', err);
+    // Fallback to basic data
+    selectedApplication.value = { ...application };
+    showViewModal.value = true;
+  }
+};
+
+const approveApplication = async (application) => {
+  try {
+    loading.value = true;
+    await sellerRequestService.approveSellerRequest(application.id);
+
+    // Refresh the list
+    await fetchApplications();
+    showViewModal.value = false;
+
+    // Show success message (you can add a toast notification here)
+    console.log('Application approved successfully');
+  } catch (err) {
+    console.error('Error approving application:', err);
+    error.value = 'Failed to approve application. Please try again.';
+  } finally {
+    loading.value = false;
+  }
 };
 
 const rejectApplication = (application) => {
@@ -489,25 +455,41 @@ const rejectApplication = (application) => {
   showRejectModal.value = true;
 };
 
-const confirmReject = () => {
-  // Here you would call your API to reject the application
-  console.log('Rejecting application:', selectedApplication.value.id);
-  console.log('Rejection reason:', rejectionReason.value);
-  
-  // Mock implementation - update in local array
-  const index = applications.value.findIndex(a => a.id === selectedApplication.value.id);
-  if (index !== -1) {
-    applications.value[index].status = 'rejected';
-    applications.value[index].decisionDate = new Date();
-    applications.value[index].rejectionReason = rejectionReason.value;
+const confirmReject = async () => {
+  if (!rejectionReason.value.trim()) {
+    alert('Please provide a reason for rejection');
+    return;
   }
-  
-  showRejectModal.value = false;
+
+  try {
+    loading.value = true;
+    await sellerRequestService.rejectSellerRequest(
+      selectedApplication.value.id,
+      rejectionReason.value
+    );
+
+    // Refresh the list
+    await fetchApplications();
+    showRejectModal.value = false;
+    rejectionReason.value = '';
+
+    // Show success message (you can add a toast notification here)
+    console.log('Application rejected successfully');
+  } catch (err) {
+    console.error('Error rejecting application:', err);
+    error.value = 'Failed to reject application. Please try again.';
+  } finally {
+    loading.value = false;
+  }
 };
 
+// Watchers
+watch([currentPage, filters], () => {
+  fetchApplications();
+}, { deep: true });
+
 onMounted(() => {
-  // Here you would fetch initial data from your API
-  // Example: fetchApplications();
+  fetchApplications();
 });
 </script>
 
@@ -518,5 +500,26 @@ onMounted(() => {
 
 .pagination {
   margin-top: 1.5rem;
+}
+
+.is-loading {
+  padding: 2rem;
+  font-style: italic;
+  color: #999;
+}
+
+.pagination-previous.is-disabled,
+.pagination-next.is-disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.fa-spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 </style>

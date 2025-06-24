@@ -28,13 +28,16 @@ const AdminProductEdit = () => import('../admin/components/products/ProductEdit.
 const AdminProductCreate = () => import('../admin/components/products/ProductCreate.vue');
 
 // Admin Categories
-const AdminCategories = () => import('../admin/views/categories/CategoryList.vue');
-const AdminCategoryDetail = () => import('../admin/views/categories/CategoryDetail.vue');
-const AdminCategoryForm = () => import('../admin/views/categories/CategoryForm.vue');
+const AdminCategories = () => import('../admin/views/Categories.vue');
+const AdminCategoryView = () => import('../admin/views/CategoryView.vue');
+const AdminCategoryCreate = () => import('../admin/views/CategoryCreate.vue');
+const AdminCategoryEdit = () => import('../admin/views/CategoryEdit.vue');
 
 // Admin Orders
 const AdminOrders = () => import('../admin/views/orders/OrderList.vue');
 const AdminOrderDetail = () => import('../admin/views/orders/OrderDetail.vue');
+const AdminOrderView = () => import('../admin/views/orders/OrderView.vue');
+const AdminOrderEdit = () => import('../admin/views/orders/OrderEdit.vue');
 
 // Admin Seller Requests
 const AdminSellerRequests = () => import('../admin/views/seller-requests/SellerRequestList.vue');
@@ -124,17 +127,17 @@ const routes = [
       {
         path: 'categories/create',
         name: 'AdminCategoryCreate',
-        component: AdminCategoryForm
+        component: AdminCategoryCreate
       },
       {
         path: 'categories/:id',
-        name: 'AdminCategoryDetail',
-        component: AdminCategoryDetail
+        name: 'AdminCategoryView',
+        component: AdminCategoryView
       },
       {
         path: 'categories/:id/edit',
         name: 'AdminCategoryEdit',
-        component: AdminCategoryForm
+        component: AdminCategoryEdit
       },
       {
         path: 'orders',
@@ -145,6 +148,16 @@ const routes = [
         path: 'orders/:id',
         name: 'AdminOrderDetail',
         component: AdminOrderDetail
+      },
+      {
+        path: 'orders/:id/view',
+        name: 'AdminOrderView',
+        component: AdminOrderView
+      },
+      {
+        path: 'orders/:id/edit',
+        name: 'AdminOrderEdit',
+        component: AdminOrderEdit
       },
       {
         path: 'seller-requests',

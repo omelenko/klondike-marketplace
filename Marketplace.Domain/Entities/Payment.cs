@@ -11,9 +11,10 @@ public enum PaymentMethod
 
 public enum PaymentStatus
 {
-    Pending,
-    Completed,
-    Failed
+    Pending = 0,
+    Completed = 1,
+    Refunded = 2,
+    Failed = 3
 }
 
 public class Payment : IEntity

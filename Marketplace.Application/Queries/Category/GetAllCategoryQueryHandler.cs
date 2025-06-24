@@ -32,8 +32,7 @@ public class GetAllCategoryQueryHandler :
 
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.Name.Contains(request.Filter) ||
-                    a.Slug.Value.Contains(request.Filter);
+            filter = a => a.Name.Contains(request.Filter);
         }
 
         // Отримуємо пагіновані дані
@@ -59,9 +58,41 @@ public class GetAllCategoryQueryHandler :
             categoryResponses.Add(categoryResponse);
         }
 
-        // Створюємо пагіновану відповідь з оновленими даними
-        var response = CreatePaginatedResponse(request, pagedResult, "categories");
-        response.Data = categoryResponses;
-        return response;
+        // Створюємо пагіновану відповідь вручну з правильними даними
+        int page = pagedResult.Page;
+        int pageSize = pagedResult.PageSize;
+        int total = pagedResult.TotalCount;
+        int lastPage = pagedResult.TotalPages;
+        int from = total == 0 ? 0 : ((page - 1) * pageSize) + 1;
+        int to = Math.Min(from + pageSize - 1, total);
+
+        var queryParams = new Dictionary<string, string?>
+        {
+            { "filter", request.Filter },
+            { "orderBy", request.OrderBy },
+            { "descending", request.Descending.ToString().ToLower() },
+            { "pageSize", pageSize.ToString() }
+        };
+
+        string BuildUrl(int pageNum) =>
+            $"{BaseUrl}/api/categories/all?{string.Join("&", queryParams
+                .Where(kvp => kvp.Value != null)
+                .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value ?? string.Empty)}"))}&page={pageNum}";
+
+        return new PaginatedResponse<CategoryResponse>
+        {
+            Total = total,
+            PerPage = pageSize,
+            CurrentPage = page,
+            LastPage = lastPage,
+            FirstPageUrl = BuildUrl(1),
+            LastPageUrl = BuildUrl(lastPage),
+            NextPageUrl = page < lastPage ? BuildUrl(page + 1) : null,
+            PrevPageUrl = page > 1 ? BuildUrl(page - 1) : null,
+            Path = $"{BaseUrl}/api/categories/all",
+            From = from,
+            To = to,
+            Data = categoryResponses
+        };
     }
 }

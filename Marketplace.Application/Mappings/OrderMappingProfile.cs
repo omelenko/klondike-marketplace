@@ -26,11 +26,21 @@ public class OrderMappingProfile : Profile
             .ForMember(dest => dest.TotalPrice, opt => opt.MapFrom(src => src.TotalPrice))
             .ForMember(dest => dest.TotalPriceAmount, opt => opt.MapFrom(src => Math.Round(src.TotalPrice.Amount, 2))) // Округлюємо до 2 знаків
             .ForMember(dest => dest.TotalPriceCurrency, opt => opt.MapFrom(src => src.TotalPrice.Currency.ToString()))
+            .ForMember(dest => dest.StatusText, opt => opt.MapFrom(src => src.Status.ToString()))
             .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status))
             .ForMember(dest => dest.ShippingAddressId, opt => opt.MapFrom(src => src.ShippingAddressId))
             .ForMember(dest => dest.ShippingMethodId, opt => opt.MapFrom(src => src.ShippingMethodId))
-            .ForMember(dest => dest.ShippingMethodName, opt => opt.MapFrom(src => "Standard")) // Тимчасово для швидкості
-            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt));
+            .ForMember(dest => dest.ShippingMethodName, opt => opt.MapFrom(src => src.ShippingMethod != null ? src.ShippingMethod.Name.ToString() : "Standard"))
+            .ForMember(dest => dest.ShippingAddressLine, opt => opt.MapFrom(src => src.ShippingAddress != null ? src.ShippingAddress.AddressVO.Street : "N/A"))
+            .ForMember(dest => dest.ShippingCity, opt => opt.MapFrom(src => src.ShippingAddress != null ? src.ShippingAddress.AddressVO.City : "N/A"))
+            .ForMember(dest => dest.ShippingCountry, opt => opt.MapFrom(src => src.ShippingAddress != null ? src.ShippingAddress.AddressVO.Region : "N/A"))
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
+            // Payment information - set default values, will be updated in query handler if payment exists
+            .ForMember(dest => dest.PaymentStatus, opt => opt.MapFrom(src => Marketplace.Domain.Entities.PaymentStatus.Pending))
+            .ForMember(dest => dest.PaymentMethod, opt => opt.MapFrom(src => Marketplace.Domain.Entities.PaymentMethod.Card))
+            .ForMember(dest => dest.PaymentStatusText, opt => opt.MapFrom(src => "Pending"))
+            .ForMember(dest => dest.PaymentMethodText, opt => opt.MapFrom(src => "Card"))
+            .ForMember(dest => dest.ItemsCount, opt => opt.Ignore());
 
         // Мапінг для оновлення замовлення (UpdateOrderCommand -> Order)
         //CreateMap<UpdateOrderCommand, Order>()

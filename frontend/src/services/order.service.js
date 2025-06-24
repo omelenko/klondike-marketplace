@@ -35,6 +35,39 @@ class OrderService {
   async getStats() {
     return apiClient.get('/orders/stats');
   }
+
+  // Admin methods
+  async getAllAdmin(params = {}) {
+    return apiClient.get('/admin/orders', { params });
+  }
+
+  async getByIdAdmin(id) {
+    return apiClient.get(`/admin/orders/${id}`);
+  }
+
+  async getOrderItems(id, params = {}) {
+    return apiClient.get(`/admin/orders/${id}/items`, { params });
+  }
+
+  async updateOrderStatus(id, status) {
+    return apiClient.patch(`/admin/orders/${id}/status`, { status });
+  }
+
+  async updatePaymentStatus(id, paymentStatus) {
+    return apiClient.patch(`/admin/orders/${id}/payment-status`, { paymentStatus });
+  }
+
+  async addOrderNote(id, note) {
+    return apiClient.post(`/admin/orders/${id}/notes`, { note });
+  }
+
+  async getOrderNotes(id) {
+    return apiClient.get(`/admin/orders/${id}/notes`);
+  }
+
+  async deleteAdmin(id) {
+    return apiClient.delete(`/admin/orders/${id}`);
+  }
 }
 
 export default new OrderService();

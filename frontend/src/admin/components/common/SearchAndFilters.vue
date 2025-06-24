@@ -39,9 +39,15 @@
                     v-model="localFilters[filter.key]"
                     @change="handleFilterChange(filter.key, localFilters[filter.key])"
                   >
-                    <option v-if="filter.allOption !== false" value="">{{ filter.allOption || `All ${filter.label}` }}</option>
-                    <option 
-                      v-for="option in filter.options" 
+                    <!-- Add "All" option if specified -->
+                    <option
+                      v-if="filter.allOption"
+                      value=""
+                    >
+                      {{ filter.allOption }}
+                    </option>
+                    <option
+                      v-for="option in filter.options"
                       :key="option.value"
                       :value="option.value"
                     >

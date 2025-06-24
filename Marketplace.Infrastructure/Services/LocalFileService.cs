@@ -175,13 +175,13 @@ public class LocalFileService : IFileService
 
     private string GetFileUrl(string folder, string fileName)
     {
-        // Формуємо URL для доступу до файлу
+        // Формуємо відносний URL для доступу до файлу (без базового URL)
         if (string.IsNullOrEmpty(folder))
         {
-            return $"{_options.BaseUrl}/{fileName}";
+            return fileName;
         }
 
-        return $"{_options.BaseUrl}/{folder}/{fileName}";
+        return $"{folder}/{fileName}";
     }
 
     private string GetFilePathFromUrl(string fileUrl)
@@ -202,6 +202,7 @@ public class LocalFileService : IFileService
         return extension switch
         {
             ".jpg" or ".jpeg" => "image/jpeg",
+            ".jfif" => "image/jpeg", // JFIF - це варіант JPEG
             ".png" => "image/png",
             ".gif" => "image/gif",
             ".webp" => "image/webp",

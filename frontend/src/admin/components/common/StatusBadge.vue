@@ -29,53 +29,56 @@ const formattedStatus = computed(() => {
 
   if (props.label) return props.label;
 
-  // Handle numeric status values
-  if (typeof props.status === 'number') {
-    switch (props.status) {
-      case 0: return props.type === 'product' ? 'Pending' : 'Pending';
-      case 1: return props.type === 'product' ? 'Approved' : 'Approved';
-      case 2: return props.type === 'product' ? 'Rejected' : 'Rejected';
-      default: return props.status.toString();
-    }
-  }
-
-  // Handle string status values for products
-  if (props.type === 'product') {
-    const status = props.status.toString().toLowerCase();
-    switch (status) {
-      case 'pending': return 'Pending';
-      case 'approved': return 'Approved';
-      case 'rejected': return 'Rejected';
-      default: return props.status.toString();
-    }
-  }
-
-  // Handle string status values for orders
+  // Handle order status (matching backend enums)
   if (props.type === 'order') {
-    const status = props.status.toString().toLowerCase();
-    switch (status) {
-      case 'pending': return 'Pending';
-      case 'paid': return 'Paid';
-      case 'shipped': return 'Shipped';
-      case 'delivered': return 'Delivered';
-      case 'cancelled': return 'Cancelled';
-      default: return props.status.toString();
-    }
+    const statusMap = {
+      // Numeric values (backend enum values)
+      0: 'Processing',  // OrderStatus.Processing = 0
+      1: 'Pending',     // OrderStatus.Pending = 1
+      2: 'Shipped',     // OrderStatus.Shipped = 2
+      3: 'Delivered',   // OrderStatus.Delivered = 3
+      4: 'Cancelled',   // OrderStatus.Cancelled = 4
+      // String values (for backward compatibility)
+      'Processing': 'Processing',
+      'Pending': 'Pending',
+      'Shipped': 'Shipped',
+      'Delivered': 'Delivered',
+      'Cancelled': 'Cancelled'
+    };
+    return statusMap[props.status] || props.status.toString();
   }
 
-  // Handle string status values for payments
+  // Handle payment status (matching backend enums)
   if (props.type === 'payment') {
-    const status = props.status.toString().toLowerCase();
-    switch (status) {
-      case 'pending': return 'Pending';
-      case 'completed': return 'Completed';
-      case 'failed': return 'Failed';
-      case 'unknown': return 'Unknown';
-      default: return props.status.toString();
-    }
+    const statusMap = {
+      // Numeric values (backend enum values)
+      0: 'Pending',     // PaymentStatus.Pending = 0
+      1: 'Completed',   // PaymentStatus.Completed = 1
+      2: 'Refunded',    // PaymentStatus.Refunded = 2
+      3: 'Failed',      // PaymentStatus.Failed = 3
+      // String values (for backward compatibility)
+      'Pending': 'Pending',
+      'Completed': 'Completed',
+      'Refunded': 'Refunded',
+      'Failed': 'Failed'
+    };
+    return statusMap[props.status] || props.status.toString();
   }
 
-  // Handle string status values for other types
+  // Handle product status
+  if (props.type === 'product') {
+    const statusMap = {
+      0: 'Pending',
+      1: 'Approved',
+      2: 'Rejected',
+      'pending': 'Pending',
+      'approved': 'Approved',
+      'rejected': 'Rejected'
+    };
+    return statusMap[props.status] || props.status.toString();
+  }
+
+  // Handle other types
   return props.status.toString();
 });
 
@@ -83,141 +86,74 @@ const formattedStatus = computed(() => {
 const statusClass = computed(() => {
   if (props.status === null || props.status === undefined) return 'is-light';
 
-  // Convert to string and then to lowercase for consistent comparison
-  const status = props.status.toString().toLowerCase();
-
-  // Default status classes
-  if (props.type === 'default') {
-    switch (status) {
-      case 'active':
-      case 'approved':
-      case 'completed':
-      case '1':
-        return 'is-success';
-      case 'inactive':
-      case 'pending':
-      case '0':
-        return 'is-warning';
-      case 'rejected':
-      case 'cancelled':
-      case '2':
-        return 'is-danger';
-      default:
-        return 'is-light';
-    }
-  }
-
-  // Order status classes
+  // Order status classes (matching backend enums)
   if (props.type === 'order') {
-    switch (status) {
-      case 'pending':
-        return 'is-warning';
-      case 'processing':
-        return 'is-info';
-      case 'shipped':
-        return 'is-primary';
-      case 'delivered':
-        return 'is-success';
-      case 'cancelled':
-        return 'is-danger';
-      case 'refunded':
-        return 'is-danger is-light';
-      case 'on hold':
-        return 'is-warning is-light';
-      default:
-        return 'is-light';
-    }
+    const classMap = {
+      // Numeric values (backend enum values)
+      0: 'is-info',     // Processing
+      1: 'is-warning',  // Pending
+      2: 'is-primary',  // Shipped
+      3: 'is-success',  // Delivered
+      4: 'is-danger',   // Cancelled
+      // String values (for backward compatibility)
+      'Processing': 'is-info',
+      'Pending': 'is-warning',
+      'Shipped': 'is-primary',
+      'Delivered': 'is-success',
+      'Cancelled': 'is-danger'
+    };
+    return classMap[props.status] || 'is-light';
   }
 
-  // Payment status classes
+  // Payment status classes (matching backend enums)
   if (props.type === 'payment') {
-    switch (status) {
-      case 'paid':
-        return 'is-success';
-      case 'pending':
-        return 'is-warning';
-      case 'failed':
-        return 'is-danger';
-      case 'refunded':
-        return 'is-danger is-light';
-      case 'partially refunded':
-        return 'is-warning is-light';
-      default:
-        return 'is-light';
-    }
+    const classMap = {
+      // Numeric values (backend enum values)
+      0: 'is-warning',  // Pending
+      1: 'is-success',  // Completed
+      2: 'is-info',     // Refunded
+      3: 'is-danger',   // Failed
+      // String values (for backward compatibility)
+      'Pending': 'is-warning',
+      'Completed': 'is-success',
+      'Refunded': 'is-info',
+      'Failed': 'is-danger'
+    };
+    return classMap[props.status] || 'is-light';
   }
-
-
 
   // Product status classes
   if (props.type === 'product') {
-    switch (status) {
-      case 'approved':
-      case '1':
-        return 'is-success';
-      case 'pending':
-      case '0':
-        return 'is-warning';
-      case 'rejected':
-      case '2':
-        return 'is-danger';
-      case 'out of stock':
-        return 'is-danger';
-      case 'low stock':
-        return 'is-warning is-light';
-      default:
-        return 'is-light';
-    }
+    const classMap = {
+      0: 'is-warning',  // Pending
+      1: 'is-success', // Approved
+      2: 'is-danger',  // Rejected
+      'pending': 'is-warning',
+      'approved': 'is-success',
+      'rejected': 'is-danger'
+    };
+    return classMap[props.status] || 'is-light';
   }
 
-  // Order status classes
-  if (props.type === 'order') {
-    switch (status) {
-      case 'pending':
-      case '0':
-        return 'is-warning';
-      case 'processing':
-      case 'paid':
-      case '1':
-        return 'is-info';
-      case 'shipped':
-      case '2':
-        return 'is-primary';
-      case 'delivered':
-      case 'completed':
-      case '3':
-        return 'is-success';
-      case 'cancelled':
-      case 'refunded':
-      case '4':
-        return 'is-danger';
-      default:
-        return 'is-light';
-    }
+  // Default status classes
+  const status = props.status.toString().toLowerCase();
+  switch (status) {
+    case 'active':
+    case 'approved':
+    case 'completed':
+    case '1':
+      return 'is-success';
+    case 'inactive':
+    case 'pending':
+    case '0':
+      return 'is-warning';
+    case 'rejected':
+    case 'cancelled':
+    case '2':
+      return 'is-danger';
+    default:
+      return 'is-light';
   }
-
-  // Payment status classes
-  if (props.type === 'payment') {
-    switch (status) {
-      case 'pending':
-      case '0':
-        return 'is-warning';
-      case 'completed':
-      case 'paid':
-      case '1':
-        return 'is-success';
-      case 'failed':
-      case 'declined':
-      case '2':
-        return 'is-danger';
-      case 'unknown':
-        return 'is-light';
-      default:
-        return 'is-light';
-    }
-  }
-
-  return 'is-light';
 });
 </script>
 

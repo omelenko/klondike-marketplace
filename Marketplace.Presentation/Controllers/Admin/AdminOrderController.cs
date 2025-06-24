@@ -1,12 +1,14 @@
 using Marketplace.Application.Commands.Order;
 using Marketplace.Application.Queries.Order;
 using Marketplace.Application.Queries.OrderNote;
+using Marketplace.Application.Queries.OrderItem;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Models;
 using Marketplace.Presentation.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Marketplace.Domain.Entities;
 
 namespace Marketplace.Presentation.Controllers.Admin;
 
@@ -29,6 +31,8 @@ public class AdminOrderController : BasicApiController
         [FromQuery] bool descending = false,
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
+        [FromQuery] OrderStatus? status = null,
+        [FromQuery] PaymentStatus? paymentStatus = null,
         CancellationToken cancellationToken = default)
     {
         var query = new GetAllOrderQuery(
@@ -36,7 +40,9 @@ public class AdminOrderController : BasicApiController
             orderBy,
             descending,
             page,
-            pageSize);
+            pageSize,
+            status,
+            paymentStatus);
 
         var response = await _mediator.Send(query, cancellationToken);
         return Ok(ApiResponse<PaginatedResponse<OrderResponse>>.SuccessWithData(response));
@@ -48,30 +54,77 @@ public class AdminOrderController : BasicApiController
         var query = new GetOrderQuery(id);
         var response = await _mediator.Send(query, cancellationToken);
 
-        return response != null 
+        return response != null
             ? Ok(ApiResponse<OrderResponse>.SuccessWithData(response))
             : NotFound(ApiResponse.Failure("Замовлення не знайдено."));
     }
 
-    [HttpPatch("{id}/status")]
-    public async Task<IActionResult> UpdateOrderStatus(
-        [FromRoute] Guid id, 
-        [FromBody] UpdateOrderStatusRequest request, 
+    [HttpGet("{id}/items")]
+    public async Task<IActionResult> GetOrderItems(
+        [FromRoute] Guid id,
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        // Create a query to get order items for admin (no user restriction)
+        var query = new GetAdminOrderItemsQuery(
+            id,
+            filter,
+            orderBy,
+            descending,
+            page,
+            pageSize);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null
+            ? Ok(ApiResponse<PaginatedResponse<OrderItemResponse>>.SuccessWithData(response))
+            : NotFound(ApiResponse.Failure("Замовлення не знайдено."));
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateOrder(
+        [FromRoute] Guid id,
+        [FromBody] UpdateOrderRequest request,
         CancellationToken cancellationToken)
     {
-        var command = new UpdateOrderCommand(
-            id,
-            null, // CustomerId
-            null, // TotalPriceCurrency
-            null, // TotalPriceAmount
-            request.Status,
-            null, // ShippingAddressId
-            null  // ShippingMethodId
-        );
+        var command = new UpdateOrderCommand
+        {
+            Id = id,
+            Status = !string.IsNullOrEmpty(request.Status) && Enum.TryParse<OrderStatus>(request.Status, out var status) ? status : null,
+            PaymentStatus = !string.IsNullOrEmpty(request.PaymentStatus) && Enum.TryParse<PaymentStatus>(request.PaymentStatus, out var paymentStatus) ? paymentStatus : null,
+            ShippingAddress = request.ShippingAddress,
+            TrackingNumber = request.TrackingNumber,
+            ShippingMethod = request.ShippingMethod,
+            Notes = request.Notes
+        };
 
-        await _mediator.Send(command, cancellationToken);
+        var response = await _mediator.Send(command, cancellationToken);
 
-        return Ok(ApiResponse.SuccessResponse("Статус замовлення успішно оновлено."));
+        return response.Success
+            ? Ok(ApiResponse.SuccessResponse(response.Message))
+            : BadRequest(ApiResponse.Failure(response.Message));
+    }
+
+    [HttpPatch("{id}/status")]
+    public async Task<IActionResult> UpdateOrderStatus(
+        [FromRoute] Guid id,
+        [FromBody] UpdateOrderStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new UpdateOrderCommand
+        {
+            Id = id,
+            Status = !string.IsNullOrEmpty(request.Status) && Enum.TryParse<OrderStatus>(request.Status, out var status) ? status : null
+        };
+
+        var response = await _mediator.Send(command, cancellationToken);
+
+        return response.Success
+            ? Ok(ApiResponse.SuccessResponse(response.Message))
+            : BadRequest(ApiResponse.Failure(response.Message));
     }
 
     [HttpPost("{id}/notes")]

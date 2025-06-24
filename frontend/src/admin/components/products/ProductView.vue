@@ -14,183 +14,278 @@
     <!-- Product Details -->
     <div v-else-if="product" class="product-details">
       <!-- Header -->
-      <div class="level mb-5">
-        <div class="level-left">
-          <div class="level-item">
-            <button class="button" @click="goBack">
-              <span class="icon">
-                <i class="fas fa-arrow-left"></i>
-              </span>
-              <span>Back to Products</span>
-            </button>
-          </div>
-          <div class="level-item">
-            <div>
-              <h1 class="title is-3">{{ product.name }}</h1>
-              <p class="subtitle is-6 has-text-grey">{{ product.slug }}</p>
+      <div class="hero is-light is-bold mb-6">
+        <div class="hero-body py-4">
+          <div class="level">
+            <div class="level-left">
+              <div class="level-item">
+                <button class="button is-white" @click="goBack">
+                  <span class="icon">
+                    <i class="fas fa-arrow-left"></i>
+                  </span>
+                  <span>Back to Products</span>
+                </button>
+              </div>
+              <div class="level-item">
+                <div>
+                  <h1 class="title is-2 has-text-dark">{{ product.name }}</h1>
+                  <p class="subtitle is-5 has-text-grey">
+                    <span class="icon-text">
+                      <span class="icon">
+                        <i class="fas fa-link"></i>
+                      </span>
+                      <span>{{ product.slug }}</span>
+                    </span>
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-        <div class="level-right">
-          <div class="level-item">
-            <div class="tags">
-              <span class="tag is-large" :class="getStatusClass(product.status)">
-                {{ getStatusLabel(product.status) }}
-              </span>
+            <div class="level-right">
+              <div class="level-item">
+                <span class="tag is-large" :class="getStatusClass(product.status)">
+                  <span class="icon">
+                    <i class="fas" :class="{
+                      'fa-check-circle': product.status === 1 || product.status === 'approved',
+                      'fa-clock': product.status === 0 || product.status === 'pending',
+                      'fa-times-circle': product.status === 2 || product.status === 'rejected'
+                    }"></i>
+                  </span>
+                  <span>{{ getStatusLabel(product.status) }}</span>
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Main Info Grid -->
-      <div class="columns">
-        <!-- Left Column -->
-        <div class="column is-8">
-          <!-- Basic Information -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">📋 Basic Information</h2>
-            <div class="columns is-multiline">
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">Product ID</label>
-                  <div class="control">
-                    <input class="input" type="text" :value="product.id" readonly>
+      <!-- Main Content Grid -->
+      <div class="columns is-multiline">
+        <!-- Basic Information Card -->
+        <div class="column is-12">
+          <div class="card">
+            <header class="card-header">
+              <p class="card-header-title">
+                <span class="icon-text">
+                  <span class="icon has-text-primary">
+                    <i class="fas fa-info-circle"></i>
+                  </span>
+                  <span>Basic Information</span>
+                </span>
+              </p>
+            </header>
+            <div class="card-content">
+              <div class="columns is-multiline">
+                <div class="column is-4">
+                  <div class="field">
+                    <label class="label has-text-grey">Product ID</label>
+                    <div class="content">
+                      <code class="has-background-light px-2 py-1">{{ product.id }}</code>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">Company</label>
-                  <div class="control">
-                    <div class="field has-addons">
-                      <div class="control is-expanded">
-                        <input class="input" type="text" :value="companyName" readonly>
-                      </div>
-                      <div class="control">
+                <div class="column is-4">
+                  <div class="field">
+                    <label class="label has-text-grey">Company</label>
+                    <div class="content">
+                      <span class="icon-text">
+                        <span class="icon">
+                          <i class="fas fa-building"></i>
+                        </span>
+                        <span>{{ companyName }}</span>
                         <button
-                          class="button is-info"
-                          type="button"
+                          v-if="currentCompany"
+                          class="button is-small is-text ml-2"
                           @click="viewCompany"
-                          :disabled="!currentCompany"
                           title="View company details"
                         >
-                          <span class="icon">
-                            <i class="fas fa-eye"></i>
+                          <span class="icon is-small">
+                            <i class="fas fa-external-link-alt"></i>
                           </span>
                         </button>
-                      </div>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <div class="field">
+                    <label class="label has-text-grey">Category</label>
+                    <div class="content">
+                      <span class="icon-text">
+                        <span class="icon">
+                          <i class="fas fa-folder"></i>
+                        </span>
+                        <span>{{ categoryName }}</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-12">
+                  <div class="field">
+                    <label class="label has-text-grey">Description</label>
+                    <div class="content">
+                      <p class="has-text-dark">{{ product.description || 'No description provided' }}</p>
                     </div>
                   </div>
                 </div>
               </div>
-              <div class="column is-12">
-                <div class="field">
-                  <label class="label">Name</label>
-                  <div class="control">
-                    <input class="input" type="text" :value="product.name" readonly>
-                  </div>
-                </div>
-              </div>
-              <div class="column is-12">
-                <div class="field">
-                  <label class="label">Description</label>
-                  <div class="control">
-                    <textarea class="textarea" :value="product.description" readonly rows="4"></textarea>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Pricing & Inventory -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">💰 Pricing & Inventory</h2>
-            <div class="columns">
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">Price</label>
-                  <div class="control">
-                    <input class="input" type="text" 
-                           :value="`${product.priceAmount} ${product.priceCurrency}`" readonly>
-                  </div>
-                </div>
-              </div>
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">Stock</label>
-                  <div class="control">
-                    <input class="input" type="number" :value="product.stock" readonly>
-                  </div>
-                </div>
-              </div>
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">Category</label>
-                  <div class="control">
-                    <input class="input" type="text" :value="categoryName" readonly>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Attributes -->
-          <div class="box" v-if="parsedAttributes && Object.keys(parsedAttributes).length > 0">
-            <h2 class="title is-5 mb-4">🏷️ Attributes</h2>
-            <div class="table-container">
-              <table class="table is-fullwidth is-striped">
-                <thead>
-                  <tr>
-                    <th>Attribute</th>
-                    <th>Values</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(values, key) in parsedAttributes" :key="key">
-                    <td><strong>{{ key }}</strong></td>
-                    <td>
-                      <span v-if="Array.isArray(values)" class="tags">
-                        <span v-for="value in values" :key="value" class="tag is-light">{{ value }}</span>
-                      </span>
-                      <span v-else class="tag is-light">{{ values }}</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
             </div>
           </div>
         </div>
 
-        <!-- Right Column -->
-        <div class="column is-4">
-          <!-- Product Images -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">🖼️ Product Images</h2>
-
-            <!-- Main Image -->
-            <div v-if="productImages.length > 0" class="field">
-              <label class="label">Main Image</label>
-              <div class="control">
-                <figure class="image is-square">
-                  <img :src="mainImage?.imageUrl || productImages[0]?.imageUrl"
-                       :alt="mainImage?.altText || product.name"
-                       @error="handleImageError"
-                       class="is-rounded">
-                </figure>
+        <!-- Pricing & Inventory Card -->
+        <div class="column is-6">
+          <div class="card">
+            <header class="card-header">
+              <p class="card-header-title">
+                <span class="icon-text">
+                  <span class="icon has-text-success">
+                    <i class="fas fa-dollar-sign"></i>
+                  </span>
+                  <span>Pricing & Inventory</span>
+                </span>
+              </p>
+            </header>
+            <div class="card-content">
+              <div class="columns">
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label has-text-grey">Price</label>
+                    <div class="content">
+                      <span class="tag is-large is-success">
+                        <span class="icon">
+                          <i class="fas fa-hryvnia-sign"></i>
+                        </span>
+                        <span>{{ product.priceAmount }} {{ product.priceCurrency }}</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label has-text-grey">Stock</label>
+                    <div class="content">
+                      <span class="tag is-large" :class="product.stock > 0 ? 'is-info' : 'is-danger'">
+                        <span class="icon">
+                          <i class="fas fa-boxes"></i>
+                        </span>
+                        <span>{{ product.stock }} units</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
+        </div>
 
-            <!-- All Images Gallery -->
-            <div v-if="productImages.length > 1" class="field">
-              <label class="label">All Images ({{ productImages.length }})</label>
-              <div class="columns is-multiline">
-                <div v-for="image in productImages" :key="image.id" class="column is-6">
+        <!-- Status Card -->
+        <div class="column is-6">
+          <div class="card">
+            <header class="card-header">
+              <p class="card-header-title">
+                <span class="icon-text">
+                  <span class="icon has-text-info">
+                    <i class="fas fa-chart-line"></i>
+                  </span>
+                  <span>Status</span>
+                </span>
+              </p>
+            </header>
+            <div class="card-content">
+              <div class="field">
+                <label class="label has-text-grey">Product Status</label>
+                <div class="content">
+                  <span class="tag is-large" :class="getStatusClass(product.status)">
+                    <span class="icon">
+                      <i class="fas" :class="{
+                        'fa-check-circle': product.status === 1 || product.status === 'approved',
+                        'fa-clock': product.status === 0 || product.status === 'pending',
+                        'fa-times-circle': product.status === 2 || product.status === 'rejected'
+                      }"></i>
+                    </span>
+                    <span>{{ getStatusLabel(product.status) }}</span>
+                  </span>
+                </div>
+              </div>
+              <div v-if="product.approvedAt" class="field">
+                <label class="label has-text-grey">Approved At</label>
+                <div class="content">
+                  <span class="icon-text">
+                    <span class="icon">
+                      <i class="fas fa-calendar-check"></i>
+                    </span>
+                    <span>{{ formatDate(product.approvedAt) }}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attributes Card -->
+        <div v-if="parsedAttributes && Object.keys(parsedAttributes).length > 0" class="column is-12">
+          <div class="card">
+            <header class="card-header">
+              <p class="card-header-title">
+                <span class="icon-text">
+                  <span class="icon has-text-warning">
+                    <i class="fas fa-tags"></i>
+                  </span>
+                  <span>Attributes</span>
+                </span>
+              </p>
+            </header>
+            <div class="card-content">
+              <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable">
+                  <thead>
+                    <tr>
+                      <th>Attribute</th>
+                      <th>Values</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(values, key) in parsedAttributes" :key="key">
+                      <td><strong>{{ key }}</strong></td>
+                      <td>
+                        <span v-if="Array.isArray(values)" class="tags">
+                          <span v-for="value in values" :key="value" class="tag is-light">{{ value }}</span>
+                        </span>
+                        <span v-else class="tag is-light">{{ values }}</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product Images Card -->
+        <div class="column is-12">
+          <div class="card">
+            <header class="card-header">
+              <p class="card-header-title">
+                <span class="icon-text">
+                  <span class="icon has-text-link">
+                    <i class="fas fa-images"></i>
+                  </span>
+                  <span>Product Images</span>
+                  <span v-if="productImages.length > 0" class="tag is-light ml-2">{{ productImages.length }}</span>
+                </span>
+              </p>
+            </header>
+            <div class="card-content">
+              <!-- Images Gallery -->
+              <div v-if="productImages.length > 0" class="columns is-multiline">
+                <div v-for="image in productImages" :key="image.id" class="column is-3">
                   <div class="card">
                     <div class="card-image">
-                      <figure class="image is-4by3">
+                      <figure class="image is-square">
                         <img :src="image.imageUrl"
                              :alt="image.altText || 'Product image'"
-                             @error="handleImageError">
+                             @error="handleImageError"
+                             class="is-rounded">
                       </figure>
                     </div>
                     <div class="card-content p-2">
@@ -198,13 +293,11 @@
                         <div class="level-left">
                           <div class="level-item">
                             <span class="tag is-small" :class="image.isMain ? 'is-primary' : 'is-light'">
-                              {{ image.isMain ? 'Main' : `#${image.order}` }}
+                              <span class="icon is-small">
+                                <i class="fas" :class="image.isMain ? 'fa-star' : 'fa-image'"></i>
+                              </span>
+                              <span>{{ image.isMain ? 'Main' : `#${image.order}` }}</span>
                             </span>
-                          </div>
-                        </div>
-                        <div class="level-right">
-                          <div class="level-item">
-                            <span class="tag is-small is-info">{{ formatDate(image.createdAt) }}</span>
                           </div>
                         </div>
                       </div>
@@ -212,95 +305,97 @@
                   </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Meta Image (separate from product images) -->
-            <div v-if="product.metaImage" class="field">
-              <label class="label">Meta Image (SEO)</label>
-              <div class="control">
-                <figure class="image is-128x128">
-                  <img :src="product.metaImage"
-                       :alt="product.name"
-                       @error="handleImageError"
-                       class="is-rounded">
-                </figure>
+              <!-- No Images State -->
+              <div v-else class="has-text-centered py-6">
+                <div class="notification is-light">
+                  <span class="icon is-large has-text-grey-light">
+                    <i class="fas fa-images fa-3x"></i>
+                  </span>
+                  <p class="has-text-grey mt-3">
+                    <strong>No images available</strong><br>
+                    <small>This product doesn't have any images yet.</small>
+                  </p>
+                </div>
               </div>
             </div>
-
-            <!-- No Images State -->
-            <div v-if="productImages.length === 0 && !product.metaImage"
-                 class="has-background-light has-text-centered p-6 is-rounded">
-              <span class="icon is-large has-text-grey">
-                <i class="fas fa-images fa-3x"></i>
-              </span>
-              <p class="has-text-grey mt-2">No images available</p>
-            </div>
           </div>
+        </div>
 
-          <!-- Status -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">📊 Status</h2>
-            <div class="field">
-              <label class="label">Product Status</label>
-              <div class="control">
-                <span class="tag is-large" :class="getStatusClass(product.status)">
-                  {{ getStatusLabel(product.status) }}
+        <!-- SEO Meta Card -->
+        <div v-if="product.metaTitle || product.metaDescription || product.metaImage" class="column is-6">
+          <div class="card">
+            <header class="card-header">
+              <p class="card-header-title">
+                <span class="icon-text">
+                  <span class="icon has-text-warning">
+                    <i class="fas fa-search"></i>
+                  </span>
+                  <span>SEO Meta</span>
                 </span>
+              </p>
+            </header>
+            <div class="card-content">
+              <div v-if="product.metaTitle" class="field">
+                <label class="label has-text-grey">Meta Title</label>
+                <div class="content">
+                  <p class="has-text-dark">{{ product.metaTitle }}</p>
+                </div>
               </div>
-            </div>
-            <div v-if="product.approvedAt" class="field">
-              <label class="label">Approved At</label>
-              <div class="control">
-                <input class="input" type="text" :value="formatDate(product.approvedAt)" readonly>
+              <div v-if="product.metaDescription" class="field">
+                <label class="label has-text-grey">Meta Description</label>
+                <div class="content">
+                  <p class="has-text-dark">{{ product.metaDescription }}</p>
+                </div>
               </div>
-            </div>
-            <div v-if="product.approvedByUserId" class="field">
-              <label class="label">Approved By</label>
-              <div class="control">
-                <input class="input" type="text" :value="product.approvedByUserId" readonly>
-              </div>
-            </div>
-          </div>
-
-          <!-- Timestamps -->
-          <div class="box">
-            <h2 class="title is-5 mb-4">⏰ Timestamps</h2>
-            <div class="field">
-              <label class="label">Created At</label>
-              <div class="control">
-                <input class="input" type="text" :value="formatDate(product.createdAt)" readonly>
-              </div>
-            </div>
-            <div v-if="product.updatedAt" class="field">
-              <label class="label">Updated At</label>
-              <div class="control">
-                <input class="input" type="text" :value="formatDate(product.updatedAt)" readonly>
+              <div v-if="product.metaImage" class="field">
+                <label class="label has-text-grey">Meta Image</label>
+                <div class="content has-text-centered">
+                  <figure class="image is-128x128 is-inline-block">
+                    <img :src="product.metaImage" :alt="product.name"
+                         @error="handleImageError" class="is-rounded">
+                  </figure>
+                </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- SEO Meta -->
-          <div class="box" v-if="product.metaTitle || product.metaDescription || product.metaImage">
-            <h2 class="title is-5 mb-4">🔍 SEO Meta</h2>
-            <div v-if="product.metaTitle" class="field">
-              <label class="label">Meta Title</label>
-              <div class="control">
-                <input class="input" type="text" :value="product.metaTitle" readonly>
+        <!-- Timestamps Card -->
+        <div class="column is-6">
+          <div class="card">
+            <header class="card-header">
+              <p class="card-header-title">
+                <span class="icon-text">
+                  <span class="icon has-text-grey">
+                    <i class="fas fa-clock"></i>
+                  </span>
+                  <span>Timestamps</span>
+                </span>
+              </p>
+            </header>
+            <div class="card-content">
+              <div class="field">
+                <label class="label has-text-grey">Created At</label>
+                <div class="content">
+                  <span class="icon-text">
+                    <span class="icon">
+                      <i class="fas fa-calendar-plus"></i>
+                    </span>
+                    <span>{{ formatDate(product.createdAt) }}</span>
+                  </span>
+                </div>
               </div>
-            </div>
-            <div v-if="product.metaDescription" class="field">
-              <label class="label">Meta Description</label>
-              <div class="control">
-                <textarea class="textarea" :value="product.metaDescription" readonly rows="3"></textarea>
-              </div>
-            </div>
-            <div v-if="product.metaImage" class="field">
-              <label class="label">Meta Image</label>
-              <div class="control">
-                <figure class="image is-128x128">
-                  <img :src="product.metaImage" :alt="product.name" 
-                       @error="handleImageError" class="is-rounded">
-                </figure>
+              <div v-if="product.updatedAt" class="field">
+                <label class="label has-text-grey">Updated At</label>
+                <div class="content">
+                  <span class="icon-text">
+                    <span class="icon">
+                      <i class="fas fa-calendar-edit"></i>
+                    </span>
+                    <span>{{ formatDate(product.updatedAt) }}</span>
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -419,21 +514,66 @@ const getApprovalClass = (isApproved) => {
 };
 
 const formatDate = (dateString) => {
-  if (!dateString) return 'N/A';
+  // Додаткове логування для діагностики
+  console.log('🕐 Formatting date:', { dateString, type: typeof dateString });
+
+  if (!dateString) {
+    console.warn('⚠️ Empty date string provided');
+    return 'N/A';
+  }
+
   try {
-    // Handle backend date format: "2025-06-02 20:35:40.231835+03"
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat('uk-UA', {
+    // Handle different date formats from backend
+    let date;
+
+    if (typeof dateString === 'string') {
+      // Handle ISO string format: "2025-06-02T20:35:40.231835+03:00"
+      // Handle backend format: "2025-06-02 20:35:40.231835+03"
+      // Handle simple format: "2025-06-02"
+
+      // Normalize the date string
+      let normalizedDate = dateString.trim();
+
+      // If it contains space instead of T, replace it
+      if (normalizedDate.includes(' ') && !normalizedDate.includes('T')) {
+        normalizedDate = normalizedDate.replace(' ', 'T');
+      }
+
+      // If timezone is in format +03 instead of +03:00, fix it
+      if (/[+-]\d{2}$/.test(normalizedDate)) {
+        normalizedDate += ':00';
+      }
+
+      console.log('🔄 Normalized date string:', normalizedDate);
+      date = new Date(normalizedDate);
+    } else if (dateString instanceof Date) {
+      date = dateString;
+    } else {
+      // Try to convert to date directly
+      date = new Date(dateString);
+    }
+
+    // Check if date is valid
+    if (isNaN(date.getTime())) {
+      console.warn('❌ Invalid date after parsing:', { original: dateString, parsed: date });
+      return 'Invalid Date';
+    }
+
+    const formatted = new Intl.DateTimeFormat('uk-UA', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
-      second: '2-digit'
+      second: '2-digit',
+      timeZone: 'Europe/Kiev'
     }).format(date);
+
+    console.log('✅ Date formatted successfully:', { original: dateString, formatted });
+    return formatted;
   } catch (e) {
-    console.error('Error formatting date:', e, dateString);
-    return dateString;
+    console.error('❌ Error formatting date:', e, dateString);
+    return String(dateString) || 'N/A';
   }
 };
 
@@ -458,15 +598,21 @@ const loadProduct = async () => {
     loading.value = true;
     error.value = null;
 
+    console.log('🔄 Loading product with ID:', currentProductId.value);
     const response = await productsService.getProductById(currentProductId.value);
     product.value = response.data || response;
 
-    console.log('Product loaded:', product.value);
+    console.log('📦 Product loaded:', product.value);
+    console.log('📅 Product dates:', {
+      createdAt: product.value?.createdAt,
+      updatedAt: product.value?.updatedAt,
+      approvedAt: product.value?.approvedAt
+    });
 
     // Load product images
     await loadProductImages();
   } catch (err) {
-    console.error('Error loading product:', err);
+    console.error('❌ Error loading product:', err);
     error.value = err.message || 'Failed to load product';
   } finally {
     loading.value = false;

@@ -30,42 +30,40 @@ public class GetApprovedCompaniesQueryHandler :
         // Додаємо додатковий фільтр, якщо він є
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            // Використовуємо спеціалізований метод репозиторію для фільтрації
-            var companies = await _repository.GetApprovedCompaniesAsync(
-                filter: request.Filter,
-                orderBy: request.OrderBy,
-                descending: request.Descending,
-                page: request.Page,
-                pageSize: request.PageSize,
-                cancellationToken: cancellationToken
-            );
+            var searchTerm = request.Filter;
+            Expression<Func<Domain.Entities.Company, bool>> textFilter = c =>
+                c.Name.Contains(searchTerm) ||
+                c.Description.Contains(searchTerm) ||
+                c.Address.City.Contains(searchTerm) ||
+                c.Address.Region.Contains(searchTerm) ||
+                c.Address.Street.Contains(searchTerm) ||
+                c.Address.PostalCode.Contains(searchTerm);
 
-            // Отримуємо загальну кількість записів
-            int total = await _repository.CountAsync(filter, cancellationToken);
-
-            // Створюємо PagedResult вручну
-            var pagedResult = new PagedResult<Domain.Entities.Company>
-            {
-                Items = companies,
-                TotalCount = total,
-                Page = request.Page ?? 1,
-                PageSize = request.PageSize ?? 15
-            };
-
-            // Створення пагінованої відповіді
-            return CreatePaginatedResponse(request, pagedResult, "api/companies");
+            filter = CombineFilters(filter, textFilter);
         }
-        else
-        {
-            // Використовуємо новий метод для отримання пагінованих даних
-            var pagedResult = await GetPagedDataAsync(
-                _repository,
-                filter,
-                request,
-                cancellationToken);
 
-            // Створення пагінованої відповіді
-            return CreatePaginatedResponse(request, pagedResult, "api/companies");
-        }
+        // Використовуємо стандартний метод для отримання пагінованих даних
+        var pagedResult = await _repository.GetPagedAsync(
+            filter: filter,
+            orderBy: request.OrderBy ?? "Name", // За замовчуванням сортуємо по назві
+            descending: request.Descending,
+            page: request.Page ?? 1,
+            pageSize: request.PageSize ?? 15,
+            cancellationToken: cancellationToken
+        );
+
+        // Створення пагінованої відповіді
+        return CreatePaginatedResponse(request, pagedResult, "api/companies");
+    }
+
+    private static Expression<Func<Domain.Entities.Company, bool>> CombineFilters(
+        Expression<Func<Domain.Entities.Company, bool>> filter1,
+        Expression<Func<Domain.Entities.Company, bool>> filter2)
+    {
+        var parameter = Expression.Parameter(typeof(Domain.Entities.Company), "c");
+        var body1 = Expression.Invoke(filter1, parameter);
+        var body2 = Expression.Invoke(filter2, parameter);
+        var combined = Expression.AndAlso(body1, body2);
+        return Expression.Lambda<Func<Domain.Entities.Company, bool>>(combined, parameter);
     }
 }

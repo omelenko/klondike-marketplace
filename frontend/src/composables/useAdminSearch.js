@@ -318,7 +318,10 @@ export function useAdminSearch(options = {}) {
   const searchInItem = (item, searchQuery) => {
     const searchableFields = [
       'name', 'username', 'email', 'title', 'description',
-      'contactEmail', 'contactPhone', 'slug'
+      'contactEmail', 'contactPhone', 'slug',
+      // Order-specific fields
+      'id', 'customerName', 'customerEmail', 'customerPhone',
+      'orderId', 'orderNumber', 'customerId'
     ];
 
     return searchableFields.some(field => {

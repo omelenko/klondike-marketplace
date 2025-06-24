@@ -20,6 +20,10 @@ const isCacheValid = (key) => {
 };
 
 export const categoriesService = {
+  async getAll(params = {}) {
+    return categoriesService.getCategories(params);
+  },
+
   async getCategories(params = {}) {
     // If no specific filters and cache is valid, use cached data
     const hasFilters = Object.keys(params).length > 0;
@@ -35,35 +39,57 @@ export const categoriesService = {
         const response = await apiService.get('/api/categories/all', { params });
         console.log('Categories API response:', response.data);
 
-        // Handle different response structures from backend
-        let categoriesData = [];
-        let totalCount = 0;
+        // Handle paginated response from backend
+        let transformedData = {};
 
         if (response.data) {
-          // Check if it's a paginated response
+          // Check if it's a paginated response (PaginatedResponse<CategoryResponse>)
           if (response.data.data && Array.isArray(response.data.data)) {
-            categoriesData = response.data.data;
-            totalCount = response.data.total || response.data.totalItems || response.data.data.length;
+            transformedData = {
+              data: response.data.data,
+              total: response.data.total || 0,
+              currentPage: response.data.currentPage || 1,
+              totalPages: response.data.lastPage || 1,
+              totalItems: response.data.total || 0,
+              pageSize: response.data.perPage || 15,
+              from: response.data.from || 0,
+              to: response.data.to || 0,
+              // For backward compatibility
+              categories: response.data.data,
+              totalCount: response.data.total || 0
+            };
           }
-          // Check if it's a direct array
+          // Check if it's a direct array (fallback)
           else if (Array.isArray(response.data)) {
-            categoriesData = response.data;
-            totalCount = response.data.length;
+            transformedData = {
+              data: response.data,
+              total: response.data.length,
+              currentPage: 1,
+              totalPages: 1,
+              totalItems: response.data.length,
+              pageSize: response.data.length,
+              from: response.data.length > 0 ? 1 : 0,
+              to: response.data.length,
+              categories: response.data,
+              totalCount: response.data.length
+            };
           }
-          // Check if it's wrapped in another structure
-          else if (response.data.items && Array.isArray(response.data.items)) {
-            categoriesData = response.data.items;
-            totalCount = response.data.total || response.data.totalItems || response.data.items.length;
+          else {
+            // Unknown format, return empty
+            transformedData = {
+              data: [],
+              total: 0,
+              currentPage: 1,
+              totalPages: 1,
+              totalItems: 0,
+              pageSize: 15,
+              from: 0,
+              to: 0,
+              categories: [],
+              totalCount: 0
+            };
           }
         }
-
-        // Transform to expected format
-        const transformedData = {
-          data: categoriesData,
-          total: totalCount,
-          categories: categoriesData, // For backward compatibility
-          totalCount: totalCount // For backward compatibility
-        };
 
         // Cache the response if no filters were applied
         if (!hasFilters) {
@@ -80,25 +106,33 @@ export const categoriesService = {
           const fallbackResponse = await apiService.get('/api/categories/all', { params });
           console.log('Fallback categories API response:', fallbackResponse.data);
 
-          let categoriesData = [];
-          let totalCount = 0;
+          let transformedData = {};
 
           if (fallbackResponse.data) {
             if (fallbackResponse.data.data && Array.isArray(fallbackResponse.data.data)) {
-              categoriesData = fallbackResponse.data.data;
-              totalCount = fallbackResponse.data.total || fallbackResponse.data.totalItems || fallbackResponse.data.data.length;
+              transformedData = {
+                data: fallbackResponse.data.data,
+                total: fallbackResponse.data.total || 0,
+                currentPage: fallbackResponse.data.currentPage || 1,
+                totalPages: fallbackResponse.data.lastPage || 1,
+                totalItems: fallbackResponse.data.total || 0,
+                pageSize: fallbackResponse.data.perPage || 15,
+                categories: fallbackResponse.data.data,
+                totalCount: fallbackResponse.data.total || 0
+              };
             } else if (Array.isArray(fallbackResponse.data)) {
-              categoriesData = fallbackResponse.data;
-              totalCount = fallbackResponse.data.length;
+              transformedData = {
+                data: fallbackResponse.data,
+                total: fallbackResponse.data.length,
+                currentPage: 1,
+                totalPages: 1,
+                totalItems: fallbackResponse.data.length,
+                pageSize: fallbackResponse.data.length,
+                categories: fallbackResponse.data,
+                totalCount: fallbackResponse.data.length
+              };
             }
           }
-
-          const transformedData = {
-            data: categoriesData,
-            total: totalCount,
-            categories: categoriesData,
-            totalCount: totalCount
-          };
 
           // Cache the transformed response
           if (!hasFilters) {
@@ -142,6 +176,32 @@ export const categoriesService = {
       return response.data;
     } catch (error) {
       console.error(`Error fetching category ${id}:`, error);
+      throw error;
+    }
+  },
+
+  async getById(id) {
+    try {
+      const response = await apiService.get(`/api/admin/categories/${id}`);
+
+      // Update cache if this category exists
+      if (cache.categoryDetails[id]) {
+        cache.categoryDetails[id] = response.data;
+      }
+
+      return response.data;
+    } catch (error) {
+      console.error(`Error fetching category ${id}:`, error);
+      throw error;
+    }
+  },
+
+  async getBySlug(slug) {
+    try {
+      const response = await apiService.get(`/api/categories/slug/${slug}`);
+      return response.data;
+    } catch (error) {
+      console.error(`Error fetching category by slug ${slug}:`, error);
       throw error;
     }
   },
@@ -207,6 +267,11 @@ export const categoriesService = {
     }
   },
 
+  // Alias for deleteCategory
+  async delete(id) {
+    return this.deleteCategory(id);
+  },
+
   async uploadCategoryImage(id, imageFile) {
     try {
       const formData = new FormData();
@@ -230,15 +295,7 @@ export const categoriesService = {
     }
   },
 
-  async getCategoryProducts(id, params = {}) {
-    try {
-      const response = await apiService.get(`/api/admin/categories/${id}/products`, { params });
-      return response.data;
-    } catch (error) {
-      console.error(`Error fetching products for category ${id}:`, error);
-      throw error;
-    }
-  },
+
 
   async getCategoryTree() {
     // If cache is valid, use cached data
@@ -249,7 +306,8 @@ export const categoriesService = {
     try {
       // First try the admin endpoint
       try {
-        const response = await apiService.get('/api/admin/categories/tree');
+        const params = filter ? { filter } : {};
+        const response = await apiService.get('/api/admin/categories/tree', { params });
 
         // Cache the response
         cache.categoryTree = response.data;
@@ -340,6 +398,52 @@ export const categoriesService = {
       return response.data;
     } catch (error) {
       console.error(`Error moving category ${id}:`, error);
+      throw error;
+    }
+  },
+
+  // Get category statistics
+  async getStats() {
+    try {
+      const response = await apiService.get('/api/admin/categories/stats');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching category stats:', error);
+      throw error;
+    }
+  },
+
+  // Get category products
+  async getCategoryProducts(categoryId, params = {}) {
+    try {
+      // Use products API with category filter
+      const response = await apiService.get('/api/admin/products', {
+        params: {
+          ...params,
+          categoryId: categoryId
+        }
+      });
+      return response.data;
+    } catch (error) {
+      console.error(`Error fetching products for category ${categoryId}:`, error);
+      throw error;
+    }
+  },
+
+  // Get subcategories
+  async getSubcategories(categoryId, params = {}) {
+    try {
+      // Use categories API with parent filter
+      const response = await apiService.get('/api/admin/categories', {
+        params: {
+          ...params,
+          parentId: categoryId,
+          pageSize: 100 // Get all subcategories
+        }
+      });
+      return response.data;
+    } catch (error) {
+      console.error(`Error fetching subcategories for category ${categoryId}:`, error);
       throw error;
     }
   },

@@ -18,6 +18,8 @@ public class ProductResponse
     public string MetaTitle { get; set; }
     public string MetaDescription { get; set; }
     public string MetaImage { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
     public ProductResponse() { }
     public ProductResponse(
         Guid id,
@@ -34,7 +36,9 @@ public class ProductResponse
         ProductStatus status,
         string metaTitle,
         string metaDescription,
-        string metaImage)
+        string metaImage,
+        DateTime createdAt,
+        DateTime? updatedAt = null)
     {
         Id = id;
         CompanyId = companyId;
@@ -51,5 +55,7 @@ public class ProductResponse
         MetaTitle = metaTitle;
         MetaDescription = metaDescription;
         MetaImage = metaImage;
+        CreatedAt = createdAt;
+        UpdatedAt = updatedAt;
     }
 }
