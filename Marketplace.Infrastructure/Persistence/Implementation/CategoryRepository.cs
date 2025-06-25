@@ -9,9 +9,12 @@ namespace Marketplace.Infrastructure.Persistence.Implementation;
 public class CategoryRepository : Repository<Category>, ICategoryRepository
 {
     private readonly DbSet<Category> _dbSet;
+    private readonly MarketplaceDbContext _context;
+
     public CategoryRepository(MarketplaceDbContext context) : base(context)
     {
         _dbSet = context.Set<Category>();
+        _context = context;
     }
 
     public async Task<Category?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default, params Expression<Func<Category, object>>[] includes)
@@ -196,5 +199,15 @@ public class CategoryRepository : Repository<Category>, ICategoryRepository
         }
 
         return string.Join(" > ", hierarchy);
+    }
+
+    public async Task<bool> HasSubcategoriesAsync(Guid categoryId, CancellationToken cancellationToken = default)
+    {
+        return await _dbSet.AnyAsync(c => c.ParentId == categoryId, cancellationToken);
+    }
+
+    public async Task<bool> HasProductsAsync(Guid categoryId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Products.AnyAsync(p => p.CategoryId == categoryId, cancellationToken);
     }
 }

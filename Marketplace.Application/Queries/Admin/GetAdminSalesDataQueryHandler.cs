@@ -62,29 +62,39 @@ public class GetAdminSalesDataQueryHandler : IRequestHandler<GetAdminSalesDataQu
         // Group by date and calculate total sales
         var salesByDate = filteredOrders
             .GroupBy(o => groupByFunc(o.CreatedAt))
-            .Select(g => new
-            {
-                Date = g.Key,
-                Orders = g.ToList()
-            })
-            .OrderBy(g => g.Orders.Min(o => o.CreatedAt))
-            .ToList();
+            .ToDictionary(g => g.Key, g => g.ToList());
 
         var result = new List<AdminSalesDataItem>();
 
-        foreach (var group in salesByDate)
+        // Generate all dates in the period to ensure complete data
+        var currentDate = startDate;
+        var endDate = DateTime.UtcNow.Date; // Use current date as end date
+
+        while (currentDate <= endDate)
         {
-            var groupOrderIds = group.Orders.Select(o => o.Id).ToList();
+            var dateKey = groupByFunc(currentDate);
+            var ordersForDate = salesByDate.ContainsKey(dateKey) ? salesByDate[dateKey] : new List<Domain.Entities.Order>();
+
+            var groupOrderIds = ordersForDate.Select(o => o.Id).ToList();
             var groupOrderItems = orderItems.Where(oi => groupOrderIds.Contains(oi.OrderId)).ToList();
             var totalSales = groupOrderItems.Sum(oi => oi.Price.Amount * oi.Quantity);
 
             result.Add(new AdminSalesDataItem
             {
-                Label = group.Date,
+                Label = dateKey,
                 Value = totalSales
             });
+
+            // Increment date based on period
+            currentDate = request.Period.ToLower() switch
+            {
+                "week" => currentDate.AddDays(1),
+                "month" => currentDate.AddDays(1),
+                "year" => currentDate.AddMonths(1),
+                _ => currentDate.AddDays(1)
+            };
         }
 
-        return result;
+        return result.OrderBy(r => r.Label).ToList();
     }
 }

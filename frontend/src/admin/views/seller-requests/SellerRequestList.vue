@@ -13,7 +13,7 @@
               <input
                 class="input"
                 type="text"
-                placeholder="Search requests..."
+                placeholder="Search by username, email, or company info..."
                 v-model="searchQuery"
                 @input="debouncedSearch"
               />

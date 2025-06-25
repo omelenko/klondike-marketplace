@@ -448,6 +448,34 @@ export const categoriesService = {
     }
   },
 
+  // Bulk update products category
+  async bulkUpdateProductsCategory(fromCategoryId, toCategoryId) {
+    try {
+      const response = await apiService.post(`/api/admin/categories/${fromCategoryId}/bulk-update-products-category`, {
+        toCategoryId: toCategoryId
+      });
+
+      // Invalidate cache since products have moved
+      cache.categories = null;
+      cache.categoryTree = null;
+      cache.lastFetched.categories = null;
+      cache.lastFetched.categoryTree = null;
+
+      // Clear category details cache for both categories
+      if (cache.categoryDetails[fromCategoryId]) {
+        delete cache.categoryDetails[fromCategoryId];
+      }
+      if (cache.categoryDetails[toCategoryId]) {
+        delete cache.categoryDetails[toCategoryId];
+      }
+
+      return response.data;
+    } catch (error) {
+      console.error(`Error bulk updating products category from ${fromCategoryId} to ${toCategoryId}:`, error);
+      throw error;
+    }
+  },
+
   // Helper method to clear cache
   clearCache() {
     cache.categories = null;

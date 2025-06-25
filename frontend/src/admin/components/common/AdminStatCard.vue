@@ -1,18 +1,18 @@
 <template>
-  <div class="card admin-stat-card">
-    <div class="card-content" :class="color">
+  <div class="admin-card admin-stat-card">
+    <div class="admin-card-content" :class="color">
       <div class="level is-mobile">
         <div class="level-left">
           <div class="level-item">
             <div>
-              <p class="heading">{{ title }}</p>
-              <p class="title">{{ value }}</p>
+              <p class="stat-heading">{{ title }}</p>
+              <p class="stat-value">{{ value }}</p>
             </div>
           </div>
         </div>
         <div class="level-right">
           <div class="level-item">
-            <span class="icon is-large">
+            <span class="stat-icon">
               <i :class="['fas', 'fa-' + icon, 'fa-2x']"></i>
             </span>
           </div>
@@ -45,57 +45,66 @@ defineProps({
 
 <style scoped>
 .admin-stat-card {
-  border-radius: 6px;
-  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s ease;
+  transition: transform var(--admin-transition-fast), box-shadow var(--admin-transition-fast);
 }
 
 .admin-stat-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-2px);
+  box-shadow: var(--admin-shadow-lg);
 }
 
-.card-content {
-  padding: 1.5rem;
-  border-radius: 6px;
+.admin-card-content {
+  border-radius: var(--admin-radius-lg);
 }
 
-.card-content.is-primary {
-  background: linear-gradient(135deg, #00d1b2, #009e86);
-  color: white;
+.admin-card-content.is-primary {
+  background: linear-gradient(135deg, var(--admin-primary), var(--admin-primary-dark));
+  color: var(--admin-text-white);
 }
 
-.card-content.is-info {
-  background: linear-gradient(135deg, #3e8ed0, #2160a5);
-  color: white;
+.admin-card-content.is-info {
+  background: linear-gradient(135deg, var(--admin-info), var(--admin-info-dark));
+  color: var(--admin-text-white);
 }
 
-.card-content.is-success {
-  background: linear-gradient(135deg, #48c78e, #2fa866);
-  color: white;
+.admin-card-content.is-success {
+  background: linear-gradient(135deg, var(--admin-success), var(--admin-success-dark));
+  color: var(--admin-text-white);
 }
 
-.card-content.is-warning {
-  background: linear-gradient(135deg, #ffe08a, #ffd04d);
-  color: rgba(0, 0, 0, 0.7);
+.admin-card-content.is-warning {
+  background: linear-gradient(135deg, var(--admin-warning), var(--admin-warning-dark));
+  color: var(--admin-text-primary);
 }
 
-.card-content.is-danger {
-  background: linear-gradient(135deg, #f14668, #cc0f35);
-  color: white;
+.admin-card-content.is-danger {
+  background: linear-gradient(135deg, var(--admin-danger), var(--admin-danger-dark));
+  color: var(--admin-text-white);
 }
 
-.heading {
-  font-size: 1rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
+.admin-card-content.is-link {
+  background: linear-gradient(135deg, var(--admin-link), var(--admin-link-hover));
+  color: var(--admin-text-white);
 }
 
-.title {
-  font-size: 1.75rem;
-  font-weight: 700;
+.stat-heading {
+  font-size: var(--admin-font-size-base);
+  font-weight: var(--admin-font-weight-semibold);
+  margin-bottom: var(--admin-spacing-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.9;
 }
 
-.icon {
+.stat-value {
+  font-size: var(--admin-font-size-2xl);
+  font-weight: var(--admin-font-weight-bold);
+  line-height: var(--admin-line-height-tight);
+  margin: 0;
+}
+
+.stat-icon {
   opacity: 0.8;
+  font-size: 2rem;
 }
 </style>

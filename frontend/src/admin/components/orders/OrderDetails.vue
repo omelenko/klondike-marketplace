@@ -102,24 +102,25 @@
           </div>
         </div>
 
-        <!-- Comment Section -->
+        <!-- Notes Section -->
         <div class="card mt-4">
           <div class="card-header">
             <p class="card-header-title">
               <span class="icon">
-                <i class="fas fa-comment"></i>
+                <i class="fas fa-sticky-note"></i>
               </span>
-              Comments
+              Notes
             </p>
           </div>
           <div class="card-content">
             <div class="field">
               <div class="control">
-                <textarea 
-                  class="textarea" 
-                  :value="order.comment || order.notes || 'No comments'"
+                <textarea
+                  class="textarea"
+                  :value="order.notes || 'No notes'"
                   readonly
                   rows="3"
+                  placeholder="No notes available for this order"
                 ></textarea>
               </div>
             </div>

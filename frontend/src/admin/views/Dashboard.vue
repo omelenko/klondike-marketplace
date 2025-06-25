@@ -1,17 +1,19 @@
 <template>
   <div class="admin-dashboard">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Dashboard</h1>
+    <div class="admin-page-header">
+      <div class="level">
+        <div class="level-left">
+          <div class="level-item">
+            <h1 class="admin-page-title">Dashboard</h1>
+          </div>
         </div>
-      </div>
-      <div class="level-right">
-        <div class="level-item">
-          <button class="button is-primary" @click="fetchDashboardData" :class="{ 'is-loading': loading }">
-            <span class="icon"><i class="fas fa-sync-alt"></i></span>
-            <span>Refresh</span>
-          </button>
+        <div class="level-right">
+          <div class="level-item">
+            <button class="admin-button admin-button-primary" @click="fetchDashboardData" :disabled="loading">
+              <span class="icon"><i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i></span>
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -50,33 +52,40 @@
     <div v-else>
       <!-- Stats Cards -->
       <div class="columns is-multiline">
-        <div class="column is-3">
+        <div class="column is-one-fifth">
           <admin-stat-card
             title="Products"
             :value="stats.products"
             icon="box"
             color="is-info" />
         </div>
-        <div class="column is-3">
+        <div class="column is-one-fifth">
           <admin-stat-card
             title="Users"
             :value="stats.users"
             icon="users"
             color="is-success" />
         </div>
-        <div class="column is-3">
+        <div class="column is-one-fifth">
           <admin-stat-card
             title="Orders"
             :value="stats.orders"
             icon="shopping-cart"
             color="is-warning" />
         </div>
-        <div class="column is-3">
+        <div class="column is-one-fifth">
           <admin-stat-card
             title="Revenue"
             :value="formatCurrency(stats.revenue)"
             icon="hryvnia"
             color="is-primary" />
+        </div>
+        <div class="column is-one-fifth">
+          <admin-stat-card
+            title="Site Profit"
+            :value="formatCurrency(siteProfit)"
+            icon="chart-line"
+            color="is-link" />
         </div>
       </div>
 
@@ -89,6 +98,16 @@
         </div>
         <div class="column is-4">
           <orders-by-status-chart :data="ordersByStatus" />
+        </div>
+      </div>
+
+      <!-- Site Profit Chart -->
+      <div class="columns">
+        <div class="column is-12">
+          <site-profit-chart
+            :data="siteProfitData"
+            :total-profit="siteProfitForPeriod"
+            @period-changed="handleProfitPeriodChange" />
         </div>
       </div>
 
@@ -141,6 +160,7 @@ import { ref, onMounted, onUnmounted, computed } from 'vue';
 import AdminStatCard from '@/admin/components/common/AdminStatCard.vue';
 import SalesChart from '@/admin/components/dashboard/SalesChart.vue';
 import OrdersByStatusChart from '@/admin/components/dashboard/OrdersByStatusChart.vue';
+import SiteProfitChart from '@/admin/components/dashboard/SiteProfitChart.vue';
 import RecentOrders from '@/admin/components/dashboard/RecentOrders.vue';
 import PendingSellerRequests from '@/admin/components/dashboard/PendingSellerRequests.vue';
 import { dashboardService } from '@/admin/services/dashboard';
@@ -162,6 +182,18 @@ const noData = computed(() => {
          ordersByStatus.value.length === 0;
 });
 
+// Calculate site profit (15% of total revenue)
+const siteProfit = computed(() => {
+  const revenue = typeof stats.value.revenue === 'string' ? Number(stats.value.revenue) : stats.value.revenue;
+  return isNaN(revenue) ? 0 : revenue * 0.15;
+});
+
+// Calculate site profit for current period
+const siteProfitForPeriod = computed(() => {
+  if (!siteProfitData.value || siteProfitData.value.length === 0) return 0;
+  return siteProfitData.value.reduce((sum, item) => sum + (item.value || 0), 0);
+});
+
 // Stats data
 const stats = ref({
   products: 0,
@@ -173,7 +205,9 @@ const stats = ref({
 // Chart data
 const salesData = ref([]);
 const ordersByStatus = ref([]);
+const siteProfitData = ref([]);
 const selectedPeriod = ref('month');
+const selectedProfitPeriod = ref('month');
 
 // Table data
 const recentOrders = ref([]);
@@ -275,6 +309,12 @@ const fetchDashboardData = async () => {
         ordersByStatus.value = data.ordersByStatus || [];
         recentOrders.value = data.recentOrders || [];
         sellerRequests.value = data.sellerRequests || [];
+
+        // Initialize profit data based on sales data
+        siteProfitData.value = (data.salesData || []).map(item => ({
+          ...item,
+          value: item.value * 0.15
+        }));
       } else {
         // If data is the entire response object
         console.log('Trying alternative data structure');
@@ -290,6 +330,7 @@ const fetchDashboardData = async () => {
         ordersByStatus.value = [];
         recentOrders.value = [];
         sellerRequests.value = [];
+        siteProfitData.value = [];
       }
 
       // Check if we received empty data
@@ -366,6 +407,39 @@ const handlePeriodChange = async (period) => {
   }, 100); // Small delay to prevent multiple rapid calls
 };
 
+// Handle profit period change
+let profitPeriodChangeTimeout = null;
+const handleProfitPeriodChange = async (period) => {
+  // Cancel any pending request
+  if (profitPeriodChangeTimeout) {
+    clearTimeout(profitPeriodChangeTimeout);
+  }
+
+  selectedProfitPeriod.value = period;
+
+  // Use a small timeout to debounce rapid calls
+  profitPeriodChangeTimeout = setTimeout(async () => {
+    try {
+      // Calculate profit data based on sales data for the period
+      const salesDataForPeriod = await dashboardService.getSalesData(period);
+
+      // Transform sales data to profit data (15% of sales)
+      siteProfitData.value = salesDataForPeriod.map(item => ({
+        ...item,
+        value: item.value * 0.15
+      }));
+    } catch (err) {
+      // Only show error if it's not a cancelled request
+      if (!err.message?.includes('canceled') && !err.message?.includes('aborted')) {
+        console.error('Error fetching profit data:', err);
+        error.value = err.message || `Failed to load profit data for period: ${period}`;
+      }
+    } finally {
+      profitPeriodChangeTimeout = null;
+    }
+  }, 100); // Small delay to prevent multiple rapid calls
+};
+
 onMounted(() => {
   fetchDashboardData();
 });
@@ -378,6 +452,9 @@ onUnmounted(() => {
   }
   if (periodChangeTimeout) {
     clearTimeout(periodChangeTimeout);
+  }
+  if (profitPeriodChangeTimeout) {
+    clearTimeout(profitPeriodChangeTimeout);
   }
 
   // Clear loading timer

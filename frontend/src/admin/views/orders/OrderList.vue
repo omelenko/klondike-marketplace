@@ -36,16 +36,30 @@
       @reset-filters="handleResetFilters"
     />
 
+    <!-- Error Display -->
+    <div class="notification is-danger" v-if="error">
+      <button class="delete" @click="error = null"></button>
+      <p><strong>Error:</strong> {{ error }}</p>
+      <button class="button is-light mt-2" @click="forceRefresh">
+        <span class="icon"><i class="fas fa-redo"></i></span>
+        <span>Retry</span>
+      </button>
+    </div>
+
     <!-- Orders Table -->
     <div class="card">
       <div class="card-content">
-        <div v-if="loading && (!items || !items.length)" class="has-text-centered py-6">
-          <span class="icon is-large">
-            <i class="fas fa-spinner fa-pulse fa-2x"></i>
-          </span>
-          <p class="mt-2">Loading orders...</p>
+        <!-- Loading indicator with overlay -->
+        <div v-if="loading" class="loading-overlay">
+          <div class="loading-content">
+            <span class="icon is-large">
+              <i class="fas fa-spinner fa-pulse fa-2x"></i>
+            </span>
+            <p class="mt-2">{{ isFirstLoad ? 'Loading orders...' : 'Updating orders...' }}</p>
+          </div>
         </div>
-        <div v-else-if="!items || !items.length" class="has-text-centered py-6">
+
+        <div v-if="!loading && (!items || !items.length)" class="has-text-centered py-6">
           <span class="icon is-large">
             <i class="fas fa-shopping-cart fa-2x"></i>
           </span>
@@ -80,7 +94,7 @@
                   </td>
                   <td>{{ formatDate(order.createdAt) }}</td>
                   <td>
-                    <strong class="has-text-success">{{ formatCurrency(order.total || order.totalPriceAmount) }}</strong>
+                    <strong class="has-text-success">{{ formatCurrency(order.totalPriceAmount, order.totalPriceCurrency) }}</strong>
                   </td>
                   <td>
                     <span class="tag" :class="getOrderStatusClass(order.status)">
@@ -209,13 +223,23 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted, onActivated } from 'vue';
 import { ordersService } from '@/admin/services/orders';
 import { exportService } from '@/admin/services/exportService';
 import { useAdminSearch } from '@/composables/useAdminSearch';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
+import { eventBus, EVENTS, updateFlags } from '@/admin/utils/eventBus';
+import {
+  ORDER_STATUS_OPTIONS,
+  PAYMENT_STATUS_OPTIONS,
+  getOrderStatusText,
+  getOrderStatusClass,
+  getPaymentStatusText,
+  getPaymentStatusClass,
+  getCurrencyLocale
+} from '@/admin/utils/orderConstants';
 
 // Action loading state
 const exporting = ref(false);
@@ -282,7 +306,19 @@ const {
   fetchData,
   handlePageChange
 } = useAdminSearch({
-  fetchFunction: ordersService.getAllAdmin,
+  fetchFunction: async (params) => {
+    try {
+      error.value = null;
+      const result = await ordersService.getAllAdmin(params);
+      isFirstLoad.value = false;
+      return result;
+    } catch (err) {
+      console.error('❌ Error fetching orders:', err);
+      error.value = err.message || 'Failed to load orders';
+      isFirstLoad.value = false;
+      throw err;
+    }
+  },
   defaultFilters: {
     status: '',
     paymentStatus: '',
@@ -348,6 +384,19 @@ const exportOrders = async () => {
   }
 };
 
+// Force refresh function
+const forceRefresh = async () => {
+  try {
+    error.value = null;
+    ordersService.forceRefresh(); // Clear cache
+    await fetchData(1); // Reset to first page
+    console.log('🔄 Orders force refreshed successfully');
+  } catch (err) {
+    console.error('❌ Error during force refresh:', err);
+    error.value = err.message || 'Failed to refresh orders';
+  }
+};
+
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return '';
@@ -361,100 +410,25 @@ const formatDate = (dateString) => {
   }).format(new Date(dateString));
 };
 
-// Format currency
-const formatCurrency = (value) => {
+// Format currency with support for different currencies using standardized constants
+const formatCurrency = (value, currency = 'UAH') => {
   if (!value) return '₴0.00';
 
   // Округлюємо до 2 знаків після коми
   const numValue = typeof value === 'string' ? parseFloat(value) : value;
 
-  return new Intl.NumberFormat('uk-UA', {
+  // Use standardized currency locale mapping
+  const currencyInfo = getCurrencyLocale(currency);
+
+  return new Intl.NumberFormat(currencyInfo.locale, {
     style: 'currency',
-    currency: 'UAH',
+    currency: currencyInfo.currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   }).format(numValue);
 };
 
-// Order status functions (matching backend enums)
-const getOrderStatusText = (status) => {
-  const statusMap = {
-    // Numeric values (backend enum values)
-    0: 'Processing',  // OrderStatus.Processing = 0
-    1: 'Pending',     // OrderStatus.Pending = 1
-    2: 'Shipped',     // OrderStatus.Shipped = 2
-    3: 'Delivered',   // OrderStatus.Delivered = 3
-    4: 'Cancelled',   // OrderStatus.Cancelled = 4
-    // String values (for backward compatibility)
-    'Processing': 'Processing',
-    'Pending': 'Pending',
-    'Shipped': 'Shipped',
-    'Delivered': 'Delivered',
-    'Cancelled': 'Cancelled'
-  };
-  return statusMap[status] || status || 'Unknown';
-};
-
-const getOrderStatusClass = (status) => {
-  const classMap = {
-    // Numeric values (backend enum values)
-    0: 'is-info',     // Processing
-    1: 'is-warning',  // Pending
-    2: 'is-primary',  // Shipped
-    3: 'is-success',  // Delivered
-    4: 'is-danger',   // Cancelled
-    // String values (for backward compatibility)
-    'Processing': 'is-info',
-    'Pending': 'is-warning',
-    'Shipped': 'is-primary',
-    'Delivered': 'is-success',
-    'Cancelled': 'is-danger'
-  };
-  return classMap[status] || 'is-light';
-};
-
-// Payment status functions (matching backend enums)
-const getPaymentStatusText = (status) => {
-  // Handle null/undefined values
-  if (status === null || status === undefined) {
-    return 'Unknown';
-  }
-
-  const statusMap = {
-    // Numeric values (backend enum values)
-    0: 'Pending',     // PaymentStatus.Pending = 0
-    1: 'Completed',   // PaymentStatus.Completed = 1
-    2: 'Refunded',    // PaymentStatus.Refunded = 2
-    3: 'Failed',      // PaymentStatus.Failed = 3
-    // String values (for backward compatibility)
-    'Pending': 'Pending',
-    'Completed': 'Completed',
-    'Refunded': 'Refunded',
-    'Failed': 'Failed'
-  };
-  return statusMap[status] || status || 'Unknown';
-};
-
-const getPaymentStatusClass = (status) => {
-  // Handle null/undefined values
-  if (status === null || status === undefined) {
-    return 'is-light';
-  }
-
-  const classMap = {
-    // Numeric values (backend enum values)
-    0: 'is-warning',  // Pending
-    1: 'is-success',  // Completed
-    2: 'is-info',     // Refunded
-    3: 'is-danger',   // Failed
-    // String values (for backward compatibility)
-    'Pending': 'is-warning',
-    'Completed': 'is-success',
-    'Refunded': 'is-info',
-    'Failed': 'is-danger'
-  };
-  return classMap[status] || 'is-light';
-};
+// Status utility functions are now imported from orderConstants
 
 
 
@@ -462,11 +436,20 @@ const getPaymentStatusClass = (status) => {
 
 // Open status modal
 const openStatusModal = (order) => {
+  console.log('Opening status modal for order:', order);
   selectedOrder.value = order;
   newStatus.value = order.status;
-  newPaymentStatus.value = order.paymentStatusText || order.paymentStatus;
+  // Use numeric payment status, not text
+  newPaymentStatus.value = order.paymentStatus !== undefined ? order.paymentStatus : 0;
   statusNote.value = '';
   showStatusModal.value = true;
+  console.log('Modal state:', {
+    orderId: order.id,
+    currentStatus: order.status,
+    currentPaymentStatus: order.paymentStatus,
+    newStatus: newStatus.value,
+    newPaymentStatus: newPaymentStatus.value
+  });
 };
 
 // Close status modal
@@ -478,36 +461,47 @@ const closeStatusModal = () => {
 // Update order status
 const updateOrderStatus = async () => {
   if (!selectedOrder.value) return;
-  
+
   updatingStatus.value = true;
-  
+
   try {
+    console.log('Updating order status:', {
+      orderId: selectedOrder.value.id,
+      oldStatus: selectedOrder.value.status,
+      newStatus: newStatus.value,
+      oldPaymentStatus: selectedOrder.value.paymentStatus,
+      newPaymentStatus: newPaymentStatus.value
+    });
+
     // Update order status
     if (newStatus.value !== selectedOrder.value.status) {
       await ordersService.updateOrderStatus(selectedOrder.value.id, newStatus.value);
+      console.log('✅ Order status updated successfully');
     }
 
     // Update payment status
     if (newPaymentStatus.value !== selectedOrder.value.paymentStatus) {
       await ordersService.updatePaymentStatus(selectedOrder.value.id, newPaymentStatus.value);
+      console.log('✅ Payment status updated successfully');
     }
 
     // Add note if provided
     if (statusNote.value.trim()) {
       await ordersService.addOrderNote(selectedOrder.value.id, statusNote.value);
+      console.log('✅ Order note added successfully');
     }
-    
-    // Update the order in the list
-    const index = items.value.findIndex(o => o.id === selectedOrder.value.id);
-    if (index !== -1) {
-      items.value[index].status = newStatus.value;
-      items.value[index].paymentStatusText = newPaymentStatus.value;
-    }
-    
+
+    // Refresh the entire list to get updated data including totals
+    await fetchData(currentPage.value);
+    console.log('✅ Order list refreshed after status update');
+
     // Close modal
     closeStatusModal();
+    console.log('✅ Status update completed successfully');
   } catch (error) {
-    console.error('Error updating order status:', error);
+    console.error('❌ Error updating order status:', error);
+    // Show user-friendly error message
+    alert('Failed to update order status. Please try again.');
   } finally {
     updatingStatus.value = false;
   }
@@ -517,9 +511,58 @@ const updateOrderStatus = async () => {
 
 
 
+// Event listeners
+let unsubscribeOrderUpdated;
+let windowFocusHandler;
+
 // Lifecycle hooks
 onMounted(() => {
+  // Check if orders need to be refreshed due to changes in other components
+  if (updateFlags.shouldRefreshOrders()) {
+    console.log('🔄 Orders marked for refresh, loading fresh data...');
+    updateFlags.clearOrdersRefreshFlag();
+  }
+
   fetchData();
+
+  // Listen for order updates from other components
+  unsubscribeOrderUpdated = eventBus.on(EVENTS.ORDER_UPDATED, () => {
+    console.log('📡 Received order update event, refreshing list...');
+    fetchData(currentPage.value);
+  });
+
+  // Listen for window focus events (when user returns to the tab)
+  windowFocusHandler = () => {
+    if (updateFlags.shouldRefreshOrders()) {
+      console.log('🔄 Window focused and orders need refresh, loading fresh data...');
+      updateFlags.clearOrdersRefreshFlag();
+      fetchData(currentPage.value);
+    }
+  };
+  window.addEventListener('focus', windowFocusHandler);
+});
+
+onUnmounted(() => {
+  // Clean up event listeners
+  if (unsubscribeOrderUpdated) {
+    unsubscribeOrderUpdated();
+  }
+  if (windowFocusHandler) {
+    window.removeEventListener('focus', windowFocusHandler);
+  }
+});
+
+// This hook is called every time the component becomes active
+// (including when navigating back from other pages)
+onActivated(() => {
+  console.log('📍 OrderList component activated');
+
+  // Check if orders need to be refreshed
+  if (updateFlags.shouldRefreshOrders()) {
+    console.log('🔄 Orders marked for refresh, loading fresh data...');
+    updateFlags.clearOrdersRefreshFlag();
+    fetchData(currentPage.value);
+  }
 });
 </script>
 
@@ -557,5 +600,25 @@ onMounted(() => {
 
 .button.is-primary:hover {
   background-color: #e66a00;
+}
+
+/* Loading overlay styles */
+.loading-overlay {
+  position: relative;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.9);
+  border-radius: 6px;
+}
+
+.loading-content {
+  text-align: center;
+  color: #4a4a4a;
+}
+
+.loading-content .icon {
+  color: #3273dc;
 }
 </style>

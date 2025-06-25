@@ -1,6 +1,7 @@
 ﻿using Marketplace.Application.Commands.Category;
 using Marketplace.Application.Commands.File;
 using Marketplace.Application.Commands.Meta;
+using Marketplace.Application.Commands.Product;
 using Marketplace.Application.Queries.Category;
 using Marketplace.Presentation.Responses;
 using MediatR;
@@ -89,10 +90,17 @@ public class AdminCategoryController : BasicApiController
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteCategory([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        var command = new DeleteCategoryCommand(id);
-        var result = await _mediator.Send(command, cancellationToken);
+        try
+        {
+            var command = new DeleteCategoryCommand(id);
+            var result = await _mediator.Send(command, cancellationToken);
 
-        return result ? NoContent() : NotFound();
+            return result ? NoContent() : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPost("{id}/images")]
@@ -179,4 +187,28 @@ public class AdminCategoryController : BasicApiController
 
         return result ? NoContent() : NotFound();
     }
+
+    [HttpPost("{id}/bulk-update-products-category")]
+    public async Task<IActionResult> BulkUpdateProductsCategory(
+        [FromRoute] Guid id,
+        [FromBody] BulkUpdateProductCategoryRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var command = new BulkUpdateProductCategoryCommand(id, request.ToCategoryId);
+            var updatedCount = await _mediator.Send(command, cancellationToken);
+
+            return Ok(new { updatedCount, success = true, message = $"Успішно оновлено категорію для {updatedCount} продуктів." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+}
+
+public class BulkUpdateProductCategoryRequest
+{
+    public Guid ToCategoryId { get; set; }
 }

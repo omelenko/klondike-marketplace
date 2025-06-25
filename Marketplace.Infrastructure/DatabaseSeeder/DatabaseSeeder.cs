@@ -24,6 +24,15 @@ public class DatabaseSeeder
 
     public void Seed(int count = 30, int productCount = 300)
     {
+        // Глобальна перевірка: якщо база вже заповнена, не виконуємо seeding
+        if (IsDatabaseAlreadySeeded())
+        {
+            Console.WriteLine("Database is already seeded. Skipping seeding process.");
+            return;
+        }
+
+        Console.WriteLine("Starting database seeding process...");
+
         // 1. UserSeeder - Create admin user and regular users
         var adminUser = CreateAdminUserIfNotExists();
         var moderatorUser = CreateModeratorUserIfNotExists();
@@ -73,8 +82,8 @@ public class DatabaseSeeder
         // 12. OrderItemSeeder - Create order items for ALL orders
         CreateOrderItemsForAllOrders(orders, products);
 
-        // 12.1. Update order total prices based on order items
-        UpdateOrderTotalPrices(orders);
+        // 12.1. Update order total prices based on order items (only for new orders)
+        UpdateOrderTotalPricesForNewOrders(orders);
 
         // 13. PaymentSeeder - Create payments for orders
         CreatePaymentsIfNotExist(orders);
@@ -102,6 +111,52 @@ public class DatabaseSeeder
         CreateFavoritesIfNotExist(allUsers, products, count * 2);
 
         Console.WriteLine("Database seeding completed successfully.");
+    }
+
+    /// <summary>
+    /// Перевіряє чи база даних вже заповнена даними
+    /// </summary>
+    /// <returns>true якщо база вже заповнена, false якщо потрібно заповнити</returns>
+    private bool IsDatabaseAlreadySeeded()
+    {
+        try
+        {
+            // Перевіряємо наявність адміністратора як індикатор того що база була заповнена
+            var hasAdmin = _context.Users.Any(u => u.Role == Role.Admin);
+
+            if (hasAdmin)
+            {
+                // Якщо є адмін, показуємо статистику та пропускаємо seeding
+                var userCount = _context.Users.Count();
+                var categoryCount = _context.Categories.Count();
+                var productCount = _context.Products.Count();
+                var orderCount = _context.Orders.Count();
+                var companyCount = _context.Companies.Count();
+                var sellerRequestCount = _context.SellerRequests.Count();
+
+                Console.WriteLine($"Database already contains seeded data:");
+                Console.WriteLine($"- Users: {userCount}");
+                Console.WriteLine($"- Categories: {categoryCount}");
+                Console.WriteLine($"- Products: {productCount}");
+                Console.WriteLine($"- Orders: {orderCount}");
+                Console.WriteLine($"- Companies: {companyCount}");
+                Console.WriteLine($"- Seller Requests: {sellerRequestCount}");
+                Console.WriteLine("Skipping seeding to preserve existing data integrity.");
+
+                return true;
+            }
+
+            // Якщо немає адміна, база точно порожня і потрібно заповнити
+            Console.WriteLine("Database is empty. Starting full seeding process...");
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error checking if database is already seeded");
+            // У випадку помилки, краще не ризикувати і не заповнювати
+            Console.WriteLine("Error checking database state. Skipping seeding to be safe.");
+            return true;
+        }
     }
 
     private User? CreateAdminUserIfNotExists()
@@ -1399,15 +1454,30 @@ public class DatabaseSeeder
         Console.WriteLine($"Created {newOrderItems.Count} order items for {ordersWithoutItems.Count} orders.");
     }
 
-    private void UpdateOrderTotalPrices(List<Order> orders)
+    private void UpdateOrderTotalPricesForNewOrders(List<Order> orders)
     {
-        Console.WriteLine("Updating order total prices based on order items...");
+        Console.WriteLine("Updating order total prices for newly created orders...");
 
+        // Отримуємо всі OrderItems
         var orderItems = _context.OrderItems.ToList();
         var ordersToUpdate = new List<Order>();
 
+        // Отримуємо ID замовлень, які вже мають правильно розраховані ціни
+        // (припускаємо, що замовлення з ціною > 1 UAH вже мають правильну ціну)
+        var existingOrdersWithCorrectPrices = _context.Orders
+            .Where(o => o.TotalPrice.Amount > 1.00m)
+            .Select(o => o.Id)
+            .ToList();
+
         foreach (var order in orders)
         {
+            // Пропускаємо замовлення, які вже мають правильно розраховані ціни
+            if (existingOrdersWithCorrectPrices.Contains(order.Id))
+            {
+                Console.WriteLine($"Order {order.Id} already has correct price: {order.TotalPrice.Amount:F2} UAH");
+                continue;
+            }
+
             var orderItemsForOrder = orderItems.Where(oi => oi.OrderId == order.Id).ToList();
 
             if (orderItemsForOrder.Any())
@@ -1416,11 +1486,13 @@ public class DatabaseSeeder
                 var totalAmount = orderItemsForOrder.Sum(oi => oi.Price.Amount * oi.Quantity);
                 var newTotalPrice = new Money(totalAmount, Currency.UAH);
 
-                // Завжди оновлюємо ціну, оскільки вона була тимчасовою
-                order.TotalPrice = newTotalPrice;
-                ordersToUpdate.Add(order);
-
-                Console.WriteLine($"Order {order.Id}: {orderItemsForOrder.Count} items, Total: {totalAmount:F2} UAH");
+                // Оновлюємо ціну тільки якщо вона відрізняється
+                if (order.TotalPrice.Amount != totalAmount)
+                {
+                    order.TotalPrice = newTotalPrice;
+                    ordersToUpdate.Add(order);
+                    Console.WriteLine($"Order {order.Id}: {orderItemsForOrder.Count} items, Updated Total: {totalAmount:F2} UAH");
+                }
             }
             else
             {
@@ -1854,6 +1926,27 @@ public class DatabaseSeeder
         if (requestsToCreate <= 0)
         {
             Console.WriteLine($"Already have {existingCount} seller requests.");
+
+            // Перевіряємо чи всі схвалені заявки мають правильні ролі користувачів
+            var approvedRequests = _context.SellerRequests
+                .Where(sr => sr.Status == RequestStatus.Approved)
+                .ToList();
+
+            foreach (var approvedRequest in approvedRequests)
+            {
+                var user = users.FirstOrDefault(u => u.Id == approvedRequest.UserId);
+                if (user != null && user.Role != Role.SellerOwner)
+                {
+                    Console.WriteLine($"Updating user {user.Id} role to SellerOwner for approved request");
+                    user.UpdateRole(Role.SellerOwner);
+                }
+            }
+
+            if (approvedRequests.Any())
+            {
+                _context.SaveChanges();
+            }
+
             return;
         }
 
@@ -1928,8 +2021,12 @@ public class DatabaseSeeder
                 request.ApprovedAt = DateTime.UtcNow.AddDays(-faker.Random.Int(1, 150));
                 request.ApprovedByUser = admin?.Id;
 
-                // Змінюємо роль користувача на SellerOwner після схвалення заявки
-                buyer.UpdateRole(Role.SellerOwner);
+                // Змінюємо роль користувача на SellerOwner після схвалення заявки (тільки якщо ще не SellerOwner)
+                if (buyer.Role != Role.SellerOwner)
+                {
+                    buyer.UpdateRole(Role.SellerOwner);
+                    Console.WriteLine($"Updated user {buyer.Id} role to SellerOwner");
+                }
             }
             else if (i < 40) // 10 pending заявок
             {

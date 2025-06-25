@@ -1,12 +1,349 @@
 import api from '@/services/api';
+import {
+  transformOrderStatusForAPI,
+  transformPaymentStatusForAPI
+} from '@/admin/utils/orderConstants';
+import { logError, getErrorMessage } from '@/admin/utils/errorHandler';
+import { eventBus, EVENTS, updateFlags, createOrderEvent } from '@/admin/utils/eventBus';
 
-// Простий кеш для оптимізації
-const cache = new Map();
-const CACHE_DURATION = 30000; // 30 секунд
+// API retry configuration
+const RETRY_CONFIG = {
+  maxRetries: 3,
+  baseDelay: 1000, // 1 second
+  maxDelay: 10000, // 10 seconds
+  retryableStatuses: [408, 429, 500, 502, 503, 504]
+};
+
+// Utility function for API calls with retry logic
+const apiWithRetry = async (apiCall, context = 'API call', retryConfig = RETRY_CONFIG) => {
+  let lastError;
+
+  for (let attempt = 0; attempt <= retryConfig.maxRetries; attempt++) {
+    try {
+      const result = await apiCall();
+
+      // Log successful retry
+      if (attempt > 0) {
+        console.log(`✅ ${context} succeeded on attempt ${attempt + 1}`);
+      }
+
+      return result;
+    } catch (error) {
+      lastError = error;
+
+      // Check if error is retryable
+      const isRetryable = retryConfig.retryableStatuses.includes(error.response?.status) ||
+                         error.code === 'NETWORK_ERROR' ||
+                         error.message?.includes('timeout') ||
+                         error.message?.includes('Network Error');
+
+      // Don't retry on last attempt or non-retryable errors
+      if (attempt === retryConfig.maxRetries || !isRetryable) {
+        console.error(`❌ ${context} failed after ${attempt + 1} attempts:`, error);
+        break;
+      }
+
+      // Calculate delay with exponential backoff
+      const delay = Math.min(
+        retryConfig.baseDelay * Math.pow(2, attempt),
+        retryConfig.maxDelay
+      );
+
+      console.warn(`⚠️ ${context} failed on attempt ${attempt + 1}, retrying in ${delay}ms...`, error.message);
+
+      // Wait before retry
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+
+  throw lastError;
+};
+
+// Покращена система кешування
+class OrdersCache {
+  constructor() {
+    this.cache = new Map();
+    this.version = 1;
+    this.CACHE_DURATION = 30000; // 30 секунд
+    this.MAX_CACHE_SIZE = 100; // Максимальна кількість записів
+  }
+
+  // Генерація ключа кешу з версією
+  generateKey(params) {
+    return `orders_v${this.version}_${JSON.stringify(params)}`;
+  }
+
+  // Отримання з кешу
+  get(params) {
+    const key = this.generateKey(params);
+    const cached = this.cache.get(key);
+
+    if (cached && (Date.now() - cached.timestamp) < this.CACHE_DURATION) {
+      console.log('📦 Cache hit for:', key);
+      return cached.data;
+    }
+
+    if (cached) {
+      console.log('⏰ Cache expired for:', key);
+      this.cache.delete(key);
+    }
+
+    return null;
+  }
+
+  // Збереження в кеш
+  set(params, data) {
+    const key = this.generateKey(params);
+
+    // Очищення старих записів якщо кеш переповнений
+    if (this.cache.size >= this.MAX_CACHE_SIZE) {
+      const oldestKey = this.cache.keys().next().value;
+      this.cache.delete(oldestKey);
+      console.log('🧹 Removed oldest cache entry:', oldestKey);
+    }
+
+    this.cache.set(key, {
+      data,
+      timestamp: Date.now()
+    });
+
+    console.log('💾 Cached data for:', key);
+  }
+
+  // Інвалідація кешу
+  invalidate() {
+    this.version++;
+    this.cache.clear();
+    console.log('🔄 Cache invalidated, new version:', this.version);
+  }
+
+  // Примусове очищення
+  clear() {
+    this.cache.clear();
+    console.log('🧹 Cache cleared');
+  }
+
+  // Часткова інвалідація по паттерну
+  invalidatePattern(pattern) {
+    const keysToDelete = [];
+    for (const key of this.cache.keys()) {
+      if (key.includes(pattern)) {
+        keysToDelete.push(key);
+      }
+    }
+
+    keysToDelete.forEach(key => {
+      this.cache.delete(key);
+      console.log('🗑️ Invalidated cache entry:', key);
+    });
+  }
+
+  // Отримання статистики кешу
+  getStats() {
+    return {
+      size: this.cache.size,
+      version: this.version,
+      maxSize: this.MAX_CACHE_SIZE,
+      duration: this.CACHE_DURATION
+    };
+  }
+}
+
+const ordersCache = new OrdersCache();
+
+// Enhanced logging system
+class OrdersLogger {
+  constructor() {
+    this.logs = [];
+    this.maxLogs = 1000;
+    this.sessionId = Math.random().toString(36).substr(2, 9);
+    this.startTime = Date.now();
+  }
+
+  log(level, operation, data = {}, error = null) {
+    const logEntry = {
+      id: Math.random().toString(36).substr(2, 9),
+      timestamp: Date.now(),
+      sessionId: this.sessionId,
+      level,
+      operation,
+      data: JSON.parse(JSON.stringify(data)), // Deep clone
+      error: error ? {
+        message: error.message,
+        stack: error.stack,
+        name: error.name
+      } : null,
+      userAgent: navigator.userAgent,
+      url: window.location.href
+    };
+
+    this.logs.push(logEntry);
+
+    // Keep logs manageable
+    if (this.logs.length > this.maxLogs) {
+      this.logs = this.logs.slice(-this.maxLogs);
+    }
+
+    // Console output with formatting
+    const prefix = `[Orders ${level.toUpperCase()}]`;
+    const message = `${operation}${data.orderId ? ` (Order: ${data.orderId})` : ''}`;
+
+    switch (level) {
+      case 'error':
+        console.error(prefix, message, data, error);
+        break;
+      case 'warn':
+        console.warn(prefix, message, data);
+        break;
+      case 'info':
+        console.info(prefix, message, data);
+        break;
+      case 'debug':
+        console.log(prefix, message, data);
+        break;
+    }
+
+    return logEntry;
+  }
+
+  error(operation, data, error) {
+    return this.log('error', operation, data, error);
+  }
+
+  warn(operation, data) {
+    return this.log('warn', operation, data);
+  }
+
+  info(operation, data) {
+    return this.log('info', operation, data);
+  }
+
+  debug(operation, data) {
+    return this.log('debug', operation, data);
+  }
+
+  // Get logs by criteria
+  getLogs(criteria = {}) {
+    let filteredLogs = [...this.logs];
+
+    if (criteria.level) {
+      filteredLogs = filteredLogs.filter(log => log.level === criteria.level);
+    }
+
+    if (criteria.operation) {
+      filteredLogs = filteredLogs.filter(log =>
+        log.operation.toLowerCase().includes(criteria.operation.toLowerCase())
+      );
+    }
+
+    if (criteria.orderId) {
+      filteredLogs = filteredLogs.filter(log =>
+        log.data.orderId === criteria.orderId
+      );
+    }
+
+    if (criteria.since) {
+      filteredLogs = filteredLogs.filter(log => log.timestamp >= criteria.since);
+    }
+
+    return filteredLogs.sort((a, b) => b.timestamp - a.timestamp);
+  }
+
+  // Export logs for analysis
+  exportLogs() {
+    const exportData = {
+      sessionId: this.sessionId,
+      startTime: this.startTime,
+      exportTime: Date.now(),
+      userAgent: navigator.userAgent,
+      url: window.location.href,
+      cacheStats: ordersCache.getStats(),
+      logs: this.logs
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+      type: 'application/json'
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `orders-logs-${this.sessionId}-${Date.now()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    this.info('exportLogs', { exportedCount: this.logs.length });
+  }
+
+  // Clear logs
+  clear() {
+    const clearedCount = this.logs.length;
+    this.logs = [];
+    this.info('clearLogs', { clearedCount });
+  }
+
+  // Get diagnostic info
+  getDiagnostics() {
+    const now = Date.now();
+    const sessionDuration = now - this.startTime;
+
+    const logsByLevel = this.logs.reduce((acc, log) => {
+      acc[log.level] = (acc[log.level] || 0) + 1;
+      return acc;
+    }, {});
+
+    const recentErrors = this.getLogs({ level: 'error', since: now - 300000 }); // Last 5 minutes
+
+    return {
+      sessionId: this.sessionId,
+      sessionDuration,
+      totalLogs: this.logs.length,
+      logsByLevel,
+      recentErrors: recentErrors.length,
+      cacheStats: ordersCache.getStats(),
+      lastActivity: this.logs.length > 0 ? this.logs[this.logs.length - 1].timestamp : this.startTime
+    };
+  }
+}
+
+const ordersLogger = new OrdersLogger();
 
 
 
 export const ordersService = {
+  // Функція примусового оновлення
+  forceRefresh() {
+    ordersCache.invalidate();
+    ordersLogger.info('forceRefresh', { cacheStats: ordersCache.getStats() });
+  },
+
+  // Отримання статистики кешу
+  getCacheStats() {
+    return ordersCache.getStats();
+  },
+
+  // Отримання логів
+  getLogs(criteria) {
+    return ordersLogger.getLogs(criteria);
+  },
+
+  // Експорт логів
+  exportLogs() {
+    return ordersLogger.exportLogs();
+  },
+
+  // Діагностична інформація
+  getDiagnostics() {
+    return ordersLogger.getDiagnostics();
+  },
+
+  // Очищення логів
+  clearLogs() {
+    return ordersLogger.clear();
+  },
+
   async getAll(params = {}) {
     return ordersService.getOrders(params);
   },
@@ -16,18 +353,19 @@ export const ordersService = {
   },
 
   async getOrders(params = {}) {
+    const startTime = Date.now();
+    ordersLogger.info('getOrders:start', { params });
+
     try {
       console.log('Requesting orders with params:', params);
 
-      // Create cache key
-      const cacheKey = `orders_${JSON.stringify(params)}`;
-
       // Check cache first (but skip cache for filtered requests to ensure fresh data)
       const hasFilters = params.status || params.paymentStatus || params.search || params.filter;
-      const cached = cache.get(cacheKey);
-      if (!hasFilters && cached && (Date.now() - cached.timestamp) < CACHE_DURATION) {
-        console.log('Returning cached orders data');
-        return cached.data;
+      if (!hasFilters) {
+        const cached = ordersCache.get(params);
+        if (cached) {
+          return cached;
+        }
       }
 
       // Стандартизуємо параметри для відповідності API (як у Companies)
@@ -87,7 +425,7 @@ export const ordersService = {
       // Clear cache when filters are applied to ensure fresh data
       if (hasFilters) {
         console.log('🧹 Clearing cache due to filters');
-        cache.clear();
+        ordersCache.clear();
       }
 
       const response = await api.get('/api/admin/orders', { params: apiParams });
@@ -111,10 +449,9 @@ export const ordersService = {
         console.log('Processed result:', result);
 
         // Кешуємо результат
-        cache.set(cacheKey, {
-          data: result,
-          timestamp: Date.now()
-        });
+        if (!hasFilters) {
+          ordersCache.set(params, result);
+        }
 
         return result;
       }
@@ -131,10 +468,9 @@ export const ordersService = {
         };
 
         // Кешуємо результат
-        cache.set(cacheKey, {
-          data: result,
-          timestamp: Date.now()
-        });
+        if (!hasFilters) {
+          ordersCache.set(params, result);
+        }
 
         return result;
       }
@@ -150,17 +486,30 @@ export const ordersService = {
       };
 
       // Кешуємо результат
-      cache.set(cacheKey, {
-        data: result,
-        timestamp: Date.now()
-      });
+      if (!hasFilters) {
+        ordersCache.set(params, result);
+      }
 
       return result;
     } catch (error) {
-      console.error('Error fetching orders:', error);
+      const duration = Date.now() - startTime;
+      ordersLogger.error('getOrders:error', {
+        params,
+        duration,
+        errorType: error.name,
+        statusCode: error.response?.status
+      }, error);
 
-      // Re-throw the error instead of using mock data
-      throw error;
+      logError(error, 'getOrders', { params });
+
+      // Create user-friendly error message
+      const errorMessage = getErrorMessage(error, 'ORDER_LIST_LOAD_FAILED');
+
+      // Re-throw with enhanced error information
+      const enhancedError = new Error(errorMessage);
+      enhancedError.originalError = error;
+      enhancedError.context = 'getOrders';
+      throw enhancedError;
     }
   },
 
@@ -172,20 +521,119 @@ export const ordersService = {
   // Update order
   async update(id, data) {
     try {
-      const response = await api.put(`/api/admin/orders/${id}`, data);
+      console.log('=== ORDER UPDATE DEBUG ===');
+      console.log('Order ID:', id);
+      console.log('Original frontend data:', JSON.stringify(data, null, 2));
+
+      // Analyze input data structure
+      console.log('Data analysis:');
+      console.log('- status type:', typeof data.status, 'value:', data.status);
+      console.log('- paymentStatus type:', typeof data.paymentStatus, 'value:', data.paymentStatus);
+      console.log('- shippingAddress type:', typeof data.shippingAddress, 'value:', data.shippingAddress);
+      console.log('- items type:', typeof data.items, 'length:', data.items?.length);
+      console.log('- trackingNumber type:', typeof data.trackingNumber, 'value:', data.trackingNumber);
+      console.log('- shippingMethod type:', typeof data.shippingMethod, 'value:', data.shippingMethod);
+      console.log('- notes type:', typeof data.notes, 'value:', data.notes);
+
+      // Transform frontend data to API format using standardized constants
+      const transformedStatus = transformOrderStatusForAPI(data.status) || data.status?.toString();
+      const transformedPaymentStatus = transformPaymentStatusForAPI(data.paymentStatus) || data.paymentStatus?.toString();
+
+      console.log('Status transformation:', data.status, '->', transformedStatus);
+      console.log('Payment status transformation:', data.paymentStatus, '->', transformedPaymentStatus);
+
+      // Validate and transform items
+      let transformedItems = [];
+      if (data.items && Array.isArray(data.items)) {
+        transformedItems = data.items
+          .filter(item => item && item.id) // Only include items with valid IDs
+          .map(item => {
+            console.log('Transforming item:', item);
+
+            // Ensure quantity is a positive integer
+            const quantity = Math.max(1, parseInt(item.quantity) || 1);
+
+            // Ensure price is a valid decimal
+            const priceAmount = parseFloat(item.price || item.priceAmount || 0);
+
+            return {
+              id: item.id,
+              quantity: quantity,
+              priceAmount: priceAmount,
+              priceCurrency: item.priceCurrency || 'UAH'
+            };
+          });
+      }
+
+      // Ensure notes is always a string, not an array
+      let notesValue = data.notes || data.comment || '';
+      if (Array.isArray(notesValue)) {
+        notesValue = notesValue.join('; '); // Convert array to string
+      }
+      if (typeof notesValue !== 'string') {
+        notesValue = String(notesValue || '');
+      }
+
+      const requestData = {
+        status: transformedStatus,
+        paymentStatus: transformedPaymentStatus,
+        shippingAddress: data.shippingAddress?.address1 || data.shippingAddress,
+        trackingNumber: data.trackingNumber || null,
+        shippingMethod: data.shippingMethod || data.shippingMethodName || null,
+        notes: notesValue,
+        items: transformedItems
+      };
+
+      // Remove null/undefined fields to avoid backend issues
+      const cleanedRequestData = {};
+      Object.keys(requestData).forEach(key => {
+        if (requestData[key] !== null && requestData[key] !== undefined) {
+          cleanedRequestData[key] = requestData[key];
+        }
+      });
+
+      console.log('Final request data (before cleaning):', JSON.stringify(requestData, null, 2));
+      console.log('Final request data (after cleaning):', JSON.stringify(cleanedRequestData, null, 2));
+      console.log('Request data validation:');
+      console.log('- All required fields present:', {
+        status: !!cleanedRequestData.status,
+        paymentStatus: !!cleanedRequestData.paymentStatus,
+        items: Array.isArray(cleanedRequestData.items)
+      });
+      console.log('- Data types check:', {
+        status: typeof cleanedRequestData.status,
+        paymentStatus: typeof cleanedRequestData.paymentStatus,
+        shippingAddress: typeof cleanedRequestData.shippingAddress,
+        trackingNumber: typeof cleanedRequestData.trackingNumber,
+        shippingMethod: typeof cleanedRequestData.shippingMethod,
+        notes: typeof cleanedRequestData.notes,
+        items: Array.isArray(cleanedRequestData.items) ? 'array' : typeof cleanedRequestData.items
+      });
+
+      const response = await api.put(`/api/admin/orders/${id}`, cleanedRequestData);
+      console.log('✅ Update order response:', response);
+      console.log('=== ORDER UPDATE SUCCESS ===');
+
+      // Clear cache to ensure fresh data
+      ordersCache.invalidate();
+
+      // Mark orders for refresh and emit events
+      updateFlags.markOrdersForRefresh();
+      eventBus.emit(EVENTS.ORDER_UPDATED, { orderId: id, data: response.data });
+
       return response.data;
     } catch (error) {
-      console.error('Error updating order:', error);
-      // Return mock success response
-      return {
-        success: true,
-        message: 'Order updated successfully',
-        order: {
-          id,
-          ...data,
-          updatedAt: new Date()
-        }
-      };
+      logError(error, 'updateOrder', { orderId: id, requestData: data });
+
+      // Create user-friendly error message
+      const errorMessage = getErrorMessage(error, 'ORDER_UPDATE_FAILED');
+
+      // Re-throw with enhanced error information
+      const enhancedError = new Error(errorMessage);
+      enhancedError.originalError = error;
+      enhancedError.context = 'updateOrder';
+      enhancedError.orderId = id;
+      throw enhancedError;
     }
   },
 
@@ -225,7 +673,7 @@ export const ordersService = {
             country: orderData.shippingCountry || 'N/A'
           },
           items: [], // Will be populated by separate API call
-          notes: [],
+          notes: '', // Changed from array to string
           createdAt: orderData.createdAt,
           updatedAt: orderData.createdAt
         };
@@ -319,7 +767,7 @@ export const ordersService = {
             total: 49.99
           }
         ],
-        notes: [],
+        notes: '', // Changed from array to string
         createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2),
         updatedAt: new Date(Date.now() - 1000 * 60 * 30)
       };
@@ -328,37 +776,161 @@ export const ordersService = {
 
   async updateOrderStatus(id, status) {
     try {
-      const response = await api.patch(`/api/admin/orders/${id}/status`, { status });
+      console.log('=== ORDER STATUS UPDATE DEBUG ===');
+      console.log('Order ID:', id);
+      console.log('Input status:', status, 'type:', typeof status);
+
+      // Use standardized transformation
+      const statusString = transformOrderStatusForAPI(status) || status;
+      console.log('Converted status:', statusString);
+
+      // Validate status
+      const validStatuses = ['Processing', 'Pending', 'Shipped', 'Delivered', 'Cancelled'];
+      if (!validStatuses.includes(statusString)) {
+        throw new Error(`Invalid order status: ${statusString}. Valid statuses: ${validStatuses.join(', ')}`);
+      }
+
+      const requestBody = {
+        status: statusString,
+        timestamp: Date.now(),
+        requestId: Math.random().toString(36).substr(2, 9)
+      };
+      console.log('Request body:', JSON.stringify(requestBody, null, 2));
+
+      // Use retry mechanism for status update
+      const response = await apiWithRetry(
+        () => api.patch(`/api/admin/orders/${id}/status`, requestBody, {
+          headers: {
+            'X-Request-ID': requestBody.requestId,
+            'X-Idempotency-Key': `order-status-${id}-${statusString}-${requestBody.timestamp}`
+          }
+        }),
+        `Order ${id} status update to ${statusString}`
+      );
+
+      console.log('✅ Order status update successful:', response);
+      console.log('=== ORDER STATUS UPDATE SUCCESS ===');
+
+      // Clear cache to ensure fresh data
+      ordersCache.invalidate();
+
+      // Mark orders for refresh and emit events with enhanced data
+      updateFlags.markOrdersForRefresh();
+      eventBus.emit(EVENTS.ORDER_STATUS_CHANGED, createOrderEvent(
+        EVENTS.ORDER_STATUS_CHANGED,
+        id,
+        {
+          oldStatus: status,
+          newStatus: statusString,
+          data: response.data,
+          requestId: requestBody.requestId
+        }
+      ));
+
       return response.data;
     } catch (error) {
-      console.error(`Error updating status for order ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        order: {
-          id,
-          status,
-          updatedAt: new Date()
+      logError(error, 'updateOrderStatus', { orderId: id, status });
+
+      // Emit error event
+      eventBus.emit(EVENTS.ERROR_OCCURRED, createOrderEvent(
+        EVENTS.ERROR_OCCURRED,
+        id,
+        {
+          operation: 'updateOrderStatus',
+          error: error.message,
+          status
         }
-      };
+      ));
+
+      // Create user-friendly error message
+      const errorMessage = getErrorMessage(error, 'ORDER_STATUS_UPDATE_FAILED');
+
+      // Re-throw with enhanced error information
+      const enhancedError = new Error(errorMessage);
+      enhancedError.originalError = error;
+      enhancedError.context = 'updateOrderStatus';
+      enhancedError.orderId = id;
+      throw enhancedError;
     }
   },
 
   async updatePaymentStatus(id, paymentStatus) {
     try {
-      const response = await api.patch(`/api/admin/orders/${id}/payment-status`, { paymentStatus });
+      console.log('=== PAYMENT STATUS UPDATE DEBUG ===');
+      console.log('Order ID:', id);
+      console.log('Input payment status:', paymentStatus, 'type:', typeof paymentStatus);
+
+      // Use standardized transformation
+      const statusString = transformPaymentStatusForAPI(paymentStatus) || paymentStatus;
+      console.log('Converted payment status:', statusString);
+
+      // Validate status
+      const validStatuses = ['Pending', 'Completed', 'Refunded', 'Failed'];
+      if (!validStatuses.includes(statusString)) {
+        throw new Error(`Invalid payment status: ${statusString}. Valid statuses: ${validStatuses.join(', ')}`);
+      }
+
+      const requestBody = {
+        paymentStatus: statusString,
+        timestamp: Date.now(),
+        requestId: Math.random().toString(36).substr(2, 9)
+      };
+      console.log('Request body:', JSON.stringify(requestBody, null, 2));
+
+      // Use retry mechanism for payment status update
+      const response = await apiWithRetry(
+        () => api.patch(`/api/admin/orders/${id}/payment-status`, requestBody, {
+          headers: {
+            'X-Request-ID': requestBody.requestId,
+            'X-Idempotency-Key': `payment-status-${id}-${statusString}-${requestBody.timestamp}`
+          }
+        }),
+        `Order ${id} payment status update to ${statusString}`
+      );
+
+      console.log('✅ Payment status update successful:', response);
+      console.log('=== PAYMENT STATUS UPDATE SUCCESS ===');
+
+      // Clear cache to ensure fresh data
+      ordersCache.invalidate();
+
+      // Mark orders for refresh and emit events
+      updateFlags.markOrdersForRefresh();
+      eventBus.emit(EVENTS.ORDER_PAYMENT_STATUS_CHANGED, createOrderEvent(
+        EVENTS.ORDER_PAYMENT_STATUS_CHANGED,
+        id,
+        {
+          oldPaymentStatus: paymentStatus,
+          newPaymentStatus: statusString,
+          data: response.data,
+          requestId: requestBody.requestId
+        }
+      ));
+
       return response.data;
     } catch (error) {
-      console.error(`Error updating payment status for order ${id}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        order: {
-          id,
-          paymentStatus,
-          updatedAt: new Date()
+      logError(error, 'updatePaymentStatus', { orderId: id, paymentStatus });
+
+      // Emit error event
+      eventBus.emit(EVENTS.ERROR_OCCURRED, createOrderEvent(
+        EVENTS.ERROR_OCCURRED,
+        id,
+        {
+          operation: 'updatePaymentStatus',
+          error: error.message,
+          paymentStatus
         }
-      };
+      ));
+
+      // Create user-friendly error message
+      const errorMessage = getErrorMessage(error, 'PAYMENT_STATUS_UPDATE_FAILED');
+
+      // Re-throw with enhanced error information
+      const enhancedError = new Error(errorMessage);
+      enhancedError.originalError = error;
+      enhancedError.context = 'updatePaymentStatus';
+      enhancedError.orderId = id;
+      throw enhancedError;
     }
   },
 

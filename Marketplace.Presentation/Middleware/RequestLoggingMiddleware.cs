@@ -53,9 +53,69 @@ public class RequestLoggingMiddleware
             }
         }
 
+        // Log JSON request body
+        if (context.Request.ContentType?.Contains("application/json") == true && context.Request.ContentLength > 0)
+        {
+            try
+            {
+                context.Request.EnableBuffering();
+                context.Request.Body.Position = 0;
+
+                using var reader = new StreamReader(context.Request.Body, Encoding.UTF8, leaveOpen: true);
+                var requestBody = await reader.ReadToEndAsync();
+                context.Request.Body.Position = 0;
+
+                _logger.LogInformation("Request Body: {RequestBody}", requestBody);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Error reading request body: {Exception}", ex.Message);
+            }
+        }
+
         _logger.LogInformation("=== REQUEST END ===");
 
-        // Continue to next middleware
-        await _next(context);
+        // Capture response
+        var originalBodyStream = context.Response.Body;
+        using var responseBody = new MemoryStream();
+        context.Response.Body = responseBody;
+
+        try
+        {
+            // Continue to next middleware
+            await _next(context);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Exception in middleware pipeline: {Exception}", ex);
+            throw;
+        }
+        finally
+        {
+            // Log response details
+            _logger.LogInformation("=== RESPONSE START ===");
+            _logger.LogInformation("Status Code: {StatusCode}", context.Response.StatusCode);
+
+            // Log error details for 4xx and 5xx responses
+            if (context.Response.StatusCode >= 400)
+            {
+                _logger.LogWarning("Error Response - Status: {StatusCode}, Path: {Path}",
+                    context.Response.StatusCode, context.Request.Path);
+
+                // Read response body for error details
+                responseBody.Seek(0, SeekOrigin.Begin);
+                var responseBodyText = await new StreamReader(responseBody).ReadToEndAsync();
+                if (!string.IsNullOrEmpty(responseBodyText))
+                {
+                    _logger.LogWarning("Error Response Body: {ResponseBody}", responseBodyText);
+                }
+            }
+
+            _logger.LogInformation("=== RESPONSE END ===");
+
+            // Copy response back to original stream
+            responseBody.Seek(0, SeekOrigin.Begin);
+            await responseBody.CopyToAsync(originalBodyStream);
+        }
     }
 }

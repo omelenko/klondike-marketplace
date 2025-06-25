@@ -246,14 +246,14 @@
             </div>
           </div>
 
-          <!-- Editable Comment Section -->
+          <!-- Editable Notes Section -->
           <div class="card mt-4">
             <div class="card-header">
               <p class="card-header-title">
                 <span class="icon">
-                  <i class="fas fa-comment"></i>
+                  <i class="fas fa-sticky-note"></i>
                 </span>
-                Comments
+                Notes
               </p>
             </div>
             <div class="card-content">
@@ -261,10 +261,10 @@
                 <div class="control">
                   <textarea
                     class="textarea"
-                    v-model="editableOrder.comment"
+                    v-model="editableOrder.notes"
                     @input="markAsChanged"
                     rows="3"
-                    placeholder="Add comments about this order..."
+                    placeholder="Add notes about this order..."
                   ></textarea>
                 </div>
               </div>
@@ -302,6 +302,13 @@
         />
       </div>
     </div>
+
+    <!-- Product Selector Modal -->
+    <ProductSelector
+      :is-open="showProductSelector"
+      @close="showProductSelector = false"
+      @select="handleProductSelected"
+    />
   </div>
 </template>
 
@@ -310,7 +317,23 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import OrderItemsTable from '@/admin/components/orders/OrderItemsTable.vue';
 import OrderStatusUpdate from '@/admin/components/orders/OrderStatusUpdate.vue';
+import ProductSelector from '@/admin/components/orders/ProductSelector.vue';
 import { ordersService } from '@/admin/services/orders';
+import { eventBus, EVENTS, updateFlags } from '@/admin/utils/eventBus';
+import {
+  ORDER_STATUS_OPTIONS,
+  PAYMENT_STATUS_OPTIONS,
+  getOrderStatusText,
+  getOrderStatusClass,
+  getPaymentStatusText,
+  getPaymentStatusClass,
+  parseOrderStatus,
+  parsePaymentStatus,
+  isValidOrderStatus,
+  isValidPaymentStatus,
+  canTransitionOrderStatus,
+  canTransitionPaymentStatus
+} from '@/admin/utils/orderConstants';
 
 // Router
 const route = useRoute();
@@ -324,6 +347,7 @@ const saving = ref(false);
 const updating = ref(false);
 const error = ref(null);
 const hasChanges = ref(false);
+const showProductSelector = ref(false);
 
 // Computed
 const orderId = computed(() => route.params.id);
@@ -357,6 +381,9 @@ const fetchOrderDetails = async () => {
       }
       if (!editableOrder.value.items || !Array.isArray(editableOrder.value.items)) {
         editableOrder.value.items = [];
+      }
+      if (!editableOrder.value.notes) {
+        editableOrder.value.notes = '';
       }
 
       console.log('Order details loaded for editing:', orderData);
@@ -401,20 +428,23 @@ const handleRemoveItem = (index) => {
 };
 
 const handleAddItem = () => {
-  // This would typically open a product selection modal
-  // For now, we'll add a placeholder item
+  showProductSelector.value = true;
+};
+
+const handleProductSelected = (product) => {
   if (!editableOrder.value.items) {
     editableOrder.value.items = [];
   }
 
   const newItem = {
     id: Date.now().toString(),
-    productId: '',
-    productName: 'New Product',
+    productId: product.id,
+    productName: product.name,
     quantity: 1,
-    price: 0,
-    total: 0
+    price: product.priceAmount || 0,
+    total: product.priceAmount || 0
   };
+
   editableOrder.value.items.push(newItem);
   markAsChanged();
 };
@@ -425,6 +455,13 @@ const handleUpdateOrderStatus = async (orderId, newStatus) => {
     await ordersService.updateOrderStatus(orderId, newStatus);
     editableOrder.value.status = newStatus;
     markAsChanged();
+
+    // Emit event to notify other components
+    eventBus.emit(EVENTS.ORDER_UPDATED, { orderId, type: 'status', newValue: newStatus });
+
+    // Mark orders for refresh in case user navigates to list
+    updateFlags.markOrdersForRefresh();
+
     console.log('Order status updated successfully');
   } catch (err) {
     console.error('Error updating order status:', err);
@@ -437,6 +474,8 @@ const handleUpdateOrderStatus = async (orderId, newStatus) => {
 const handleUpdatePaymentStatus = async (orderId, newStatus) => {
   updating.value = true;
   try {
+    console.log('Updating payment status:', { orderId, newStatus });
+
     await ordersService.updatePaymentStatus(orderId, newStatus);
     editableOrder.value.paymentStatus = newStatus;
     markAsChanged();
@@ -450,17 +489,66 @@ const handleUpdatePaymentStatus = async (orderId, newStatus) => {
 };
 
 const saveOrder = async () => {
+  // Validate before saving
+  const validationErrors = [];
+
+  // Validate order status
+  if (!isValidOrderStatus(editableOrder.value.status)) {
+    validationErrors.push('Invalid order status');
+  }
+
+  // Validate payment status
+  if (!isValidPaymentStatus(editableOrder.value.paymentStatus)) {
+    validationErrors.push('Invalid payment status');
+  }
+
+  // Validate items
+  if (!editableOrder.value.items || editableOrder.value.items.length === 0) {
+    validationErrors.push('Order must have at least one item');
+  }
+
+  // Check for invalid items
+  const invalidItems = editableOrder.value.items.filter(item =>
+    !item.id || !item.quantity || item.quantity <= 0 || !item.price || item.price <= 0
+  );
+  if (invalidItems.length > 0) {
+    validationErrors.push('All items must have valid ID, quantity, and price');
+  }
+
+  // Show validation errors
+  if (validationErrors.length > 0) {
+    error.value = 'Validation errors: ' + validationErrors.join(', ');
+    return;
+  }
+
   saving.value = true;
   try {
-    await ordersService.update(orderId.value, editableOrder.value);
+    // Parse and normalize statuses before saving
+    const orderToSave = {
+      ...editableOrder.value,
+      status: parseOrderStatus(editableOrder.value.status),
+      paymentStatus: parsePaymentStatus(editableOrder.value.paymentStatus)
+    };
+
+    await ordersService.update(orderId.value, orderToSave);
     hasChanges.value = false;
-    console.log('Order saved successfully');
+    console.log('✅ Order saved successfully');
+
+    // Emit event to notify other components about the update
+    eventBus.emit(EVENTS.ORDER_UPDATED, {
+      orderId: orderId.value,
+      type: 'full_update',
+      orderData: orderToSave
+    });
+
+    // Mark orders for refresh in case user navigates to list
+    updateFlags.markOrdersForRefresh();
 
     // Navigate back to view page
     router.push(`/admin/orders/${orderId.value}/view`);
   } catch (err) {
-    console.error('Error saving order:', err);
-    error.value = 'Failed to save order changes';
+    console.error('❌ Error saving order:', err);
+    error.value = 'Failed to save order changes: ' + (err.message || 'Unknown error');
   } finally {
     saving.value = false;
   }
@@ -508,40 +596,7 @@ const formatCurrency = (amount) => {
   }).format(amount);
 };
 
-// Status functions (same as OrderView.vue)
-const getOrderStatusText = (status) => {
-  const statusMap = {
-    0: 'Processing', 1: 'Pending', 2: 'Shipped', 3: 'Delivered', 4: 'Cancelled',
-    'Processing': 'Processing', 'Pending': 'Pending', 'Shipped': 'Shipped',
-    'Delivered': 'Delivered', 'Cancelled': 'Cancelled'
-  };
-  return statusMap[status] || status || 'Unknown';
-};
-
-const getOrderStatusClass = (status) => {
-  const classMap = {
-    0: 'is-info', 1: 'is-warning', 2: 'is-primary', 3: 'is-success', 4: 'is-danger',
-    'Processing': 'is-info', 'Pending': 'is-warning', 'Shipped': 'is-primary',
-    'Delivered': 'is-success', 'Cancelled': 'is-danger'
-  };
-  return classMap[status] || 'is-light';
-};
-
-const getPaymentStatusText = (status) => {
-  const statusMap = {
-    0: 'Pending', 1: 'Completed', 2: 'Refunded', 3: 'Failed',
-    'Pending': 'Pending', 'Completed': 'Completed', 'Refunded': 'Refunded', 'Failed': 'Failed'
-  };
-  return statusMap[status] || status || 'Unknown';
-};
-
-const getPaymentStatusClass = (status) => {
-  const classMap = {
-    0: 'is-warning', 1: 'is-success', 2: 'is-info', 3: 'is-danger',
-    'Pending': 'is-warning', 'Completed': 'is-success', 'Refunded': 'is-info', 'Failed': 'is-danger'
-  };
-  return classMap[status] || 'is-light';
-};
+// Status utility functions are now imported from orderConstants
 
 // Lifecycle
 onMounted(() => {

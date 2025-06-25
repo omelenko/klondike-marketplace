@@ -124,8 +124,8 @@
                 <button
                   class="button is-danger is-small"
                   @click="$emit('delete', category)"
-                  :disabled="category.productCount > 0"
-                  title="Delete category">
+                  :disabled="!canDeleteCategory(category)"
+                  :title="getDeleteTooltip(category)">
                   <span class="icon is-small">
                     <i class="fas fa-trash"></i>
                   </span>
@@ -156,10 +156,14 @@
 </template>
 
 <script setup>
-defineProps({
+const props = defineProps({
   categories: {
     type: Array,
     required: true
+  },
+  allCategories: {
+    type: Array,
+    default: () => []
   },
   loading: {
     type: Boolean,
@@ -179,6 +183,33 @@ const getProductCountClass = (count) => {
   if (count < 5) return 'is-warning';
   if (count < 20) return 'is-info';
   return 'is-success';
+};
+
+// Check if category has children
+const hasChildren = (categoryId) => {
+  return props.allCategories.some(cat => cat.parentId === categoryId);
+};
+
+// Check if category can be deleted
+const canDeleteCategory = (category) => {
+  const hasProducts = (category.productCount || 0) > 0;
+  const hasChildCategories = hasChildren(category.id);
+  return !hasProducts && !hasChildCategories;
+};
+
+// Get tooltip text for delete button
+const getDeleteTooltip = (category) => {
+  const hasProducts = (category.productCount || 0) > 0;
+  const hasChildCategories = hasChildren(category.id);
+
+  if (hasProducts && hasChildCategories) {
+    return 'Cannot delete: category has products and subcategories';
+  } else if (hasProducts) {
+    return 'Cannot delete: category has products';
+  } else if (hasChildCategories) {
+    return 'Cannot delete: category has subcategories';
+  }
+  return 'Delete category';
 };
 </script>
 
