@@ -151,6 +151,12 @@ import OrderDetails from '@/admin/components/orders/OrderDetails.vue';
 import OrderItemsTable from '@/admin/components/orders/OrderItemsTable.vue';
 import OrderStatusUpdate from '@/admin/components/orders/OrderStatusUpdate.vue';
 import { ordersService } from '@/admin/services/orders';
+import {
+  getOrderStatusText,
+  getOrderStatusClass,
+  getPaymentStatusText,
+  getPaymentStatusClass
+} from '@/admin/utils/orderConstants';
 
 // Router
 const route = useRoute();
@@ -255,40 +261,7 @@ const formatTime = (dateString) => {
   });
 };
 
-// Status functions (matching backend enums)
-const getOrderStatusText = (status) => {
-  const statusMap = {
-    0: 'Processing', 1: 'Pending', 2: 'Shipped', 3: 'Delivered', 4: 'Cancelled',
-    'Processing': 'Processing', 'Pending': 'Pending', 'Shipped': 'Shipped', 
-    'Delivered': 'Delivered', 'Cancelled': 'Cancelled'
-  };
-  return statusMap[status] || status || 'Unknown';
-};
-
-const getOrderStatusClass = (status) => {
-  const classMap = {
-    0: 'is-info', 1: 'is-warning', 2: 'is-primary', 3: 'is-success', 4: 'is-danger',
-    'Processing': 'is-info', 'Pending': 'is-warning', 'Shipped': 'is-primary', 
-    'Delivered': 'is-success', 'Cancelled': 'is-danger'
-  };
-  return classMap[status] || 'is-light';
-};
-
-const getPaymentStatusText = (status) => {
-  const statusMap = {
-    0: 'Pending', 1: 'Completed', 2: 'Refunded', 3: 'Failed',
-    'Pending': 'Pending', 'Completed': 'Completed', 'Refunded': 'Refunded', 'Failed': 'Failed'
-  };
-  return statusMap[status] || status || 'Unknown';
-};
-
-const getPaymentStatusClass = (status) => {
-  const classMap = {
-    0: 'is-warning', 1: 'is-success', 2: 'is-info', 3: 'is-danger',
-    'Pending': 'is-warning', 'Completed': 'is-success', 'Refunded': 'is-info', 'Failed': 'is-danger'
-  };
-  return classMap[status] || 'is-light';
-};
+// Status utility functions are now imported from orderConstants
 
 // Lifecycle
 onMounted(() => {

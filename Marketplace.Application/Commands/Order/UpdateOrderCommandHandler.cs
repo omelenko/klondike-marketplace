@@ -13,18 +13,21 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Upd
 {
     private readonly INotificationRepository? _notificationRepository;
     private readonly IOrderRepository _repository;
+    private readonly IPaymentRepository _paymentRepository;
     private readonly IMapper _mapper;
     private readonly IEmailService? _emailService;
     private readonly IUserRepository _userRepository;
 
     public UpdateOrderCommandHandler(
         IOrderRepository repository,
+        IPaymentRepository paymentRepository,
         IMapper mapper,
         IUserRepository userRepository,
         INotificationRepository? notificationRepository = null,
         IEmailService? emailService = null)
     {
         _repository = repository;
+        _paymentRepository = paymentRepository;
         _mapper = mapper;
         _userRepository = userRepository;
         _notificationRepository = notificationRepository;
@@ -96,8 +99,23 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Upd
                 item.Status = command.Status.Value;
             }
 
-            // Note: PaymentStatus is handled through Payment entity, not Order
-            // Note: UpdatedAt is not available in Order entity
+            // Update payment status if provided
+            if (command.PaymentStatus.HasValue)
+            {
+                var payment = await _paymentRepository.GetByOrderIdAsync(command.Id, cancellationToken);
+                if (payment != null)
+                {
+                    payment.UpdateStatus(command.PaymentStatus.Value);
+                    payment.UpdatedAt = DateTime.UtcNow;
+                    await _paymentRepository.UpdateAsync(payment, cancellationToken);
+                }
+                else
+                {
+                    // If no payment exists, we could create one or log this situation
+                    // For now, we'll just continue without error
+                    Console.WriteLine($"Warning: No payment found for order {command.Id} when trying to update payment status");
+                }
+            }
 
             await _repository.UpdateAsync(item, cancellationToken);
 

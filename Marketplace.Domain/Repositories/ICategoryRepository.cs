@@ -29,4 +29,8 @@ public interface ICategoryRepository : IRepository<Category>
 
     // Метод для отримання повної ієрархії категорії (Parent > Child)
     Task<string> GetCategoryHierarchyAsync(Guid categoryId, CancellationToken cancellationToken = default);
+
+    // Методи для перевірки зв'язків перед видаленням
+    Task<bool> HasSubcategoriesAsync(Guid categoryId, CancellationToken cancellationToken = default);
+    Task<bool> HasProductsAsync(Guid categoryId, CancellationToken cancellationToken = default);
 }

@@ -233,6 +233,23 @@ public class ProductRepository : Repository<Product>, IProductRepository
         };
     }
 
+    public async Task<int> BulkUpdateCategoryAsync(Guid fromCategoryId, Guid toCategoryId, CancellationToken cancellationToken = default)
+    {
+        var products = await _dbSet
+            .Where(p => p.CategoryId == fromCategoryId)
+            .ToListAsync(cancellationToken);
+
+        int updatedCount = 0;
+        foreach (var product in products)
+        {
+            product.UpdateCategoryId(toCategoryId);
+            updatedCount++;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return updatedCount;
+    }
+
     private string NormalizePropertyName(string propertyName)
     {
         // Простий метод нормалізації назви властивості

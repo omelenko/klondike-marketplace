@@ -87,18 +87,61 @@ public class AdminOrderController : BasicApiController
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateOrder(
         [FromRoute] Guid id,
-        [FromBody] UpdateOrderRequest request,
+        [FromBody] UpdateOrderWithItemsRequest request,
         CancellationToken cancellationToken)
     {
-        var command = new UpdateOrderCommand
+        // Add detailed logging
+        Console.WriteLine($"UpdateOrder called with id: {id}");
+        Console.WriteLine($"Request data: Status='{request.Status}', PaymentStatus='{request.PaymentStatus}', Items count={request.Items?.Count ?? 0}");
+
+        // Parse and validate Status
+        OrderStatus? status = null;
+        if (!string.IsNullOrEmpty(request.Status))
+        {
+            if (Enum.TryParse<OrderStatus>(request.Status, out var parsedStatus))
+            {
+                status = parsedStatus;
+                Console.WriteLine($"Successfully parsed Status: {status}");
+            }
+            else
+            {
+                Console.WriteLine($"Failed to parse Status: '{request.Status}'. Valid values: {string.Join(", ", Enum.GetNames<OrderStatus>())}");
+                return BadRequest(ApiResponse.Failure($"Invalid order status: {request.Status}"));
+            }
+        }
+
+        // Parse and validate PaymentStatus
+        PaymentStatus? paymentStatus = null;
+        if (!string.IsNullOrEmpty(request.PaymentStatus))
+        {
+            if (Enum.TryParse<PaymentStatus>(request.PaymentStatus, out var parsedPaymentStatus))
+            {
+                paymentStatus = parsedPaymentStatus;
+                Console.WriteLine($"Successfully parsed PaymentStatus: {paymentStatus}");
+            }
+            else
+            {
+                Console.WriteLine($"Failed to parse PaymentStatus: '{request.PaymentStatus}'. Valid values: {string.Join(", ", Enum.GetNames<PaymentStatus>())}");
+                return BadRequest(ApiResponse.Failure($"Invalid payment status: {request.PaymentStatus}"));
+            }
+        }
+
+        var command = new UpdateOrderWithItemsCommand
         {
             Id = id,
-            Status = !string.IsNullOrEmpty(request.Status) && Enum.TryParse<OrderStatus>(request.Status, out var status) ? status : null,
-            PaymentStatus = !string.IsNullOrEmpty(request.PaymentStatus) && Enum.TryParse<PaymentStatus>(request.PaymentStatus, out var paymentStatus) ? paymentStatus : null,
+            Status = status,
+            PaymentStatus = paymentStatus,
             ShippingAddress = request.ShippingAddress,
             TrackingNumber = request.TrackingNumber,
             ShippingMethod = request.ShippingMethod,
-            Notes = request.Notes
+            Notes = request.Notes,
+            Items = request.Items?.Select(item => new UpdateOrderItemDto
+            {
+                Id = item.Id,
+                Quantity = item.Quantity,
+                PriceAmount = item.PriceAmount,
+                PriceCurrency = item.PriceCurrency
+            }).ToList()
         };
 
         var response = await _mediator.Send(command, cancellationToken);
@@ -118,6 +161,42 @@ public class AdminOrderController : BasicApiController
         {
             Id = id,
             Status = !string.IsNullOrEmpty(request.Status) && Enum.TryParse<OrderStatus>(request.Status, out var status) ? status : null
+        };
+
+        var response = await _mediator.Send(command, cancellationToken);
+
+        return response.Success
+            ? Ok(ApiResponse.SuccessResponse(response.Message))
+            : BadRequest(ApiResponse.Failure(response.Message));
+    }
+
+    [HttpPatch("{id}/payment-status")]
+    public async Task<IActionResult> UpdatePaymentStatus(
+        [FromRoute] Guid id,
+        [FromBody] UpdatePaymentStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        // Add detailed logging
+        Console.WriteLine($"UpdatePaymentStatus called with id: {id}, paymentStatus: '{request.PaymentStatus}'");
+
+        if (string.IsNullOrEmpty(request.PaymentStatus))
+        {
+            Console.WriteLine("PaymentStatus is null or empty");
+            return BadRequest(ApiResponse.Failure("Payment status is required"));
+        }
+
+        if (!Enum.TryParse<PaymentStatus>(request.PaymentStatus, out var paymentStatus))
+        {
+            Console.WriteLine($"Failed to parse PaymentStatus: '{request.PaymentStatus}'. Valid values: {string.Join(", ", Enum.GetNames<PaymentStatus>())}");
+            return BadRequest(ApiResponse.Failure($"Invalid payment status: {request.PaymentStatus}"));
+        }
+
+        Console.WriteLine($"Successfully parsed PaymentStatus: {paymentStatus}");
+
+        var command = new UpdateOrderCommand
+        {
+            Id = id,
+            PaymentStatus = paymentStatus
         };
 
         var response = await _mediator.Send(command, cancellationToken);

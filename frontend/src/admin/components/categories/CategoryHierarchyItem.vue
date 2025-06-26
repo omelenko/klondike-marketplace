@@ -87,8 +87,8 @@
                 <button
                   class="button is-danger is-small"
                   @click="$emit('delete', category)"
-                  title="Delete category"
-                  :disabled="category.productCount > 0">
+                  :title="getDeleteTooltip(category)"
+                  :disabled="!canDeleteCategory(category)">
                   <span class="icon is-small">
                     <i class="fas fa-trash"></i>
                   </span>
@@ -165,6 +165,28 @@ const getProductCountClass = (count) => {
 const truncateText = (text, maxLength) => {
   if (!text) return '';
   return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
+};
+
+// Check if category can be deleted
+const canDeleteCategory = (category) => {
+  const hasProducts = (category.productCount || 0) > 0;
+  const hasChildCategories = hasChildren.value;
+  return !hasProducts && !hasChildCategories;
+};
+
+// Get tooltip text for delete button
+const getDeleteTooltip = (category) => {
+  const hasProducts = (category.productCount || 0) > 0;
+  const hasChildCategories = hasChildren.value;
+
+  if (hasProducts && hasChildCategories) {
+    return 'Cannot delete: category has products and subcategories';
+  } else if (hasProducts) {
+    return 'Cannot delete: category has products';
+  } else if (hasChildCategories) {
+    return 'Cannot delete: category has subcategories';
+  }
+  return 'Delete category';
 };
 </script>
 

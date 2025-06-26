@@ -1,13 +1,13 @@
 <template>
   <div class="categories-page">
     <!-- Header -->
-    <div class="page-header">
+    <div class="admin-page-header">
       <div class="level">
         <div class="level-left">
           <div class="level-item">
             <div>
-              <h1 class="title is-4">Categories Management</h1>
-              <p class="subtitle is-6">Manage category hierarchy and product organization</p>
+              <h1 class="admin-page-title">Categories Management</h1>
+              <p class="admin-page-subtitle">Manage category hierarchy and product organization</p>
             </div>
           </div>
         </div>
@@ -220,7 +220,6 @@
                   <select v-model="sortBy">
                     <option value="name">Name</option>
                     <option value="productCount">Product Count</option>
-                    <option value="createdAt">Created Date</option>
                   </select>
                 </div>
               </div>
@@ -307,6 +306,7 @@
       <div v-else>
         <CategoryTable
           :categories="categories"
+          :all-categories="allCategories"
           :loading="loading"
           @edit="editCategory"
           @delete="confirmDelete"
@@ -480,8 +480,14 @@ const allCategories = ref([]);
 // Fetch all categories for dropdown and other operations
 const fetchAllCategories = async () => {
   try {
-    const response = await categoriesService.getAll({ pageSize: 1000 });
+    const response = await categoriesService.getAll({ pageSize: 10000 }); // Increase limit
     allCategories.value = response.data || [];
+    console.log('📊 Fetched all categories:', allCategories.value.length);
+    console.log('📊 Category hierarchy structure:', allCategories.value.map(cat => ({
+      id: cat.id,
+      name: cat.name,
+      parentId: cat.parentId
+    })));
   } catch (err) {
     console.error('Error fetching all categories:', err);
   }
@@ -545,11 +551,19 @@ const fetchCategories = async () => {
       const selectedRootId = filters.value.parentId;
       const descendantIds = new Set();
 
-      // Get all descendants of the selected root category
+      console.log('🔍 Filtering by root category:', selectedRootId);
+      console.log('📊 All categories available:', allCategories.value.length);
+      console.log('📊 Categories before filter:', categoriesData.length);
+
+      // Get all descendants of the selected root category using allCategories
       const addDescendants = (parentId) => {
-        categoriesData.forEach(cat => {
-          if (cat.parentId === parentId && !descendantIds.has(cat.id)) {
+        const children = allCategories.value.filter(cat => cat.parentId === parentId);
+        console.log(`🔍 Found ${children.length} children for parent ${parentId}`);
+
+        children.forEach(cat => {
+          if (!descendantIds.has(cat.id)) {
             descendantIds.add(cat.id);
+            console.log(`➕ Added descendant: ${cat.name} (${cat.id})`);
             addDescendants(cat.id); // Recursively add children
           }
         });
@@ -557,10 +571,17 @@ const fetchCategories = async () => {
 
       // Add the root category itself and all its descendants
       descendantIds.add(selectedRootId);
+      console.log(`➕ Added root category: ${selectedRootId}`);
       addDescendants(selectedRootId);
+
+      console.log('📊 Total descendant IDs:', descendantIds.size);
+      console.log('📊 Descendant IDs:', Array.from(descendantIds));
 
       // Filter to show only categories that belong to this root
       categoriesData = categoriesData.filter(cat => descendantIds.has(cat.id));
+
+      console.log('📊 Categories after filter:', categoriesData.length);
+      console.log('📊 Filtered categories:', categoriesData.map(cat => `${cat.name} (${cat.id})`));
     }
 
     // Apply frontend filters
@@ -789,7 +810,14 @@ const handleDelete = async () => {
     console.log('Categories refreshed after delete');
   } catch (err) {
     console.error('Error deleting category:', err);
-    error.value = `Failed to delete category: ${err.message || 'Please try again.'}`;
+    closeDeleteDialog();
+
+    // Обробляємо специфічні помилки від сервера
+    if (err.response && err.response.data && err.response.data.message) {
+      error.value = err.response.data.message;
+    } else {
+      error.value = `Failed to delete category: ${err.message || 'Please try again.'}`;
+    }
   }
 };
 

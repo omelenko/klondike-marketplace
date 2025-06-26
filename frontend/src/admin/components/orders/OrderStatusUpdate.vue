@@ -137,6 +137,15 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue';
+import { eventBus, EVENTS, updateFlags } from '@/admin/utils/eventBus';
+import {
+  ORDER_STATUS_OPTIONS,
+  PAYMENT_STATUS_OPTIONS,
+  getOrderStatusText,
+  getOrderStatusClass,
+  getPaymentStatusText,
+  getPaymentStatusClass
+} from '@/admin/utils/orderConstants';
 
 // Props
 const props = defineProps({
@@ -177,21 +186,9 @@ const showModal = ref(false);
 const localOrderStatus = ref(props.currentOrderStatus);
 const localPaymentStatus = ref(props.currentPaymentStatus);
 
-// Status options (matching backend enums)
-const orderStatusOptions = [
-  { value: 0, label: 'Processing' },
-  { value: 1, label: 'Pending' },
-  { value: 2, label: 'Shipped' },
-  { value: 3, label: 'Delivered' },
-  { value: 4, label: 'Cancelled' }
-];
-
-const paymentStatusOptions = [
-  { value: 0, label: 'Pending' },
-  { value: 1, label: 'Completed' },
-  { value: 2, label: 'Refunded' },
-  { value: 3, label: 'Failed' }
-];
+// Use standardized status options from constants
+const orderStatusOptions = ORDER_STATUS_OPTIONS;
+const paymentStatusOptions = PAYMENT_STATUS_OPTIONS;
 
 // Computed properties
 const hasChanges = computed(() => {
@@ -219,10 +216,28 @@ const saveChanges = async () => {
     // Emit both status updates if they changed
     if (localOrderStatus.value !== props.currentOrderStatus) {
       emit('update-order-status', props.orderId, localOrderStatus.value);
+      // Also emit global event
+      eventBus.emit(EVENTS.ORDER_UPDATED, {
+        orderId: props.orderId,
+        type: 'order_status',
+        newValue: localOrderStatus.value
+      });
     }
 
     if (localPaymentStatus.value !== props.currentPaymentStatus) {
       emit('update-payment-status', props.orderId, localPaymentStatus.value);
+      // Also emit global event
+      eventBus.emit(EVENTS.ORDER_UPDATED, {
+        orderId: props.orderId,
+        type: 'payment_status',
+        newValue: localPaymentStatus.value
+      });
+    }
+
+    // Mark orders for refresh if any status was changed
+    if (localOrderStatus.value !== props.currentOrderStatus ||
+        localPaymentStatus.value !== props.currentPaymentStatus) {
+      updateFlags.markOrdersForRefresh();
     }
 
     // Close modal after successful update
@@ -232,40 +247,7 @@ const saveChanges = async () => {
   }
 };
 
-// Status utility functions
-const getOrderStatusText = (status) => {
-  const statusMap = {
-    0: 'Processing', 1: 'Pending', 2: 'Shipped', 3: 'Delivered', 4: 'Cancelled',
-    'Processing': 'Processing', 'Pending': 'Pending', 'Shipped': 'Shipped', 
-    'Delivered': 'Delivered', 'Cancelled': 'Cancelled'
-  };
-  return statusMap[status] || status || 'Unknown';
-};
-
-const getOrderStatusClass = (status) => {
-  const classMap = {
-    0: 'is-info', 1: 'is-warning', 2: 'is-primary', 3: 'is-success', 4: 'is-danger',
-    'Processing': 'is-info', 'Pending': 'is-warning', 'Shipped': 'is-primary', 
-    'Delivered': 'is-success', 'Cancelled': 'is-danger'
-  };
-  return classMap[status] || 'is-light';
-};
-
-const getPaymentStatusText = (status) => {
-  const statusMap = {
-    0: 'Pending', 1: 'Completed', 2: 'Refunded', 3: 'Failed',
-    'Pending': 'Pending', 'Completed': 'Completed', 'Refunded': 'Refunded', 'Failed': 'Failed'
-  };
-  return statusMap[status] || status || 'Unknown';
-};
-
-const getPaymentStatusClass = (status) => {
-  const classMap = {
-    0: 'is-warning', 1: 'is-success', 2: 'is-info', 3: 'is-danger',
-    'Pending': 'is-warning', 'Completed': 'is-success', 'Refunded': 'is-info', 'Failed': 'is-danger'
-  };
-  return classMap[status] || 'is-light';
-};
+// Status utility functions are now imported from orderConstants
 
 const getTimelineMarkerClass = (type) => {
   const classMap = {

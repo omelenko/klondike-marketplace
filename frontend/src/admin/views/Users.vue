@@ -1,17 +1,19 @@
 <template>
   <div class="admin-users">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Users</h1>
+    <div class="admin-page-header">
+      <div class="level">
+        <div class="level-left">
+          <div class="level-item">
+            <h1 class="admin-page-title">Users</h1>
+          </div>
         </div>
-      </div>
-      <div class="level-right">
-        <div class="level-item">
-          <button class="button is-primary" @click="openAddUserModal">
-            <span class="icon"><i class="fas fa-plus"></i></span>
-            <span>Add User</span>
-          </button>
+        <div class="level-right">
+          <div class="level-item">
+            <button class="admin-button admin-button-primary" @click="openAddUserModal">
+              <span class="icon"><i class="fas fa-plus"></i></span>
+              <span>Add User</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

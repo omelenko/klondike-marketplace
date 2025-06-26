@@ -12,7 +12,7 @@
     <div class="box">
       <div class="field has-addons">
         <div class="control is-expanded">
-          <input class="input" type="text" placeholder="Search applications..." v-model="searchQuery">
+          <input class="input" type="text" placeholder="Search by username, email, or company info..." v-model="searchQuery">
         </div>
         <div class="control">
           <button class="button is-info" @click="searchApplications">

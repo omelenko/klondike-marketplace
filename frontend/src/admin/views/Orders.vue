@@ -1,9 +1,11 @@
 <template>
   <div class="admin-orders">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Orders</h1>
+    <div class="admin-page-header">
+      <div class="level">
+        <div class="level-left">
+          <div class="level-item">
+            <h1 class="admin-page-title">Orders</h1>
+          </div>
         </div>
       </div>
     </div>
@@ -45,6 +47,7 @@
       <div class="card-content">
         <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
           <order-table
+            v-memo="[items, loading, currentPage, totalItems]"
             :orders="items"
             :loading="loading"
             @view="viewOrderDetails"
@@ -72,7 +75,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted, onActivated, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import OrderTable from '@/admin/components/orders/OrderTable.vue';
@@ -80,6 +83,7 @@ import OrderDetailsModal from '@/admin/components/orders/OrderDetailsModal.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import { ordersService } from '@/admin/services/orders';
 import { useAdminSearch } from '@/composables/useAdminSearch';
+import { eventBus, EVENTS, updateFlags } from '@/admin/utils/eventBus';
 
 // Router
 const router = useRouter();
@@ -297,6 +301,53 @@ const getPaymentStatusClass = (status) => {
   };
   return classMap[status] || 'is-light';
 };
+
+// Event bus listeners
+let unsubscribeOrderUpdated;
+let unsubscribeOrderStatusChanged;
+
+// Lifecycle hooks
+onMounted(() => {
+  // Subscribe to order update events
+  unsubscribeOrderUpdated = eventBus.on(EVENTS.ORDER_UPDATED, () => {
+    console.log('Order updated event received, refreshing orders list');
+    fetchData(currentPage.value);
+  });
+
+  unsubscribeOrderStatusChanged = eventBus.on(EVENTS.ORDER_STATUS_CHANGED, () => {
+    console.log('Order status changed event received, refreshing orders list');
+    fetchData(currentPage.value);
+  });
+
+  // Check if orders need to be refreshed due to persistent flag
+  if (updateFlags.shouldRefreshOrders()) {
+    console.log('Orders marked for refresh, refreshing data');
+    fetchData(1); // Reset to first page
+    updateFlags.clearOrdersRefreshFlag();
+  }
+});
+
+onActivated(() => {
+  // This hook is called when the component is activated (when navigating back to this page)
+  console.log('Orders page activated, checking for updates');
+
+  // Check if orders need to be refreshed
+  if (updateFlags.shouldRefreshOrders()) {
+    console.log('Orders marked for refresh on activation, refreshing data');
+    fetchData(currentPage.value);
+    updateFlags.clearOrdersRefreshFlag();
+  }
+});
+
+onUnmounted(() => {
+  // Clean up event listeners
+  if (unsubscribeOrderUpdated) {
+    unsubscribeOrderUpdated();
+  }
+  if (unsubscribeOrderStatusChanged) {
+    unsubscribeOrderStatusChanged();
+  }
+});
 </script>
 
 <style scoped>

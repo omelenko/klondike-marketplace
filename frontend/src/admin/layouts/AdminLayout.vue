@@ -13,7 +13,7 @@
       <div class="column is-three-quarters main-content">
         <admin-header @toggle-sidebar="toggleSidebar" />
         <section class="section">
-          <div class="container is-fluid">
+          <div class="container is-fluid admin-page-container">
             <error-boundary>
               <router-view v-slot="{ Component }">
                 <transition name="fade" mode="out-in" @before-leave="beforeRouteChange" @after-enter="afterRouteChange">

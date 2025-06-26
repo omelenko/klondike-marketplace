@@ -8,6 +8,10 @@ import { ref, reactive, computed, watch } from 'vue';
  * @param {number} options.debounceTime - Час затримки для дебаунсу (мс)
  * @param {number} options.defaultPageSize - Розмір сторінки за замовчуванням
  * @param {boolean} options.clientSideSearch - Чи виконувати пошук на клієнті
+ * @param {boolean} options.enableVirtualScrolling - Увімкнути віртуальний скролінг
+ * @param {number} options.virtualScrollThreshold - Поріг для віртуального скролінгу
+ * @param {boolean} options.enableInfiniteScroll - Увімкнути нескінченний скролінг
+ * @param {boolean} options.enableOptimisticUpdates - Увімкнути оптимістичні оновлення
  */
 export function useAdminSearch(options = {}) {
   const {
@@ -15,7 +19,11 @@ export function useAdminSearch(options = {}) {
     defaultFilters = {},
     debounceTime = 300,
     defaultPageSize = 15,
-    clientSideSearch = false
+    clientSideSearch = false,
+    enableVirtualScrolling = false,
+    virtualScrollThreshold = 100,
+    enableInfiniteScroll = false,
+    enableOptimisticUpdates = false
   } = options;
 
   // Стан даних
@@ -23,12 +31,20 @@ export function useAdminSearch(options = {}) {
   const loading = ref(false);
   const error = ref(null);
   const isFirstLoad = ref(true);
+  const lastFetchTime = ref(0);
+  const requestId = ref(0);
 
   // Пагінація
   const currentPage = ref(1);
   const totalPages = ref(1);
   const totalItems = ref(0);
   const pageSize = ref(defaultPageSize);
+
+  // Продуктивність
+  const isLoadingMore = ref(false); // Для нескінченного скролінгу
+  const allItemsLoaded = ref(false); // Чи всі елементи завантажені
+  const optimisticUpdates = ref(new Map()); // Оптимістичні оновлення
+  const pendingRequests = ref(new Set()); // Відстеження запитів що виконуються
 
   // Фільтри
   const filters = reactive({
@@ -57,12 +73,46 @@ export function useAdminSearch(options = {}) {
   });
 
   // Функція для отримання даних
-  const fetchData = async (page = 1) => {
-    if (isFirstLoad.value || currentPage.value !== page) {
-      loading.value = true;
+  const fetchData = async (page = 1, options = {}) => {
+    const {
+      append = false, // Для нескінченного скролінгу
+      force = false,  // Примусове оновлення
+      silent = false  // Тихе оновлення без індикатора
+    } = options;
+
+    // Генеруємо унікальний ID запиту
+    const currentRequestId = ++requestId.value;
+
+    // Перевіряємо чи не дублюємо запит
+    const requestKey = `${page}-${JSON.stringify(activeFilters.value)}`;
+    if (pendingRequests.value.has(requestKey) && !force) {
+      console.log('🔄 Duplicate request prevented:', requestKey);
+      return;
     }
 
-    currentPage.value = page;
+    // Перевіряємо кеш (якщо не примусове оновлення)
+    const cacheKey = `${page}-${JSON.stringify(activeFilters.value)}-${sortBy.value}-${sortOrder.value}`;
+    const now = Date.now();
+    const cacheTimeout = 30000; // 30 секунд
+
+    if (!force && lastFetchTime.value && (now - lastFetchTime.value) < cacheTimeout) {
+      console.log('📦 Using cached data');
+      return;
+    }
+
+    pendingRequests.value.add(requestKey);
+
+    if (!silent) {
+      if (append) {
+        isLoadingMore.value = true;
+      } else if (isFirstLoad.value || currentPage.value !== page) {
+        loading.value = true;
+      }
+    }
+
+    if (!append) {
+      currentPage.value = page;
+    }
     error.value = null;
 
     try {
@@ -139,7 +189,13 @@ export function useAdminSearch(options = {}) {
       console.log('Fetching data with params:', apiParams);
 
       const response = await fetchFunction(apiParams);
-      
+
+      // Перевіряємо чи запит ще актуальний
+      if (currentRequestId !== requestId.value) {
+        console.log('🚫 Request outdated, ignoring response');
+        return;
+      }
+
       // Обробка відповіді
       let processedItems = [];
       let paginationData = {};
@@ -308,10 +364,64 @@ export function useAdminSearch(options = {}) {
       totalItems.value = 0;
     } finally {
       loading.value = false;
+      isLoadingMore.value = false;
+      pendingRequests.value.delete(requestKey);
+
       if (isFirstLoad.value) {
         isFirstLoad.value = false;
       }
     }
+  };
+
+  // Функція для застосування оптимістичних оновлень
+  const applyOptimisticUpdates = (items) => {
+    if (!enableOptimisticUpdates || optimisticUpdates.value.size === 0) {
+      return items;
+    }
+
+    return items.map(item => {
+      const update = optimisticUpdates.value.get(item.id);
+      return update ? { ...item, ...update } : item;
+    });
+  };
+
+  // Функція для додавання оптимістичного оновлення
+  const addOptimisticUpdate = (id, updates) => {
+    if (!enableOptimisticUpdates) return;
+
+    optimisticUpdates.value.set(id, updates);
+
+    // Автоматично видаляємо через 30 секунд
+    setTimeout(() => {
+      optimisticUpdates.value.delete(id);
+    }, 30000);
+  };
+
+  // Функція для видалення оптимістичного оновлення
+  const removeOptimisticUpdate = (id) => {
+    optimisticUpdates.value.delete(id);
+  };
+
+  // Функція для завантаження наступної сторінки (нескінченний скролінг)
+  const loadMore = async () => {
+    if (!enableInfiniteScroll || isLoadingMore.value || allItemsLoaded.value) {
+      return;
+    }
+
+    const nextPage = currentPage.value + 1;
+    if (nextPage > totalPages.value) {
+      allItemsLoaded.value = true;
+      return;
+    }
+
+    await fetchData(nextPage, { append: true });
+  };
+
+  // Функція для примусового оновлення
+  const forceRefresh = async () => {
+    optimisticUpdates.value.clear();
+    allItemsLoaded.value = false;
+    await fetchData(1, { force: true });
   };
 
   // Функція пошуку в елементі (для клієнтського пошуку)
@@ -392,26 +502,32 @@ export function useAdminSearch(options = {}) {
     loading,
     error,
     isFirstLoad,
-    
+    isLoadingMore,
+    allItemsLoaded,
+
     // Пагінація
     currentPage,
     totalPages,
     totalItems,
     pageSize,
-    
+
     // Фільтри
     filters,
     hasFilters,
     activeFilters,
-    
+
     // Сортування
     sortBy,
     sortOrder,
-    
+
     // Методи
     fetchData,
     resetFilters,
     handlePageChange,
-    debouncedSearch
+    debouncedSearch,
+    loadMore,
+    forceRefresh,
+    addOptimisticUpdate,
+    removeOptimisticUpdate
   };
 }

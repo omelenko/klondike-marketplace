@@ -50,13 +50,14 @@ export const ROLE_KEY_TO_NUMBER = {
 };
 
 // Порядок сортування ролей (менше значення = вищий пріоритет)
+// Admin-Moderator-Seller Owner-Seller-Buyer
 export const ROLE_ORDER = {
   [ROLE_KEYS.ADMIN]: 1,
   [ROLE_KEYS.MODERATOR]: 2,
-  [ROLE_KEYS.SELLER]: 3,
-  [ROLE_KEYS.SELLER_OWNER]: 3, // Однаковий пріоритет із Seller
-  [ROLE_KEYS.BUYER]: 4,
-  'unknown': 5
+  [ROLE_KEYS.SELLER_OWNER]: 3,
+  [ROLE_KEYS.SELLER]: 4,
+  [ROLE_KEYS.BUYER]: 5,
+  'unknown': 6
 };
 
 // CSS-класи для відображення ролей

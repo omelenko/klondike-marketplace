@@ -32,6 +32,7 @@ const AdminCategories = () => import('../admin/views/Categories.vue');
 const AdminCategoryView = () => import('../admin/views/CategoryView.vue');
 const AdminCategoryCreate = () => import('../admin/views/CategoryCreate.vue');
 const AdminCategoryEdit = () => import('../admin/views/CategoryEdit.vue');
+const AdminCategoryTestPage = () => import('../admin/views/CategoryTestPage.vue');
 
 // Admin Orders
 const AdminOrders = () => import('../admin/views/orders/OrderList.vue');
@@ -138,6 +139,11 @@ const routes = [
         path: 'categories/:id/edit',
         name: 'AdminCategoryEdit',
         component: AdminCategoryEdit
+      },
+      {
+        path: 'categories/test',
+        name: 'AdminCategoryTestPage',
+        component: AdminCategoryTestPage
       },
       {
         path: 'orders',

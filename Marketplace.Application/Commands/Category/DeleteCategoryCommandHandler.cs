@@ -18,6 +18,20 @@ public class DeleteCategoryCommandHandler : IRequestHandler<DeleteCategoryComman
         if (item == null)
             return false;
 
+        // Перевіряємо чи є підкатегорії
+        var hasSubcategories = await _repository.HasSubcategoriesAsync(request.Id, cancellationToken);
+        if (hasSubcategories)
+        {
+            throw new InvalidOperationException("Неможливо видалити категорію, оскільки вона містить підкатегорії. Спочатку видаліть або перемістіть всі підкатегорії.");
+        }
+
+        // Перевіряємо чи є продукти
+        var hasProducts = await _repository.HasProductsAsync(request.Id, cancellationToken);
+        if (hasProducts)
+        {
+            throw new InvalidOperationException("Неможливо видалити категорію, оскільки вона містить продукти. Спочатку перемістіть або видаліть всі продукти з цієї категорії.");
+        }
+
         await _repository.DeleteAsync(item.Id, cancellationToken);
         return true;
     }

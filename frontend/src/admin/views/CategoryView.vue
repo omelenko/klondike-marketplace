@@ -214,8 +214,31 @@
           </div>
 
           <!-- Products Table -->
-          <div v-else class="table-container">
-            <table class="table is-fullwidth is-striped is-hoverable">
+          <div v-else>
+            <!-- Bulk Actions -->
+            <div class="level mb-4">
+              <div class="level-left">
+                <div class="level-item">
+                  <p class="subtitle is-6">{{ products.length }} products in this category</p>
+                </div>
+              </div>
+              <div class="level-right">
+                <div class="level-item">
+                  <button
+                    class="button is-warning"
+                    @click="showBulkUpdateModal = true"
+                    :disabled="products.length === 0">
+                    <span class="icon">
+                      <i class="fas fa-exchange-alt"></i>
+                    </span>
+                    <span>Move All Products</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-container">
+              <table class="table is-fullwidth is-striped is-hoverable">
               <thead>
                 <tr class="has-background-light">
                   <th class="has-text-weight-bold has-text-dark">Product</th>
@@ -280,6 +303,7 @@
                 </tr>
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       </div>
@@ -303,6 +327,46 @@
       @confirm="handleDelete"
       @cancel="closeDeleteDialog"
     />
+
+    <!-- Bulk Update Modal -->
+    <div class="modal" :class="{ 'is-active': showBulkUpdateModal }">
+      <div class="modal-background" @click="closeBulkUpdateModal"></div>
+      <div class="modal-card">
+        <header class="modal-card-head">
+          <p class="modal-card-title">Move All Products to Another Category</p>
+          <button class="delete" @click="closeBulkUpdateModal"></button>
+        </header>
+        <section class="modal-card-body">
+          <div class="field">
+            <label class="label">Select Target Category</label>
+            <div class="control">
+              <div class="select is-fullwidth">
+                <select v-model="selectedTargetCategory">
+                  <option value="">Choose a category...</option>
+                  <option
+                    v-for="cat in availableCategories"
+                    :key="cat.id"
+                    :value="cat.id">
+                    {{ cat.name }}
+                  </option>
+                </select>
+              </div>
+            </div>
+            <p class="help">All {{ products.length }} products will be moved to the selected category.</p>
+          </div>
+        </section>
+        <footer class="modal-card-foot">
+          <button
+            class="button is-warning"
+            @click="handleBulkUpdate"
+            :disabled="!selectedTargetCategory || bulkUpdateLoading"
+            :class="{ 'is-loading': bulkUpdateLoading }">
+            Move Products
+          </button>
+          <button class="button" @click="closeBulkUpdateModal">Cancel</button>
+        </footer>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -329,12 +393,20 @@ const allCategories = ref([]);
 // UI state
 const showEditModal = ref(false);
 const showDeleteDialog = ref(false);
+const showBulkUpdateModal = ref(false);
+const selectedTargetCategory = ref('');
+const bulkUpdateLoading = ref(false);
 
 // Computed properties
 const parentCategoryName = computed(() => {
   if (!category.value?.parentId || !allCategories.value.length) return '';
   const parent = allCategories.value.find(cat => cat.id === category.value.parentId);
   return parent?.name || 'Unknown';
+});
+
+const availableCategories = computed(() => {
+  // Фільтруємо поточну категорію з списку доступних
+  return allCategories.value.filter(cat => cat.id !== category.value?.id);
 });
 
 // Methods
@@ -469,7 +541,56 @@ const handleDelete = async () => {
     router.push('/admin/categories');
   } catch (err) {
     console.error('Error deleting category:', err);
-    error.value = 'Failed to delete category. Please try again.';
+    closeDeleteDialog();
+
+    // Обробляємо специфічні помилки від сервера
+    if (err.response && err.response.data && err.response.data.message) {
+      error.value = err.response.data.message;
+    } else {
+      error.value = 'Failed to delete category. Please try again.';
+    }
+  }
+};
+
+// Bulk update handlers
+const closeBulkUpdateModal = () => {
+  showBulkUpdateModal.value = false;
+  selectedTargetCategory.value = '';
+};
+
+const handleBulkUpdate = async () => {
+  if (!selectedTargetCategory.value || !category.value?.id) return;
+
+  bulkUpdateLoading.value = true;
+  try {
+    const response = await categoriesService.bulkUpdateProductsCategory(
+      category.value.id,
+      selectedTargetCategory.value
+    );
+
+    closeBulkUpdateModal();
+
+    // Показуємо повідомлення про успіх
+    const targetCategoryName = availableCategories.value.find(
+      cat => cat.id === selectedTargetCategory.value
+    )?.name || 'selected category';
+
+    alert(`Successfully moved ${response.updatedCount} products to ${targetCategoryName}`);
+
+    // Оновлюємо список продуктів
+    await fetchProducts(category.value.id);
+
+  } catch (err) {
+    console.error('Error updating products category:', err);
+
+    // Обробляємо специфічні помилки від сервера
+    if (err.response && err.response.data && err.response.data.message) {
+      error.value = err.response.data.message;
+    } else {
+      error.value = 'Failed to move products. Please try again.';
+    }
+  } finally {
+    bulkUpdateLoading.value = false;
   }
 };
 

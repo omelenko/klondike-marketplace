@@ -30,4 +30,6 @@ public interface IProductRepository : IRepository<Product>
         int page = 1,
         int pageSize = 15,
         CancellationToken cancellationToken = default);
+
+    Task<int> BulkUpdateCategoryAsync(Guid fromCategoryId, Guid toCategoryId, CancellationToken cancellationToken = default);
 }
