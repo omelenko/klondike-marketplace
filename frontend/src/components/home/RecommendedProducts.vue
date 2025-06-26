@@ -1,6 +1,6 @@
 <template>
   <section class="recommended-products-section">
-    <h2 class="section-title">Рекомендації на основі ваших переглядів</h2>\
+    <h2 class="section-title">Рекомендації на основі ваших переглядів</h2>
     <div class="products-grid">
       <div v-for="product in products" :key="product.id" class="product-card">
         <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>

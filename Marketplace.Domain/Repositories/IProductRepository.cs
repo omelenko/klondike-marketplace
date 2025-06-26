@@ -5,6 +5,15 @@ namespace Marketplace.Domain.Repositories;
 
 public interface IProductRepository : IRepository<Product>
 {
+    Task<IEnumerable<Product>> GetAllAsync(
+        Expression<Func<Product, bool>>? filter = null,
+        string? orderBy = null,
+        string? status = null,
+        bool descending = false,
+        int? page = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default,
+        params Expression<Func<Product, object>>[] includes);
     Task<Product?> GetBySlugAsync(string Slug, CancellationToken cancellationToken, params Expression<Func<Product, object>>[] includes);
     Task<IEnumerable<Product>> GetProductsByCategoryAsync(Guid categoryId, CancellationToken cancellationToken, params Expression<Func<Product, object>>[] includes);
     Task<int> CountByCategoryAsync(Guid categoryId, CancellationToken cancellationToken);

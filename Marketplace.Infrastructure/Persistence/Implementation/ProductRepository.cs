@@ -1,8 +1,8 @@
-﻿using System.Linq.Expressions;
-using Marketplace.Domain.Entities;
+﻿using Marketplace.Domain.Entities;
 using Marketplace.Domain.Repositories;
 using Marketplace.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace Marketplace.Infrastructure.Persistence.Repositories;
 
@@ -15,6 +15,48 @@ public class ProductRepository : Repository<Product>, IProductRepository
     {
         _dbSet = context.Set<Product>();
         _context = context;
+    }
+
+    public virtual async Task<IEnumerable<Product>> GetAllAsync(
+        Expression<Func<Product, bool>>? filter = null,
+        string? orderBy = null,
+        string? status = null,
+        bool descending = false,
+        int? page = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default,
+        params Expression<Func<Product, object>>[] includes)
+    {
+        IQueryable<Product> query = _dbSet;
+
+        if (filter != null)
+        {
+            query = query.Where(filter);
+        }
+
+        foreach (var include in includes)
+        {
+            query = query.Include(include);
+        }
+
+        if (!string.IsNullOrEmpty(orderBy))
+        {
+            query = descending
+                ? query.OrderByDescending(e => EF.Property<object>(e, orderBy))
+                : query.OrderBy(e => EF.Property<object>(e, orderBy));
+        }
+
+        if (!string.IsNullOrEmpty(status))
+        {
+            query = status.All(char.IsDigit) ? query.Where(p => p.Status == (ProductStatus)Int32.Parse(status)) : query.Where(p => p.Status.ToString() == status);
+        }
+
+        if (page.HasValue && pageSize.HasValue)
+        {
+            query = query.Skip((page.Value - 1) * pageSize.Value).Take(pageSize.Value);
+        }
+
+        return await query.ToListAsync(cancellationToken);
     }
 
     public async Task ApproveAsync(Guid id, Guid userId, CancellationToken cancellationToken)

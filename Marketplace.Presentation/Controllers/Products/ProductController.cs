@@ -1,13 +1,7 @@
-﻿﻿using Marketplace.Application.Commands.Meta;
-using Marketplace.Application.Commands.Product;
-using Marketplace.Application.Commands.ProductImage;
-using Marketplace.Application.Queries.Product;
+﻿using Marketplace.Application.Queries.Product;
 using Marketplace.Application.Queries.ProductImage;
 using Marketplace.Application.Requests.Common;
-using Marketplace.Application.Responses;
-using Marketplace.Presentation.Responses;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marketplace.Presentation.Controllers.Products;
@@ -76,6 +70,18 @@ public class ProductController : BasicApiController
         var query = new GetProductImagesQuery(id);
         var response = await _mediator.Send(query, cancellationToken);
 
+        return Ok(response);
+    }
+
+    [HttpGet("filters/{categorySlug}")]
+    public async Task<IActionResult> GetFilters([FromRoute] string categorySlug, [FromRoute] string? status, CancellationToken cancellationToken)
+    {
+        var query = new GetProductFiltersQuery(categorySlug, status);
+        var response = await _mediator.Send(query, cancellationToken);
+        if (response == null || response.Count == 0)
+        {
+            return NotFound("No filters found for the specified category.");
+        }
         return Ok(response);
     }
 }

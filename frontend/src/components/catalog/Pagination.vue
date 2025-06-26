@@ -112,7 +112,7 @@ export default {
     goToPage(page) {
       if (page >= 1 && page <= this.totalPages && page !== this.currentPage) {
         this.$emit('page-changed', page);
-        console.log("emitted update:currentPage");
+        //console.log("emitted update:currentPage");
       }
     },
   },

@@ -1,5 +1,10 @@
 <template>
   <div class="filters-sidebar">
+    <!-- Loading message -->
+    <div v-if="!hasFilters" class="no-filters">
+      <p>Завантаження фільтрів...</p>
+    </div>
+
     <div v-for="(options, filterTitle) in filterList" :key="filterTitle" class="filter-group">
       <div class="filter-header" @click="toggleFilter(filterTitle)">
         <h3 class="filter-title">{{ filterTitle }}</h3>
@@ -49,17 +54,63 @@ export default {
       error: null,
     };
   },
+  computed: {
+    hasFilters() {
+      return this.filterList && typeof this.filterList === 'object' && Object.keys(this.filterList).length > 0;
+    }
+  },
+  watch: {
+    filterList: {
+      handler(newFilterList) {
+        if (newFilterList && typeof newFilterList === 'object') {
+          // Create new objects to ensure reactivity
+          const newOpenFilters = { ...this.openFilters };
+          const newSelectedFilters = { ...this.selectedFilters };
+          const newSearchTerms = { ...this.searchTerms };
+
+          Object.keys(newFilterList).forEach(filter => {
+            if (!newOpenFilters.hasOwnProperty(filter)) {
+              newOpenFilters[filter] = true;
+              newSelectedFilters[filter] = [];
+              newSearchTerms[filter] = '';
+            }
+          });
+
+          // Assign new objects to trigger reactivity
+          this.openFilters = newOpenFilters;
+          this.selectedFilters = newSelectedFilters;
+          this.searchTerms = newSearchTerms;
+        }
+      },
+      immediate: true,
+      deep: true
+    }
+  },
   created() {
     // Initialize open state for all filters (default to open)
-    Object.keys(this.filterList).forEach(filter => {
-      this.$set(this.openFilters, filter, true);
-      this.$set(this.selectedFilters, filter, []);
-      this.$set(this.searchTerms, filter, '');
-    });
+    if (this.filterList && typeof this.filterList === 'object') {
+      const openFilters = {};
+      const selectedFilters = {};
+      const searchTerms = {};
+
+      Object.keys(this.filterList).forEach(filter => {
+        openFilters[filter] = true;
+        selectedFilters[filter] = [];
+        searchTerms[filter] = '';
+      });
+
+      this.openFilters = openFilters;
+      this.selectedFilters = selectedFilters;
+      this.searchTerms = searchTerms;
+    }
   },
   methods: {
     toggleFilter(filter) {
-      this.$set(this.openFilters, filter, !this.openFilters[filter]);
+      // Create new object to ensure reactivity
+      this.openFilters = {
+        ...this.openFilters,
+        [filter]: !this.openFilters[filter]
+      };
     },
     
     isFilterOpen(filter) {
@@ -68,7 +119,7 @@ export default {
     
     shouldShowSearch(filter) {
       // Show search box for filters with many options (e.g., more than 5)
-      return Object.keys(this.filterList[filter] || {}).length > 5;
+      return Object.keys(this.filterList[filter] || {}).length > 10;
     },
     
     filterOptionsBySearch(options, filterTitle) {
@@ -91,14 +142,31 @@ export default {
     emitFilterChange() {
       // Create a clean object with only selected filters
       const activeFilters = {};
-      
+
       Object.entries(this.selectedFilters).forEach(([category, values]) => {
         if (values.length > 0) {
           activeFilters[category] = values;
         }
       });
-      
-      this.$emit('filter-change', activeFilters);
+
+      this.$emit('filter-changed', activeFilters);
+    },
+
+    clearAllFilters() {
+      // Очищаємо всі вибрані фільтри
+      const clearedFilters = {};
+      Object.keys(this.selectedFilters).forEach(filter => {
+        clearedFilters[filter] = [];
+      });
+      this.selectedFilters = clearedFilters;
+
+      // Емітимо зміни
+      this.emitFilterChange();
+    },
+
+    updateSelectedFilters(newFilters) {
+      // Оновлюємо вибрані фільтри з зовнішнього джерела
+      this.selectedFilters = { ...this.selectedFilters, ...newFilters };
     }
   }
 }
@@ -111,9 +179,24 @@ export default {
   font-family: Arial, sans-serif;
 }
 
+.no-filters {
+  padding: 20px;
+  text-align: center;
+  color: #666;
+}
+
+.no-filters small {
+  display: block;
+  margin-top: 10px;
+  font-size: 10px;
+  color: #999;
+  word-break: break-all;
+}
+
 .filter-group {
+  
   margin-bottom: 10px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 2px solid #ABAAAA;
   padding-bottom: 10px;
 }
 
@@ -176,6 +259,7 @@ export default {
 .option-count {
   color: #999;
   font-size: 12px;
+  margin-right: 20px;
 }
 
 .price-inputs {

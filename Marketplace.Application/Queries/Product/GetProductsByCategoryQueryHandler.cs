@@ -43,29 +43,27 @@ public class GetProductsByCategoryQueryHandler : IRequestHandler<GetProductsByCa
 
         // Отримання загальної кількості продуктів у цих категоріях
         var totalCountQuery = await _repository.GetAllAsync(
-            filter: p => categoryIds.Contains(p.CategoryId) &&
-            (p.Status == Domain.Entities.ProductStatus.Approved || p.IsApproved == true),
+            filter: p => categoryIds.Contains(p.CategoryId),
+            //&& (p.Status == Domain.Entities.ProductStatus.Approved || p.IsApproved == true),
             cancellationToken: cancellationToken);
         int total = totalCountQuery.Count();
 
         // Побудова фільтра
-        Expression<Func<Domain.Entities.Product, bool>> filter = p => categoryIds.Contains(p.CategoryId) &&
-                           (p.Status == Domain.Entities.ProductStatus.Approved ||
-                           p.IsApproved == true);
+        Expression<Func<Domain.Entities.Product, bool>> filter = p => categoryIds.Contains(p.CategoryId);
         if (!string.IsNullOrEmpty(request.Filter))
         {
             filter = p => categoryIds.Contains(p.CategoryId) &&
                           (p.Name.Contains(request.Filter) ||
                            p.Description.Contains(request.Filter) ||
-                           p.Slug.Value.Contains(request.Filter)) &&
-                           (p.Status == Domain.Entities.ProductStatus.Approved ||
-                           p.IsApproved == true);
+                           p.Slug.Value.Contains(request.Filter));
+            //&& (p.Status == Domain.Entities.ProductStatus.Approved || p.IsApproved == true);
         }
 
         // Отримання пагінованих даних
         var products = await _repository.GetAllAsync(
             filter: filter,
             orderBy: request.OrderBy,
+            status: request.Status,
             descending: request.Descending,
             page: request.Page,
             pageSize: request.PageSize,
