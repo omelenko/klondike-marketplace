@@ -1,10 +1,10 @@
 <template>
   <section class="catalog-section">
       <div class="products-grid">
-        <div v-for="product in products"  :key="product.id" class="product-card">
+        <div v-for="product in products"  :key="product.id" class="product-card" @click="goToProduct(product.slug)">
           <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
           <div class="product-image">
-            <img :src="product.image" :alt="product.name" />
+            <img :src="product.image || placeholderImage" :alt="product.name" />
           </div>
           <div class="product-info">
             <h3 class="product-name">{{ product.name }}</h3>
@@ -24,13 +24,13 @@
           </div>
           <div class="product-actions">
             <button class="wishlist-btn"
-                    @click="addToWishlist(product.id)">
+                    @click.stop="addToWishlist(product.id)">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
               </svg>
             </button>
             <button class="cart-btn"
-                    @click="addToCart(product.id)">
+                    @click.stop="addToCart(product.id)">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="9" cy="21" r="1"></circle>
                 <circle cx="20" cy="21" r="1"></circle>
@@ -54,6 +54,11 @@ export default {
       default: () => [],
     }
   },
+  data() {
+    return {
+      placeholderImage: '/placeholder-product.svg'
+    }
+  },
   methods: {
     async addToCart(productId)
     {
@@ -62,6 +67,9 @@ export default {
     async addToWishlist(productId)
     {
         await wishlistService.addToWishlist(productId);
+    },
+    goToProduct(slug) {
+      this.$router.push(`/product/${slug}`);
     }
   }
 }
@@ -88,6 +96,8 @@ export default {
   background: white;
   border: solid #ABAAAA 2px;
   border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
   padding: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   display: flex;

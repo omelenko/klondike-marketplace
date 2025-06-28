@@ -2,9 +2,12 @@
   <div class="electronics-page">
     <!-- Breadcrumbs -->
     <div class="breadcrumbs">
-      <span class="fas fa-house"></span> / 
-      <a v-for="parent in categoryParents" :key="parent.id" href="/catalog/{{ parent.slug }}">{{ parent.name }} / 
-      </a> <span v-if="categoryName">{{ categoryName }}</span>
+      <span class="fas fa-house"></span> 
+      <span class="separator">/</span> 
+      <span v-for="parent in categoryParents" :key="parent.id" >{{ parent.name }}
+      <span class="separator">/</span> 
+      </span>
+      <span v-if="categoryName">{{ categoryName }}</span>
     </div>
     
     <!-- Page Header -->
@@ -131,7 +134,7 @@ export default
       itemsPerPage: 24,
       totalCount: 0,
       filteredCount: 0, // Кількість відфільтрованих продуктів
-      categorySlug: this.$route.params.value,
+      categorySlug: this.$route.params.slug,
       categoryName: '',
       parent: '',
       error: null,
@@ -437,7 +440,7 @@ export default
   margin-bottom: 15px;
   padding: 10px;
   background-color: #f8f9fa;
-  border-radius: 4px;
+  border-radius: 10px;
   border: 1px solid #e9ecef;
 }
 
@@ -452,7 +455,7 @@ export default
   color: white;
   border: none;
   padding: 4px 8px;
-  border-radius: 3px;
+  border-radius: 9px;
   font-size: 11px;
   cursor: pointer;
   transition: background-color 0.2s;
@@ -466,7 +469,7 @@ export default
   margin-bottom: 15px;
   padding: 10px;
   background-color: #f8f9fa;
-  border-radius: 4px;
+  border-radius: 10px;
   border: 1px solid #e9ecef;
 }
 
@@ -606,6 +609,10 @@ export default
   font-weight: bold;
 }
 
+.separator {
+  margin: 0 8px;
+  color: #ccc;
+}
 
 .product-rating {
   display: flex;

@@ -6,6 +6,10 @@ class ProductService {
     return await apiClient.get('/products', { params });
   }
 
+  async getBySlug(slug) {
+    return await apiClient.get(`/products/slug/${slug}`);
+  }
+
   // Get product by ID
   async getById(id) {
     return await apiClient.get(`/products/${id}`);
