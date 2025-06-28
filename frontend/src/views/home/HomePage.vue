@@ -84,17 +84,6 @@ export default
     await this.fetchHouseholdProducts();
     await this.fetchRecommendedProducts();
   },
-  computed: {
-    filteredTopProducts() {
-      return this.topProducts.filter(product => product.status == 1); // Skip out-of-stock products
-    },
-    filteredHouseholdProducts() {
-      return this.householdProducts.filter(product => product.status == 1);
-    },
-    filteredRecommendedProducts() {
-      return this.recommendedProducts.filter(product => product.status == 1);
-    }
-  },
   methods: {
     async fetchCategories(params = {pageSize: 18}) {
       try {
@@ -107,9 +96,9 @@ export default
         console.error(error);
       }
     },
-    async fetchHouseholdProducts(params = {}) {
+    async fetchHouseholdProducts(params) {
       try {
-        const response = await CategoryService.getProducts('category-5',params);
+        const response = await CategoryService.getProducts('category-5',params = {status: 1});
         this.householdProducts = response.data.data;
         this.error = null;
       } catch (error) {
@@ -117,9 +106,9 @@ export default
         console.error(error);
       }
     },
-    async fetchTopProducts(params = {}) {
+    async fetchTopProducts(params) {
       try {
-        const response = await ProductService.getAll(params);
+        const response = await ProductService.getAll(params = {status: 1});
         this.topProducts = response.data.data;
         this.error = null;
       } catch (error) {
@@ -127,9 +116,9 @@ export default
         console.error(error);
       }
     },
-    async fetchRecommendedProducts(params = {}) {
+    async fetchRecommendedProducts(params) {
       try {
-        const response = await CategoryService.getProducts('category-0',params);
+        const response = await CategoryService.getProducts('category-0',params = {status: 1});
         this.recommendedProducts = response.data.data;
         this.error = null;
       } catch (error) {

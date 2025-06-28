@@ -2,13 +2,41 @@
   <div class="electronics-page">
     <!-- Breadcrumbs -->
     <div class="breadcrumbs">
-      <a v-if="description" href="/">{{ description }}</a> / <span v-if="categoryName">{{ categoryName }}</span>
+      <span class="fas fa-house"></span> / 
+      <a v-for="parent in categoryParents" :key="parent.id" href="/catalog/{{ parent.slug }}">{{ parent.name }} / 
+      </a> <span v-if="categoryName">{{ categoryName }}</span>
     </div>
     
     <!-- Page Header -->
     <h1 v-if="categoryName" class="page-title">{{ categoryName }}</h1>
     <div class="page-stats">
-      <span v-if="totalCount" >Знайдено {{ totalCount }} товарів</span>
+      <span v-if="filteredCount > 0">
+        Знайдено {{ filteredCount }} товарів
+        <span v-if="Object.keys(activeFilters).length > 0" class="filter-indicator">
+          з {{ allProducts.length }} (з фільтрами)
+        </span>
+      </span>
+      <span v-else-if="Object.keys(activeFilters).length > 0" class="no-results">
+        Немає товарів за вибраними фільтрами
+      </span>
+
+      <!-- Активні фільтри -->
+      <div v-if="Object.keys(activeFilters).length > 0" class="active-filters-display">
+        <span class="active-filters-label">Активні фільтри:</span>
+        <div class="active-filters-tags">
+          <template v-for="(values, category) in activeFilters" :key="category">
+            <span
+              v-for="value in values"
+              :key="`${category}-${value}`"
+              class="filter-tag"
+            >
+              {{ category }}: {{ value }}
+              <button @click="removeFilter(category, value)" class="remove-filter-btn">×</button>
+            </span>
+          </template>
+        </div>
+      </div>
+
       <div class="sort-container">
         <span>За популярністю</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -19,9 +47,22 @@
     
     <!-- Filters and Products -->
     <div class="content-container">
-        <FiltersSidebar
-        :filterList="filters"/>
-      
+        <div class="filters-section">
+          <div class="filters-header" v-if="Object.keys(activeFilters).length > 0">
+            <span class="active-filters-count">
+              Активних фільтрів: {{ Object.keys(activeFilters).length }}
+            </span>
+            <button @click="clearAllFilters" class="clear-filters-btn">
+              Очистити всі фільтри
+            </button>
+          </div>
+          <FiltersSidebar
+          :filterList="filters"
+          @filter-changed="handleFilterChange"
+          ref="filtersSidebar"
+          />
+        </div>
+
       <!-- Products Grid -->
       <div class="products-grid">
         <CatalogProducts 
@@ -79,16 +120,20 @@ export default
   data() 
   {
     return {
-      filters: [],
       products: [],
+      allProducts: [], // Зберігаємо всі продукти для фільтрації
       recommendedProducts: [],
       categoryReviews: [],
+      categoryParents: [],
+      filters: {},
+      activeFilters: {}, // Активні фільтри
       currentPage: 1,
       itemsPerPage: 24,
       totalCount: 0,
+      filteredCount: 0, // Кількість відфільтрованих продуктів
       categorySlug: this.$route.params.value,
       categoryName: '',
-      description: '',
+      parent: '',
       error: null,
     };
   },
@@ -99,18 +144,19 @@ export default
     await this.fetchFilters();
     await this.fetchCategoryInfo();
     await this.fetchRecommendedProducts();
-    await this.fetchCategoryReviews();
+    //await this.fetchCategoryReviews();
     // if(this.error != null)
     // {
     //   this.$router.push("/");
     // }
   },
   methods: {
-    async fetchAllCount() 
+    async fetchAllCount(params = {status: 1})
     {
+      // Цей метод тепер не потрібен, оскільки кількість обчислюється в applyFilters
+      // Залишаємо для сумісності
       try {
-        const response = await categoryService.getProducts(this.categorySlug);
-        this.totalCount = response.data.data.filter(product => product.status === 1).length;
+        // Кількість буде оновлена в applyFilters
         this.error = null;
       } catch (error) {
         this.error = 'Failed to load product count. Please try again.';
@@ -120,20 +166,44 @@ export default
     async fetchCategoryInfo(params) {
       try {
         const response = await categoryService.getBySlug(this.categorySlug, params);
+        console.log(response);
         this.categoryName = response.data.name;
-        this.description = response.data.description;
+        if(response.data.parentId != null)
+        {
+          this.getParents(response.data.parentId);
+        }
         this.error = null;
       } catch(error) {
         this.error = 'Failed to load category info. Please try again.';
         console.error(error);
       }
     },
-    async fetchProducts(params = {page: 1, pageSize: this.itemsPerPage}) {
+    async getParents(parentId)
+    {
+        try {
+          const response = await categoryService.getById(parentId);
+          this.categoryParents.unshift(response.data);
+          this.error = null;
+          if(response.data.parentId != null)
+          {
+            this.getParents(response.data.parentId);
+          }
+        } catch(error) {
+          this.error = 'Failed to load parent category. Please try again.';
+          console.error(error);
+        }
+    },
+    async fetchProducts(params = {page: 1, pageSize: 1000, status:1}) {
       try {
         const response = await categoryService.getProducts(this.categorySlug, params);
-        //console.log(response);
-        this.products = response.data.data || [];
-        this.currentPage = response.data.currentPage;
+        console.log('Products response:', response);
+
+        // Зберігаємо всі продукти для фільтрації
+        this.allProducts = response.data.data || [];
+
+        // Застосовуємо фільтри
+        this.applyFilters();
+
         this.error = null;
       } catch (error) {
         this.error = 'Failed to load products. Please try again.';
@@ -142,14 +212,20 @@ export default
     },
     async fetchFilters() {
       try {
+        console.log('Fetching filters for category:', this.categorySlug);
         const response = await productService.getFilters(this.categorySlug);
-        console.log(response);
-        this.filters = response.data.data || [];
-        console.log(filters);
+        console.log('Filters API response:', response);
+        console.log('Response status:', response.status);
+        console.log('Response data:', response.data);
+
+        this.filters = response.data || {};
+        console.log('Filters data assigned:', this.filters);
+        console.log('Filters keys:', Object.keys(this.filters));
         this.error = null;
       } catch(error) {
         this.error = 'Failed to load filters. Please try again.';
-        console.error(error);
+        console.error('Filters fetch error:', error);
+        console.error('Error response:', error.response);
       }
     },
     async fetchRecommendedProducts(params = {page: 1, pageSize: 4}) {
@@ -162,9 +238,6 @@ export default
         console.error(error);
       }
     },
-    handlePageChange(newPage) {
-      this.fetchProducts({ page: newPage, pageSize: this.itemsPerPage });
-    },
     async fetchCategoryReviews(params = {page: 1, pageSize: 5}) {
       try {
         const response = await reviewService.getCategoryReviews(this.categorySlug, params);
@@ -175,6 +248,109 @@ export default
         console.error(error);
       }
     },
+    handlePageChange(newPage) {
+      this.currentPage = newPage;
+      this.applyFilters();
+    },
+
+    handleFilterChange(activeFilters) {
+      console.log('Active filters received:', activeFilters);
+      this.activeFilters = activeFilters;
+      this.currentPage = 1; // Скидаємо на першу сторінку при зміні фільтрів
+      this.applyFilters();
+    },
+
+    applyFilters() {
+      let filteredProducts = [...this.allProducts];
+
+      // Застосовуємо фільтри
+      if (Object.keys(this.activeFilters).length > 0) {
+        filteredProducts = filteredProducts.filter(product => {
+          return this.matchesFilters(product, this.activeFilters);
+        });
+      }
+
+      // Зберігаємо загальну кількість відфільтрованих продуктів
+      this.filteredCount = filteredProducts.length;
+      this.totalCount = filteredProducts.length;
+
+      // Застосовуємо пагінацію
+      const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+      const endIndex = startIndex + this.itemsPerPage;
+      this.products = filteredProducts.slice(startIndex, endIndex);
+
+      console.log(`Filtered ${this.filteredCount} products, showing ${this.products.length} on page ${this.currentPage}`);
+    },
+
+    matchesFilters(product, filters) {
+      // Перевіряємо кожен активний фільтр
+      for (const [filterCategory, selectedValues] of Object.entries(filters)) {
+        if (selectedValues.length === 0) continue;
+
+        let productMatches = false;
+
+        if (filterCategory === 'Компанії') {
+          // Спеціальна логіка для компаній
+          productMatches = selectedValues.includes(product.company?.name);
+          console.log(`Company filter: ${product.company?.name} in [${selectedValues.join(', ')}] = ${productMatches}`);
+        } else {
+          // Загальна логіка для атрибутів
+          if (product.attributes && product.attributes[filterCategory]) {
+            const productValue = product.attributes[filterCategory];
+            productMatches = selectedValues.includes(productValue);
+            console.log(`Attribute filter ${filterCategory}: ${productValue} in [${selectedValues.join(', ')}] = ${productMatches}`);
+          } else {
+            console.log(`Product has no attribute: ${filterCategory}`);
+          }
+        }
+
+        // Якщо продукт не відповідає хоча б одному фільтру, виключаємо його
+        if (!productMatches) {
+          console.log(`Product ${product.name} excluded by filter ${filterCategory}`);
+          return false;
+        }
+      }
+
+      return true;
+    },
+
+    clearAllFilters() {
+      this.activeFilters = {};
+      this.currentPage = 1;
+
+      // Очищаємо фільтри в компоненті FiltersSidebar
+      if (this.$refs.filtersSidebar) {
+        this.$refs.filtersSidebar.clearAllFilters();
+      }
+
+      this.applyFilters();
+    },
+
+    removeFilter(category, value) {
+      if (this.activeFilters[category]) {
+        const updatedValues = this.activeFilters[category].filter(v => v !== value);
+
+        if (updatedValues.length === 0) {
+          // Видаляємо категорію повністю, якщо немає значень
+          const updatedFilters = { ...this.activeFilters };
+          delete updatedFilters[category];
+          this.activeFilters = updatedFilters;
+        } else {
+          // Оновлюємо значення для категорії
+          this.activeFilters = {
+            ...this.activeFilters,
+            [category]: updatedValues
+          };
+        }
+
+        // Оновлюємо FiltersSidebar
+        if (this.$refs.filtersSidebar) {
+          this.$refs.filtersSidebar.updateSelectedFilters(this.activeFilters);
+        }
+
+        this.applyFilters();
+      }
+    }
   }
 };
 </script>
@@ -227,6 +403,17 @@ export default
   font-size: 14px;
 }
 
+.filter-indicator {
+  color: #666;
+  font-style: italic;
+  font-size: 12px;
+}
+
+.no-results {
+  color: #999;
+  font-style: italic;
+}
+
 .sort-container {
   display: flex;
   align-items: center;
@@ -236,6 +423,98 @@ export default
 .content-container {
   display: flex;
   gap: 20px;
+}
+
+.filters-section {
+  width: 250px;
+  flex-shrink: 0;
+}
+
+.filters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding: 10px;
+  background-color: #f8f9fa;
+  border-radius: 4px;
+  border: 1px solid #e9ecef;
+}
+
+.active-filters-count {
+  font-size: 12px;
+  color: #666;
+  font-weight: 500;
+}
+
+.clear-filters-btn {
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  padding: 4px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.clear-filters-btn:hover {
+  background-color: #c82333;
+}
+
+.active-filters-display {
+  margin-bottom: 15px;
+  padding: 10px;
+  background-color: #f8f9fa;
+  border-radius: 4px;
+  border: 1px solid #e9ecef;
+}
+
+.active-filters-label {
+  font-size: 12px;
+  color: #666;
+  font-weight: 500;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.active-filters-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-tag {
+  display: inline-flex;
+  align-items: center;
+  background-color: #007bff;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.remove-filter-btn {
+  background: none;
+  border: none;
+  color: white;
+  margin-left: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+
+.remove-filter-btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
 }
 
 .filters-sidebar {

@@ -1,41 +1,61 @@
-﻿using AutoMapper;
-using Marketplace.Domain.Repositories;
+﻿using Marketplace.Domain.Repositories;
 using MediatR;
-using Microsoft.Extensions.Configuration;
 
 namespace Marketplace.Application.Queries.Product;
 
-public class GetProductFiltersQueryHandler : IRequestHandler<GetProductFiltersQuery, Dictionary<string, List<string>>>
+public class GetProductFiltersQueryHandler : IRequestHandler<GetProductFiltersQuery, Dictionary<string, Dictionary<string, int>>>
 {
     private readonly IProductRepository _repository;
+    private readonly ICategoryRepository _categoryRepository;
 
     public GetProductFiltersQueryHandler(
         IProductRepository repository,
-        IConfiguration configuration,
-        IMapper mapper)
+        ICategoryRepository categoryRepository)
     {
         _repository = repository;
+        _categoryRepository = categoryRepository;
     }
-    Task<Dictionary<string, List<string>>> IRequestHandler<GetProductFiltersQuery, Dictionary<string, List<string>>>.Handle(GetProductFiltersQuery request, CancellationToken cancellationToken)
+    async Task<Dictionary<string, Dictionary<string, int>>> IRequestHandler<GetProductFiltersQuery, Dictionary<string, Dictionary<string, int>>>.Handle(GetProductFiltersQuery request, CancellationToken cancellationToken)
     {
-        // Дістаємо список продуктів за категорією
-        var products = _repository.GetProductsByCategoryAsync(request.categoryId, cancellationToken, p => p.Company);
+        var category = _categoryRepository.GetBySlugAsync(request.categorySlug, cancellationToken).Result;
+        if (category == null)
+        {
+            return [];
+        }
+
+        // Отримуємо всі підкатегорії рекурсивно
+        var subcategories = await _categoryRepository.GetAllSubcategoriesRecursiveAsync(category.Id, cancellationToken);
+
+        // Створюємо список ID всіх категорій (включаючи поточну та всі підкатегорії)
+        var categoryIds = new List<Guid> { category.Id };
+        categoryIds.AddRange(subcategories.Select(c => c.Id));
+
+
+        // Отримання пагінованих даних
+        var products = await _repository.GetAllAsync(
+            filter: p => categoryIds.Contains(p.CategoryId),
+            status: !string.IsNullOrEmpty(request.status) ? request.status : "Approved",
+            cancellationToken: cancellationToken,
+            includes: p => p.Company
+        );
 
         // Дістаємо список всіх атрибутів продуктів
-        var productAttributesList = products.Result.SelectMany(p => p.Attributes!).ToList();
+        var productAttributesList = products.SelectMany(p => p.Attributes!).ToList();
 
-        // Групуємо атрибути за ключем та створюємо словник так,
-        // щоб на кожен ключ були відповідні значення з кожного продукта але в виді списку
+        // Групуємо атрибути за ключем та створюємо словник з підрахунком кількості кожного значення
         var productAttributesDictionary = productAttributesList
             .GroupBy(kvp => kvp.Key)
             .ToDictionary(
                 group => group.Key,
-                group => group.Select(kvp => kvp.Value).ToList()
+                group => group.GroupBy(kvp => kvp.Value)
+                             .ToDictionary(valueGroup => valueGroup.Key, valueGroup => valueGroup.Count())
             );
 
-        // Додаємо фільтр за компанією
-        productAttributesDictionary["Компанії"] = products.Result.Select(p => p.Company.Name).Distinct().ToList();
+        // Додаємо фільтр за компанією з підрахунком кількості
+        var companyGroups = products.GroupBy(p => p.Company.Name)
+                                   .ToDictionary(g => g.Key, g => g.Count());
+        productAttributesDictionary["Компанії"] = companyGroups;
 
-        return Task.FromResult(productAttributesDictionary);
+        return productAttributesDictionary;
     }
 }
