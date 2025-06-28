@@ -1,14 +1,16 @@
 <template>
-  <div class="category-hierarchy">
-    <div v-if="categories.length === 0" class="has-text-centered py-6">
-      <span class="icon is-large has-text-grey-light">
-        <i class="fas fa-folder-open fa-3x"></i>
-      </span>
-      <p class="title is-5 has-text-grey">No categories found</p>
-      <p class="subtitle is-6 has-text-grey">Create your first category to get started</p>
+  <div class="modern-hierarchy-container">
+    <!-- Empty State -->
+    <div v-if="categories.length === 0" class="hierarchy-empty">
+      <div class="empty-state">
+        <i class="fas fa-folder-open"></i>
+        <h3>No categories found</h3>
+        <p>Create your first category to get started with organizing your products.</p>
+      </div>
     </div>
 
-    <div v-else class="hierarchy-container">
+    <!-- Hierarchy Content -->
+    <div v-else class="hierarchy-content">
       <CategoryHierarchyItem
         v-for="category in rootCategories"
         :key="category.id"
@@ -52,11 +54,50 @@ const rootCategories = computed(() => {
 </script>
 
 <style scoped>
-.category-hierarchy {
+/* Modern Hierarchy Container */
+.modern-hierarchy-container {
+  min-height: 400px;
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+
+/* Hierarchy Content */
+.hierarchy-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Empty State */
+.hierarchy-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 400px;
 }
 
-.hierarchy-container {
-  padding: 1rem 0;
+.empty-state {
+  text-align: center;
+  color: #6b7280;
+}
+
+.empty-state i {
+  font-size: 4rem;
+  color: #d1d5db;
+  margin-bottom: 1rem;
+}
+
+.empty-state h3 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0 0 0.5rem 0;
+}
+
+.empty-state p {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 1rem;
 }
 </style>

@@ -6,6 +6,64 @@ import {
 import { logError, getErrorMessage } from '@/admin/utils/errorHandler';
 import { eventBus, EVENTS, updateFlags, createOrderEvent } from '@/admin/utils/eventBus';
 
+// Status conversion functions
+const convertStatusStringToNumber = (status) => {
+  if (typeof status === 'number') return status;
+  if (!status) return 0; // Default to Processing
+
+  const statusLower = status.toLowerCase();
+  switch (statusLower) {
+    case 'processing': return 0;
+    case 'pending': return 1;
+    case 'shipped': return 2;
+    case 'delivered': return 3;
+    case 'cancelled': return 4;
+    default: return 0; // Default to Processing
+  }
+};
+
+const convertPaymentStatusStringToNumber = (status) => {
+  if (typeof status === 'number') return status;
+  if (!status) return 0; // Default to Pending
+
+  const statusLower = status.toLowerCase();
+  switch (statusLower) {
+    case 'pending': return 0;
+    case 'completed': return 1;
+    case 'refunded': return 2;
+    case 'failed': return 3;
+    default: return 0; // Default to Pending
+  }
+};
+
+// API format conversion functions (for string-based API)
+const convertStatusStringToAPIFormat = (status) => {
+  if (!status) return 'Processing'; // Default
+
+  const statusLower = status.toLowerCase();
+  switch (statusLower) {
+    case 'processing': return 'Processing';
+    case 'pending': return 'Pending';
+    case 'shipped': return 'Shipped';
+    case 'delivered': return 'Delivered';
+    case 'cancelled': return 'Cancelled';
+    default: return 'Processing'; // Default
+  }
+};
+
+const convertPaymentStatusStringToAPIFormat = (status) => {
+  if (!status) return 'Pending'; // Default
+
+  const statusLower = status.toLowerCase();
+  switch (statusLower) {
+    case 'pending': return 'Pending';
+    case 'completed': return 'Completed';
+    case 'refunded': return 'Refunded';
+    case 'failed': return 'Failed';
+    default: return 'Pending'; // Default
+  }
+};
+
 // API retry configuration
 const RETRY_CONFIG = {
   maxRetries: 3,
@@ -535,9 +593,9 @@ export const ordersService = {
       console.log('- shippingMethod type:', typeof data.shippingMethod, 'value:', data.shippingMethod);
       console.log('- notes type:', typeof data.notes, 'value:', data.notes);
 
-      // Transform frontend data to API format using standardized constants
-      const transformedStatus = transformOrderStatusForAPI(data.status) || data.status?.toString();
-      const transformedPaymentStatus = transformPaymentStatusForAPI(data.paymentStatus) || data.paymentStatus?.toString();
+      // Transform frontend data to API format - convert to proper string format
+      const transformedStatus = convertStatusStringToAPIFormat(data.status);
+      const transformedPaymentStatus = convertPaymentStatusStringToAPIFormat(data.paymentStatus);
 
       console.log('Status transformation:', data.status, '->', transformedStatus);
       console.log('Payment status transformation:', data.paymentStatus, '->', transformedPaymentStatus);
@@ -780,18 +838,24 @@ export const ordersService = {
       console.log('Order ID:', id);
       console.log('Input status:', status, 'type:', typeof status);
 
-      // Use standardized transformation
-      const statusString = transformOrderStatusForAPI(status) || status;
-      console.log('Converted status:', statusString);
+      // Convert status to API format (strings)
+      let statusString, paymentStatusString;
 
-      // Validate status
-      const validStatuses = ['Processing', 'Pending', 'Shipped', 'Delivered', 'Cancelled'];
-      if (!validStatuses.includes(statusString)) {
-        throw new Error(`Invalid order status: ${statusString}. Valid statuses: ${validStatuses.join(', ')}`);
+      if (typeof status === 'object' && status !== null) {
+        // Handle object with status and paymentStatus
+        statusString = convertStatusStringToAPIFormat(status.status);
+        paymentStatusString = convertPaymentStatusStringToAPIFormat(status.paymentStatus);
+      } else {
+        // Handle single status value
+        statusString = convertStatusStringToAPIFormat(status);
       }
+
+      console.log('Converted status string:', statusString);
+      console.log('Converted payment status string:', paymentStatusString);
 
       const requestBody = {
         status: statusString,
+        paymentStatus: paymentStatusString,
         timestamp: Date.now(),
         requestId: Math.random().toString(36).substr(2, 9)
       };
@@ -1155,10 +1219,11 @@ export const ordersService = {
         const transformedItems = items.map(item => ({
           id: item.id,
           productId: item.productId,
-          productName: `Product ${item.productId}`, // TODO: Load product name from product service
-          productImage: null,
+          productName: item.productName || 'Unknown Product',
+          productImage: item.productImage || null,
           quantity: item.quantity,
           price: parseFloat(item.priceAmount || 0),
+          priceAmount: parseFloat(item.priceAmount || 0),
           total: parseFloat(item.priceAmount || 0) * (item.quantity || 0)
         }));
 

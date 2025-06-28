@@ -137,5 +137,28 @@ export const dashboardService = {
       const errorMessage = error.response?.data?.message || 'Failed to load pending seller requests';
       throw new Error(errorMessage);
     }
+  },
+
+  async getSiteProfitData(period = 'month') {
+    try {
+      // Add timeout to prevent hanging requests
+      const response = await api.get(`/api/admin/dashboard/site-profit?period=${period}`, { timeout: 15000 });
+
+      // Log the response for debugging
+      console.log('Site profit data response:', response);
+
+      // Check if the response has the expected structure
+      if (!response.data || !response.data.data) {
+        throw new Error('Invalid response format from server');
+      }
+
+      return response.data.data;
+    } catch (error) {
+      console.error('Error fetching site profit data:', error);
+
+      // Throw a more descriptive error instead of returning mock data
+      const errorMessage = error.response?.data?.message || `Failed to load site profit data for period: ${period}`;
+      throw new Error(errorMessage);
+    }
   }
 };

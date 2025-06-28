@@ -15,12 +15,14 @@ public class AdminDashboardStatsResponse
     public int Users { get; set; }
     public int Orders { get; set; }
     public decimal Revenue { get; set; }
+    public int Categories { get; set; }
 }
 
 public class AdminSalesDataItem
 {
     public string Label { get; set; }
     public decimal Value { get; set; }
+    public DateTime Date { get; set; }
 }
 
 public class AdminOrdersByStatusItem

@@ -20,25 +20,36 @@ const AdminDashboard = () => import('../admin/views/Dashboard.vue');
 // Admin Users
 const AdminUsers = () => import('../admin/views/users/UserList.vue');
 const AdminUserDetail = () => import('../admin/views/users/UserDetail.vue');
+const AdminUserEdit = () => import('../admin/views/users/UserEdit.vue');
+const AdminUserCreate = () => import('../admin/views/users/UserCreate.vue');
 
 // Admin Products
 const AdminProducts = () => import('../admin/views/Products.vue');
 const AdminProductView = () => import('../admin/components/products/ProductView.vue');
 const AdminProductEdit = () => import('../admin/components/products/ProductEdit.vue');
 const AdminProductCreate = () => import('../admin/components/products/ProductCreate.vue');
+const AdminProductTest = () => import('../admin/components/products/ProductTestPage.vue');
+const AdminApiTest = () => import('../admin/components/products/ApiTestPage.vue');
+const AdminProductEditTest = () => import('../admin/components/products/ProductEditTest.vue');
+const EnhancedComponentsTest = () => import('../admin/components/products/EnhancedComponentsTest.vue');
 
 // Admin Categories
 const AdminCategories = () => import('../admin/views/Categories.vue');
 const AdminCategoryView = () => import('../admin/views/CategoryView.vue');
+const AdminCategoryDetailNew = () => import('../admin/views/categories/CategoryDetailNew.vue');
 const AdminCategoryCreate = () => import('../admin/views/CategoryCreate.vue');
+const AdminCategoryCreateNew = () => import('../admin/views/categories/CategoryCreateNew.vue');
 const AdminCategoryEdit = () => import('../admin/views/CategoryEdit.vue');
+const AdminCategoryEditNew = () => import('../admin/views/categories/CategoryEditNew.vue');
 const AdminCategoryTestPage = () => import('../admin/views/CategoryTestPage.vue');
 
 // Admin Orders
 const AdminOrders = () => import('../admin/views/orders/OrderList.vue');
 const AdminOrderDetail = () => import('../admin/views/orders/OrderDetail.vue');
+const AdminOrderDetailNew = () => import('../admin/views/orders/OrderDetailNew.vue');
 const AdminOrderView = () => import('../admin/views/orders/OrderView.vue');
 const AdminOrderEdit = () => import('../admin/views/orders/OrderEdit.vue');
+const AdminOrderEditNew = () => import('../admin/views/orders/OrderEditNew.vue');
 
 // Admin Seller Requests
 const AdminSellerRequests = () => import('../admin/views/seller-requests/SellerRequestList.vue');
@@ -68,7 +79,7 @@ const ApiTest = () => import('../admin/views/test/ApiTest.vue');
 
 const AdminSettings = () => import('../admin/views/Settings.vue');
 const AdminSecurity = () => import('../admin/views/Security.vue');
-const AdminReports = () => import('../admin/views/Reports.vue');
+const AdminReports = () => import('../views/admin/Reports.vue');
 
 const routes = [
   { path: '/', name: 'Home', component: HomePage },
@@ -96,9 +107,19 @@ const routes = [
         component: AdminUsers
       },
       {
+        path: 'users/create',
+        name: 'AdminUserCreate',
+        component: AdminUserCreate
+      },
+      {
         path: 'users/:id',
         name: 'AdminUserDetail',
         component: AdminUserDetail
+      },
+      {
+        path: 'users/:id/edit',
+        name: 'AdminUserEdit',
+        component: AdminUserEdit
       },
       {
         path: 'products',
@@ -121,6 +142,26 @@ const routes = [
         component: AdminProductEdit
       },
       {
+        path: 'products/test',
+        name: 'AdminProductTest',
+        component: AdminProductTest
+      },
+      {
+        path: 'api-test',
+        name: 'AdminApiTest',
+        component: AdminApiTest
+      },
+      {
+        path: 'products/edit-test',
+        name: 'AdminProductEditTest',
+        component: AdminProductEditTest
+      },
+      {
+        path: 'products/enhanced-test',
+        name: 'EnhancedComponentsTest',
+        component: EnhancedComponentsTest
+      },
+      {
         path: 'categories',
         name: 'AdminCategories',
         component: AdminCategories
@@ -128,17 +169,17 @@ const routes = [
       {
         path: 'categories/create',
         name: 'AdminCategoryCreate',
-        component: AdminCategoryCreate
+        component: AdminCategoryCreateNew
       },
       {
         path: 'categories/:id',
         name: 'AdminCategoryView',
-        component: AdminCategoryView
+        component: AdminCategoryDetailNew
       },
       {
         path: 'categories/:id/edit',
         name: 'AdminCategoryEdit',
-        component: AdminCategoryEdit
+        component: AdminCategoryEditNew
       },
       {
         path: 'categories/test',
@@ -153,17 +194,17 @@ const routes = [
       {
         path: 'orders/:id',
         name: 'AdminOrderDetail',
-        component: AdminOrderDetail
+        component: AdminOrderDetailNew
       },
       {
         path: 'orders/:id/view',
         name: 'AdminOrderView',
-        component: AdminOrderView
+        component: AdminOrderDetailNew
       },
       {
         path: 'orders/:id/edit',
         name: 'AdminOrderEdit',
-        component: AdminOrderEdit
+        component: AdminOrderEditNew
       },
       {
         path: 'seller-requests',

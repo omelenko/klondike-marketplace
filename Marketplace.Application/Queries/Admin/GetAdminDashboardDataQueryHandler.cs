@@ -13,19 +13,22 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
     private readonly IOrderRepository _orderRepository;
     private readonly IOrderItemRepository _orderItemRepository;
     private readonly ISellerRequestRepository _sellerRequestRepository;
+    private readonly ICategoryRepository _categoryRepository;
 
     public GetAdminDashboardDataQueryHandler(
         IUserRepository userRepository,
         IProductRepository productRepository,
         IOrderRepository orderRepository,
         IOrderItemRepository orderItemRepository,
-        ISellerRequestRepository sellerRequestRepository)
+        ISellerRequestRepository sellerRequestRepository,
+        ICategoryRepository categoryRepository)
     {
         _userRepository = userRepository;
         _productRepository = productRepository;
         _orderRepository = orderRepository;
         _orderItemRepository = orderItemRepository;
         _sellerRequestRepository = sellerRequestRepository;
+        _categoryRepository = categoryRepository;
     }
 
     public async Task<AdminDashboardResponse> Handle(GetAdminDashboardDataQuery request, CancellationToken cancellationToken)
@@ -72,6 +75,11 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
             filter: null,
             cancellationToken: cancellationToken);
 
+        // Get total categories count
+        var categoriesCount = await _categoryRepository.CountAsync(
+            filter: null,
+            cancellationToken: cancellationToken);
+
         // Get total revenue - use a more efficient approach with pagination
         decimal totalRevenue = 0;
         int pageSize = 100;
@@ -109,7 +117,8 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
             Products = productsCount,
             Users = usersCount,
             Orders = ordersCount,
-            Revenue = totalRevenue
+            Revenue = totalRevenue,
+            Categories = categoriesCount
         };
     }
 

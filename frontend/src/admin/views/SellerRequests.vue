@@ -1,9 +1,12 @@
 <template>
   <div class="admin-seller-requests">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Seller Applications</h1>
+    <div class="admin-page-header">
+      <div class="admin-header-content">
+        <div class="admin-header-left">
+          <h1 class="admin-page-title">
+            <i class="fas fa-store"></i>
+            Seller Applications
+          </h1>
         </div>
       </div>
     </div>

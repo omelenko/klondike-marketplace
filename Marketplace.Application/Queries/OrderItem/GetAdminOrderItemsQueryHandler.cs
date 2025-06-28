@@ -56,7 +56,8 @@ public class GetAdminOrderItemsQueryHandler :
             pageSize: request.PageSize ?? 10,
             cancellationToken: cancellationToken,
             includes: new Expression<Func<Domain.Entities.OrderItem, object>>[] {
-                oi => oi.Product // Включаємо Product для отримання назви та інших деталей
+                oi => oi.Product, // Включаємо Product для отримання назви та інших деталей
+                oi => oi.Product.Images // Включаємо Images для отримання зображень продукту
             }
         );
 

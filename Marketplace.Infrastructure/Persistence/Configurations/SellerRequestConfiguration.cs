@@ -22,7 +22,7 @@ public class SellerRequestConfiguration : IEntityTypeConfiguration<SellerRequest
         builder.HasOne(s => s.User)
             .WithMany()
             .HasForeignKey(s => s.UserId)
-            .OnDelete(DeleteBehavior.SetNull)
+            .OnDelete(DeleteBehavior.Cascade)
             .IsRequired();
 
         // Конфігурація для CompanyRequestData як JSON

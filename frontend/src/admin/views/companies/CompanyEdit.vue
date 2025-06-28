@@ -1,401 +1,357 @@
 <template>
-  <div class="company-edit">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Edit Company</h1>
-        </div>
-      </div>
-      <div class="level-right">
-        <div class="level-item">
-          <router-link to="/admin/companies" class="button">
-            <span class="icon">
-              <i class="fas fa-arrow-left"></i>
+  <div class="admin-company-edit">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-header-content">
+        <div class="admin-header-left">
+          <nav class="admin-breadcrumb">
+            <router-link to="/admin/companies" class="admin-breadcrumb-item">
+              <i class="fas fa-building"></i>
+              Companies
+            </router-link>
+            <span class="admin-breadcrumb-separator">/</span>
+            <router-link 
+              v-if="company.id" 
+              :to="`/admin/companies/${company.id}`" 
+              class="admin-breadcrumb-item">
+              {{ company.name || 'Company Details' }}
+            </router-link>
+            <span class="admin-breadcrumb-separator">/</span>
+            <span class="admin-breadcrumb-item admin-breadcrumb-current">
+              Edit
             </span>
-            <span>Back to Companies</span>
-          </router-link>
+          </nav>
+          <h1 class="admin-page-title">
+            <i class="fas fa-edit"></i>
+            Edit Company
+          </h1>
+          <p class="admin-page-subtitle">
+            Update company information, financial details, and settings
+          </p>
+        </div>
+        <div class="admin-header-right">
+          <button class="admin-btn admin-btn-secondary" @click="resetForm" :disabled="saving">
+            <i class="fas fa-undo"></i>
+            <span>Reset</span>
+          </button>
+          <button class="admin-btn admin-btn-primary" @click="saveCompany" :disabled="saving">
+            <i class="fas fa-save" :class="{ 'fa-spin': saving }"></i>
+            <span>{{ saving ? 'Saving...' : 'Save Changes' }}</span>
+          </button>
         </div>
       </div>
     </div>
 
-    <div v-if="loading" class="has-text-centered py-6">
-      <div class="is-loading"></div>
-      <p>Loading company...</p>
+    <!-- Loading State -->
+    <div class="admin-loading-state" v-if="loading && !company.id">
+      <div class="admin-spinner">
+        <i class="fas fa-spinner fa-pulse"></i>
+      </div>
+      <p class="admin-loading-text">Loading company data...</p>
     </div>
 
-    <div v-else-if="error" class="notification is-danger">
-      <p>{{ error }}</p>
+    <!-- Error State -->
+    <div class="admin-alert admin-alert-danger" v-else-if="error">
+      <div class="admin-alert-icon">
+        <i class="fas fa-exclamation-circle"></i>
+      </div>
+      <div class="admin-alert-content">
+        <div class="admin-alert-message">{{ error }}</div>
+      </div>
+      <button class="admin-alert-close" @click="error = null">
+        <i class="fas fa-times"></i>
+      </button>
     </div>
 
-    <div v-else-if="company" class="box">
-      <form @submit.prevent="updateCompany">
-        <div class="columns">
-          <div class="column is-8">
-            <!-- Basic Information -->
-            <div class="field">
-              <label class="label">Company Name *</label>
-              <div class="control">
-                <input
-                  v-model="form.name"
-                  class="input"
-                  type="text"
-                  placeholder="Enter company name"
-                  required>
-              </div>
-            </div>
-
-            <div class="field">
-              <label class="label">Description</label>
-              <div class="control">
-                <textarea
-                  v-model="form.description"
-                  class="textarea"
-                  placeholder="Enter company description"
-                  rows="4"></textarea>
-              </div>
-            </div>
-
-            <!-- Contact Information -->
-            <h3 class="subtitle">Contact Information</h3>
-            
-            <div class="columns">
-              <div class="column">
-                <div class="field">
-                  <label class="label">Contact Email *</label>
-                  <div class="control">
-                    <input
-                      v-model="form.contactEmail"
-                      class="input"
-                      type="email"
-                      placeholder="contact@company.com"
-                      required>
-                  </div>
-                </div>
-              </div>
-              <div class="column">
-                <div class="field">
-                  <label class="label">Contact Phone</label>
-                  <div class="control">
-                    <input
-                      v-model="form.contactPhone"
-                      class="input"
-                      type="tel"
-                      placeholder="+380XXXXXXXXX">
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Address -->
-            <h3 class="subtitle">Address</h3>
-            
-            <div class="columns">
-              <div class="column">
-                <div class="field">
-                  <label class="label">Region</label>
-                  <div class="control">
-                    <input
-                      v-model="form.addressRegion"
-                      class="input"
-                      type="text"
-                      placeholder="Region">
-                  </div>
-                </div>
-              </div>
-              <div class="column">
-                <div class="field">
-                  <label class="label">City</label>
-                  <div class="control">
-                    <input
-                      v-model="form.addressCity"
-                      class="input"
-                      type="text"
-                      placeholder="City">
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="columns">
-              <div class="column">
-                <div class="field">
-                  <label class="label">Street</label>
-                  <div class="control">
-                    <input
-                      v-model="form.addressStreet"
-                      class="input"
-                      type="text"
-                      placeholder="Street address">
-                  </div>
-                </div>
-              </div>
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">Postal Code</label>
-                  <div class="control">
-                    <input
-                      v-model="form.addressPostalCode"
-                      class="input"
-                      type="text"
-                      placeholder="12345">
-                  </div>
-                </div>
-              </div>
-            </div>
+    <!-- Edit Form -->
+    <div v-else-if="company.id" class="admin-company-content">
+      <form @submit.prevent="saveCompany" class="admin-company-form">
+        
+        <!-- Basic Information -->
+        <div class="admin-card admin-form-section">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-building admin-card-icon"></i>
+              Basic Information
+            </h3>
+            <p class="admin-card-subtitle">Company name, description, and contact details</p>
           </div>
+          <div class="admin-card-content">
+            <div class="admin-form-grid">
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Company Name *
+                </label>
+                <input 
+                  type="text" 
+                  v-model="form.company.name"
+                  class="admin-form-control"
+                  placeholder="Enter company name"
+                  required
+                />
+              </div>
 
-          <div class="column is-4">
-            <!-- Company Image -->
-            <div class="field">
-              <label class="label">Company Image</label>
-              <div class="control">
-                <div class="file has-name is-fullwidth">
-                  <label class="file-label">
-                    <input class="file-input" type="file" @change="handleImageUpload" accept="image/*">
-                    <span class="file-cta">
-                      <span class="file-icon">
-                        <i class="fas fa-upload"></i>
-                      </span>
-                      <span class="file-label">Choose image...</span>
-                    </span>
-                    <span class="file-name">{{ imageFileName || 'No file selected' }}</span>
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Contact Email *
+                </label>
+                <input 
+                  type="email" 
+                  v-model="form.company.contactEmail"
+                  class="admin-form-control"
+                  placeholder="contact@company.com"
+                  required
+                />
+              </div>
+
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Contact Phone
+                </label>
+                <input 
+                  type="tel" 
+                  v-model="form.company.contactPhone"
+                  class="admin-form-control"
+                  placeholder="+380 XX XXX XXXX"
+                />
+              </div>
+
+
+
+              <div class="admin-form-group admin-form-group-full">
+                <label class="admin-form-label">
+                  Description
+                </label>
+                <textarea 
+                  v-model="form.company.description"
+                  class="admin-form-control"
+                  rows="4"
+                  placeholder="Describe the company..."
+                ></textarea>
+              </div>
+
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Featured Company
+                </label>
+                <div class="admin-form-checkbox">
+                  <input 
+                    type="checkbox" 
+                    id="featured"
+                    v-model="form.company.isFeatured"
+                    class="admin-checkbox"
+                  />
+                  <label for="featured" class="admin-checkbox-label">
+                    Mark as featured company
                   </label>
                 </div>
               </div>
-              <div v-if="form.imageUrl" class="mt-3">
-                <figure class="image is-128x128">
-                  <img :src="form.imageUrl" alt="Company image" class="is-rounded">
-                </figure>
-              </div>
             </div>
+          </div>
+        </div>
 
-            <!-- Featured Status -->
-            <div class="field">
-              <div class="control">
-                <label class="checkbox">
-                  <input v-model="form.isFeatured" type="checkbox">
-                  Featured Company
+        <!-- Address Information -->
+        <div class="admin-card admin-form-section">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-map-marker-alt admin-card-icon"></i>
+              Address Information
+            </h3>
+            <p class="admin-card-subtitle">Company location and address details</p>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-form-grid">
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Region
                 </label>
+                <input 
+                  type="text" 
+                  v-model="form.company.addressRegion"
+                  class="admin-form-control"
+                  placeholder="e.g., Kyiv Oblast"
+                />
               </div>
-              <p class="help">Featured companies appear prominently on the site</p>
+
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  City
+                </label>
+                <input 
+                  type="text" 
+                  v-model="form.company.addressCity"
+                  class="admin-form-control"
+                  placeholder="e.g., Kyiv"
+                />
+              </div>
+
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Postal Code
+                </label>
+                <input 
+                  type="text" 
+                  v-model="form.company.addressPostalCode"
+                  class="admin-form-control"
+                  placeholder="e.g., 01001"
+                />
+              </div>
+
+              <div class="admin-form-group admin-form-group-full">
+                <label class="admin-form-label">
+                  Street Address
+                </label>
+                <input 
+                  type="text" 
+                  v-model="form.company.addressStreet"
+                  class="admin-form-control"
+                  placeholder="e.g., 123 Main Street, Building A"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Company Images -->
+        <div class="admin-card admin-form-section">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-images admin-card-icon"></i>
+              Company Images
+            </h3>
+            <p class="admin-card-subtitle">Upload company logo and meta image for SEO</p>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-form-grid">
+              <div class="admin-form-group">
+                <CompanyImageUpload
+                  v-model="form.company.imageUrl"
+                  label="Company Logo"
+                  :company-id="company.id"
+                  image-type="image"
+                  @image-uploaded="handleImageUploaded"
+                  @image-removed="handleImageRemoved"
+                />
+              </div>
+
+              <div class="admin-form-group">
+                <CompanyImageUpload
+                  v-model="form.company.metaImageUrl"
+                  label="Meta Image (SEO)"
+                  :company-id="company.id"
+                  image-type="meta-image"
+                  @image-uploaded="handleMetaImageUploaded"
+                  @image-removed="handleMetaImageRemoved"
+                />
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Finance Information -->
-        <div class="box mt-5">
-          <h3 class="subtitle">Finance Information</h3>
-          <div class="columns">
-            <div class="column">
-              <div class="field">
-                <label class="label">Bank Name</label>
-                <div class="control">
-                  <input
-                    v-model="financeForm.bankName"
-                    class="input"
-                    type="text"
-                    placeholder="Enter bank name">
-                </div>
+        <!-- Financial Information -->
+        <div class="admin-card admin-form-section">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-credit-card admin-card-icon"></i>
+              Financial Information
+            </h3>
+            <p class="admin-card-subtitle">Banking and tax details for payments</p>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-form-grid">
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Bank Name
+                </label>
+                <input 
+                  type="text" 
+                  v-model="form.finance.bankName"
+                  class="admin-form-control"
+                  placeholder="e.g., PrivatBank"
+                />
               </div>
-              <div class="field">
-                <label class="label">Bank Account</label>
-                <div class="control">
-                  <input
-                    v-model="financeForm.bankAccount"
-                    class="input"
-                    type="text"
-                    placeholder="Enter bank account number">
-                </div>
+
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Bank Code
+                </label>
+                <input 
+                  type="text" 
+                  v-model="form.finance.bankCode"
+                  class="admin-form-control"
+                  placeholder="e.g., 305299"
+                />
+              </div>
+
+              <div class="admin-form-group admin-form-group-full">
+                <label class="admin-form-label">
+                  Bank Account Number
+                </label>
+                <input 
+                  type="text" 
+                  v-model="form.finance.bankAccount"
+                  class="admin-form-control"
+                  placeholder="e.g., 26006001234567890123456789"
+                />
+              </div>
+
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Tax ID
+                </label>
+                <input 
+                  type="text" 
+                  v-model="form.finance.taxId"
+                  class="admin-form-control"
+                  placeholder="e.g., 1234567890"
+                />
+              </div>
+
+              <div class="admin-form-group admin-form-group-full">
+                <label class="admin-form-label">
+                  Payment Details
+                </label>
+                <textarea 
+                  v-model="form.finance.paymentDetails"
+                  class="admin-form-control"
+                  rows="3"
+                  placeholder="Additional payment information..."
+                ></textarea>
               </div>
             </div>
-            <div class="column">
-              <div class="field">
-                <label class="label">Bank Code</label>
-                <div class="control">
-                  <input
-                    v-model="financeForm.bankCode"
-                    class="input"
-                    type="text"
-                    placeholder="Enter bank code">
-                </div>
-              </div>
-              <div class="field">
-                <label class="label">Tax ID</label>
-                <div class="control">
-                  <input
-                    v-model="financeForm.taxId"
-                    class="input"
-                    type="text"
-                    placeholder="Enter tax ID">
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="field">
-            <label class="label">Payment Details</label>
-            <div class="control">
-              <textarea
-                v-model="financeForm.paymentDetails"
-                class="textarea"
-                placeholder="Enter payment details"
-                rows="3"></textarea>
-            </div>
           </div>
         </div>
 
-        <!-- Schedule Information -->
-        <div class="box mt-5">
-          <h3 class="subtitle">Schedule Information</h3>
-          <div class="table-container">
-            <table class="table is-fullwidth">
-              <thead>
-                <tr>
-                  <th>Day</th>
-                  <th>Open Time</th>
-                  <th>Close Time</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(schedule, index) in scheduleForm" :key="schedule.day">
-                  <td>{{ getDayName(schedule.day) }}</td>
-                  <td>
-                    <input
-                      v-model="schedule.openTime"
-                      class="input"
-                      type="time"
-                      :disabled="schedule.isClosed">
-                  </td>
-                  <td>
-                    <input
-                      v-model="schedule.closeTime"
-                      class="input"
-                      type="time"
-                      :disabled="schedule.isClosed">
-                  </td>
-                  <td>
-                    <label class="checkbox">
-                      <input v-model="schedule.isClosed" type="checkbox">
-                      Closed
-                    </label>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <!-- Form Actions -->
+        <div class="admin-form-actions">
+          <router-link 
+            :to="`/admin/companies/${company.id}`"
+            class="admin-btn admin-btn-secondary">
+            <i class="fas fa-times"></i>
+            <span>Cancel</span>
+          </router-link>
+          
+          <button 
+            type="button"
+            @click="resetForm"
+            class="admin-btn admin-btn-secondary"
+            :disabled="saving">
+            <i class="fas fa-undo"></i>
+            <span>Reset</span>
+          </button>
+          
+          <button 
+            type="submit"
+            class="admin-btn admin-btn-primary"
+            :disabled="saving">
+            <i class="fas fa-save" :class="{ 'fa-spin': saving }"></i>
+            <span>{{ saving ? 'Saving...' : 'Save Changes' }}</span>
+          </button>
         </div>
 
-        <!-- Company Products -->
-        <div class="box mt-5">
-          <h3 class="subtitle">Company Products</h3>
-
-          <div v-if="loadingProducts" class="has-text-centered">
-            <div class="loader"></div>
-            <p>Loading products...</p>
-          </div>
-
-          <div v-else-if="products.length === 0" class="has-text-centered">
-            <p class="has-text-grey">No products found for this company.</p>
-          </div>
-
-          <div v-else class="table-container">
-            <table class="table is-fullwidth is-striped">
-              <thead>
-                <tr>
-                  <th>Image</th>
-                  <th>Name</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                  <th>Stock</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="product in products" :key="product.id">
-                  <td>
-                    <figure class="image is-48x48">
-                      <img
-                        :src="product.imageUrl || '/placeholder-product.jpg'"
-                        :alt="product.name"
-                        class="is-rounded">
-                    </figure>
-                  </td>
-                  <td>
-                    <strong>{{ product.name }}</strong>
-                    <br>
-                    <small class="has-text-grey">{{ product.slug }}</small>
-                  </td>
-                  <td>{{ product.categoryName || 'N/A' }}</td>
-                  <td>
-                    <span class="tag is-info">
-                      {{ formatPrice(product.priceAmount, product.priceCurrency) }}
-                    </span>
-                  </td>
-                  <td>
-                    <span class="tag" :class="getStockClass(product.stock)">
-                      {{ product.stock }}
-                    </span>
-                  </td>
-                  <td>
-                    <span class="tag" :class="getStatusClass(product.status)">
-                      {{ getStatusText(product.status) }}
-                    </span>
-                  </td>
-                  <td>
-                    <div class="buttons are-small">
-                      <router-link
-                        :to="`/admin/products/${product.id}`"
-                        class="button is-info is-small">
-                        <span class="icon"><i class="fas fa-eye"></i></span>
-                        <span>View</span>
-                      </router-link>
-                      <router-link
-                        :to="`/admin/products/${product.id}/edit`"
-                        class="button is-warning is-small">
-                        <span class="icon"><i class="fas fa-edit"></i></span>
-                        <span>Edit</span>
-                      </router-link>
-                      <button
-                        @click="deleteProduct(product.id)"
-                        class="button is-danger is-small"
-                        :disabled="deletingProduct === product.id">
-                        <span class="icon">
-                          <i class="fas fa-trash" v-if="deletingProduct !== product.id"></i>
-                          <i class="fas fa-spinner fa-spin" v-else></i>
-                        </span>
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Actions -->
-        <div class="field is-grouped mt-5">
-          <div class="control">
-            <button
-              type="submit"
-              class="button is-primary"
-              :class="{ 'is-loading': saving }"
-              :disabled="saving">
-              <span class="icon">
-                <i class="fas fa-save"></i>
-              </span>
-              <span>Save Changes</span>
-            </button>
-          </div>
-          <div class="control">
-            <router-link to="/admin/companies" class="button">
-              Cancel
-            </router-link>
-          </div>
-        </div>
       </form>
     </div>
+
   </div>
 </template>
 
@@ -403,139 +359,240 @@
 import { ref, reactive, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { companiesService } from '@/admin/services/companies';
-import { productsService } from '@/admin/services/products';
+import CompanyImageUpload from '@/admin/components/companies/CompanyImageUpload.vue';
+import api from '@/services/api';
 
 const route = useRoute();
 const router = useRouter();
 
-// State
-const loading = ref(true);
+// Reactive data
+const company = ref({});
+const loading = ref(false);
 const saving = ref(false);
-const error = ref('');
-const company = ref(null);
-const imageFileName = ref('');
-
-// Products state
-const products = ref([]);
-const loadingProducts = ref(false);
-const deletingProduct = ref(null);
+const error = ref(null);
 
 // Form data
 const form = reactive({
-  name: '',
-  description: '',
-  contactEmail: '',
-  contactPhone: '',
-  addressRegion: '',
-  addressCity: '',
-  addressStreet: '',
-  addressPostalCode: '',
-  imageUrl: '',
-  isFeatured: false
+  company: {
+    name: '',
+    description: '',
+    contactEmail: '',
+    contactPhone: '',
+    addressRegion: '',
+    addressCity: '',
+    addressStreet: '',
+    addressPostalCode: '',
+    imageUrl: '',
+    metaImageUrl: '',
+    isFeatured: false
+  },
+  finance: {
+    bankName: '',
+    bankAccount: '',
+    bankCode: '',
+    taxId: '',
+    paymentDetails: ''
+  }
 });
 
-// Finance form data
-const financeForm = reactive({
-  bankName: '',
-  bankAccount: '',
-  bankCode: '',
-  taxId: '',
-  paymentDetails: ''
-});
+// Image handling
+const pendingImageFile = ref(null);
+const pendingMetaImageFile = ref(null);
+const originalImageUrl = ref('');
+const originalMetaImageUrl = ref('');
 
-// Schedule form data
-const scheduleForm = ref([]);
+// Original data for reset functionality
+const originalData = reactive({
+  company: {},
+  finance: {}
+});
 
 // Methods
 const fetchCompany = async () => {
-  try {
-    loading.value = true;
-    error.value = '';
+  loading.value = true;
+  error.value = null;
 
+  try {
     const response = await companiesService.getDetailedCompany(route.params.id);
     company.value = response.data;
-
-    // Populate form
-    Object.assign(form, {
-      name: company.value.name || '',
-      description: company.value.description || '',
-      contactEmail: company.value.contactEmail || '',
-      contactPhone: company.value.contactPhone || '',
-      addressRegion: company.value.addressRegion || '',
-      addressCity: company.value.addressCity || '',
-      addressStreet: company.value.addressStreet || '',
-      addressPostalCode: company.value.addressPostalCode || '',
-      imageUrl: company.value.imageUrl || '',
-      isFeatured: company.value.isFeatured || false
-    });
-
-    // Populate finance form if exists
-    if (company.value.finance) {
-      Object.assign(financeForm, {
-        bankName: company.value.finance.bankName || '',
-        bankAccount: company.value.finance.bankAccount || '',
-        bankCode: company.value.finance.bankCode || '',
-        taxId: company.value.finance.taxId || '',
-        paymentDetails: company.value.finance.paymentDetails || ''
-      });
-    }
-
-    // Populate schedule form if exists
-    if (company.value.schedule && company.value.schedule.length > 0) {
-      scheduleForm.value = company.value.schedule.map(s => ({
-        day: s.day,
-        openTime: s.openTime || '09:00',
-        closeTime: s.closeTime || '18:00',
-        isClosed: s.isClosed || false
-      }));
-    } else {
-      // Initialize default schedule for all days
-      scheduleForm.value = Array.from({ length: 7 }, (_, index) => ({
-        day: index,
-        openTime: '09:00',
-        closeTime: '18:00',
-        isClosed: false
-      }));
-    }
-
+    
+    // Populate form with current data
+    populateForm(response.data);
+    
+    // Store original data for reset
+    storeOriginalData(response.data);
   } catch (err) {
-    error.value = err.message || 'Failed to load company';
+    error.value = err.message || 'Failed to load company data';
   } finally {
     loading.value = false;
   }
 };
 
-const handleImageUpload = (event) => {
-  const file = event.target.files[0];
-  if (file) {
-    imageFileName.value = file.name;
-    // Here you would typically upload the file to your server
-    // For now, we'll just create a local URL
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      form.imageUrl = e.target.result;
-    };
-    reader.readAsDataURL(file);
+const populateForm = (data) => {
+  // Company data
+  Object.assign(form.company, {
+    name: data.name || '',
+    description: data.description || '',
+    contactEmail: data.contactEmail || '',
+    contactPhone: data.contactPhone || '',
+    addressRegion: data.addressRegion || '',
+    addressCity: data.addressCity || '',
+    addressStreet: data.addressStreet || '',
+    addressPostalCode: data.addressPostalCode || '',
+    imageUrl: data.imageUrl || '',
+    metaImageUrl: data.metaImageUrl || '',
+    isFeatured: data.isFeatured || false
+  });
+
+  // Store original image URLs
+  originalImageUrl.value = data.imageUrl || '';
+  originalMetaImageUrl.value = data.metaImageUrl || '';
+
+  // Finance data
+  if (data.finance) {
+    Object.assign(form.finance, {
+      bankName: data.finance.bankName || '',
+      bankAccount: data.finance.bankAccount || '',
+      bankCode: data.finance.bankCode || '',
+      taxId: data.finance.taxId || '',
+      paymentDetails: data.finance.paymentDetails || ''
+    });
   }
 };
 
-const updateCompany = async () => {
-  try {
-    saving.value = true;
-    error.value = '';
+const storeOriginalData = (data) => {
+  originalData.company = { ...form.company };
+  originalData.finance = { ...form.finance };
+};
 
-    // Prepare data for update
+const resetForm = () => {
+  Object.assign(form.company, originalData.company);
+  Object.assign(form.finance, originalData.finance);
+  pendingImageFile.value = null;
+  pendingMetaImageFile.value = null;
+};
+
+// Image handling methods
+const handleImageUploaded = (data) => {
+  if (data.isPending) {
+    pendingImageFile.value = data.file;
+  }
+};
+
+const handleImageRemoved = () => {
+  pendingImageFile.value = null;
+};
+
+const handleMetaImageUploaded = (data) => {
+  if (data.isPending) {
+    pendingMetaImageFile.value = data.file;
+  }
+};
+
+const handleMetaImageRemoved = () => {
+  pendingMetaImageFile.value = null;
+};
+
+const uploadImage = async (companyId) => {
+  if (!pendingImageFile.value) return;
+
+  const formData = new FormData();
+
+  // Sanitize filename like in ProductImageManager
+  const sanitizedFileName = sanitizeFileName(pendingImageFile.value.name);
+  const fileWithSanitizedName = new File([pendingImageFile.value], sanitizedFileName, {
+    type: pendingImageFile.value.type,
+    lastModified: pendingImageFile.value.lastModified
+  });
+
+  formData.append('file', fileWithSanitizedName);
+
+  await api.post(`/api/admin/companies/${companyId}/images`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    },
+    timeout: 30000
+  });
+};
+
+const uploadMetaImage = async (companyId) => {
+  if (!pendingMetaImageFile.value) return;
+
+  const formData = new FormData();
+
+  // Sanitize filename like in ProductImageManager
+  const sanitizedFileName = sanitizeFileName(pendingMetaImageFile.value.name);
+  const fileWithSanitizedName = new File([pendingMetaImageFile.value], sanitizedFileName, {
+    type: pendingMetaImageFile.value.type,
+    lastModified: pendingMetaImageFile.value.lastModified
+  });
+
+  formData.append('file', fileWithSanitizedName);
+
+  await api.post(`/api/admin/companies/${companyId}/meta-image`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    },
+    timeout: 30000
+  });
+};
+
+// Helper function to sanitize filenames (copied from ProductImageManager)
+const sanitizeFileName = (fileName) => {
+  const sanitized = fileName
+    .replace(/[а-яё]/gi, (match) => {
+      const cyrillicToLatin = {
+        'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo',
+        'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm',
+        'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u',
+        'ф': 'f', 'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sch',
+        'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+      };
+      return cyrillicToLatin[match.toLowerCase()] || match;
+    })
+    .replace(/[^a-zA-Z0-9.-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+
+  return sanitized || 'image';
+};
+
+const saveCompany = async () => {
+  saving.value = true;
+  error.value = null;
+
+  try {
+    // Prepare company data, excluding image URLs if they are preview URLs
+    const companyData = { ...form.company };
+
+    // Don't send preview URLs (data:image/...) to the server
+    if (companyData.imageUrl && companyData.imageUrl.startsWith('data:')) {
+      companyData.imageUrl = originalImageUrl.value;
+    }
+
+    if (companyData.metaImageUrl && companyData.metaImageUrl.startsWith('data:')) {
+      companyData.metaImageUrl = originalMetaImageUrl.value;
+    }
+
+    // First update company data
     const updateData = {
-      company: form,
-      finance: financeForm,
-      schedule: scheduleForm.value
+      company: companyData,
+      finance: form.finance
     };
 
     await companiesService.updateDetailedCompany(route.params.id, updateData);
 
-    // Redirect back to companies list
-    router.push('/admin/companies');
+    // Upload images if there are pending files
+    if (pendingImageFile.value) {
+      await uploadImage(route.params.id);
+    }
 
+    if (pendingMetaImageFile.value) {
+      await uploadMetaImage(route.params.id);
+    }
+
+    // Redirect to company detail page
+    router.push(`/admin/companies/${route.params.id}`);
   } catch (err) {
     error.value = err.message || 'Failed to update company';
   } finally {
@@ -543,123 +600,165 @@ const updateCompany = async () => {
   }
 };
 
-const getDayName = (dayNumber) => {
-  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  return days[dayNumber] || 'Unknown';
-};
-
-// Products methods
-const fetchProducts = async () => {
-  try {
-    loadingProducts.value = true;
-    const response = await productsService.getProducts({
-      companyId: route.params.id,
-      page: 1,
-      limit: 100 // Get all products for this company
-    });
-    products.value = response.data || [];
-  } catch (err) {
-    console.error('Error fetching products:', err);
-    products.value = [];
-  } finally {
-    loadingProducts.value = false;
-  }
-};
-
-const deleteProduct = async (productId) => {
-  if (!confirm('Are you sure you want to delete this product?')) {
-    return;
-  }
-
-  try {
-    deletingProduct.value = productId;
-    await productsService.deleteProduct(productId);
-
-    // Remove from local list
-    products.value = products.value.filter(p => p.id !== productId);
-  } catch (err) {
-    console.error('Error deleting product:', err);
-    alert('Failed to delete product: ' + (err.message || 'Unknown error'));
-  } finally {
-    deletingProduct.value = null;
-  }
-};
-
-// Utility methods for products
-const formatPrice = (amount, currency) => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: currency || 'USD'
-  }).format(amount || 0);
-};
-
-const getStockClass = (stock) => {
-  if (stock === 0) return 'is-danger';
-  if (stock < 10) return 'is-warning';
-  return 'is-success';
-};
-
-const getStatusClass = (status) => {
-  switch (status) {
-    case 0: return 'is-warning'; // Pending
-    case 1: return 'is-success'; // Approved
-    case 2: return 'is-danger';  // Rejected
-    default: return 'is-light';
-  }
-};
-
-const getStatusText = (status) => {
-  switch (status) {
-    case 0: return 'Pending';
-    case 1: return 'Approved';
-    case 2: return 'Rejected';
-    default: return 'Unknown';
-  }
-};
-
-// Lifecycle
+// Initialize
 onMounted(() => {
   fetchCompany();
-  fetchProducts();
 });
 </script>
 
 <style scoped>
-.company-edit {
-  padding: 1rem;
+.admin-company-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
 }
 
-.subtitle {
-  margin-top: 2rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid #dbdbdb;
-  padding-bottom: 0.5rem;
+.admin-form-section {
+  margin-bottom: 0;
 }
 
-.image img {
-  object-fit: cover;
+.admin-card-subtitle {
+  font-size: 0.875rem;
+  color: var(--admin-text-muted);
+  margin-top: 0.25rem;
 }
 
-.button.is-primary {
-  background-color: #ff7700;
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
 }
 
-.button.is-primary:hover {
-  background-color: #e66a00;
+.admin-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.loader {
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #ff7700;
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  animation: spin 2s linear infinite;
-  margin: 0 auto;
+.admin-form-group-full {
+  grid-column: 1 / -1;
 }
 
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+.admin-form-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--admin-text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.admin-form-control {
+  padding: 0.75rem;
+  border: 1px solid var(--admin-border-light);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background: var(--admin-bg-primary);
+  color: var(--admin-text-primary);
+}
+
+.admin-form-control:focus {
+  outline: none;
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 3px rgba(50, 115, 220, 0.1);
+}
+
+.admin-form-control::placeholder {
+  color: var(--admin-text-light);
+}
+
+.admin-form-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--admin-primary);
+}
+
+.admin-checkbox-label {
+  font-size: 0.9rem;
+  color: var(--admin-text-primary);
+  cursor: pointer;
+  margin: 0;
+}
+
+.admin-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  padding: 2rem 0;
+  border-top: 1px solid var(--admin-border-light);
+  margin-top: 1rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .admin-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-actions {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .admin-form-actions .admin-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 1200px) {
+  .admin-form-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Form Validation States */
+.admin-form-control:invalid {
+  border-color: var(--admin-danger);
+}
+
+.admin-form-control:invalid:focus {
+  border-color: var(--admin-danger);
+  box-shadow: 0 0 0 3px rgba(241, 70, 104, 0.1);
+}
+
+/* Enhanced form styling */
+.admin-form-control[type="email"],
+.admin-form-control[type="tel"],
+.admin-form-control[type="url"] {
+  font-family: 'Courier New', monospace;
+}
+
+textarea.admin-form-control {
+  resize: vertical;
+  min-height: 100px;
+}
+
+/* Loading and disabled states */
+.admin-form-control:disabled {
+  background: var(--admin-bg-tertiary);
+  color: var(--admin-text-muted);
+  cursor: not-allowed;
+}
+
+.admin-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Success state for saved forms */
+.form-saved {
+  border-color: var(--admin-success);
+  background: rgba(72, 199, 116, 0.05);
+}
+
+.form-saved:focus {
+  border-color: var(--admin-success);
+  box-shadow: 0 0 0 3px rgba(72, 199, 116, 0.1);
 }
 </style>

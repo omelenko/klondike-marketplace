@@ -82,10 +82,13 @@ public class DeleteMetaImageCommandHandler : IRequestHandler<DeleteMetaImageComm
         if (product == null)
             throw new InvalidOperationException($"Продукт з ID {productId} не знайдено.");
 
-        // Створюємо нову Meta з оновленим зображенням
-        await _fileService.DeleteFileAsync(
-            product.Meta.Image!.Value,
-            cancellationToken);
+        // Перевіряємо, чи є метазображення для видалення
+        if (product.Meta.Image != null)
+        {
+            await _fileService.DeleteFileAsync(
+                product.Meta.Image.Value,
+                cancellationToken);
+        }
 
         var updatedMeta = new Domain.ValueObjects.Meta(
             product.Meta.Title,

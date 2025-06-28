@@ -26,7 +26,7 @@ public class DeleteProductImageCommandHandler : IRequestHandler<DeleteProductIma
 
     public async Task<bool> Handle(DeleteProductImageCommand request, CancellationToken cancellationToken)
     {
-        // Оновлюємо в залежності від типу сутності
+        // Отримуємо зображення продукту
         var productImages = await _productImageRepository.GetByProductIdAsync(request.productId, cancellationToken);
         if (productImages == null)
             throw new InvalidOperationException($"Зображення для продукту з ID {request.productId} не знайдено.");
@@ -35,10 +35,15 @@ public class DeleteProductImageCommandHandler : IRequestHandler<DeleteProductIma
         if (productImage == null)
             throw new InvalidOperationException($"Зображення з ID {request.imageId} для продукту з ID {request.productId} не знайдено.");
 
-        // Створюємо нову  з оновленим зображенням
+        // Видаляємо фізичний файл з диску
         await _fileService.DeleteFileAsync(
             productImage.Image!.Value,
             cancellationToken);
+
+        // Видаляємо запис з бази даних
+        await _productImageRepository.DeleteAsync(productImage.Id, cancellationToken);
+
+        return true;
 
         // Оновлюємо 
         await _productImageRepository.DeleteAsync(productImage.Id, cancellationToken);

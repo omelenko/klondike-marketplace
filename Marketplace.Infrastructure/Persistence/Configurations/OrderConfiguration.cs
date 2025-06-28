@@ -41,6 +41,14 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasConversion<string>()
             .IsRequired();
 
+        builder.Property(o => o.Notes)
+            .HasMaxLength(1000)
+            .IsRequired(false);
+
+        builder.Property(o => o.PostalCode)
+            .HasMaxLength(20)
+            .IsRequired(false);
+
         // Додаємо індекси для оптимізації запитів
         builder.HasIndex(o => o.CustomerId)
             .HasDatabaseName("IX_Orders_CustomerId");

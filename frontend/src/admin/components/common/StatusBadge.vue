@@ -78,7 +78,27 @@ const formattedStatus = computed(() => {
     return statusMap[props.status] || props.status.toString();
   }
 
-  // Handle other types
+  // Handle seller request status (matching backend RequestStatus enum)
+  if (props.type === 'seller-request') {
+    const statusMap = {
+      // Numeric values (backend enum values)
+      0: 'Pending',     // RequestStatus.Pending = 0
+      1: 'Approved',    // RequestStatus.Approved = 1
+      2: 'Rejected',    // RequestStatus.Rejected = 2
+      // String values (for backward compatibility)
+      'Pending': 'Pending',
+      'Approved': 'Approved',
+      'Rejected': 'Rejected'
+    };
+    return statusMap[props.status] || props.status.toString();
+  }
+
+  // Handle other types - check for common seller request statuses
+  const status = props.status.toString().toLowerCase();
+  if (['pending', 'approved', 'rejected'].includes(status)) {
+    return props.status.toString();
+  }
+
   return props.status.toString();
 });
 
@@ -135,6 +155,21 @@ const statusClass = computed(() => {
     return classMap[props.status] || 'is-light';
   }
 
+  // Seller request status classes (matching backend RequestStatus enum)
+  if (props.type === 'seller-request') {
+    const classMap = {
+      // Numeric values (backend enum values)
+      0: 'is-warning',  // Pending
+      1: 'is-success',  // Approved
+      2: 'is-danger',   // Rejected
+      // String values (for backward compatibility)
+      'Pending': 'is-warning',
+      'Approved': 'is-success',
+      'Rejected': 'is-danger'
+    };
+    return classMap[props.status] || 'is-light';
+  }
+
   // Default status classes
   const status = props.status.toString().toLowerCase();
   switch (status) {
@@ -159,34 +194,51 @@ const statusClass = computed(() => {
 
 <style scoped>
 .tag {
-  text-transform: capitalize;
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--admin-space-xs) var(--admin-space-sm);
+  border-radius: var(--admin-radius-full);
+  font-size: var(--admin-text-xs);
+  font-weight: var(--admin-font-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: all var(--admin-transition-fast);
 }
 
 .tag.is-success {
-  background-color: #48c774;
+  background: var(--admin-success-bg);
+  color: var(--admin-success-dark);
+  border: 1px solid var(--admin-success-light);
 }
 
 .tag.is-warning {
-  background-color: #ffdd57;
-  color: rgba(0, 0, 0, 0.7);
+  background: var(--admin-warning-bg);
+  color: var(--admin-warning-dark);
+  border: 1px solid var(--admin-warning-light);
 }
 
 .tag.is-danger {
-  background-color: #ff3860;
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger-dark);
+  border: 1px solid var(--admin-danger-light);
 }
 
 .tag.is-info {
-  background-color: #3298dc;
+  background: var(--admin-info-bg);
+  color: var(--admin-info-dark);
+  border: 1px solid var(--admin-info-light);
 }
 
 .tag.is-primary {
-  background-color: #ff7700;
+  background: var(--admin-primary-bg);
+  color: var(--admin-primary-dark);
+  border: 1px solid var(--admin-primary-light);
 }
 
 .tag.is-light {
-  background-color: #f5f5f5;
-  color: #363636;
+  background: var(--admin-gray-100);
+  color: var(--admin-gray-600);
+  border: 1px solid var(--admin-gray-200);
 }
 
 .tag.is-success.is-light {

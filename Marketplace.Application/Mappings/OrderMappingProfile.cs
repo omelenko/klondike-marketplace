@@ -34,6 +34,8 @@ public class OrderMappingProfile : Profile
             .ForMember(dest => dest.ShippingAddressLine, opt => opt.MapFrom(src => src.ShippingAddress != null ? src.ShippingAddress.AddressVO.Street : "N/A"))
             .ForMember(dest => dest.ShippingCity, opt => opt.MapFrom(src => src.ShippingAddress != null ? src.ShippingAddress.AddressVO.City : "N/A"))
             .ForMember(dest => dest.ShippingCountry, opt => opt.MapFrom(src => src.ShippingAddress != null ? src.ShippingAddress.AddressVO.Region : "N/A"))
+            .ForMember(dest => dest.Notes, opt => opt.MapFrom(src => src.Notes))
+            .ForMember(dest => dest.PostalCode, opt => opt.MapFrom(src => src.PostalCode))
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
             // Payment information - set default values, will be updated in query handler if payment exists
             .ForMember(dest => dest.PaymentStatus, opt => opt.MapFrom(src => Marketplace.Domain.Entities.PaymentStatus.Pending))

@@ -132,8 +132,8 @@ public class AdminOrderController : BasicApiController
             Status = status,
             PaymentStatus = paymentStatus,
             ShippingAddress = request.ShippingAddress,
-            TrackingNumber = request.TrackingNumber,
-            ShippingMethod = request.ShippingMethod,
+            PostalCode = request.PostalCode,
+            ShippingMethodId = request.ShippingMethodId,
             Notes = request.Notes,
             Items = request.Items?.Select(item => new UpdateOrderItemDto
             {

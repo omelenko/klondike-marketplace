@@ -1,15 +1,16 @@
 <template>
   <div class="admin-products">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Products</h1>
+    <div class="admin-page-header">
+      <div class="admin-header-content">
+        <div class="admin-header-left">
+          <h1 class="admin-page-title">
+            <i class="fas fa-box"></i>
+            Products
+          </h1>
         </div>
-      </div>
-      <div class="level-right">
-        <div class="level-item">
-          <button class="button is-primary" @click="createProduct">
-            <span class="icon"><i class="fas fa-plus"></i></span>
+        <div class="admin-header-right">
+          <button class="admin-btn admin-btn-primary" @click="createProduct">
+            <i class="fas fa-plus"></i>
             <span>Create Product</span>
           </button>
         </div>
@@ -17,49 +18,60 @@
     </div>
 
     <!-- Search and Filters -->
-    <SearchAndFilters
-      :filters="filters"
-      :filter-fields="filterFields"
-      search-label="Search Products"
-      search-placeholder="Search by name, description, or category..."
-      search-column-class="is-4"
-      :total-items="totalItems"
-      item-name="products"
-      :loading="loading"
-      @search-changed="handleSearchChange"
-      @filter-changed="handleFilterChange"
-      @reset-filters="handleResetFilters"
-    />
+    <div class="admin-product-filters">
+      <SearchAndFilters
+        :filters="filters"
+        :filter-fields="filterFields"
+        search-label="Search Products"
+        search-placeholder="Search by name, description, or category..."
+        search-column-class="is-4"
+        :total-items="totalItems"
+        item-name="products"
+        :loading="loading"
+        @search-changed="handleSearchChange"
+        @filter-changed="handleFilterChange"
+        @reset-filters="handleResetFilters"
+      />
+    </div>
 
     <!-- Loading -->
-    <div class="has-text-centered py-6" v-if="loading && isFirstLoad">
-      <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-2x"></i>
-      </span>
-      <p class="mt-2">Loading products...</p>
+    <div v-if="loading && isFirstLoad" class="admin-loading-state">
+      <div class="admin-spinner">
+        <i class="fas fa-spinner fa-pulse"></i>
+      </div>
+      <p class="admin-loading-text">Loading products...</p>
     </div>
 
     <!-- Error -->
-    <div class="notification is-danger" v-else-if="error">
-      <p>{{ error }}</p>
-      <button class="button is-light mt-2" @click="fetchData">
-        <span class="icon"><i class="fas fa-redo"></i></span>
-        <span>Retry</span>
-      </button>
+    <div v-else-if="error" class="admin-alert admin-alert-danger">
+      <div class="admin-alert-content">
+        <p>{{ error }}</p>
+        <button class="admin-btn admin-btn-secondary admin-btn-sm" @click="fetchData">
+          <i class="fas fa-redo"></i>
+          <span>Retry</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- No Results -->
+    <div v-else-if="!loading && items.length === 0" class="admin-empty-state">
+      <div class="admin-empty-icon">
+        <i class="fas fa-box"></i>
+      </div>
+      <h3 class="admin-empty-title">No products found</h3>
+      <p class="admin-empty-text">There are no products matching your search criteria.</p>
     </div>
 
     <!-- Products Table -->
-    <div class="card" v-else>
-      <div class="card-content">
-        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
-          <product-table
-            :products="items"
-            :categories="categories"
-            :loading="loading"
-            @view="viewProduct"
-            @edit="editProduct"
-            @delete="confirmDeleteProduct" />
-        </div>
+    <div v-else class="admin-product-table">
+      <div class="admin-table-container" :class="{ 'admin-table-loading': loading && !isFirstLoad }">
+        <product-table
+          :products="items"
+          :categories="categories"
+          :loading="loading"
+          @view="viewProduct"
+          @edit="editProduct"
+          @delete="confirmDeleteProduct" />
       </div>
     </div>
 

@@ -82,7 +82,8 @@ public class GetAdminSalesDataQueryHandler : IRequestHandler<GetAdminSalesDataQu
             result.Add(new AdminSalesDataItem
             {
                 Label = dateKey,
-                Value = totalSales
+                Value = totalSales,
+                Date = currentDate // Add date for proper sorting
             });
 
             // Increment date based on period
@@ -95,6 +96,7 @@ public class GetAdminSalesDataQueryHandler : IRequestHandler<GetAdminSalesDataQu
             };
         }
 
-        return result.OrderBy(r => r.Label).ToList();
+        // Sort by date instead of label to maintain chronological order
+        return result.OrderBy(r => r.Date).ToList();
     }
 }

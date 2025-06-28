@@ -27,8 +27,9 @@ public class LocalFileService : IFileService
             Directory.CreateDirectory(_options.StoragePath);
             _logger.LogInformation("Створено кореневу папку для зберігання файлів: {Path}", _options.StoragePath);
         }
-        _options.BaseUrl = _configuration["Frontend:BaseUrl"]
-            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
+
+        // BaseUrl залишається як налаштовано в конфігурації (наприклад, "uploads")
+        // Не перезаписуємо його Frontend:BaseUrl
     }
 
     /// <inheritdoc />
@@ -186,11 +187,25 @@ public class LocalFileService : IFileService
 
     private string GetFilePathFromUrl(string fileUrl)
     {
-        // Отримуємо відносний шлях з URL
-        var relativePath = fileUrl.Replace(_options.BaseUrl, "").TrimStart('/');
+        // Якщо URL містить повний шлях (http://...), витягуємо тільки частину після домену
+        if (fileUrl.StartsWith("http"))
+        {
+            var uri = new Uri(fileUrl);
+            fileUrl = uri.AbsolutePath.TrimStart('/');
+        }
+
+        // Видаляємо базовий URL (uploads) з початку шляху, якщо він є
+        if (fileUrl.StartsWith(_options.BaseUrl + "/"))
+        {
+            fileUrl = fileUrl.Substring(_options.BaseUrl.Length + 1);
+        }
+        else if (fileUrl.StartsWith(_options.BaseUrl))
+        {
+            fileUrl = fileUrl.Substring(_options.BaseUrl.Length).TrimStart('/');
+        }
 
         // Формуємо повний шлях до файлу
-        return Path.Combine(_options.StoragePath, relativePath);
+        return Path.Combine(_options.StoragePath, fileUrl.Replace('/', Path.DirectorySeparatorChar));
     }
 
     private string GetContentTypeFromFileName(string filePath)

@@ -9,6 +9,32 @@
         </div>
         <div class="level-right">
           <div class="level-item">
+            <div class="field has-addons">
+              <div class="control">
+                <button
+                  class="button"
+                  :class="{ 'is-primary': viewMode === 'grid' }"
+                  @click="viewMode = 'grid'">
+                  <span class="icon">
+                    <i class="fas fa-th"></i>
+                  </span>
+                  <span>Grid</span>
+                </button>
+              </div>
+              <div class="control">
+                <button
+                  class="button"
+                  :class="{ 'is-primary': viewMode === 'hierarchy' }"
+                  @click="viewMode = 'hierarchy'">
+                  <span class="icon">
+                    <i class="fas fa-sitemap"></i>
+                  </span>
+                  <span>Hierarchy</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="level-item">
             <router-link to="/admin/categories/create" class="button is-primary">
               <span class="icon">
                 <i class="fas fa-plus"></i>
@@ -125,69 +151,138 @@
 
           <!-- Content -->
           <div v-else>
-            <div class="table-container">
-              <table class="table is-fullwidth is-hoverable">
-                <thead>
-                  <tr>
-                    <th>Image</th>
-                    <th>Name</th>
-                    <th>Products</th>
-                    <th>Slug</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="category in categories" :key="category.id">
-                    <td class="image-cell">
-                      <figure class="image is-48x48">
-                        <img
-                          :src="category.image || 'https://via.placeholder.com/48'"
-                          :alt="category.name"
-                          @error="handleImageError">
-                      </figure>
-                    </td>
-                    <td>
-                      <strong>{{ category.name }}</strong>
-                      <br>
-                      <small class="has-text-grey">{{ category.description || 'No description' }}</small>
-                    </td>
-                    <td>
-                      <span class="tag is-info">{{ getProductCount(category.id) }}</span>
-                    </td>
-                    <td>
-                      <code>{{ category.slug }}</code>
-                    </td>
-                    <td>
-                      <div class="buttons are-small">
-                        <router-link
-                          :to="`/admin/categories/${category.id}`"
-                          class="button is-info"
-                          title="View">
-                          <span class="icon is-small">
-                            <i class="fas fa-eye"></i>
-                          </span>
-                        </router-link>
-                        <router-link
-                          :to="`/admin/categories/${category.id}/edit`"
-                          class="button is-primary"
-                          title="Edit">
-                          <span class="icon is-small">
-                            <i class="fas fa-edit"></i>
-                          </span>
-                        </router-link>
-                        <button
-                          class="button is-danger"
-                          @click="confirmDelete(category)"
-                          title="Delete">
-                          <span class="icon is-small">
-                            <i class="fas fa-trash"></i>
-                          </span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <!-- Grid View -->
+            <div v-if="viewMode === 'grid'" class="categories-grid">
+              <div v-for="category in categories" :key="category.id" class="category-card">
+                <div class="category-header">
+                  <div class="category-icon">
+                    <img
+                      v-if="category.image"
+                      :src="category.image"
+                      :alt="category.name"
+                      class="category-image"
+                      @error="handleImageError">
+                    <i v-else class="fas fa-folder category-placeholder"></i>
+                  </div>
+                  <div class="category-info">
+                    <h3 class="category-name">{{ category.name }}</h3>
+                    <p class="category-slug">{{ category.slug }}</p>
+                    <p class="category-description">{{ category.description || 'Підкатегорія для товарів типу ' + category.name.toLowerCase() }}</p>
+                  </div>
+                </div>
+
+                <div class="category-badges">
+                  <span class="badge badge-child">
+                    <i class="fas fa-sitemap"></i>
+                    Child
+                  </span>
+                  <span class="badge badge-products">
+                    <i class="fas fa-box"></i>
+                    {{ getProductCount(category.id) }}
+                  </span>
+                </div>
+
+                <div class="category-actions">
+                  <router-link
+                    :to="`/admin/categories/${category.id}`"
+                    class="action-btn action-btn-view"
+                    title="View">
+                    <i class="fas fa-external-link-alt"></i>
+                  </router-link>
+                  <router-link
+                    :to="`/admin/categories/${category.id}/edit`"
+                    class="action-btn action-btn-edit"
+                    title="Edit">
+                    <i class="fas fa-edit"></i>
+                  </router-link>
+                  <button
+                    class="action-btn action-btn-add"
+                    title="Add Subcategory">
+                    <i class="fas fa-plus"></i>
+                  </button>
+                  <button
+                    class="action-btn action-btn-delete"
+                    @click="confirmDelete(category)"
+                    title="Delete">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hierarchy View -->
+            <div v-else-if="viewMode === 'hierarchy'" class="hierarchy-view">
+              <div v-for="category in hierarchyCategories" :key="category.id" class="hierarchy-item">
+                <div class="hierarchy-card" :class="{ 'expanded': category.expanded }">
+                  <div class="hierarchy-header">
+                    <div class="hierarchy-icon">
+                      <img
+                        v-if="category.image"
+                        :src="category.image"
+                        :alt="category.name"
+                        class="hierarchy-image"
+                        @error="handleImageError">
+                      <i v-else class="fas fa-folder hierarchy-placeholder"></i>
+                    </div>
+                    <div class="hierarchy-info">
+                      <h3 class="hierarchy-name">{{ category.name }}</h3>
+                      <p class="hierarchy-description">{{ category.description || 'Категорія для товарів типу ' + category.name.toLowerCase() }}</p>
+                    </div>
+                    <div class="hierarchy-badges">
+                      <span class="badge badge-root">
+                        <i class="fas fa-home"></i>
+                        Root
+                      </span>
+                      <span class="badge badge-children">
+                        <i class="fas fa-sitemap"></i>
+                        {{ category.children ? category.children.length : 0 }} children
+                      </span>
+                      <span class="badge badge-products">
+                        <i class="fas fa-box"></i>
+                        {{ getProductCount(category.id) }}
+                      </span>
+                    </div>
+                    <div class="hierarchy-actions">
+                      <router-link
+                        :to="`/admin/categories/${category.id}`"
+                        class="action-btn action-btn-view"
+                        title="View">
+                        <i class="fas fa-external-link-alt"></i>
+                      </router-link>
+                      <router-link
+                        :to="`/admin/categories/${category.id}/edit`"
+                        class="action-btn action-btn-edit"
+                        title="Edit">
+                        <i class="fas fa-edit"></i>
+                      </router-link>
+                      <button
+                        class="action-btn action-btn-add"
+                        title="Add Subcategory">
+                        <i class="fas fa-plus"></i>
+                      </button>
+                      <button
+                        class="action-btn action-btn-delete"
+                        @click="confirmDelete(category)"
+                        title="Delete">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div v-if="category.expanded" class="hierarchy-expand">
+                    <button class="expand-btn" @click="toggleExpand(category)">
+                      <i class="fas fa-chevron-up"></i>
+                      Expand ({{ category.children ? category.children.length : 0 }})
+                    </button>
+                  </div>
+                  <div v-else class="hierarchy-expand">
+                    <button class="expand-btn" @click="toggleExpand(category)">
+                      <i class="fas fa-chevron-down"></i>
+                      Expand ({{ category.children ? category.children.length : 0 }})
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -208,7 +303,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, inject } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted, inject } from 'vue';
 import { categoriesService } from '@/admin/services/categories';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
 import CategorySkeleton from '@/admin/components/categories/CategorySkeleton.vue';
@@ -229,6 +324,7 @@ const error = ref(null);
 const showDeleteModal = ref(false);
 const categoryToDelete = ref(null);
 const searchTimeout = ref(null);
+const viewMode = ref('grid');
 
 // Filters
 const filters = reactive({
@@ -352,7 +448,20 @@ const cancelDelete = () => {
   categoryToDelete.value = null;
 };
 
+// Computed for hierarchy view
+const hierarchyCategories = computed(() => {
+  // For now, just return root categories (those without parentId)
+  return categories.value.filter(cat => !cat.parentId).map(cat => ({
+    ...cat,
+    expanded: false,
+    children: categories.value.filter(child => child.parentId === cat.id)
+  }));
+});
 
+// Toggle expand for hierarchy
+const toggleExpand = (category) => {
+  category.expanded = !category.expanded;
+};
 
 // Lifecycle hooks
 onMounted(() => {
@@ -404,14 +513,166 @@ onUnmounted(() => {
   padding-bottom: 3rem;
 }
 
-.image-cell {
-  width: 60px;
+/* Categories Grid */
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: 1rem;
+  padding: 1rem 0;
 }
 
-.table th {
+.category-card {
+  background: #2c3e50;
+  border-radius: 8px;
+  padding: 1.5rem;
+  color: white;
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.category-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.category-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.category-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.category-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.category-placeholder {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 1.2rem;
+}
+
+.category-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.category-name {
+  font-size: 1.1rem;
   font-weight: 600;
-  color: #363636;
-  background-color: #f9f9f5;
+  margin: 0 0 0.25rem 0;
+  color: white;
+}
+
+.category-slug {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0 0 0.5rem 0;
+  font-family: monospace;
+}
+
+.category-description {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.category-badges {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.badge-child {
+  background: #3498db;
+  color: white;
+}
+
+.badge-products {
+  background: #f39c12;
+  color: white;
+}
+
+.category-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.action-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+
+.action-btn-view {
+  background: #3498db;
+  color: white;
+}
+
+.action-btn-view:hover {
+  background: #2980b9;
+  color: white;
+}
+
+.action-btn-edit {
+  background: #2ecc71;
+  color: white;
+}
+
+.action-btn-edit:hover {
+  background: #27ae60;
+  color: white;
+}
+
+.action-btn-add {
+  background: #9b59b6;
+  color: white;
+}
+
+.action-btn-add:hover {
+  background: #8e44ad;
+}
+
+.action-btn-delete {
+  background: #e74c3c;
+  color: white;
+}
+
+.action-btn-delete:hover {
+  background: #c0392b;
 }
 
 .button.is-primary {
@@ -422,54 +683,139 @@ onUnmounted(() => {
   background-color: #e66a00;
 }
 
-.tree-container {
-  padding: 1rem;
+/* Hierarchy View */
+.hierarchy-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 0;
 }
 
-.tree-root {
-  list-style: none;
-  padding: 0;
+.hierarchy-item {
+  width: 100%;
+}
+
+.hierarchy-card {
+  background: #2c3e50;
+  border-radius: 8px;
+  padding: 1.5rem;
+  color: white;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hierarchy-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.hierarchy-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.hierarchy-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hierarchy-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.hierarchy-placeholder {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 1.2rem;
+}
+
+.hierarchy-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.hierarchy-name {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 0.25rem 0;
+  color: white;
+}
+
+.hierarchy-description {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
   margin: 0;
+  line-height: 1.4;
 }
 
-.tree-item {
-  margin-bottom: 0.5rem;
-}
-
-.tree-node {
+.hierarchy-badges {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem;
-  border-radius: 4px;
-  transition: background-color 0.2s;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
-.tree-node:hover {
-  background-color: #f5f5f5;
-}
-
-.node-content {
+.hierarchy-actions {
   display: flex;
-  align-items: center;
+  gap: 0.5rem;
 }
 
-.node-name {
-  font-weight: 500;
+.hierarchy-expand {
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.expand-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.875rem;
+}
+
+.expand-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.expand-btn i {
   margin-right: 0.5rem;
 }
 
-.node-count {
-  color: #7a7a7a;
-  font-size: 0.9rem;
-}
+/* Responsive */
+@media (max-width: 768px) {
+  .categories-grid {
+    grid-template-columns: 1fr;
+  }
 
-.node-actions {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
+  .category-card {
+    padding: 1rem;
+  }
 
-.tree-node:hover .node-actions {
-  opacity: 1;
+  .hierarchy-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .hierarchy-badges {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .hierarchy-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 </style>

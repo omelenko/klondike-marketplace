@@ -15,7 +15,7 @@ public class ChatConfiguration : IEntityTypeConfiguration<Chat>
         builder.HasOne(c => c.Seller)
             .WithMany(/*c => c.Chat*/)
             .HasForeignKey(c => c.SellerId)
-            .OnDelete(DeleteBehavior.Restrict)
+            .OnDelete(DeleteBehavior.Cascade)
             .IsRequired();
 
         builder.Property(c => c.BuyerId)
@@ -24,7 +24,7 @@ public class ChatConfiguration : IEntityTypeConfiguration<Chat>
         builder.HasOne(c => c.Buyer)
             .WithMany(/*c => c.Chat*/)
             .HasForeignKey(c => c.BuyerId)
-            .OnDelete(DeleteBehavior.SetNull);
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(c => c.Messages)
             .WithOne(m => m.Chat)

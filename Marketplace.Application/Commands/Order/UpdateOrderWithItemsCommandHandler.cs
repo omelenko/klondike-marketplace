@@ -57,15 +57,23 @@ public class UpdateOrderWithItemsCommandHandler : IRequestHandler<UpdateOrderWit
                 }
             }
 
-            // Add order note if provided
+            // Update order notes if provided
             if (!string.IsNullOrEmpty(command.Notes))
             {
-                var orderNote = new OrderNote(command.Id, command.Notes, "Admin");
-                await _orderNoteRepository.AddAsync(orderNote, cancellationToken);
+                order.UpdateNotes(command.Notes);
             }
 
-            // Note: ShippingAddress, TrackingNumber, ShippingMethod are not directly updatable on Order entity
-            // They would need to be handled through separate entities or extended Order entity
+            // Update postal code if provided
+            if (!string.IsNullOrEmpty(command.PostalCode))
+            {
+                order.UpdatePostalCode(command.PostalCode);
+            }
+
+            // Update shipping method if provided
+            if (command.ShippingMethodId.HasValue)
+            {
+                order.UpdateShippingMethodId(command.ShippingMethodId.Value);
+            }
 
             // Update order items if provided
             if (command.Items != null && command.Items.Any())

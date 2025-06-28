@@ -1,64 +1,60 @@
 <template>
-  <nav class="pagination is-centered" role="navigation" aria-label="pagination">
-    <a
-      class="pagination-previous"
+  <nav class="admin-pagination" role="navigation" aria-label="pagination">
+    <button
+      class="admin-pagination-btn admin-pagination-prev"
       :disabled="currentPage <= 1"
       @click="changePage(currentPage - 1)">
-      <span class="icon">
-        <i class="fas fa-chevron-left"></i>
-      </span>
+      <i class="fas fa-chevron-left"></i>
       <span>Previous</span>
-    </a>
-    <a
-      class="pagination-next"
+    </button>
+
+    <div class="admin-pagination-list">
+      <!-- First page -->
+      <button
+        v-if="showFirstPage"
+        class="admin-pagination-link"
+        :class="{ 'admin-pagination-current': currentPage === 1 }"
+        @click="changePage(1)">
+        1
+      </button>
+
+      <!-- Ellipsis if needed -->
+      <span v-if="showLeftEllipsis" class="admin-pagination-ellipsis">
+        &hellip;
+      </span>
+
+      <!-- Pages around current page -->
+      <button
+        v-for="page in visiblePages"
+        :key="page"
+        class="admin-pagination-link"
+        :class="{ 'admin-pagination-current': currentPage === page }"
+        @click="changePage(page)">
+        {{ page }}
+      </button>
+
+      <!-- Ellipsis if needed -->
+      <span v-if="showRightEllipsis" class="admin-pagination-ellipsis">
+        &hellip;
+      </span>
+
+      <!-- Last page -->
+      <button
+        v-if="showLastPage"
+        class="admin-pagination-link"
+        :class="{ 'admin-pagination-current': currentPage === totalPages }"
+        @click="changePage(totalPages)">
+        {{ totalPages }}
+      </button>
+    </div>
+
+    <button
+      class="admin-pagination-btn admin-pagination-next"
       :disabled="currentPage >= totalPages"
       @click="changePage(currentPage + 1)">
       <span>Next</span>
-      <span class="icon">
-        <i class="fas fa-chevron-right"></i>
-      </span>
-    </a>
-    <ul class="pagination-list">
-      <!-- First page -->
-      <li v-if="showFirstPage">
-        <a
-          class="pagination-link"
-          :class="{ 'is-current': currentPage === 1 }"
-          @click="changePage(1)">
-          1
-        </a>
-      </li>
-
-      <!-- Ellipsis if needed -->
-      <li v-if="showLeftEllipsis">
-        <span class="pagination-ellipsis">&hellip;</span>
-      </li>
-
-      <!-- Pages around current page -->
-      <li v-for="page in visiblePages" :key="page">
-        <a
-          class="pagination-link"
-          :class="{ 'is-current': currentPage === page }"
-          @click="changePage(page)">
-          {{ page }}
-        </a>
-      </li>
-
-      <!-- Ellipsis if needed -->
-      <li v-if="showRightEllipsis">
-        <span class="pagination-ellipsis">&hellip;</span>
-      </li>
-
-      <!-- Last page -->
-      <li v-if="showLastPage">
-        <a
-          class="pagination-link"
-          :class="{ 'is-current': currentPage === totalPages }"
-          @click="changePage(totalPages)">
-          {{ totalPages }}
-        </a>
-      </li>
-    </ul>
+      <i class="fas fa-chevron-right"></i>
+    </button>
   </nav>
 </template>
 
@@ -132,29 +128,52 @@ const changePage = (page) => {
 
 <style scoped>
 .pagination {
-  margin-top: 1.5rem;
-}
-
-.pagination-link.is-current {
-  background-color: #ff7700;
-  border-color: #ff7700;
+  margin-top: var(--admin-space-xl);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--admin-space-xs);
 }
 
 .pagination-link,
 .pagination-previous,
 .pagination-next {
+  padding: var(--admin-space-sm) var(--admin-space-md);
+  border: 1px solid var(--admin-border-color);
+  background: var(--admin-white);
+  color: var(--admin-gray-600);
+  border-radius: var(--admin-radius-md);
   cursor: pointer;
+  transition: all var(--admin-transition-fast);
+  font-size: var(--admin-text-sm);
+  min-width: 40px;
+  text-align: center;
+}
+
+.pagination-link.is-current {
+  background-color: var(--admin-primary);
+  border-color: var(--admin-primary);
+  color: white;
+  font-weight: var(--admin-font-semibold);
 }
 
 .pagination-link:hover:not(.is-current),
 .pagination-previous:hover:not([disabled]),
 .pagination-next:hover:not([disabled]) {
-  background-color: #f5f5f5;
+  background-color: var(--admin-gray-50);
+  border-color: var(--admin-gray-300);
+  color: var(--admin-gray-700);
 }
 
 .pagination-previous[disabled],
 .pagination-next[disabled] {
   opacity: 0.5;
   cursor: not-allowed;
+  background-color: var(--admin-gray-100);
+}
+
+.pagination-ellipsis {
+  color: var(--admin-gray-400);
+  padding: var(--admin-space-sm);
 }
 </style>

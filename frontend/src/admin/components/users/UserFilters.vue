@@ -1,5 +1,5 @@
 <template>
-  <div class="box mb-4">
+  <div class="admin-user-filters">
     <div class="columns is-multiline is-centered">
       <div class="column is-4">
         <div class="field">
@@ -27,6 +27,7 @@
                 <option value="">All Roles</option>
                 <option value="Admin">Admin</option>
                 <option value="Moderator">Moderator</option>
+                <option value="SellerOwner">Seller Owner</option>
                 <option value="Seller">Seller</option>
                 <option value="Buyer">Buyer</option>
               </select>
@@ -39,12 +40,12 @@
     <div class="columns is-centered">
       <div class="column is-8">
         <div class="buttons is-centered">
-          <button class="button is-light" @click="resetFilters">
-            <span class="icon"><i class="fas fa-undo"></i></span>
+          <button class="admin-btn admin-btn-secondary" @click="resetFilters">
+            <i class="fas fa-undo"></i>
             <span>Reset</span>
           </button>
-          <button class="button is-primary" @click="applyFilters">
-            <span class="icon"><i class="fas fa-filter"></i></span>
+          <button class="admin-btn admin-btn-primary" @click="applyFilters">
+            <i class="fas fa-filter"></i>
             <span>Apply Filters</span>
           </button>
         </div>

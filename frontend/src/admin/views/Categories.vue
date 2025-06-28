@@ -1,275 +1,166 @@
 <template>
-  <div class="categories-page">
-    <!-- Header -->
+  <div class="admin-page">
+    <!-- Page Header -->
     <div class="admin-page-header">
-      <div class="level">
-        <div class="level-left">
-          <div class="level-item">
-            <div>
-              <h1 class="admin-page-title">Categories Management</h1>
-              <p class="admin-page-subtitle">Manage category hierarchy and product organization</p>
-            </div>
-          </div>
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title">
+          <i class="fas fa-tags admin-page-icon"></i>
+          Categories Management
+        </h1>
+        <p class="admin-page-subtitle">Manage category hierarchy and product organization</p>
+      </div>
+      <div class="admin-page-actions">
+        <router-link
+          to="/admin/categories/create"
+          class="admin-btn admin-btn-primary"
+          :class="{ 'admin-btn-disabled': loading }">
+          <i class="fas fa-plus"></i>
+          Add Category
+        </router-link>
+        <button
+          class="admin-btn admin-btn-info"
+          @click="toggleView"
+          :disabled="loading">
+          <i :class="showHierarchy ? 'fas fa-table' : 'fas fa-sitemap'"></i>
+          {{ showHierarchy ? 'Table View' : 'Hierarchy View' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Cards - Horizontal Layout -->
+    <div class="categories-stats-horizontal">
+      <div class="stats-card stats-card-primary">
+        <div class="stats-card-icon">
+          <i class="fas fa-folder"></i>
         </div>
-        <div class="level-right">
-          <div class="level-item">
-            <div class="buttons">
-              <router-link
-                to="/admin/categories/create"
-                class="button is-primary"
-                :class="{ 'is-disabled': loading }">
-                <span class="icon">
-                  <i class="fas fa-plus"></i>
-                </span>
-                <span>Add Category</span>
-              </router-link>
-              <button 
-                class="button is-info" 
-                @click="toggleView"
-                :disabled="loading">
-                <span class="icon">
-                  <i :class="showHierarchy ? 'fas fa-table' : 'fas fa-sitemap'"></i>
-                </span>
-                <span>{{ showHierarchy ? 'Table View' : 'Hierarchy View' }}</span>
+        <div class="stats-card-content">
+          <div class="stats-card-value">{{ stats.total }}</div>
+          <div class="stats-card-label">Total Categories</div>
+        </div>
+      </div>
+
+      <div class="stats-card stats-card-info">
+        <div class="stats-card-icon">
+          <i class="fas fa-sitemap"></i>
+        </div>
+        <div class="stats-card-content">
+          <div class="stats-card-value">{{ stats.rootCategories }}</div>
+          <div class="stats-card-label">Root Categories</div>
+        </div>
+      </div>
+
+      <div class="stats-card stats-card-success">
+        <div class="stats-card-icon">
+          <i class="fas fa-box"></i>
+        </div>
+        <div class="stats-card-content">
+          <div class="stats-card-value">{{ stats.withProducts }}</div>
+          <div class="stats-card-label">With Products</div>
+        </div>
+      </div>
+
+      <div class="stats-card stats-card-warning">
+        <div class="stats-card-icon">
+          <i class="fas fa-shopping-bag"></i>
+        </div>
+        <div class="stats-card-content">
+          <div class="stats-card-value">{{ stats.totalProducts }}</div>
+          <div class="stats-card-label">Total Products</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search and Filters - Horizontal Layout -->
+    <div class="categories-filters-horizontal">
+      <div class="filters-header">
+        <h3 class="filters-title">
+          <i class="fas fa-search"></i>
+          Search & Filters
+        </h3>
+        <button
+          v-if="hasActiveFilters"
+          class="filters-clear-btn"
+          @click="resetFilters"
+          title="Clear all filters">
+          <i class="fas fa-times"></i>
+          Clear Filters
+        </button>
+      </div>
+
+      <div class="filters-content">
+        <!-- Search Group -->
+        <div class="filter-group filter-group-search">
+          <div class="filter-item">
+            <label class="filter-label">Search Categories</label>
+            <div class="search-input-group">
+              <select v-model="searchField" class="search-field-select">
+                <option value="all">Name & Slug</option>
+                <option value="name">Name Only</option>
+                <option value="slug">Slug Only</option>
+                <option value="description">Description Only</option>
+              </select>
+              <div class="search-input-wrapper">
+                <input
+                  class="search-input"
+                  type="text"
+                  :placeholder="getSearchPlaceholder()"
+                  v-model="searchQuery"
+                  @input="debouncedSearch">
+                <div class="search-input-icon">
+                  <i class="fas fa-search"></i>
+                </div>
+              </div>
+              <button
+                v-if="searchQuery"
+                class="search-clear-btn"
+                @click="clearSearch"
+                title="Clear search">
+                <i class="fas fa-times"></i>
               </button>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- Stats Cards -->
-    <div class="columns is-multiline mb-5">
-      <div class="column is-3">
-        <div class="card">
-          <div class="card-content">
-            <div class="level">
-              <div class="level-left">
-                <div class="level-item">
-                  <div>
-                    <p class="heading">Total Categories</p>
-                    <p class="title is-4">{{ stats.total }}</p>
-                  </div>
-                </div>
-              </div>
-              <div class="level-right">
-                <div class="level-item">
-                  <span class="icon is-large has-text-primary">
-                    <i class="fas fa-folder fa-2x"></i>
-                  </span>
-                </div>
-              </div>
-            </div>
+          <div class="filter-item">
+            <label class="filter-label">Parent Category</label>
+            <select v-model="filters.parentId" class="filter-select">
+              <option value="">All Categories</option>
+              <option value="root">Root Categories Only</option>
+              <option
+                v-for="category in filterCategories"
+                :key="category.id"
+                :value="category.id">
+                {{ category.name }}
+              </option>
+            </select>
           </div>
         </div>
-      </div>
-      <div class="column is-3">
-        <div class="card">
-          <div class="card-content">
-            <div class="level">
-              <div class="level-left">
-                <div class="level-item">
-                  <div>
-                    <p class="heading">Root Categories</p>
-                    <p class="title is-4">{{ stats.rootCategories }}</p>
-                  </div>
-                </div>
-              </div>
-              <div class="level-right">
-                <div class="level-item">
-                  <span class="icon is-large has-text-info">
-                    <i class="fas fa-sitemap fa-2x"></i>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="column is-3">
-        <div class="card">
-          <div class="card-content">
-            <div class="level">
-              <div class="level-left">
-                <div class="level-item">
-                  <div>
-                    <p class="heading">With Products</p>
-                    <p class="title is-4">{{ stats.withProducts }}</p>
-                  </div>
-                </div>
-              </div>
-              <div class="level-right">
-                <div class="level-item">
-                  <span class="icon is-large has-text-success">
-                    <i class="fas fa-box fa-2x"></i>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="column is-3">
-        <div class="card">
-          <div class="card-content">
-            <div class="level">
-              <div class="level-left">
-                <div class="level-item">
-                  <div>
-                    <p class="heading">Total Products</p>
-                    <p class="title is-4">{{ stats.totalProducts }}</p>
-                  </div>
-                </div>
-              </div>
-              <div class="level-right">
-                <div class="level-item">
-                  <span class="icon is-large has-text-warning">
-                    <i class="fas fa-shopping-bag fa-2x"></i>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- Search and Filters -->
-    <div class="card mb-5">
-      <div class="card-content">
-        <div class="columns">
-          <div class="column is-4">
-            <div class="field">
-              <label class="label">Search Categories</label>
-              <div class="field has-addons">
-                <div class="control">
-                  <div class="select">
-                    <select v-model="searchField">
-                      <option value="all">Name & Slug</option>
-                      <option value="name">Name Only</option>
-                      <option value="slug">Slug Only</option>
-                      <option value="description">Description Only</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="control is-expanded has-icons-left">
-                  <input
-                    class="input"
-                    type="text"
-                    :placeholder="getSearchPlaceholder()"
-                    v-model="searchQuery"
-                    @input="debouncedSearch">
-                  <span class="icon is-small is-left">
-                    <i class="fas fa-search"></i>
-                  </span>
-                </div>
-                <div class="control" v-if="searchQuery">
-                  <button
-                    class="button is-light"
-                    @click="clearSearch"
-                    title="Clear search">
-                    <span class="icon">
-                      <i class="fas fa-times"></i>
-                    </span>
-                  </button>
-                </div>
-              </div>
-            </div>
+        <!-- Filters Group -->
+        <div class="filter-group filter-group-options">
+          <div class="filter-item">
+            <label class="filter-label">Product Count</label>
+            <select v-model="filters.productCount" class="filter-select">
+              <option value="">Any</option>
+              <option value="empty">Empty (0 products)</option>
+              <option value="hasProducts">Has Products (>0)</option>
+              <option value="many">Many Products (>10)</option>
+            </select>
           </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Parent Category</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="filters.parentId">
-                    <option value="">All Categories</option>
-                    <option value="root">Root Categories Only</option>
-                    <option
-                      v-for="category in filterCategories"
-                      :key="category.id"
-                      :value="category.id">
-                      {{ category.name }}
-                    </option>
-                  </select>
-                </div>
-              </div>
-            </div>
+
+          <div class="filter-item">
+            <label class="filter-label">Sort By</label>
+            <select v-model="sortBy" class="filter-select">
+              <option value="name">Name</option>
+              <option value="productCount">Product Count</option>
+            </select>
           </div>
-          <div class="column is-2">
-            <div class="field">
-              <label class="label">Product Count</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="filters.productCount">
-                    <option value="">Any</option>
-                    <option value="empty">Empty (0 products)</option>
-                    <option value="hasProducts">Has Products (>0)</option>
-                    <option value="many">Many Products (>10)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="columns">
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Sort By</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="sortBy">
-                    <option value="name">Name</option>
-                    <option value="productCount">Product Count</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Order</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="sortOrder">
-                    <option value="asc">Ascending</option>
-                    <option value="desc">Descending</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Items per page</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="pagination.perPage" @change="changePageSize">
-                    <option value="10">10 per page</option>
-                    <option value="20">20 per page</option>
-                    <option value="50">50 per page</option>
-                    <option value="100">100 per page</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">&nbsp;</label>
-              <div class="control">
-                <div class="buttons">
-                  <button
-                    class="button is-light"
-                    @click="resetFilters"
-                    title="Reset Filters">
-                    <span class="icon">
-                      <i class="fas fa-undo"></i>
-                    </span>
-                    <span>Reset</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+
+          <div class="filter-item">
+            <label class="filter-label">Order</label>
+            <select v-model="sortOrder" class="filter-select">
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
           </div>
         </div>
       </div>
@@ -420,6 +311,14 @@ const stats = ref({
 // Computed properties
 const parentCategories = computed(() => {
   return allCategories.value.filter(cat => !cat.parentId);
+});
+
+const hasActiveFilters = computed(() => {
+  return searchQuery.value ||
+         filters.value.parentId ||
+         filters.value.productCount ||
+         sortBy.value !== 'name' ||
+         sortOrder.value !== 'asc';
 });
 
 // Get all categories that belong to a specific root category
@@ -849,3 +748,326 @@ onMounted(() => {
   fetchCategories();
 });
 </script>
+
+<style scoped>
+/* Horizontal Stats Cards */
+.categories-stats-horizontal {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+
+.stats-card {
+  flex: 1;
+  min-width: 200px;
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: all 0.3s ease;
+}
+
+.stats-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.stats-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: white;
+  flex-shrink: 0;
+}
+
+.stats-card-primary .stats-card-icon {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.stats-card-info .stats-card-icon {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+}
+
+.stats-card-success .stats-card-icon {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.stats-card-warning .stats-card-icon {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.stats-card-content {
+  flex: 1;
+}
+
+.stats-card-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1f2937;
+  line-height: 1;
+  margin-bottom: 0.25rem;
+}
+
+.stats-card-label {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+/* Horizontal Filters */
+.categories-filters-horizontal {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e5e7eb;
+  margin-bottom: 2rem;
+  overflow: hidden;
+}
+
+.filters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.filters-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filters-title i {
+  color: #6b7280;
+}
+
+.filters-clear-btn {
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+.filters-clear-btn:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+}
+
+.filters-content {
+  padding: 1.5rem;
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.filter-group {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.filter-group-search {
+  flex: 2;
+  min-width: 400px;
+}
+
+.filter-group-options {
+  flex: 1;
+  min-width: 300px;
+}
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 150px;
+}
+
+.filter-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.search-input-group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.search-field-select {
+  background: white;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  color: #374151;
+  min-width: 120px;
+  height: 38px;
+}
+
+.search-input-wrapper {
+  position: relative;
+  flex: 1;
+}
+
+.search-input {
+  width: 100%;
+  background: white;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: #374151;
+  transition: border-color 0.2s ease;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.search-input-icon {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b7280;
+  pointer-events: none;
+}
+
+.search-clear-btn {
+  background: #6b7280;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem;
+  cursor: pointer;
+  height: 38px;
+  width: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.search-clear-btn:hover {
+  background: #4b5563;
+}
+
+.filter-select {
+  background: white;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: #374151;
+  transition: border-color 0.2s ease;
+  width: 100%;
+}
+
+.filter-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .categories-stats-horizontal {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .filters-content {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .filter-group {
+    flex-direction: column;
+  }
+
+  .filter-group-search,
+  .filter-group-options {
+    min-width: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .categories-stats-horizontal {
+    flex-direction: column;
+  }
+
+  .stats-card {
+    min-width: auto;
+  }
+
+  .filters-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .search-input-group {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .search-field-select {
+    min-width: auto;
+  }
+
+  .filter-item {
+    min-width: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .filters-content {
+    padding: 1rem;
+  }
+
+  .filters-header {
+    padding: 1rem;
+  }
+
+  .stats-card {
+    padding: 1rem;
+  }
+
+  .stats-card-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 1.25rem;
+  }
+
+  .stats-card-value {
+    font-size: 1.5rem;
+  }
+}
+</style>
+

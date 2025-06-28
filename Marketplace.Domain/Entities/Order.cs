@@ -42,6 +42,8 @@ public class Order : IEntity
         set => UpdateShippingMethodId(value);
     }
     public ShippingMethod ShippingMethod { get; set; }
+    public string? Notes { get; set; }
+    public string? PostalCode { get; set; }
     public DateTime CreatedAt { get; set; }
 
     private Order() { } // Для EF Core
@@ -105,6 +107,16 @@ public class Order : IEntity
     {
         if (shippingMethodId == Guid.Empty) throw new ArgumentNullException(nameof(shippingMethodId));
         _shippingMethodId = shippingMethodId;
+    }
+
+    public void UpdateNotes(string? notes)
+    {
+        Notes = notes;
+    }
+
+    public void UpdatePostalCode(string? postalCode)
+    {
+        PostalCode = postalCode;
     }
 
     private void ValidateCreation(

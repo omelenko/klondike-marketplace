@@ -59,31 +59,38 @@ export default {
 
 <style scoped>
 .status-badge {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--admin-space-xs) var(--admin-space-sm);
+  border-radius: var(--admin-radius-full);
+  font-size: var(--admin-text-xs);
+  font-weight: var(--admin-font-semibold);
   text-transform: capitalize;
+  border: 1px solid transparent;
+  transition: all var(--admin-transition-fast);
 }
 
 .status-success {
-  background-color: #d4edda;
-  color: #155724;
+  background-color: var(--admin-success-bg);
+  color: var(--admin-success-dark);
+  border-color: var(--admin-success-light);
 }
 
 .status-pending {
-  background-color: #fff3cd;
-  color: #856404;
+  background-color: var(--admin-warning-bg);
+  color: var(--admin-warning-dark);
+  border-color: var(--admin-warning-light);
 }
 
 .status-danger {
-  background-color: #f8d7da;
-  color: #721c24;
+  background-color: var(--admin-danger-bg);
+  color: var(--admin-danger-dark);
+  border-color: var(--admin-danger-light);
 }
 
 .status-default {
-  background-color: #e9ecef;
-  color: #495057;
+  background-color: var(--admin-gray-100);
+  color: var(--admin-gray-700);
+  border-color: var(--admin-gray-300);
 }
 </style>

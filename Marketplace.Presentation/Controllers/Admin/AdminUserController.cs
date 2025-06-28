@@ -39,7 +39,7 @@ public class AdminUserController : BasicApiController
             pageSize);
 
         var response = await _mediator.Send(query, cancellationToken);
-        return Ok(ApiResponse<PaginatedResponse<UserResponse>>.SuccessWithData(response));
+        return Ok(ApiResponse<PaginatedResponse<UserDto>>.SuccessWithData(response));
     }
 
     [HttpGet("{id}")]

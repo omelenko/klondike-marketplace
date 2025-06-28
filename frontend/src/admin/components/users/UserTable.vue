@@ -1,7 +1,7 @@
 <template>
-  <div class="user-table">
+  <div class="admin-user-table">
     <div class="table-container">
-      <table class="table is-fullwidth is-striped">
+      <table class="table">
         <thead>
           <tr>
             <th>ID</th>
@@ -15,36 +15,41 @@
         </thead>
         <tbody v-if="!loading && users.length > 0">
           <tr v-for="user in users" :key="user.id">
-            <td>{{ truncateId(user.id) }}</td>
+            <td>
+              <span class="admin-user-id">{{ truncateId(user.id) }}</span>
+            </td>
             <td>{{ user.username || 'N/A' }}</td>
             <td>{{ user.email }}</td>
             <td>
-              <div class="select is-small">
-                <select
-                  :value="user.role"
-                  @change="roleChanged($event, user.id)"
-                  :disabled="user.role === 'Admin' && currentUserRole !== 'Admin'">
-                  <option value="Admin">Admin</option>
-                  <option value="Moderator">Moderator</option>
-                  <option value="Seller">Seller</option>
-                  <option value="Buyer">Buyer</option>
-                </select>
+              <div class="admin-user-role-select">
+                <div class="select">
+                  <select
+                    :value="user.role"
+                    @change="roleChanged($event, user.id)"
+                    :disabled="user.role === 'Admin' && currentUserRole !== 'Admin'">
+                    <option value="Admin">Admin</option>
+                    <option value="Moderator">Moderator</option>
+                    <option value="Seller">Seller</option>
+                    <option value="Buyer">Buyer</option>
+                  </select>
+                </div>
               </div>
             </td>
             <td>{{ formatDate(user.createdAt || user.registeredAt) }}</td>
-
             <td>
-              <div class="buttons are-small">
+              <div class="admin-user-actions">
                 <button
-                  class="button is-primary"
-                  @click="$emit('edit', user)">
-                  <span class="icon"><i class="fas fa-edit"></i></span>
+                  class="button is-info"
+                  @click="$emit('edit', user)"
+                  title="Edit User">
+                  <i class="fas fa-edit"></i>
                 </button>
                 <button
                   class="button is-danger"
                   @click="$emit('delete', user)"
-                  :disabled="user.role === 'Admin' && currentUserRole !== 'Admin'">
-                  <span class="icon"><i class="fas fa-trash"></i></span>
+                  :disabled="user.role === 'Admin' && currentUserRole !== 'Admin'"
+                  title="Delete User">
+                  <i class="fas fa-trash"></i>
                 </button>
               </div>
             </td>

@@ -1,12 +1,14 @@
 <template>
-  <div class="modal" :class="{ 'is-active': isOpen }">
-    <div class="modal-background" @click="$emit('close')"></div>
-    <div class="modal-card">
-      <header class="modal-card-head">
-        <p class="modal-card-title">Seller Application Details</p>
-        <button class="delete" aria-label="close" @click="$emit('close')"></button>
-      </header>
-      <section class="modal-card-body" v-if="request">
+  <div class="admin-modal" :class="{ 'admin-modal-active': isOpen }">
+    <div class="admin-modal-background" @click="$emit('close')"></div>
+    <div class="admin-modal-content">
+      <div class="admin-modal-header">
+        <h3 class="admin-modal-title">Seller Application Details</h3>
+        <button class="admin-modal-close" @click="$emit('close')">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="admin-modal-body" v-if="request">
         <!-- Application Status -->
         <div class="notification" :class="getStatusNotificationClass(request.status)">
           <p class="has-text-centered">
@@ -88,29 +90,27 @@
             </div>
           </div>
         </div>
-      </section>
-      <footer class="modal-card-foot" v-if="request && request.status === 'pending'">
-        <div class="buttons">
-          <button 
-            class="button is-success" 
-            @click="$emit('approve', request.id)"
-            v-if="!isRejecting">
-            <span class="icon"><i class="fas fa-check"></i></span>
-            <span>Approve Application</span>
-          </button>
-          <button 
-            class="button is-danger" 
-            @click="isRejecting = true"
-            v-if="!isRejecting">
-            <span class="icon"><i class="fas fa-times"></i></span>
-            <span>Reject Application</span>
-          </button>
-          <button class="button" @click="$emit('close')">Close</button>
-        </div>
-      </footer>
-      <footer class="modal-card-foot" v-else>
-        <button class="button" @click="$emit('close')">Close</button>
-      </footer>
+      </div>
+      <div class="admin-modal-footer" v-if="request && request.status === 'pending'">
+        <button
+          class="admin-btn admin-btn-success"
+          @click="$emit('approve', request.id)"
+          v-if="!isRejecting">
+          <i class="fas fa-check"></i>
+          Approve Application
+        </button>
+        <button
+          class="admin-btn admin-btn-danger"
+          @click="isRejecting = true"
+          v-if="!isRejecting">
+          <i class="fas fa-times"></i>
+          Reject Application
+        </button>
+        <button class="admin-btn admin-btn-secondary" @click="$emit('close')">Close</button>
+      </div>
+      <div class="admin-modal-footer" v-else>
+        <button class="admin-btn admin-btn-secondary" @click="$emit('close')">Close</button>
+      </div>
     </div>
   </div>
 </template>

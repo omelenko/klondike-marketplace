@@ -10,6 +10,7 @@ export default {
   state: initialState,
   getters: {
     isLoggedIn: state => state.status.loggedIn,
+    isAuthenticated: state => state.status.loggedIn,
     user: state => state.user,
     isAdmin: state => {
       if (!state.user) return false;

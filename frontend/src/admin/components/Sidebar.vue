@@ -251,26 +251,32 @@ onUnmounted(() => {
 .sidebar-container {
   height: 100%;
   min-height: 100vh;
-  background-color: #2a2a2a;
-  padding: 1rem;
+  background: linear-gradient(180deg, var(--admin-gray-900) 0%, var(--admin-gray-800) 100%);
+  padding: var(--admin-space-xl);
   position: relative;
+  border-right: 1px solid var(--admin-border-dark);
+  box-shadow: var(--admin-shadow-lg);
 }
 
 .sidebar-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  margin-bottom: var(--admin-space-2xl);
+  padding-bottom: var(--admin-space-lg);
+  border-bottom: 1px solid var(--admin-gray-700);
 }
 
 .logo-container {
   display: flex;
   align-items: center;
+  gap: var(--admin-space-sm);
 }
 
 .logo {
-  height: 30px;
-  margin-right: 0.5rem;
+  height: 32px;
+  width: auto;
+  filter: brightness(0) invert(1);
 }
 
 .sidebar {
@@ -278,56 +284,101 @@ onUnmounted(() => {
 }
 
 .menu-label {
-  color: #999;
-  font-weight: 700;
+  color: var(--admin-gray-400);
+  font-weight: var(--admin-font-bold);
   text-transform: uppercase;
-  font-size: 0.8rem;
+  font-size: var(--admin-text-xs);
   letter-spacing: 0.1em;
-  margin-top: 1.5rem;
-  margin-bottom: 0.5rem;
-  padding-left: 0.75rem;
+  margin-top: var(--admin-space-xl);
+  margin-bottom: var(--admin-space-md);
+  padding-left: var(--admin-space-md);
+}
+
+.menu-label:first-of-type {
+  margin-top: 0;
 }
 
 .panel-block {
   display: flex;
   align-items: center;
-  padding: 0.75rem;
+  padding: var(--admin-space-md) var(--admin-space-md);
   cursor: pointer;
-  transition: background-color 0.2s;
-  color: #ccc;
-  border-radius: 4px;
-  margin-bottom: 0.25rem;
+  transition: all var(--admin-transition-fast);
+  color: var(--admin-gray-300);
+  border-radius: var(--admin-radius-lg);
+  margin-bottom: var(--admin-space-xs);
+  font-size: var(--admin-text-sm);
+  font-weight: var(--admin-font-medium);
+  text-decoration: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.panel-block::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 3px;
+  background: var(--admin-primary);
+  transform: scaleY(0);
+  transition: transform var(--admin-transition-fast);
 }
 
 .panel-block:hover {
-  background-color: #3a3a3a;
-  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--admin-white);
+  transform: translateX(4px);
+}
+
+.panel-block:hover::before {
+  transform: scaleY(1);
 }
 
 .panel-block.is-active {
-  background-color: #ff7700;
-  color: #fff;
-  font-weight: bold;
+  background: linear-gradient(135deg, var(--admin-primary) 0%, var(--admin-primary-dark) 100%);
+  color: var(--admin-white);
+  font-weight: var(--admin-font-bold);
+  box-shadow: var(--admin-shadow-md);
+  transform: translateX(4px);
+}
+
+.panel-block.is-active::before {
+  transform: scaleY(1);
 }
 
 .panel-icon {
-  margin-right: 0.75rem;
+  margin-right: var(--admin-space-md);
+  font-size: var(--admin-text-base);
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
 }
 
 .logout-container {
-  margin-top: 2rem;
+  margin-top: var(--admin-space-2xl);
   border: none;
+  padding-top: var(--admin-space-lg);
+  border-top: 1px solid var(--admin-gray-700);
 }
 
 .sidebar-close {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: var(--admin-space-lg);
+  right: var(--admin-space-lg);
   background: none;
   border: none;
-  color: #fff;
+  color: var(--admin-white);
   cursor: pointer;
   z-index: 10;
+  padding: var(--admin-space-sm);
+  border-radius: var(--admin-radius-md);
+  transition: all var(--admin-transition-fast);
+}
+
+.sidebar-close:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 /* Responsive Adjustments */
@@ -336,9 +387,25 @@ onUnmounted(() => {
     position: fixed;
     top: 0;
     left: 0;
-    width: 250px;
+    width: 280px;
     z-index: 30;
-    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--admin-shadow-2xl);
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .sidebar-container {
+    width: 100vw;
+    padding: var(--admin-space-lg);
+  }
+
+  .logo {
+    height: 28px;
+  }
+
+  .panel-block {
+    padding: var(--admin-space-lg) var(--admin-space-md);
+    font-size: var(--admin-text-base);
   }
 }
 </style>

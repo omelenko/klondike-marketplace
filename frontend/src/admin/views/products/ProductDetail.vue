@@ -1,38 +1,65 @@
 <template>
-  <div class="product-detail">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Product Details</h1>
-        </div>
+  <div class="admin-page">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title-section">
+        <button @click="goBack" class="admin-btn admin-btn-ghost admin-btn-sm">
+          <i class="fas fa-arrow-left"></i>
+          Back to Products
+        </button>
+        <h1 class="admin-page-title">
+          <i class="fas fa-box admin-page-icon"></i>
+          Product Details
+        </h1>
+        <p class="admin-page-subtitle">View and manage product information</p>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <router-link to="/admin/products" class="button is-light">
-            <span class="icon">
-              <i class="fas fa-arrow-left"></i>
-            </span>
-            <span>Back to Products</span>
-          </router-link>
-        </div>
+      <div class="admin-page-actions">
+        <button @click="toggleStatus" :disabled="loading" class="admin-btn admin-btn-secondary">
+          <i class="fas fa-toggle-on" v-if="product?.isActive"></i>
+          <i class="fas fa-toggle-off" v-else></i>
+          {{ product?.isActive ? 'Deactivate' : 'Activate' }}
+        </button>
+        <router-link
+          :to="`/admin/products/${product?.id}/edit`"
+          class="admin-btn admin-btn-primary">
+          <i class="fas fa-edit"></i>
+          Edit Product
+        </router-link>
       </div>
     </div>
 
-    <div v-if="loading" class="has-text-centered py-6">
-      <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-2x"></i>
-      </span>
-      <p class="mt-2">Loading product details...</p>
+    <!-- Loading State -->
+    <div v-if="loading" class="admin-loading-state">
+      <div class="admin-spinner">
+        <i class="fas fa-spinner fa-pulse"></i>
+      </div>
+      <p class="admin-loading-text">Loading product details...</p>
     </div>
-    <div v-else-if="error" class="notification is-danger">
-      <button class="delete" @click="error = null"></button>
-      {{ error }}
+
+    <!-- Error State -->
+    <div v-else-if="error" class="admin-alert admin-alert-danger">
+      <i class="fas fa-exclamation-triangle"></i>
+      <div>
+        <strong>Error loading product</strong>
+        <p>{{ error }}</p>
+      </div>
+      <button @click="loadProduct" class="admin-btn admin-btn-sm admin-btn-danger">
+        <i class="fas fa-retry"></i>
+        Retry
+      </button>
     </div>
-    <div v-else-if="!product.id" class="notification is-warning">
-      <p>Product not found.</p>
-      <router-link to="/admin/products" class="button is-primary mt-4">
+
+    <!-- Not Found State -->
+    <div v-else-if="!product?.id" class="admin-empty-state">
+      <div class="admin-empty-icon">
+        <i class="fas fa-box"></i>
+      </div>
+      <h3 class="admin-empty-title">Product not found</h3>
+      <p class="admin-empty-text">The product you're looking for doesn't exist or has been removed.</p>
+      <button @click="goBack" class="admin-btn admin-btn-primary">
+        <i class="fas fa-arrow-left"></i>
         Back to Products
-      </router-link>
+      </button>
     </div>
     <div v-else>
       <!-- Product Header -->
@@ -75,32 +102,41 @@
               <p class="card-header-title">Product Images</p>
             </div>
             <div class="card-content">
-              <div v-if="product.images && product.images.length > 0" class="product-images">
-                <div class="main-image">
-                  <img 
-                    :src="mainImage" 
-                    :alt="product.name"
-                    @error="handleImageError">
-                </div>
-                <div v-if="product.images.length > 1" class="image-thumbnails">
-                  <div 
-                    v-for="(image, index) in product.images" 
-                    :key="index" 
-                    class="thumbnail"
-                    :class="{ 'is-active': image.isMain }"
-                    @click="setActiveImage(index)">
-                    <img 
-                      :src="image.url" 
-                      :alt="`${product.name} - Image ${index + 1}`"
-                      @error="handleImageError">
+              <AdminProductImagesViewer
+                :product="product"
+                @edit="goToEdit"
+              />
+            </div>
+          </div>
+
+          <!-- Meta Image Section -->
+          <div v-if="product.metaImage" class="card mt-4">
+            <div class="card-header">
+              <p class="card-header-title">Meta Image (SEO)</p>
+            </div>
+            <div class="card-content">
+              <div class="meta-image-container">
+                <div class="meta-image-wrapper">
+                  <img
+                    :src="product.metaImage"
+                    :alt="product.name + ' - Meta Image'"
+                    class="meta-image"
+                    @click="openMetaImageModal"
+                    @error="handleImageError"
+                  />
+                  <div class="meta-image-overlay">
+                    <button
+                      class="admin-btn admin-btn-sm admin-btn-secondary"
+                      @click="openMetaImageModal"
+                      title="View full size"
+                    >
+                      <i class="fas fa-search-plus"></i>
+                    </button>
                   </div>
                 </div>
-              </div>
-              <div v-else class="no-image">
-                <span class="icon is-large">
-                  <i class="fas fa-image fa-3x"></i>
-                </span>
-                <p class="mt-2">No images available</p>
+                <p class="meta-image-description">
+                  This image is used for SEO and social media sharing.
+                </p>
               </div>
             </div>
           </div>
@@ -251,6 +287,17 @@
       cancel-text="Cancel"
       @confirm="deleteProduct"
       @cancel="cancelDelete" />
+
+    <!-- Meta Image Modal -->
+    <div v-if="showMetaImageModal" class="modal is-active">
+      <div class="modal-background" @click="closeMetaImageModal"></div>
+      <div class="modal-content">
+        <p class="image">
+          <img :src="metaImageModalUrl" :alt="product.name + ' - Meta Image'" />
+        </p>
+      </div>
+      <button class="modal-close is-large" @click="closeMetaImageModal"></button>
+    </div>
   </div>
 </template>
 
@@ -260,6 +307,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { productsService } from '@/admin/services/products';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
+import AdminProductImagesViewer from '@/admin/components/products/AdminProductImagesViewer.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -270,6 +318,8 @@ const error = ref(null);
 const product = ref({});
 const activeImageIndex = ref(0);
 const showDeleteModal = ref(false);
+const showMetaImageModal = ref(false);
+const metaImageModalUrl = ref('');
 
 // Computed properties
 const productId = computed(() => route.params.id);
@@ -292,12 +342,21 @@ const fetchProduct = async () => {
   error.value = null;
   
   try {
-    const data = await productsService.getProductById(productId.value);
+    const data = await productsService.getProductByIdWithImages(productId.value);
     product.value = data;
     
-    // Ensure images is an array
+    // Ensure images is an array and convert from API format
     if (!Array.isArray(product.value.images)) {
       product.value.images = [];
+    } else {
+      // Convert API images to display format
+      product.value.images = product.value.images.map(image => ({
+        id: image.id || image.Id,
+        url: image.image || image.Image || image.imageUrl || image.ImageUrl,
+        alt: image.altText || image.AltText || 'Product image',
+        isMain: image.isMain || image.IsMain || false,
+        order: image.order || image.Order || 0
+      })).sort((a, b) => a.order - b.order);
     }
     
     // Handle tags if they come as a string
@@ -359,6 +418,17 @@ const handleImageError = (event) => {
   event.target.src = 'https://via.placeholder.com/500?text=No+Image';
 };
 
+// Meta image modal methods
+const openMetaImageModal = () => {
+  metaImageModalUrl.value = product.value.metaImage;
+  showMetaImageModal.value = true;
+};
+
+const closeMetaImageModal = () => {
+  showMetaImageModal.value = false;
+  metaImageModalUrl.value = '';
+};
+
 // Set active image
 const setActiveImage = (index) => {
   activeImageIndex.value = index;
@@ -385,6 +455,41 @@ const deleteProduct = async () => {
 // Cancel delete
 const cancelDelete = () => {
   showDeleteModal.value = false;
+};
+
+// Go back to products list
+const goBack = () => {
+  router.push('/admin/products');
+};
+
+// Go to edit page
+const goToEdit = () => {
+  router.push(`/admin/products/${productId.value}/edit`);
+};
+
+// Toggle product status
+const toggleStatus = async () => {
+  try {
+    loading.value = true;
+    const newStatus = !product.value.isActive;
+
+    await productsService.updateProductStatus(productId.value, newStatus);
+    product.value.isActive = newStatus;
+
+    // Show success message (you can implement toast notifications)
+    console.log(`Product ${newStatus ? 'activated' : 'deactivated'} successfully`);
+
+  } catch (err) {
+    console.error('Error toggling product status:', err);
+    error.value = 'Failed to update product status. Please try again.';
+  } finally {
+    loading.value = false;
+  }
+};
+
+// Load product (alias for fetchProduct for consistency)
+const loadProduct = () => {
+  fetchProduct();
 };
 
 // Lifecycle hooks
@@ -515,5 +620,141 @@ onMounted(() => {
 
 .tag.is-primary {
   background-color: #ff7700;
+}
+
+/* Meta Image Styles */
+.meta-image-container {
+  text-align: center;
+}
+
+.meta-image-wrapper {
+  position: relative;
+  display: inline-block;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+}
+
+.meta-image {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.meta-image:hover {
+  transform: scale(1.05);
+}
+
+.meta-image-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.meta-image-wrapper:hover .meta-image-overlay {
+  opacity: 1;
+}
+
+.meta-image-description {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.admin-btn-sm {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+}
+
+.admin-btn-secondary {
+  background: #f3f4f6;
+  color: #374151;
+  border-color: #d1d5db;
+}
+
+.admin-btn-secondary:hover {
+  background: #e5e7eb;
+  border-color: #9ca3af;
+}
+
+/* Modal styles */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+}
+
+.modal-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+  position: relative;
+  margin: 5% auto;
+  max-width: 90%;
+  max-height: 90%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 32px;
+  height: 32px;
+  background: rgba(0, 0, 0, 0.5);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-close:before {
+  content: '×';
+  font-size: 24px;
+  line-height: 1;
 }
 </style>

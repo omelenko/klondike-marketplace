@@ -258,7 +258,7 @@ export default {
 .admin-layout {
   min-height: 100vh;
   display: flex;
-  background-color: var(--dark-bg);
+  background-color: var(--admin-bg-primary);
   position: relative;
   width: 100%;
   overflow-x: hidden;
@@ -275,7 +275,7 @@ export default {
   top: 15px;
   left: 15px;
   z-index: 1000;
-  background-color: var(--accent-color);
+  background-color: var(--admin-primary);
   color: white;
   border: none;
   border-radius: 50%;
@@ -285,28 +285,28 @@ export default {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-  transition: all 0.3s ease;
+  box-shadow: var(--admin-shadow-lg);
+  transition: all var(--admin-transition-normal);
   display: none;
 }
 
 .sidebar-toggle:hover {
-  background-color: var(--accent-color-dark);
+  background-color: var(--admin-primary-dark);
   transform: scale(1.05);
 }
 
 /* Sidebar */
 .sidebar {
-  background-color: var(--darker-bg);
-  color: var(--text-primary);
+  background-color: var(--admin-sidebar-bg);
+  color: var(--admin-gray-100);
   padding: 0;
   height: 100vh;
   position: sticky;
   top: 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--admin-shadow-lg);
   z-index: 100;
   width: 250px;
-  transition: all 0.3s ease;
+  transition: all var(--admin-transition-normal);
   overflow-y: auto;
   overflow-x: hidden;
 }

@@ -120,14 +120,14 @@ const reset = () => {
 // Capture errors from child components
 onErrorCaptured((err, instance, info) => {
   console.error('Error captured by boundary:', err);
-  
+
   error.value = err;
   errorInfo.value = {
     component: instance?.$options?.name || 'Unknown',
     props: instance?.$props || {},
     info
   };
-  
+
   // Prevent the error from propagating further
   return false;
 });

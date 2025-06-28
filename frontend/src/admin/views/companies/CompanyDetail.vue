@@ -1,272 +1,136 @@
 <template>
-  <div class="company-detail">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <nav class="breadcrumb">
-            <ul>
-              <li><router-link to="/admin/companies">Companies</router-link></li>
-              <li class="is-active"><a>{{ company.name || 'Company Details' }}</a></li>
-            </ul>
+  <div class="admin-company-detail">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-header-content">
+        <div class="admin-header-left">
+          <nav class="admin-breadcrumb">
+            <router-link to="/admin/companies" class="admin-breadcrumb-item">
+              <i class="fas fa-building"></i>
+              Companies
+            </router-link>
+            <span class="admin-breadcrumb-separator">/</span>
+            <span class="admin-breadcrumb-item admin-breadcrumb-current">
+              {{ company.name || 'Company Details' }}
+            </span>
           </nav>
+          <h1 class="admin-page-title">
+            <i class="fas fa-building"></i>
+            {{ company.name || 'Company Details' }}
+          </h1>
         </div>
-      </div>
-      <div class="level-right">
-        <div class="level-item">
-          <button class="button is-primary" @click="fetchCompany" :class="{ 'is-loading': loading }">
-            <span class="icon"><i class="fas fa-sync-alt"></i></span>
+        <div class="admin-header-right">
+          <button class="admin-btn admin-btn-secondary" @click="fetchCompany" :disabled="loading">
+            <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
             <span>Refresh</span>
           </button>
+          <router-link
+            v-if="company.id"
+            :to="`/admin/companies/${company.id}/edit`"
+            class="admin-btn admin-btn-primary">
+            <i class="fas fa-edit"></i>
+            <span>Edit Company</span>
+          </router-link>
         </div>
       </div>
     </div>
 
-    <!-- Loading -->
-    <div class="has-text-centered" v-if="loading && !company.id">
-      <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-3x"></i>
-      </span>
-      <p class="mt-3">Loading company details...</p>
+    <!-- Loading State -->
+    <div class="admin-loading-state" v-if="loading && !company.id">
+      <div class="admin-spinner">
+        <i class="fas fa-spinner fa-pulse"></i>
+      </div>
+      <p class="admin-loading-text">Loading company details...</p>
     </div>
 
-    <!-- Error -->
-    <div class="notification is-danger" v-else-if="error">
-      <button class="delete" @click="error = null"></button>
-      {{ error }}
+    <!-- Error State -->
+    <div class="admin-alert admin-alert-danger" v-else-if="error">
+      <div class="admin-alert-icon">
+        <i class="fas fa-exclamation-circle"></i>
+      </div>
+      <div class="admin-alert-content">
+        <div class="admin-alert-message">{{ error }}</div>
+      </div>
+      <button class="admin-alert-close" @click="error = null">
+        <i class="fas fa-times"></i>
+      </button>
     </div>
 
     <!-- Company Details -->
-    <div v-else-if="company.id">
-      <div class="columns">
-        <!-- Main Info -->
-        <div class="column is-8">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">Company Information</p>
-            </div>
-            <div class="card-content">
-              <div class="columns">
-                <div class="column is-6">
-                  <div class="field">
-                    <label class="label">Name</label>
-                    <p class="info-value">{{ company.name }}</p>
-                  </div>
-                  <div class="field">
-                    <label class="label">Slug</label>
-                    <p class="info-value">{{ company.slug }}</p>
-                  </div>
-                  <div class="field">
-                    <label class="label">Contact Email</label>
-                    <p class="info-value">{{ company.contactEmail }}</p>
-                  </div>
-                  <div class="field">
-                    <label class="label">Contact Phone</label>
-                    <p class="info-value">{{ company.contactPhone }}</p>
-                  </div>
-                </div>
-                <div class="column is-6">
-                  <div class="field">
-                    <label class="label">Status</label>
-                    <p class="info-value">
-                      <span class="tag" :class="getStatusClass(company.isApproved)">
-                        {{ company.isApproved ? 'Approved' : 'Pending' }}
-                      </span>
-                      <span v-if="company.isFeatured" class="tag is-info ml-1">Featured</span>
-                    </p>
-                  </div>
-                  <div class="field" v-if="company.approvedAt">
-                    <label class="label">Approved At</label>
-                    <p class="info-value">{{ formatDateTime(company.approvedAt) }}</p>
-                  </div>
-                  <div class="field" v-if="company.approvedByUserId">
-                    <label class="label">Approved By</label>
-                    <p class="info-value">{{ company.approvedByUserId }}</p>
-                  </div>
-                </div>
-              </div>
+    <div v-else-if="company.id" class="admin-company-content">
+      <div class="admin-company-layout">
 
-              <div class="field" v-if="company.description">
-                <label class="label">Description</label>
-                <p class="info-value">{{ company.description }}</p>
-              </div>
+        <!-- Company Information Card -->
+        <CompanyInfoCard
+          :company="company"
+          class="admin-company-section"
+        />
 
-              <div class="field">
-                <label class="label">Address</label>
-                <div class="content">
-                  <p>{{ company.addressStreet }}</p>
-                  <p>{{ company.addressCity }}, {{ company.addressRegion }} {{ company.addressPostalCode }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
+        <!-- Finance Information Card -->
+        <CompanyFinanceCard
+          v-if="company.finance"
+          :finance="company.finance"
+          class="admin-company-section"
+        />
 
-          <!-- Finance Information -->
-          <div class="card mt-4" v-if="company.finance">
-            <div class="card-header">
-              <p class="card-header-title">Finance Information</p>
-            </div>
-            <div class="card-content">
-              <div class="columns">
-                <div class="column is-6">
-                  <div class="field">
-                    <label class="label">Bank Name</label>
-                    <p class="info-value">{{ company.finance.bankName || 'Not provided' }}</p>
-                  </div>
-                  <div class="field">
-                    <label class="label">Bank Account</label>
-                    <p class="info-value">{{ company.finance.bankAccount || 'Not provided' }}</p>
-                  </div>
-                </div>
-                <div class="column is-6">
-                  <div class="field">
-                    <label class="label">Bank Code</label>
-                    <p class="info-value">{{ company.finance.bankCode || 'Not provided' }}</p>
-                  </div>
-                  <div class="field">
-                    <label class="label">Tax ID</label>
-                    <p class="info-value">{{ company.finance.taxId || 'Not provided' }}</p>
-                  </div>
-                </div>
-              </div>
-              <div class="field" v-if="company.finance.paymentDetails">
-                <label class="label">Payment Details</label>
-                <p class="info-value">{{ company.finance.paymentDetails }}</p>
-              </div>
-            </div>
-          </div>
+        <!-- Company Products -->
+        <CompanyProductsTable
+          :companyId="company.id"
+          class="admin-company-section"
+        />
 
-          <!-- Schedule Information -->
-          <div class="card mt-4" v-if="company.schedule && company.schedule.length > 0">
-            <div class="card-header">
-              <p class="card-header-title">Schedule Information</p>
-            </div>
-            <div class="card-content">
-              <div class="table-container">
-                <table class="table is-fullwidth">
-                  <thead>
-                    <tr>
-                      <th>Day</th>
-                      <th>Open Time</th>
-                      <th>Close Time</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="schedule in company.schedule" :key="schedule.day">
-                      <td>{{ getDayName(schedule.day) }}</td>
-                      <td>{{ schedule.isClosed ? '-' : schedule.openTime }}</td>
-                      <td>{{ schedule.isClosed ? '-' : schedule.closeTime }}</td>
-                      <td>
-                        <span class="tag" :class="schedule.isClosed ? 'is-danger' : 'is-success'">
-                          {{ schedule.isClosed ? 'Closed' : 'Open' }}
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
+        <!-- Company Users -->
+        <CompanyUsersTable
+          :companyId="company.id"
+          class="admin-company-section"
+        />
 
-        <!-- Actions -->
-        <div class="column is-4">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">Actions</p>
-            </div>
-            <div class="card-content">
-              <div class="buttons is-fullwidth">
-                <button
-                  class="button is-success is-fullwidth"
-                  v-if="!company.isApproved"
-                  @click="approveCompany"
-                  :class="{ 'is-loading': actionLoading }">
-                  <span class="icon"><i class="fas fa-check"></i></span>
-                  <span>Approve Company</span>
-                </button>
+        <!-- Schedule Information -->
+        <CompanyScheduleTable
+          v-if="company.schedule && company.schedule.length > 0"
+          :schedule="company.schedule"
+          class="admin-company-section"
+        />
 
-                <button
-                  class="button is-danger is-fullwidth"
-                  v-if="!company.isApproved"
-                  @click="showRejectModal = true"
-                  :disabled="actionLoading">
-                  <span class="icon"><i class="fas fa-times"></i></span>
-                  <span>Reject Company</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Company Image -->
-          <div class="card mt-4" v-if="company.imageUrl">
-            <div class="card-header">
-              <p class="card-header-title">Company Image</p>
-            </div>
-            <div class="card-content">
-              <figure class="image">
-                <img :src="company.imageUrl" :alt="company.name">
-              </figure>
-            </div>
-          </div>
-
-          <!-- SEO Information -->
-          <div class="card mt-4">
-            <div class="card-header">
-              <p class="card-header-title">SEO Information</p>
-            </div>
-            <div class="card-content">
-              <div class="field">
-                <label class="label">Meta Title</label>
-                <p class="info-value">{{ company.metaTitle || 'Not set' }}</p>
-              </div>
-              <div class="field">
-                <label class="label">Meta Description</label>
-                <p class="info-value">{{ company.metaDescription || 'Not set' }}</p>
-              </div>
-              <div class="field" v-if="company.metaImage">
-                <label class="label">Meta Image</label>
-                <figure class="image is-128x128">
-                  <img :src="company.metaImage" :alt="company.name">
-                </figure>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
 
-    <!-- Reject Modal -->
-    <div class="modal" :class="{ 'is-active': showRejectModal }">
-      <div class="modal-background" @click="showRejectModal = false"></div>
-      <div class="modal-card">
-        <header class="modal-card-head">
-          <p class="modal-card-title">Reject Company</p>
-          <button class="delete" @click="showRejectModal = false"></button>
-        </header>
-        <section class="modal-card-body">
-          <div class="field">
-            <label class="label">Rejection Reason</label>
-            <div class="control">
-              <textarea
-                class="textarea"
-                v-model="rejectionReason"
-                placeholder="Enter reason for rejection...">
-              </textarea>
-            </div>
+    <!-- Rejection Modal -->
+    <div v-if="showRejectModal" class="admin-modal-overlay" @click="showRejectModal = false">
+      <div class="admin-modal" @click.stop>
+        <div class="admin-modal-header">
+          <h3 class="admin-modal-title">Reject Company</h3>
+          <button class="admin-modal-close" @click="showRejectModal = false">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div class="admin-modal-content">
+          <div class="admin-form-group">
+            <label class="admin-form-label">Rejection Reason *</label>
+            <textarea
+              v-model="rejectionReason"
+              class="admin-form-control"
+              rows="4"
+              placeholder="Please provide a reason for rejection..."
+              required>
+            </textarea>
           </div>
-        </section>
-        <footer class="modal-card-foot">
+        </div>
+        <div class="admin-modal-footer">
+          <button class="admin-btn admin-btn-secondary" @click="showRejectModal = false">
+            Cancel
+          </button>
           <button
-            class="button is-danger"
+            class="admin-btn admin-btn-danger"
             @click="rejectCompany"
-            :class="{ 'is-loading': actionLoading }">
+            :disabled="!rejectionReason.trim() || actionLoading">
+            <i class="fas fa-times"></i>
             Reject Company
           </button>
-          <button class="button" @click="showRejectModal = false">Cancel</button>
-        </footer>
+        </div>
       </div>
     </div>
+
   </div>
 </template>
 
@@ -274,6 +138,13 @@
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { companiesService } from '@/admin/services/companies';
+
+// Import components
+import CompanyInfoCard from '@/admin/components/companies/CompanyInfoCard.vue';
+import CompanyFinanceCard from '@/admin/components/companies/CompanyFinanceCard.vue';
+import CompanyScheduleTable from '@/admin/components/companies/CompanyScheduleTable.vue';
+import CompanyUsersTable from '@/admin/components/companies/CompanyUsersTable.vue';
+import CompanyProductsTable from '@/admin/components/companies/CompanyProductsTable.vue';
 
 const route = useRoute();
 
@@ -332,9 +203,13 @@ const rejectCompany = async () => {
 };
 
 const suspendCompany = async () => {
+  if (!confirm('Are you sure you want to suspend this company?')) {
+    return;
+  }
+
   actionLoading.value = true;
   try {
-    await companiesService.suspendCompany(company.value.id);
+    // Implement suspend logic here
     await fetchCompany(); // Refresh data
   } catch (err) {
     error.value = err.message || 'Failed to suspend company';
@@ -343,58 +218,119 @@ const suspendCompany = async () => {
   }
 };
 
-// Utility methods
 const formatDateTime = (dateString) => {
+  if (!dateString) return 'N/A';
   return new Date(dateString).toLocaleString();
 };
 
-const formatDate = (dateString) => {
-  return new Date(dateString).toLocaleDateString();
-};
-
-const formatStatus = (status) => {
-  return status?.charAt(0).toUpperCase() + status?.slice(1) || 'Unknown';
-};
-
-const formatRole = (role) => {
-  return role?.charAt(0).toUpperCase() + role?.slice(1) || 'Unknown';
-};
-
-const getStatusClass = (isApproved) => {
-  return isApproved ? 'is-success' : 'is-warning';
-};
-
-const getRoleClass = (role) => {
-  switch (role?.toLowerCase()) {
-    case 'owner': return 'is-primary';
-    case 'admin': return 'is-info';
-    case 'member': return 'is-light';
-    default: return 'is-light';
-  }
-};
-
-const getDayName = (dayNumber) => {
-  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  return days[dayNumber] || 'Unknown';
-};
-
-// Lifecycle
+// Initialize
 onMounted(() => {
   fetchCompany();
 });
 </script>
 
 <style scoped>
-.company-detail {
-  padding: 1rem;
+.admin-company-layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 1fr;
 }
 
-.info-value {
-  font-weight: 500;
-  color: #363636;
+.admin-company-section {
+  margin-bottom: 0;
 }
 
-.table-container {
-  overflow-x: auto;
+.admin-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-status-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-status-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--admin-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.admin-status-value {
+  font-size: 0.875rem;
+  color: var(--admin-text-primary);
+}
+
+.admin-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .admin-company-layout {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  /* Company Information - spans both columns */
+  .admin-company-section:nth-child(1) {
+    grid-column: 1 / 3;
+  }
+
+  /* Finance Information - right column */
+  .admin-company-section:nth-child(2) {
+    grid-column: 2;
+  }
+
+  /* Company Products - spans both columns */
+  .admin-company-section:nth-child(3) {
+    grid-column: 1 / 3;
+  }
+
+  /* Company Users - spans both columns */
+  .admin-company-section:nth-child(4) {
+    grid-column: 1 / 3;
+  }
+
+  /* Schedule - spans both columns */
+  .admin-company-section:nth-child(5) {
+    grid-column: 1 / 3;
+  }
+}
+
+@media (min-width: 1200px) {
+  .admin-company-layout {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  /* Company Information - left column */
+  .admin-company-section:nth-child(1) {
+    grid-column: 1;
+  }
+
+  /* Finance Information - right column */
+  .admin-company-section:nth-child(2) {
+    grid-column: 2;
+  }
+
+  /* Company Products - spans both columns */
+  .admin-company-section:nth-child(3) {
+    grid-column: 1 / 3;
+  }
+
+  /* Company Users - spans both columns */
+  .admin-company-section:nth-child(4) {
+    grid-column: 1 / 3;
+  }
+
+  /* Schedule - spans both columns */
+  .admin-company-section:nth-child(5) {
+    grid-column: 1 / 3;
+  }
 }
 </style>

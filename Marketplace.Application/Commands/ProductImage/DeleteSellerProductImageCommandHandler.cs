@@ -1,4 +1,5 @@
 ﻿﻿using Marketplace.Domain.Repositories;
+using Marketplace.Domain.Services;
 using MediatR;
 
 namespace Marketplace.Application.Commands.ProductImage;
@@ -8,15 +9,18 @@ public class DeleteSellerProductImageCommandHandler : IRequestHandler<DeleteSell
     private readonly IProductImageRepository _productImageRepository;
     private readonly IProductRepository _productRepository;
     private readonly ICompanyUserRepository _companyUserRepository;
+    private readonly IFileService _fileService;
 
     public DeleteSellerProductImageCommandHandler(
         IProductImageRepository productImageRepository,
         IProductRepository productRepository,
-        ICompanyUserRepository companyUserRepository)
+        ICompanyUserRepository companyUserRepository,
+        IFileService fileService)
     {
         _productImageRepository = productImageRepository;
         _productRepository = productRepository;
         _companyUserRepository = companyUserRepository;
+        _fileService = fileService;
     }
 
     public async Task<bool> Handle(DeleteSellerProductImageCommand request, CancellationToken cancellationToken)
@@ -43,7 +47,12 @@ public class DeleteSellerProductImageCommandHandler : IRequestHandler<DeleteSell
         if (productImage == null || productImage.ProductId != request.ProductId)
             return false;
 
-        // Видаляємо зображення продукту
+        // Видаляємо фізичний файл з диску
+        await _fileService.DeleteFileAsync(
+            productImage.Image!.Value,
+            cancellationToken);
+
+        // Видаляємо зображення продукту з бази даних
         await _productImageRepository.DeleteAsync(productImage.Id, cancellationToken);
         return true;
     }

@@ -5,10 +5,10 @@
         <div class="field">
           <label class="label">Search</label>
           <div class="control has-icons-left">
-            <input 
-              class="input" 
-              type="text" 
-              placeholder="Search by name, store name..." 
+            <input
+              class="input"
+              type="text"
+              placeholder="Search by username, email, company info..."
               v-model="filters.search"
               @input="debounceSearch">
             <span class="icon is-small is-left">

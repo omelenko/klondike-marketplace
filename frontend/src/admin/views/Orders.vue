@@ -1,56 +1,69 @@
 <template>
   <div class="admin-orders">
     <div class="admin-page-header">
-      <div class="level">
-        <div class="level-left">
-          <div class="level-item">
-            <h1 class="admin-page-title">Orders</h1>
-          </div>
+      <div class="admin-header-content">
+        <div class="admin-header-left">
+          <h1 class="admin-page-title">
+            <i class="fas fa-shopping-cart"></i>
+            Orders
+          </h1>
         </div>
       </div>
     </div>
 
     <!-- Search and Filters -->
-    <SearchAndFilters
-      :filters="filters"
-      :filter-fields="filterFields"
-      search-label="Search Orders"
-      search-placeholder="Search by order ID, customer name, or email..."
-      search-column-class="is-4"
-      :total-items="totalItems"
-      item-name="orders"
-      :loading="loading"
-      @search-changed="handleSearchChange"
-      @filter-changed="handleFilterChange"
-      @reset-filters="handleResetFilters"
-    />
+    <div class="admin-order-filters">
+      <SearchAndFilters
+        :filters="filters"
+        :filter-fields="filterFields"
+        search-label="Search Orders"
+        search-placeholder="Search by order ID, customer name, or email..."
+        search-column-class="is-4"
+        :total-items="totalItems"
+        item-name="orders"
+        :loading="loading"
+        @search-changed="handleSearchChange"
+        @filter-changed="handleFilterChange"
+        @reset-filters="handleResetFilters"
+      />
+    </div>
 
     <!-- Loading -->
-    <div class="has-text-centered py-6" v-if="loading && isFirstLoad">
-      <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-2x"></i>
-      </span>
-      <p class="mt-2">Loading orders...</p>
+    <div v-if="loading && isFirstLoad" class="admin-loading-state">
+      <div class="admin-spinner">
+        <i class="fas fa-spinner fa-pulse"></i>
+      </div>
+      <p class="admin-loading-text">Loading orders...</p>
     </div>
 
     <!-- Error -->
-    <div class="notification is-danger" v-else-if="error">
-      <p>{{ error }}</p>
-      <button class="button is-light mt-2" @click="fetchData">
-        <span class="icon"><i class="fas fa-redo"></i></span>
-        <span>Retry</span>
-      </button>
+    <div v-else-if="error" class="admin-alert admin-alert-danger">
+      <div class="admin-alert-content">
+        <p>{{ error }}</p>
+        <button class="admin-btn admin-btn-secondary admin-btn-sm" @click="fetchData">
+          <i class="fas fa-redo"></i>
+          <span>Retry</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- No Results -->
+    <div v-else-if="!loading && items.length === 0" class="admin-empty-state">
+      <div class="admin-empty-icon">
+        <i class="fas fa-shopping-cart"></i>
+      </div>
+      <h3 class="admin-empty-title">No orders found</h3>
+      <p class="admin-empty-text">There are no orders matching your search criteria.</p>
     </div>
 
     <!-- Orders Table -->
-    <div class="card" v-else>
-      <div class="card-content">
-        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
-          <order-table
-            v-memo="[items, loading, currentPage, totalItems]"
-            :orders="items"
-            :loading="loading"
-            @view="viewOrderDetails"
+    <div v-else class="admin-order-table">
+      <div class="admin-table-container" :class="{ 'admin-table-loading': loading && !isFirstLoad }">
+        <order-table
+          v-memo="[items, loading, currentPage, totalItems]"
+          :orders="items"
+          :loading="loading"
+          @view="viewOrderDetails"
             @edit="editOrderDetails"
             @update-status="updateOrderStatus" />
         </div>

@@ -1,7 +1,7 @@
 <template>
-  <div class="product-table">
+  <div class="admin-product-table">
     <div class="table-container">
-      <table class="table is-fullwidth is-striped">
+      <table class="table">
         <thead>
           <tr>
             <th style="width: 100px;">Image</th>
@@ -42,24 +42,24 @@
               <status-badge :status="product.status" type="product" />
             </td>
             <td style="width: 140px;">
-              <div class="buttons are-small has-addons">
+              <div class="admin-product-actions">
                 <button
                   class="button is-info is-small"
                   @click="$emit('view', product)"
                   title="View Product">
-                  <span class="icon is-small"><i class="fas fa-eye"></i></span>
+                  <i class="fas fa-eye"></i>
                 </button>
                 <button
                   class="button is-primary is-small"
                   @click="$emit('edit', product)"
                   title="Edit Product">
-                  <span class="icon is-small"><i class="fas fa-edit"></i></span>
+                  <i class="fas fa-edit"></i>
                 </button>
                 <button
                   class="button is-danger is-small"
                   @click="$emit('delete', product)"
                   title="Delete Product">
-                  <span class="icon is-small"><i class="fas fa-trash"></i></span>
+                  <i class="fas fa-trash"></i>
                 </button>
               </div>
             </td>

@@ -13,12 +13,13 @@ export const ROLE_VALUES = {
 };
 
 // Рядкові ідентифікатори ролей, які використовуються на фронтенді
+// Відповідають enum Role на бекенді: Buyer, Seller, SellerOwner, Moderator, Admin
 export const ROLE_KEYS = {
-  BUYER: 'buyer',
-  SELLER: 'seller',
-  SELLER_OWNER: 'sellerowner',
-  MODERATOR: 'moderator',
-  ADMIN: 'admin'
+  BUYER: 'Buyer',
+  SELLER: 'Seller',
+  SELLER_OWNER: 'SellerOwner',
+  MODERATOR: 'Moderator',
+  ADMIN: 'Admin'
 };
 
 // Відображувані назви ролей
@@ -47,6 +48,15 @@ export const ROLE_KEY_TO_NUMBER = {
   [ROLE_KEYS.SELLER_OWNER]: ROLE_VALUES.SELLER_OWNER,
   [ROLE_KEYS.MODERATOR]: ROLE_VALUES.MODERATOR,
   [ROLE_KEYS.ADMIN]: ROLE_VALUES.ADMIN
+};
+
+// Додаткові мапи для зворотної сумісності з нижнім регістром
+export const ROLE_LOWERCASE_TO_BACKEND = {
+  'buyer': ROLE_KEYS.BUYER,
+  'seller': ROLE_KEYS.SELLER,
+  'sellerowner': ROLE_KEYS.SELLER_OWNER,
+  'moderator': ROLE_KEYS.MODERATOR,
+  'admin': ROLE_KEYS.ADMIN
 };
 
 // Порядок сортування ролей (менше значення = вищий пріоритет)
@@ -87,20 +97,27 @@ export function getRoleKey(role) {
 
   // Якщо роль - це рядок, перевіряємо, чи це валідний ідентифікатор
   if (typeof role === 'string') {
-    const roleLower = role.toLowerCase();
-    if (Object.values(ROLE_KEYS).includes(roleLower)) {
-      return roleLower;
+    // Спочатку перевіряємо точну відповідність з бекенд форматом
+    if (Object.values(ROLE_KEYS).includes(role)) {
+      return role;
     }
-    
+
+    // Потім перевіряємо нижній регістр
+    const roleLower = role.toLowerCase();
+    const backendRole = ROLE_LOWERCASE_TO_BACKEND[roleLower];
+    if (backendRole) {
+      return backendRole;
+    }
+
     // Перевіряємо, чи це відображуване ім'я ролі
     const roleKey = Object.keys(ROLE_DISPLAY_NAMES).find(
       key => ROLE_DISPLAY_NAMES[key].toLowerCase() === roleLower
     );
-    
+
     if (roleKey) {
       return roleKey;
     }
-    
+
     return 'unknown';
   }
 
@@ -141,27 +158,66 @@ export function getRoleDisplayName(role) {
 }
 
 /**
- * Повертає CSS-клас для відображення ролі
- * @param {number|string|object} role - Роль користувача
- * @returns {string} - CSS-клас
+ * Перетворює роль у формат для бекенду
+ * @param {string|number} role - роль користувача
+ * @returns {string} роль у форматі бекенду
  */
-export function getRoleClass(role) {
+export const getRoleForBackend = (role) => {
+  return getRoleKey(role);
+};
+
+/**
+ * Повертає CSS клас для ролі
+ * @param {string|number} role - роль користувача
+ * @returns {string} CSS клас для ролі
+ */
+export const getRoleClass = (role) => {
   const roleKey = getRoleKey(role);
-  return ROLE_CLASSES[roleKey] || 'is-light';
-}
+
+  switch (roleKey) {
+    case ROLE_KEYS.ADMIN:
+      return 'is-admin';
+    case ROLE_KEYS.MODERATOR:
+      return 'is-moderator';
+    case ROLE_KEYS.SELLER_OWNER:
+      return 'is-sellerowner';
+    case ROLE_KEYS.SELLER:
+      return 'is-seller';
+    case ROLE_KEYS.BUYER:
+      return 'is-buyer';
+    default:
+      return 'is-buyer'; // За замовчуванням
+  }
+};
+
+/**
+ * Порядок ролей для сортування (від найвищої до найнижчої)
+ */
+const ROLE_SORT_ORDER = {
+  [ROLE_KEYS.ADMIN]: 0,
+  [ROLE_KEYS.MODERATOR]: 1,
+  [ROLE_KEYS.SELLER_OWNER]: 2,
+  [ROLE_KEYS.SELLER]: 3,
+  [ROLE_KEYS.BUYER]: 4
+};
 
 /**
  * Порівнює дві ролі для сортування
- * @param {number|string|object} roleA - Перша роль
- * @param {number|string|object} roleB - Друга роль
- * @returns {number} - Результат порівняння (-1, 0, 1)
+ * @param {string|number} roleA - перша роль
+ * @param {string|number} roleB - друга роль
+ * @returns {number} результат порівняння (-1, 0, 1)
  */
-export function compareRoles(roleA, roleB) {
+export const compareRoles = (roleA, roleB) => {
   const keyA = getRoleKey(roleA);
   const keyB = getRoleKey(roleB);
-  
-  return (ROLE_ORDER[keyA] || 5) - (ROLE_ORDER[keyB] || 5);
-}
+
+  const orderA = ROLE_SORT_ORDER[keyA] ?? 999;
+  const orderB = ROLE_SORT_ORDER[keyB] ?? 999;
+
+  return orderA - orderB;
+};
+
+// Дублікати функцій видалено - використовуємо ті, що визначені вище
 
 /**
  * Повертає список всіх можливих ролей

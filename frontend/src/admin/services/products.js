@@ -1,31 +1,35 @@
 import api from '@/services/api';
+import { getCurrencyEnumValue, transformProductDataForAPI } from '../utils/productConstants.js';
 
 export const productsService = {
   async getProducts(params = {}) {
     try {
       console.log('Fetching products with params:', params);
 
+      // Extract signal from params
+      const { signal, ...requestParams } = params;
+
       // Standardize parameters for the API
       const apiParams = {};
 
       // Basic pagination parameters
-      if (params.page) apiParams.page = params.page;
-      if (params.pageSize) apiParams.pageSize = params.pageSize;
-      if (params.limit) apiParams.pageSize = params.limit; // Convert limit to pageSize
+      if (requestParams.page) apiParams.page = requestParams.page;
+      if (requestParams.pageSize) apiParams.pageSize = requestParams.pageSize;
+      if (requestParams.limit) apiParams.pageSize = requestParams.limit; // Convert limit to pageSize
 
       // Sorting parameters
-      if (params.orderBy) apiParams.orderBy = params.orderBy;
-      if (params.sortBy) apiParams.orderBy = params.sortBy; // Convert sortBy to orderBy
-      if (params.descending !== undefined) apiParams.descending = params.descending;
-      if (params.sortOrder) {
-        apiParams.descending = params.sortOrder === 'desc';
+      if (requestParams.orderBy) apiParams.orderBy = requestParams.orderBy;
+      if (requestParams.sortBy) apiParams.orderBy = requestParams.sortBy; // Convert sortBy to orderBy
+      if (requestParams.descending !== undefined) apiParams.descending = requestParams.descending;
+      if (requestParams.sortOrder) {
+        apiParams.descending = requestParams.sortOrder === 'desc';
       }
 
       // Search parameter - use 'filter' as expected by the backend
-      if (params.search && params.search.trim() !== '') {
-        apiParams.filter = params.search.trim();
-      } else if (params.filter && params.filter.trim() !== '') {
-        apiParams.filter = params.filter.trim();
+      if (requestParams.search && requestParams.search.trim() !== '') {
+        apiParams.filter = requestParams.search.trim();
+      } else if (requestParams.filter && requestParams.filter.trim() !== '') {
+        apiParams.filter = requestParams.filter.trim();
       }
 
       // Category filter
@@ -111,7 +115,14 @@ export const productsService = {
 
         try {
           console.log('Using public products endpoint with params:', apiParams);
-          const fallbackResponse = await api.get('/api/products', { params: apiParams });
+
+          // Support for AbortSignal
+          const config = { params: apiParams };
+          if (signal) {
+            config.signal = signal;
+          }
+
+          const fallbackResponse = await api.get('/api/products', config);
           console.log('Public products API response:', fallbackResponse.data);
 
           let productsData = [];
@@ -181,10 +192,40 @@ export const productsService = {
     }
   },
 
+  async getProductByIdWithImages(id) {
+    try {
+      const response = await api.get(`/api/admin/products/${id}/with-images`);
+      return response.data;
+    } catch (error) {
+      console.error(`Error fetching product with images ${id}:`, error);
+      throw error;
+    }
+  },
+
   async createProduct(productData) {
     try {
       console.log('🚀 Creating product with data:', productData);
-      const response = await api.post('/api/admin/products', productData);
+
+      // Prepare the command data according to StoreProductCommand structure
+      const commandData = {
+        companyId: productData.companyId,
+        name: productData.name,
+        slug: productData.slug,
+        description: productData.description || '',
+        priceCurrency: getCurrencyEnumValue(productData.priceCurrency),
+        priceAmount: parseFloat(productData.priceAmount),
+        stock: parseInt(productData.stock) || 0,
+        categoryId: productData.categoryId,
+        status: parseInt(productData.status) || 0, // Default to pending
+        attributes: productData.attributes ? (typeof productData.attributes === 'string' ? JSON.parse(productData.attributes) : productData.attributes) : {},
+        metaTitle: productData.metaTitle || '',
+        metaDescription: productData.metaDescription || '',
+        metaImage: productData.metaImage || ''
+      };
+
+      console.log('📋 Prepared command data:', commandData);
+
+      const response = await api.post('/api/admin/products', commandData);
       console.log('✅ Product creation response:', response.data);
       return response.data;
     } catch (error) {
@@ -200,10 +241,39 @@ export const productsService = {
 
   async updateProduct(id, productData) {
     try {
-      const response = await api.put(`/api/admin/products/${id}`, productData);
+      console.log('🚀 Updating product with data:', productData);
+
+      // Prepare the command data according to UpdateProductCommand structure
+      const commandData = {
+        name: productData.name || null,
+        slug: productData.slug || null,
+        description: productData.description || null,
+        priceCurrency: productData.priceCurrency ? getCurrencyEnumValue(productData.priceCurrency) : null,
+        priceAmount: productData.priceAmount ? parseFloat(productData.priceAmount) : null,
+        stock: productData.stock ? parseInt(productData.stock) : null,
+        categoryId: productData.categoryId || null,
+        attributes: productData.attributes ? (typeof productData.attributes === 'string' ? JSON.parse(productData.attributes) : productData.attributes) : null,
+        status: productData.status !== undefined ? parseInt(productData.status) : null,
+        isApproved: productData.isApproved || null,
+        approvedAt: productData.approvedAt || null,
+        approvedByUserId: productData.approvedByUserId || null,
+        metaTitle: productData.metaTitle || null,
+        metaDescription: productData.metaDescription || null,
+        metaImage: productData.metaImage || null
+      };
+
+      console.log('📋 Prepared command data:', commandData);
+
+      const response = await api.put(`/api/admin/products/${id}`, commandData);
+      console.log('✅ Product update response:', response.data);
       return response.data;
     } catch (error) {
-      console.error(`Error updating product ${id}:`, error);
+      console.error('❌ Error updating product:', error);
+      if (error.response) {
+        console.error('📋 Response status:', error.response.status);
+        console.error('📋 Response data:', error.response.data);
+        console.error('📋 Response headers:', error.response.headers);
+      }
       throw error;
     }
   },
@@ -221,7 +291,7 @@ export const productsService = {
   async uploadProductImage(productId, imageFile) {
     try {
       const formData = new FormData();
-      formData.append('image', imageFile);
+      formData.append('images', imageFile); // Changed from 'image' to 'images' to match controller
 
       const response = await api.post(`/api/admin/products/${productId}/images`, formData, {
         headers: {
@@ -231,6 +301,40 @@ export const productsService = {
       return response.data;
     } catch (error) {
       console.error(`Error uploading image for product ${productId}:`, error);
+      throw error;
+    }
+  },
+
+  async uploadProductImageSingle(productId, imageFile) {
+    try {
+      const formData = new FormData();
+      formData.append('file', imageFile); // Single file endpoint expects 'file'
+
+      const response = await api.post(`/api/admin/products/${productId}/images/single`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      return response.data;
+    } catch (error) {
+      console.error(`Error uploading single image for product ${productId}:`, error);
+      throw error;
+    }
+  },
+
+  async uploadProductMetaImage(productId, imageFile) {
+    try {
+      const formData = new FormData();
+      formData.append('image', imageFile);
+
+      const response = await api.post(`/api/admin/products/${productId}/meta-image`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      return response.data;
+    } catch (error) {
+      console.error(`Error uploading meta image for product ${productId}:`, error);
       throw error;
     }
   },
@@ -251,6 +355,16 @@ export const productsService = {
       return response.data;
     } catch (error) {
       console.error(`Error setting main image ${imageId} for product ${productId}:`, error);
+      throw error;
+    }
+  },
+
+  async deleteProductMetaImage(productId) {
+    try {
+      const response = await api.delete(`/api/admin/products/${productId}/meta-image`);
+      return response.data;
+    } catch (error) {
+      console.error(`Error deleting meta image for product ${productId}:`, error);
       throw error;
     }
   },
@@ -289,10 +403,16 @@ export const productsService = {
         apiParams.filter = params.search.trim();
       }
 
-      const response = await api.get('/api/categories/all', { params: apiParams });
+      // Support for AbortSignal
+      const config = { params: apiParams };
+      if (params.signal) {
+        config.signal = params.signal;
+      }
+
+      const response = await api.get('/api/admin/categories', config);
       console.log('Categories API response:', response.data);
 
-      // Extract categories from response
+      // Extract categories from response - API returns PaginatedResponse<CategoryResponse>
       let categoriesData = [];
       if (response.data && response.data.data && Array.isArray(response.data.data)) {
         categoriesData = response.data.data;
@@ -316,6 +436,111 @@ export const productsService = {
 
     } catch (error) {
       console.error('Error fetching categories:', error);
+      throw error;
+    }
+  },
+
+  // New methods for enhanced functionality
+  async getCompanies(params = {}) {
+    try {
+      console.log('Fetching companies with params:', params);
+
+      const apiParams = {
+        pageSize: params.pageSize || 1000,
+        page: params.page || 1
+      };
+
+      if (params.search && params.search.trim() !== '') {
+        apiParams.filter = params.search.trim();
+      }
+
+      // Support for AbortSignal
+      const config = { params: apiParams };
+      if (params.signal) {
+        config.signal = params.signal;
+      }
+
+      const response = await api.get('/api/admin/companies', config);
+      console.log('Companies API response:', response.data);
+
+      let companiesData = [];
+      // API returns ApiResponse<PaginatedResponse<CompanyResponse>>
+      if (response.data && response.data.success && response.data.data && response.data.data.data && Array.isArray(response.data.data.data)) {
+        companiesData = response.data.data.data;
+      } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
+        companiesData = response.data.data;
+      } else if (Array.isArray(response.data)) {
+        companiesData = response.data;
+      }
+
+      const companies = companiesData.map(company => ({
+        id: company.id,
+        name: company.name,
+        slug: company.slug,
+        isApproved: company.isApproved
+      }));
+
+      companies.sort((a, b) => a.name.localeCompare(b.name));
+      console.log('Processed companies:', companies.length);
+      return companies;
+
+    } catch (error) {
+      console.error('Error fetching companies:', error);
+      throw error;
+    }
+  },
+
+  async getCompanyById(id) {
+    try {
+      const response = await api.get(`/api/admin/companies/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error(`Error fetching company ${id}:`, error);
+      throw error;
+    }
+  },
+
+  async getCategoryById(id) {
+    try {
+      const response = await api.get(`/api/categories/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error(`Error fetching category ${id}:`, error);
+      throw error;
+    }
+  },
+
+  async updateProductStatus(id, updateData) {
+    try {
+      // If updateData is just a number, convert to object
+      const data = typeof updateData === 'number'
+        ? { status: updateData }
+        : updateData;
+
+      const response = await api.patch(`/api/admin/products/${id}/status`, data);
+      return response.data;
+    } catch (error) {
+      console.error(`Error updating status for product ${id}:`, error);
+      throw error;
+    }
+  },
+
+  async approveProduct(id) {
+    try {
+      const response = await api.patch(`/api/admin/products/${id}/approve`);
+      return response.data;
+    } catch (error) {
+      console.error(`Error approving product ${id}:`, error);
+      throw error;
+    }
+  },
+
+  async rejectProduct(id, reason = '') {
+    try {
+      const response = await api.patch(`/api/admin/products/${id}/reject`, { reason });
+      return response.data;
+    } catch (error) {
+      console.error(`Error rejecting product ${id}:`, error);
       throw error;
     }
   }

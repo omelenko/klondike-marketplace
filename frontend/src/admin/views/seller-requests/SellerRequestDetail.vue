@@ -1,336 +1,363 @@
 <template>
-  <div class="seller-request-detail">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Seller Request Details</h1>
+  <div class="admin-seller-request-detail">
+    <div class="admin-page-header">
+      <div class="admin-header-content">
+        <div class="admin-header-left">
+          <h1 class="admin-page-title">
+            <i class="fas fa-store"></i>
+            Seller Request Details
+          </h1>
         </div>
-      </div>
-      <div class="level-right">
-        <div class="level-item">
-          <router-link to="/admin/seller-requests" class="button is-light">
-            <span class="icon">
-              <i class="fas fa-arrow-left"></i>
-            </span>
+        <div class="admin-header-right">
+          <router-link to="/admin/seller-requests" class="admin-btn admin-btn-secondary">
+            <i class="fas fa-arrow-left"></i>
             <span>Back to Seller Requests</span>
           </router-link>
         </div>
       </div>
     </div>
 
-    <div v-if="loading" class="has-text-centered py-6">
-      <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-2x"></i>
-      </span>
-      <p class="mt-2">Loading seller request details...</p>
+    <div v-if="loading" class="admin-loading-state">
+      <div class="admin-spinner">
+        <i class="fas fa-spinner fa-pulse"></i>
+      </div>
+      <p class="admin-loading-text">Loading seller request details...</p>
     </div>
-    <div v-else-if="error" class="notification is-danger">
-      <button class="delete" @click="error = null"></button>
+    <div v-else-if="error" class="admin-alert admin-alert-danger">
+      <button class="admin-alert-close" @click="error = null">
+        <i class="fas fa-times"></i>
+      </button>
       {{ error }}
     </div>
-    <div v-else-if="!request.id" class="notification is-warning">
+    <div v-else-if="!request.id" class="admin-alert admin-alert-warning">
       <p>Seller request not found.</p>
-      <router-link to="/admin/seller-requests" class="button is-primary mt-4">
+      <router-link to="/admin/seller-requests" class="admin-btn admin-btn-primary">
         Back to Seller Requests
       </router-link>
     </div>
     <div v-else>
       <!-- Request Header -->
-      <div class="card mb-4">
-        <div class="card-content">
-          <div class="columns">
-            <div class="column is-8">
-              <h2 class="request-title">{{ request.companyRequestData?.name || 'Seller Request' }}</h2>
-              <p class="request-subtitle">
+      <div class="admin-card">
+        <div class="admin-card-content">
+          <div class="admin-seller-request-header">
+            <div class="admin-seller-request-info">
+              <h2 class="admin-seller-request-title">{{ request.companyRequestData?.name || 'Seller Request' }}</h2>
+              <div class="admin-seller-request-meta">
                 <status-badge
                   :status="getStatusString(request.status)"
                   type="default" />
-                <span class="ml-2">Submitted on {{ formatDate(request.createdAt) }}</span>
-              </p>
+                <span class="admin-seller-request-date">Submitted on {{ formatDate(request.createdAt) }}</span>
+              </div>
             </div>
-            <div class="column is-4 has-text-right">
-              <div v-if="getStatusString(request.status) === 'pending'" class="buttons is-right">
+            <div class="admin-seller-request-actions">
+              <div v-if="getStatusString(request.status) === 'pending'" class="admin-seller-request-status-actions">
                 <button
-                  class="button is-success"
+                  class="admin-btn admin-btn-success"
                   @click="confirmApprove"
-                  :class="{ 'is-loading': processing }">
-                  <span class="icon">
-                    <i class="fas fa-check"></i>
-                  </span>
+                  :disabled="processing">
+                  <i class="fas fa-check"></i>
                   <span>Approve</span>
                 </button>
                 <button
-                  class="button is-danger"
+                  class="admin-btn admin-btn-danger"
                   @click="confirmReject"
-                  :class="{ 'is-loading': processing }">
-                  <span class="icon">
-                    <i class="fas fa-times"></i>
-                  </span>
+                  :disabled="processing">
+                  <i class="fas fa-times"></i>
                   <span>Reject</span>
                 </button>
               </div>
-              <div v-else-if="getStatusString(request.status) === 'approved'" class="notification is-success is-light">
-                <p>
-                  <span class="icon">
-                    <i class="fas fa-check-circle"></i>
-                  </span>
-                  <span>Approved on {{ formatDate(request.updatedAt) }}</span>
-                </p>
+              <div v-else-if="getStatusString(request.status) === 'approved'" class="admin-alert admin-alert-success">
+                <i class="fas fa-check-circle"></i>
+                <span>Approved on {{ formatDate(request.updatedAt) }}</span>
               </div>
-              <div v-else-if="getStatusString(request.status) === 'rejected'" class="notification is-danger is-light">
-                <p>
-                  <span class="icon">
-                    <i class="fas fa-times-circle"></i>
-                  </span>
-                  <span>Rejected on {{ formatDate(request.updatedAt) }}</span>
-                </p>
+              <div v-else-if="getStatusString(request.status) === 'rejected'" class="admin-alert admin-alert-danger">
+                <i class="fas fa-times-circle"></i>
+                <span>Rejected on {{ formatDate(request.updatedAt) }}</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="columns">
+      <div class="admin-grid admin-grid-seller-request">
         <!-- User Information -->
-        <div class="column is-4">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">Applicant Information</p>
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-user admin-card-icon"></i>
+              Applicant Information
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-user-avatar-section">
+              <div class="admin-user-avatar admin-user-avatar-large">
+                {{ getUserInitials(request.user?.username) }}
+              </div>
             </div>
-            <div class="card-content">
-              <div class="user-avatar">
-                <img
-                  :src="request.user?.avatar || 'https://via.placeholder.com/150'"
-                  :alt="`${request.user?.firstName || ''} ${request.user?.lastName || ''}`"
-                  @error="handleImageError">
-              </div>
 
-              <div class="info-group">
-                <h3 class="info-label">Username</h3>
-                <p class="info-value">{{ request.user?.username || 'N/A' }}</p>
-              </div>
+            <div class="admin-info-group">
+              <label class="admin-info-label">Username</label>
+              <div class="admin-info-value">{{ request.user?.username || 'N/A' }}</div>
+            </div>
 
-              <div class="info-group">
-                <h3 class="info-label">Email</h3>
-                <p class="info-value">
-                  <a v-if="request.user?.email" :href="`mailto:${request.user.email}`">{{ request.user.email }}</a>
-                  <span v-else>N/A</span>
-                </p>
+            <div class="admin-info-group">
+              <label class="admin-info-label">Email</label>
+              <div class="admin-info-value">
+                <a v-if="request.user?.email" :href="`mailto:${request.user.email}`" class="admin-link">
+                  {{ request.user.email }}
+                </a>
+                <span v-else>N/A</span>
               </div>
+            </div>
 
-              <div class="info-group">
-                <h3 class="info-label">Role</h3>
-                <p class="info-value">{{ request.user?.role || 'Not provided' }}</p>
+            <div class="admin-info-group">
+              <label class="admin-info-label">Role</label>
+              <div class="admin-info-value">
+                <span class="admin-badge admin-badge-secondary">{{ request.user?.role || 'Not provided' }}</span>
               </div>
+            </div>
 
-              <div class="info-group">
-                <h3 class="info-label">Registered Since</h3>
-                <p class="info-value">{{ formatDate(request.user?.createdAt) }}</p>
-              </div>
+            <div class="admin-info-group">
+              <label class="admin-info-label">Registered Since</label>
+              <div class="admin-info-value">{{ formatDate(request.user?.createdAt) }}</div>
+            </div>
 
-              <div class="info-group">
-                <h3 class="info-label">User Profile</h3>
-                <p class="info-value">
-                  <router-link v-if="request.userId" :to="`/admin/users/${request.userId}`" class="button is-info is-small">
-                    <span class="icon is-small">
-                      <i class="fas fa-user"></i>
-                    </span>
-                    <span>View Profile</span>
-                  </router-link>
-                  <span v-else>N/A</span>
-                </p>
+            <div class="admin-info-group">
+              <label class="admin-info-label">User Profile</label>
+              <div class="admin-info-value">
+                <router-link
+                  v-if="request.userId"
+                  :to="`/admin/users/${request.userId}`"
+                  class="admin-btn admin-btn-sm admin-btn-primary">
+                  <i class="fas fa-user"></i>
+                  View Profile
+                </router-link>
+                <span v-else>N/A</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Request Details -->
-        <div class="column is-8">
-          <!-- Company Information -->
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">Company Information</p>
-            </div>
-            <div class="card-content">
-              <div class="columns">
-                <div class="column">
-                  <div class="info-group">
-                    <h3 class="info-label">Company Name</h3>
-                    <p class="info-value">{{ request.companyRequestData?.name || 'N/A' }}</p>
-                  </div>
+        <!-- Company Information -->
+        <div class="admin-card admin-card-company">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-building admin-card-icon"></i>
+              Company Information
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-form-grid admin-form-grid-2">
+              <div class="admin-info-group">
+                <label class="admin-info-label">Company Name</label>
+                <div class="admin-info-value">{{ request.companyRequestData?.name || 'N/A' }}</div>
+              </div>
 
-                  <div class="info-group">
-                    <h3 class="info-label">Description</h3>
-                    <p class="info-value">{{ request.companyRequestData?.description || 'N/A' }}</p>
-                  </div>
-
-                  <div class="info-group">
-                    <h3 class="info-label">Contact Email</h3>
-                    <p class="info-value">{{ request.companyRequestData?.contactEmail || 'N/A' }}</p>
-                  </div>
-
-                  <div class="info-group">
-                    <h3 class="info-label">Contact Phone</h3>
-                    <p class="info-value">{{ request.companyRequestData?.contactPhone || 'N/A' }}</p>
-                  </div>
-                </div>
-                <div class="column">
-                  <div class="info-group">
-                    <h3 class="info-label">Address</h3>
-                    <p class="info-value">{{ getFullAddress() }}</p>
-                  </div>
-
-                  <div class="info-group">
-                    <h3 class="info-label">Meta Title</h3>
-                    <p class="info-value">{{ request.companyRequestData?.metaTitle || 'N/A' }}</p>
-                  </div>
-
-                  <div class="info-group">
-                    <h3 class="info-label">Meta Description</h3>
-                    <p class="info-value">{{ request.companyRequestData?.metaDescription || 'N/A' }}</p>
-                  </div>
+              <div class="admin-info-group">
+                <label class="admin-info-label">Contact Email</label>
+                <div class="admin-info-value">
+                  <a v-if="request.companyRequestData?.contactEmail"
+                     :href="`mailto:${request.companyRequestData.contactEmail}`"
+                     class="admin-link">
+                    {{ request.companyRequestData.contactEmail }}
+                  </a>
+                  <span v-else>N/A</span>
                 </div>
               </div>
-              <div v-if="request.companyRequestData?.imageUrl" class="info-group">
-                <h3 class="info-label">Company Image</h3>
-                <figure class="image is-128x128">
-                  <img :src="request.companyRequestData.imageUrl" alt="Company image" class="is-rounded">
-                </figure>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Contact Phone</label>
+                <div class="admin-info-value">
+                  <a v-if="request.companyRequestData?.contactPhone"
+                     :href="`tel:${request.companyRequestData.contactPhone}`"
+                     class="admin-link">
+                    {{ request.companyRequestData.contactPhone }}
+                  </a>
+                  <span v-else>N/A</span>
+                </div>
+              </div>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Address</label>
+                <div class="admin-info-value">{{ getFullAddress() }}</div>
+              </div>
+
+              <div class="admin-info-group admin-info-group-full">
+                <label class="admin-info-label">Description</label>
+                <div class="admin-info-value admin-info-value-multiline">
+                  {{ request.companyRequestData?.description || 'N/A' }}
+                </div>
+              </div>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Meta Title</label>
+                <div class="admin-info-value">{{ request.companyRequestData?.metaTitle || 'N/A' }}</div>
+              </div>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Meta Description</label>
+                <div class="admin-info-value">{{ request.companyRequestData?.metaDescription || 'N/A' }}</div>
+              </div>
+            </div>
+
+            <div v-if="request.companyRequestData?.imageUrl" class="admin-info-group admin-mt-4">
+              <label class="admin-info-label">Company Image</label>
+              <div class="admin-info-value">
+                <div class="admin-image-preview">
+                  <img :src="request.companyRequestData.imageUrl" alt="Company image" class="admin-image-preview-img">
+                </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Finance Information -->
-          <div class="card mt-4">
-            <div class="card-header">
-              <p class="card-header-title">Finance Information</p>
-            </div>
-            <div class="card-content">
-              <div class="columns">
-                <div class="column">
-                  <div class="info-group">
-                    <h3 class="info-label">Bank Name</h3>
-                    <p class="info-value">{{ request.financeRequestData?.bankName || 'N/A' }}</p>
-                  </div>
-
-                  <div class="info-group">
-                    <h3 class="info-label">Bank Account</h3>
-                    <p class="info-value">{{ request.financeRequestData?.bankAccount || 'N/A' }}</p>
-                  </div>
-                </div>
-                <div class="column">
-                  <div class="info-group">
-                    <h3 class="info-label">Bank Code</h3>
-                    <p class="info-value">{{ request.financeRequestData?.bankCode || 'N/A' }}</p>
-                  </div>
-
-                  <div class="info-group">
-                    <h3 class="info-label">Tax ID</h3>
-                    <p class="info-value">{{ request.financeRequestData?.taxId || 'N/A' }}</p>
-                  </div>
-                </div>
+        <!-- Finance Information -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-credit-card admin-card-icon"></i>
+              Finance Information
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-form-grid admin-form-grid-2">
+              <div class="admin-info-group">
+                <label class="admin-info-label">Bank Name</label>
+                <div class="admin-info-value">{{ request.financeRequestData?.bankName || 'N/A' }}</div>
               </div>
-              <div class="info-group">
-                <h3 class="info-label">Payment Details</h3>
-                <p class="info-value">{{ request.financeRequestData?.paymentDetails || 'N/A' }}</p>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Bank Account</label>
+                <div class="admin-info-value">{{ request.financeRequestData?.bankAccount || 'N/A' }}</div>
+              </div>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Bank Code</label>
+                <div class="admin-info-value">{{ request.financeRequestData?.bankCode || 'N/A' }}</div>
+              </div>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Tax ID</label>
+                <div class="admin-info-value">{{ request.financeRequestData?.taxId || 'N/A' }}</div>
+              </div>
+
+              <div class="admin-info-group admin-info-group-full">
+                <label class="admin-info-label">Payment Details</label>
+                <div class="admin-info-value admin-info-value-multiline">{{ request.financeRequestData?.paymentDetails || 'N/A' }}</div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Schedule Information -->
-          <div class="card mt-4">
-            <div class="card-header">
-              <p class="card-header-title">Schedule Information</p>
-            </div>
-            <div class="card-content">
-              <div v-if="request.scheduleRequestData?.daySchedules" class="table-container">
-                <table class="table is-fullwidth">
-                  <thead>
-                    <tr>
-                      <th>Day</th>
-                      <th>Open Time</th>
-                      <th>Close Time</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="schedule in request.scheduleRequestData.daySchedules" :key="schedule.day">
-                      <td>{{ getDayName(schedule.day) }}</td>
-                      <td>{{ schedule.isClosed ? '-' : schedule.openTime }}</td>
-                      <td>{{ schedule.isClosed ? '-' : schedule.closeTime }}</td>
-                      <td>
-                        <span class="tag" :class="schedule.isClosed ? 'is-danger' : 'is-success'">
-                          {{ schedule.isClosed ? 'Closed' : 'Open' }}
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <div v-else class="has-text-centered py-4">
-                <p class="has-text-grey">No schedule information provided</p>
-              </div>
-            </div>
+        <!-- Schedule Information -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-clock admin-card-icon"></i>
+              Schedule Information
+            </h3>
           </div>
-
-          <div class="card mt-4">
-            <div class="card-header">
-              <p class="card-header-title">Additional Information</p>
-            </div>
-            <div class="card-content">
-              <div v-if="request.additionalInformation" class="info-group">
-                <p class="info-value">{{ request.additionalInformation }}</p>
+          <div class="admin-card-content">
+            <div v-if="request.scheduleRequestData?.daySchedules && request.scheduleRequestData.daySchedules.length > 0" class="admin-schedule-table">
+              <div class="admin-schedule-header">
+                <div class="admin-schedule-header-cell">Day</div>
+                <div class="admin-schedule-header-cell">Open Time</div>
+                <div class="admin-schedule-header-cell">Close Time</div>
+                <div class="admin-schedule-header-cell">Status</div>
               </div>
-              <div v-else class="has-text-centered py-4">
-                <p class="has-text-grey">No additional information provided</p>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="request.documents && request.documents.length > 0" class="card mt-4">
-            <div class="card-header">
-              <p class="card-header-title">Documents</p>
-            </div>
-            <div class="card-content">
-              <div class="documents-list">
-                <div
-                  v-for="(document, index) in request.documents"
-                  :key="index"
-                  class="document-item">
-                  <div class="document-icon">
-                    <span class="icon">
-                      <i :class="getDocumentIcon(document.type)"></i>
+              <div class="admin-schedule-body">
+                <div v-for="schedule in request.scheduleRequestData.daySchedules" :key="schedule.day" class="admin-schedule-row">
+                  <div class="admin-schedule-cell admin-schedule-day">
+                    <strong>{{ getDayName(schedule.day) }}</strong>
+                  </div>
+                  <div class="admin-schedule-cell">
+                    {{ schedule.isClosed ? '-' : (schedule.openTime || 'Not set') }}
+                  </div>
+                  <div class="admin-schedule-cell">
+                    {{ schedule.isClosed ? '-' : (schedule.closeTime || 'Not set') }}
+                  </div>
+                  <div class="admin-schedule-cell">
+                    <span class="admin-badge" :class="schedule.isClosed ? 'admin-badge-danger' : 'admin-badge-success'">
+                      {{ schedule.isClosed ? 'Closed' : 'Open' }}
                     </span>
                   </div>
-                  <div class="document-info">
-                    <p class="document-name">{{ document.name }}</p>
-                    <p class="document-type">{{ document.type }}</p>
-                  </div>
-                  <div class="document-actions">
-                    <a
-                      :href="document.url"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="button is-small is-info">
-                      <span class="icon is-small">
-                        <i class="fas fa-download"></i>
-                      </span>
-                      <span>Download</span>
-                    </a>
-                  </div>
+                </div>
+              </div>
+            </div>
+            <div v-else class="admin-empty-state">
+              <i class="fas fa-clock admin-empty-icon"></i>
+              <p class="admin-empty-text">No schedule information provided</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Additional Information -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-info-circle admin-card-icon"></i>
+              Additional Information
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div v-if="request.additionalInformation" class="admin-info-group">
+              <div class="admin-info-value admin-info-value-multiline">{{ request.additionalInformation }}</div>
+            </div>
+            <div v-else class="admin-empty-state">
+              <i class="fas fa-info-circle admin-empty-icon"></i>
+              <p class="admin-empty-text">No additional information provided</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Documents -->
+        <div v-if="request.documents && request.documents.length > 0" class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-file-alt admin-card-icon"></i>
+              Documents
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-documents-list">
+              <div
+                v-for="(document, index) in request.documents"
+                :key="index"
+                class="admin-document-item">
+                <div class="admin-document-icon">
+                  <i :class="getDocumentIcon(document.type)"></i>
+                </div>
+                <div class="admin-document-info">
+                  <h4 class="admin-document-title">{{ document.name }}</h4>
+                  <p class="admin-document-type">{{ document.type }}</p>
+                </div>
+                <div class="admin-document-actions">
+                  <a
+                    :href="document.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="admin-btn admin-btn-sm admin-btn-primary">
+                    <i class="fas fa-download"></i>
+                    Download
+                  </a>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <div v-if="request.status === 'rejected' && request.rejectionReason" class="card mt-4">
-            <div class="card-header">
-              <p class="card-header-title">Rejection Reason</p>
-            </div>
-            <div class="card-content">
-              <p>{{ request.rejectionReason }}</p>
-            </div>
+        <!-- Rejection Reason -->
+        <div v-if="request.status === 'rejected' && request.rejectionReason" class="admin-card admin-card-danger">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-times-circle admin-card-icon"></i>
+              Rejection Reason
+            </h3>
           </div>
+          <div class="admin-card-content">
+            <div class="admin-info-value admin-info-value-multiline">{{ request.rejectionReason }}</div>
+          </div>
+        </div>
         </div>
       </div>
     </div>
@@ -357,29 +384,32 @@
         <section class="modal-card-body">
           <p>Are you sure you want to reject {{ request.user?.firstName || 'this user' }}'s seller request for '{{ request.storeName || 'this store' }}'?</p>
 
-          <div class="field mt-4">
-            <label class="label">Reason for Rejection (Optional)</label>
-            <div class="control">
-              <textarea
-                class="textarea"
-                v-model="rejectionReason"
-                placeholder="Provide a reason for rejection">
-              </textarea>
-            </div>
+          <div class="admin-form-group admin-mt-4">
+            <label class="admin-form-label">Reason for Rejection (Optional)</label>
+            <textarea
+              class="admin-form-textarea"
+              v-model="rejectionReason"
+              placeholder="Provide a reason for rejection"
+              rows="3">
+            </textarea>
           </div>
         </section>
         <footer class="modal-card-foot">
           <button
-            class="button is-danger"
+            class="admin-btn admin-btn-danger"
             @click="rejectRequest"
-            :class="{ 'is-loading': processing }">
-            Reject
+            :disabled="processing">
+            <i v-if="processing" class="fas fa-spinner fa-spin"></i>
+            <i v-else class="fas fa-times"></i>
+            {{ processing ? 'Rejecting...' : 'Reject' }}
           </button>
-          <button class="button is-light" @click="cancelProcess">Cancel</button>
+          <button class="admin-btn admin-btn-secondary" @click="cancelProcess">
+            <i class="fas fa-times"></i>
+            Cancel
+          </button>
         </footer>
       </div>
     </div>
-  </div>
 </template>
 
 <script setup>
@@ -439,8 +469,29 @@ const getFullAddress = () => {
 
 // Get day name
 const getDayName = (dayNumber) => {
+  // Handle different day numbering systems
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  return days[dayNumber] || 'Unknown';
+
+  // Convert to number if it's a string
+  let dayIndex = typeof dayNumber === 'string' ? parseInt(dayNumber, 10) : dayNumber;
+
+  // Handle null, undefined, or NaN
+  if (dayIndex === null || dayIndex === undefined || isNaN(dayIndex)) {
+    return 'Not specified';
+  }
+
+  // Handle 1-based indexing (Monday = 1, Sunday = 7)
+  if (dayIndex >= 1 && dayIndex <= 7) {
+    // Convert to 0-based indexing where Sunday = 0
+    dayIndex = dayIndex === 7 ? 0 : dayIndex;
+    return days[dayIndex] || 'Invalid day';
+  }
+  // Handle 0-based indexing (Sunday = 0)
+  else if (dayIndex >= 0 && dayIndex <= 6) {
+    return days[dayIndex] || 'Invalid day';
+  }
+
+  return 'Invalid day';
 };
 
 // Convert status enum to string
@@ -575,6 +626,12 @@ const rejectRequest = async () => {
   }
 };
 
+// Utility functions
+const getUserInitials = (username) => {
+  if (!username) return '?';
+  return username.substring(0, 2).toUpperCase();
+};
+
 // Lifecycle hooks
 onMounted(() => {
   fetchRequest();
@@ -582,6 +639,283 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* Admin Grid Layout */
+.admin-grid {
+  display: grid;
+  gap: var(--admin-spacing-4);
+}
+
+.admin-grid-seller-request {
+  grid-template-columns: 1fr 2fr;
+  grid-template-areas:
+    "user company"
+    "finance schedule"
+    "additional documents"
+    "rejection rejection";
+}
+
+.admin-card-company {
+  grid-area: company;
+}
+
+.admin-card:nth-child(1) {
+  grid-area: user;
+}
+
+.admin-card:nth-child(3) {
+  grid-area: finance;
+}
+
+.admin-card:nth-child(4) {
+  grid-area: schedule;
+}
+
+.admin-card:nth-child(5) {
+  grid-area: additional;
+}
+
+.admin-card:nth-child(6) {
+  grid-area: documents;
+}
+
+.admin-card-danger {
+  grid-area: rejection;
+}
+
+/* Seller Request Header */
+.admin-seller-request-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--admin-spacing-4);
+}
+
+.admin-seller-request-info {
+  flex: 1;
+}
+
+.admin-seller-request-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  margin: 0 0 var(--admin-spacing-2) 0;
+}
+
+.admin-seller-request-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-spacing-3);
+  flex-wrap: wrap;
+}
+
+.admin-seller-request-date {
+  color: var(--admin-text-secondary);
+  font-size: 0.9rem;
+}
+
+.admin-seller-request-actions {
+  flex-shrink: 0;
+}
+
+.admin-seller-request-status-actions {
+  display: flex;
+  gap: var(--admin-spacing-2);
+}
+
+/* Schedule Table */
+.admin-schedule-table {
+  border: 1px solid var(--admin-border-color);
+  border-radius: var(--admin-border-radius);
+  overflow: hidden;
+  background: var(--admin-white);
+}
+
+.admin-schedule-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 120px;
+  background: var(--admin-gray-50);
+  border-bottom: 1px solid var(--admin-border-color);
+}
+
+.admin-schedule-header-cell {
+  padding: var(--admin-spacing-3);
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.admin-schedule-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-schedule-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 120px;
+  border-bottom: 1px solid var(--admin-border-color);
+  transition: background-color 0.2s ease;
+}
+
+.admin-schedule-row:last-child {
+  border-bottom: none;
+}
+
+.admin-schedule-row:hover {
+  background: var(--admin-gray-25);
+}
+
+.admin-schedule-cell {
+  padding: var(--admin-spacing-3);
+  display: flex;
+  align-items: center;
+  color: var(--admin-text-primary);
+}
+
+.admin-schedule-day {
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .admin-schedule-header,
+  .admin-schedule-row {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-schedule-header-cell,
+  .admin-schedule-cell {
+    padding: var(--admin-spacing-2);
+  }
+
+  .admin-schedule-row {
+    border: 1px solid var(--admin-border-color);
+    border-radius: var(--admin-border-radius);
+    margin-bottom: var(--admin-spacing-2);
+    background: var(--admin-white);
+  }
+
+  .admin-schedule-header {
+    display: none;
+  }
+
+  .admin-schedule-cell:before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--admin-text-secondary);
+    margin-right: var(--admin-spacing-2);
+    min-width: 80px;
+  }
+}
+
+/* User Avatar Section */
+.admin-user-avatar-section {
+  text-align: center;
+  margin-bottom: var(--admin-spacing-4);
+}
+
+.admin-user-avatar-large {
+  width: 80px;
+  height: 80px;
+  font-size: 24px;
+  margin: 0 auto;
+}
+
+/* Info Groups */
+.admin-info-group {
+  margin-bottom: var(--admin-spacing-3);
+}
+
+.admin-info-group-full {
+  grid-column: span 2;
+}
+
+.admin-info-label {
+  display: block;
+  font-weight: 600;
+  color: var(--admin-text-secondary);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: var(--admin-spacing-1);
+}
+
+.admin-info-value {
+  color: var(--admin-text-primary);
+  font-weight: 500;
+}
+
+.admin-info-value-multiline {
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* Image Preview */
+.admin-image-preview {
+  max-width: 200px;
+}
+
+.admin-image-preview-img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--admin-border-radius);
+  border: 1px solid var(--admin-border-color);
+}
+
+/* Spacing utilities */
+.admin-mt-4 {
+  margin-top: var(--admin-spacing-4);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .admin-grid-seller-request {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "user"
+      "company"
+      "finance"
+      "schedule"
+      "additional"
+      "documents"
+      "rejection";
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-grid-seller-request {
+    grid-template-columns: 1fr;
+    gap: var(--admin-spacing-3);
+  }
+
+  .admin-form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-info-group-full {
+    grid-column: span 1;
+  }
+
+  .admin-seller-request-header {
+    flex-direction: column;
+    gap: var(--admin-spacing-3);
+  }
+
+  .admin-seller-request-actions {
+    width: 100%;
+  }
+
+  .admin-seller-request-status-actions {
+    display: flex;
+    gap: var(--admin-spacing-2);
+    width: 100%;
+  }
+
+  .admin-seller-request-status-actions .admin-btn {
+    flex: 1;
+  }
+}
+
 .seller-request-detail {
   padding: 1rem;
 }
@@ -711,20 +1045,147 @@ onMounted(() => {
   margin-left: 1rem;
 }
 
-.button.is-primary {
-  background-color: #ff7700;
+/* Info Groups */
+.admin-info-group {
+  margin-bottom: var(--admin-spacing-3);
 }
 
-.button.is-primary:hover {
-  background-color: #e66a00;
+.admin-info-group-full {
+  grid-column: span 2;
 }
 
-.tag.is-primary {
-  background-color: #ff7700;
+.admin-info-label {
+  display: block;
+  font-weight: 600;
+  color: var(--admin-text-secondary);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: var(--admin-spacing-1);
 }
 
-.tag.is-primary.is-light {
-  background-color: #fff2e5;
-  color: #ff7700;
+.admin-info-value {
+  color: var(--admin-text-primary);
+  font-weight: 500;
+}
+
+.admin-info-value-multiline {
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* Grid Layout */
+.admin-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--admin-spacing-4);
+}
+
+/* Spacing utilities */
+.admin-mt-4 {
+  margin-top: var(--admin-spacing-4);
+}
+
+/* Empty State */
+.admin-empty-state {
+  text-align: center;
+  padding: var(--admin-spacing-6);
+  color: var(--admin-text-secondary);
+}
+
+.admin-empty-icon {
+  font-size: 48px;
+  margin-bottom: var(--admin-spacing-3);
+  opacity: 0.5;
+}
+
+.admin-empty-text {
+  font-size: 16px;
+  margin: 0;
+}
+
+/* Documents */
+.admin-documents-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-spacing-3);
+}
+
+.admin-document-item {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-spacing-3);
+  padding: var(--admin-spacing-3);
+  border: 1px solid var(--admin-border-color);
+  border-radius: var(--admin-border-radius);
+  background: var(--admin-bg-secondary);
+}
+
+.admin-document-icon {
+  font-size: 24px;
+  color: var(--admin-primary);
+  min-width: 40px;
+  text-align: center;
+}
+
+.admin-document-info {
+  flex: 1;
+}
+
+.admin-document-title {
+  font-weight: 600;
+  margin: 0 0 var(--admin-spacing-1) 0;
+  color: var(--admin-text-primary);
+}
+
+.admin-document-type {
+  font-size: 14px;
+  color: var(--admin-text-secondary);
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.admin-document-actions {
+  margin-left: auto;
+}
+
+/* Card Variants */
+.admin-card-danger {
+  border-left: 4px solid var(--admin-danger);
+}
+
+.admin-card-danger .admin-card-title {
+  color: var(--admin-danger);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .admin-grid-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-info-group-full {
+    grid-column: span 1;
+  }
+
+  .admin-document-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-document-actions {
+    margin-left: 0;
+    align-self: stretch;
+  }
 }
 </style>
