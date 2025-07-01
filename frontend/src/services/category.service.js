@@ -66,23 +66,36 @@ class CategoryService {
     }
   }
 
-  async getProducts(slug, params = {}) 
+  async getProducts(slug, params = {})
   {
-    try 
+    try
     {
       return await apiClient.get(`/categories/${slug}/products`, { params });
-    } 
-    catch (error) 
+    }
+    catch (error)
     {
       console.error('Error fetching categories:', error);
 
       // If the endpoint doesn't exist, try the admin endpoint
-      if (error.response && error.response.status === 404) 
+      if (error.response && error.response.status === 404)
       {
         console.warn('Categories endpoint not found, trying admin endpoint');
         return await apiClient.get(`/admin/categories/${slug}/products`, { params });
       }
 
+      throw error;
+    }
+  }
+
+  async getRandomProducts(slug, params = {})
+  {
+    try
+    {
+      return await apiClient.get(`/categories/${slug}/products/random`, { params });
+    }
+    catch (error)
+    {
+      console.error('Error fetching random products:', error);
       throw error;
     }
   }

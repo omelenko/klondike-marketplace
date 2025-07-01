@@ -97,6 +97,9 @@
         Всі права захищені
       </div>
     </footer>
+
+    <!-- Toast Notifications -->
+    <Toast />
   </div>
 </template>
 
@@ -107,13 +110,15 @@ import { useRouter, useRoute } from 'vue-router';
 import GlobalLoading from '@/components/GlobalLoading.vue';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
 import CategoryMenuButton from '@/components/common/CategoryMenuButton.vue';
+import Toast from '@/components/common/Toast.vue';
 
 export default {
   name: 'App',
   components: {
     GlobalLoading,
     ErrorBoundary,
-    CategoryMenuButton
+    CategoryMenuButton,
+    Toast
   },
   setup() {
     const store = useStore();

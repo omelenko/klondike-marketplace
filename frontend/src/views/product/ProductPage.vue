@@ -9,7 +9,8 @@
       <span v-if="product.category">{{ product.category.name }} 
       <span class="separator">/</span>  
       </span> 
-      <span v-if="product">{{ product.name }}</span>
+      <span v-if="product.name">{{ product.name }}</span>
+      <span v-else>Завантаження...</span>
     </div>
 
     <!-- Loading State -->
@@ -131,7 +132,14 @@
               <div class="characteristics">
                 <div v-for="(value, key) in product.attributes" :key="key" class="characteristic-row">
                   <span class="characteristic-label">{{ key }}</span>
-                  <span class="characteristic-value">{{ value }}</span>
+                  <span class="characteristic-value">
+                    <template v-if="typeof value === 'string' && value.includes(',')">
+                      <span v-for="(item, index) in value.split(',').map(v => v.trim())" :key="index" class="characteristic-value-item">
+                        {{ item }}<br v-if="index < value.split(',').length - 1">
+                      </span>
+                    </template>
+                    <template v-else>{{ value }}</template>
+                  </span>
                 </div>
               </div>
             </div>
@@ -158,6 +166,29 @@
           </div>
         </div>
       </div>
+      
+      <section class="recommended-section" v-if="product.category && product.category.slug">
+        <div class="container">
+          <h2 class="section-title">Випадкові товари з цієї категорії</h2>
+          <ProductGrid
+            :fetch-params="{ categorySlug: product.category.slug, status: 1, count: 4, random: true }"
+            :grid-columns="4"
+            empty-message="Рандомні товари поки що недоступні"
+          />
+        </div>
+      </section>
+
+
+      <section class="recommended-section">
+        <div class="container">
+          <h2 class="section-title">Разом з цим товаром дивляться ще</h2>
+          <ProductGrid
+            :fetch-params="{ type: 'recommended', status: 1, pageSize: 8 }"
+            :grid-columns="4"
+            empty-message="Рекомендовані товари поки що недоступні"
+          />
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -166,9 +197,13 @@
 import productService from '@/services/product.service';
 import reviewService from '@/services/review.service'
 import categoryService from '@/services/category.service';
+import ProductGrid from '@/components/common/ProductGrid.vue';
 
 export default {
   name: 'ProductPage',
+  components: {
+    ProductGrid
+  },
   data() {
     return {
       product: {},
@@ -337,6 +372,24 @@ export default {
 </script>
 
 <style scoped>
+.recommended-section {
+  margin-bottom: 48px;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.section-title {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: #333;
+  text-align: left;
+}
+
 .product-page {
   max-width: 1200px;
   margin: 0 auto;
@@ -685,9 +738,14 @@ export default {
 }
 
 .characteristic-value {
-  color: #333;
+  color: #2F7CDF;
   text-align: right;
   flex: 1;
+  white-space: pre-line;
+}
+
+.characteristic-value-item {
+  color: #2F7CDF;
 }
 
 /* Reviews */

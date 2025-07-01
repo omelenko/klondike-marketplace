@@ -28,26 +28,58 @@
     <!-- Featured Products -->
     <section class="featured-section">
       <div class="container">
-        <TopProducts 
-        :products="filteredTopProducts"
+        <h2 class="section-title">ТОП товари</h2>
+        <ProductGrid
+          :fetch-params="{ type: 'top', status: 1, pageSize: 8 }"
+          :grid-columns="4"
+          empty-message="Топ товари поки що недоступні"
         />
       </div>
     </section>
-    
+
     <!-- Household Appliances -->
     <section class="appliances-section">
       <div class="container">
-        <HouseholdAppliances 
-        :products="filteredHouseholdProducts"
+        <div class="section-header">
+          <h2 class="section-title">Побутова техніка</h2>
+          <a href="/catalog/category-af40cfeb" class="view-all">Більше товарів з категорії</a>
+        </div>
+        <ProductGrid
+          :fetch-params="{ categorySlug: 'category-af40cfeb', status: 1, pageSize: 4 }"
+          :grid-columns="4"
+          empty-message="Побутова техніка поки що недоступна"
         />
       </div>
     </section>
-    
+
+    <!-- Random Products from Category -->
+    <section class="random-section">
+      <div class="container">
+        <h2 class="section-title">Випадкові товари з побутової техніки</h2>
+        <ProductGrid
+          :fetch-params="{ categorySlug: 'category-af40cfeb', status: 1, pageSize: 6, random: true }"
+          :grid-columns="3"
+          empty-message="Рандомні товари поки що недоступні"
+        />
+      </div>
+    </section>
+
+    <!-- Random Products from Category -->
+    <RandomProducts
+      title="Випадкові товари з побутової техніки"
+      category-slug="category-af40cfeb"
+      :count="6"
+      :grid-columns="3"
+    />
+
     <!-- Recommended Products -->
     <section class="recommended-section">
       <div class="container">
-        <RecommendedProducts 
-        :products="filteredRecommendedProducts"
+        <h2 class="section-title">Рекомендації на основі ваших переглядів</h2>
+        <ProductGrid
+          :fetch-params="{ type: 'recommended', status: 1, pageSize: 8 }"
+          :grid-columns="4"
+          empty-message="Рекомендовані товари поки що недоступні"
         />
       </div>
     </section>
@@ -55,40 +87,28 @@
 </template>
 
 <script>
-import ProductService from '@/services/product.service';
 import CategoryService from '@/services/category.service';
-import TopProducts from '@/components/home/TopProducts.vue';
-import RecommendedProducts from '@/components/home/RecommendedProducts.vue';
-import HouseholdAppliances from '@/components/home/HouseholdAppliances.vue';
+import ProductGrid from '@/components/common/ProductGrid.vue';
 import HomeCategories from '@/components/home/HomeCategories.vue';
+import RandomProducts from '@/components/home/RandomProducts.vue';
 
 export default
 {
   components: {
-    TopProducts,
-    RecommendedProducts,
-    HouseholdAppliances,
-    HomeCategories
+    ProductGrid,
+    HomeCategories,
+    RandomProducts
   },
   data()
   {
     return {
       categories: [],
-      topProducts: [],
-      householdProducts: [],
-      recommendedProducts: [],
-      householdProductsSlug: 'category-af40cfeb',
-      recommendedProductsSlug: 'category-3996f4c9',
-      topProductsSlug: 'category-3996f4c9',
       error: null,
     };
   },
   async mounted()
   {
     await this.fetchCategories();
-    await this.fetchTopProducts();
-    await this.fetchHouseholdProducts();
-    await this.fetchRecommendedProducts();
   },
   methods: {
     async fetchCategories(params = {pageSize: 18}) {
@@ -101,47 +121,6 @@ export default
         this.error = 'Failed to load categories. Please try again.';
         console.error(error);
       }
-    },
-    async fetchHouseholdProducts(params) {
-      try {
-        const response = await CategoryService.getProducts(this.householdProductsSlug, params = {status: 1});
-        this.householdProducts = response.data.data;
-        this.error = null;
-      } catch (error) {
-        this.error = 'Failed to load household products. Please try again.';
-        console.error(error);
-      }
-    },
-    async fetchTopProducts(params) {
-      try {
-        const response = await ProductService.getAll(params = {status: 1});
-        this.topProducts = response.data.data;
-        this.error = null;
-      } catch (error) {
-        this.error = 'Failed to load top products. Please try again.';
-        console.error(error);
-      }
-    },
-    async fetchRecommendedProducts(params) {
-      try {
-        const response = await CategoryService.getProducts(this.recommendedProductsSlug, params = {status: 1});
-        this.recommendedProducts = response.data.data;
-        this.error = null;
-      } catch (error) {
-        this.error = 'Failed to load recommended products. Please try again.';
-        console.error(error);
-      }
-    }
-  },
-  computed: {
-    filteredTopProducts() {
-      return this.topProducts || [];
-    },
-    filteredHouseholdProducts() {
-      return this.householdProducts || [];
-    },
-    filteredRecommendedProducts() {
-      return this.recommendedProducts || [];
     }
   }
 };
@@ -214,7 +193,24 @@ export default
   font-weight: 600;
   margin-bottom: 24px;
   color: #333;
-  text-align: center;
+  text-align: left;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.view-all {
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.view-all:hover {
+  text-decoration: underline;
 }
 
 .featured-section,

@@ -84,4 +84,17 @@ public class ProductController : BasicApiController
         }
         return Ok(response);
     }
+
+    [HttpGet("random/category/{categoryId}")]
+    public async Task<IActionResult> GetRandomByCategory(
+        [FromRoute] Guid categoryId,
+        [FromQuery] int? count = null,
+        [FromQuery] string? status = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetRandomProductsByCategoryQuery(categoryId, count, status);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(response);
+    }
 }

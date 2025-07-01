@@ -147,4 +147,25 @@ public class CategoryController : BasicApiController
 
         return Ok(response);
     }
+
+    [HttpGet("{slug}/products/random")]
+    public async Task<IActionResult> GetRandomProducts(
+        [FromRoute] string slug,
+        [FromQuery] int? count = null,
+        [FromQuery] string? status = null,
+        CancellationToken cancellationToken = default)
+    {
+        // Спочатку отримуємо категорію за slug
+        var categoryQuery = new GetCategoryBySlugQuery(slug);
+        var category = await _mediator.Send(categoryQuery, cancellationToken);
+
+        if (category == null)
+            return NotFound();
+
+        // Отримуємо рандомні продукти категорії
+        var query = new GetRandomProductsByCategoryQuery(category.Id, count, status);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(response);
+    }
 }

@@ -68,28 +68,52 @@
 
       <!-- Products Grid -->
       <div class="products-grid">
-        <CatalogProducts 
-        :products="products"
-        />
-        
-        <!-- More rows of products -->
-        <!-- Include all products from both images -->
-        
-          <Pagination
-          :currentPage="currentPage"
+        <div class="products-header">
+          <button @click="toggleRandomMode" class="random-mode-btn" :class="{ active: randomMode }">
+            🎲 {{ randomMode ? 'Звичайний режим' : 'Випадкові товари' }}
+          </button>
+        </div>
+
+        <ProductGrid
+          v-if="!randomMode"
+          :products="products"
+          :loading="loading"
+          :error="error"
+          :show-pagination="true"
+          :current-page="currentPage"
           :total-items="totalCount"
-          :items-per-page="itemsPerPage"
-          :max-visible-pages="10"
+          :page-size="itemsPerPage"
+          :grid-columns="4"
+          :auto-fetch="false"
           @page-changed="handlePageChange"
-          />
-        
+          @product-added-to-cart="handleProductAddedToCart"
+          @product-added-to-wishlist="handleProductAddedToWishlist"
+        />
+
+        <ProductGrid
+          v-else
+          :fetch-params="{ categorySlug: categorySlug, status: 1, count: 12, random: true }"
+          :grid-columns="4"
+          empty-message="Рандомні товари поки що недоступні"
+          @product-added-to-cart="handleProductAddedToCart"
+          @product-added-to-wishlist="handleProductAddedToWishlist"
+        />
       </div>
     </div>
 
+    <RandomProducts
+      v-if="categorySlug"
+      title="Випадкові товари з цієї категорії"
+      :category-slug="categorySlug"
+      :count="6"
+      :grid-columns="3"
+    />
+
     <section class="recommended-products-section">
       <div class="container">
-        <RecommendedProducts 
-        :products="recommendedProducts"
+        <RecommendedProducts
+          title="Рекомендовані товари"
+          :fetch-params="{ type: 'recommended', status: 1, pageSize: 8 }"
         />
       </div>
     </section>
@@ -106,11 +130,11 @@
 </template>
 
 <script setup>
-import CatalogProducts from '../../components/catalog/CatalogProducts.vue';
+import ProductGrid from '../../components/common/ProductGrid.vue';
 import FiltersSidebar from '../../components/catalog/FiltersSidebar.vue';
-import Pagination from '../../components/catalog/Pagination.vue';
 import RecommendedProducts from '../../components/home/RecommendedProducts.vue';
 import CategoryReviews from '../../components/catalog/CategoryReviews.vue';
+import RandomProducts from '../../components/home/RandomProducts.vue';
 </script>
 
 <script>
@@ -118,9 +142,16 @@ import categoryService from '@/services/category.service';
 import productService from '@/services/product.service';
 import reviewService from '@/services/review.service';
 
-export default 
+export default
 {
-  data() 
+  components: {
+    ProductGrid,
+    FiltersSidebar,
+    RecommendedProducts,
+    CategoryReviews,
+    RandomProducts
+  },
+  data()
   {
     return {
       products: [],
@@ -138,6 +169,7 @@ export default
       categoryName: '',
       parent: '',
       error: null,
+      randomMode: false,
     };
   },
   async mounted()
@@ -353,6 +385,18 @@ export default
 
         this.applyFilters();
       }
+    },
+
+    toggleRandomMode() {
+      this.randomMode = !this.randomMode;
+    },
+
+    handleProductAddedToCart(product) {
+      console.log('Product added to cart:', product);
+    },
+
+    handleProductAddedToWishlist(product) {
+      console.log('Product added to wishlist:', product);
     }
   }
 };
@@ -657,5 +701,39 @@ export default
   background: #ff7700;
   color: white;
   border-color: #ff7700;
+}
+
+/* Products Header */
+.products-header {
+  margin-bottom: 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.random-mode-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 25px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.random-mode-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.random-mode-btn.active {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);
+}
+
+.random-mode-btn.active:hover {
+  box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
 }
 </style>

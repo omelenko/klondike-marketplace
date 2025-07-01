@@ -45,14 +45,15 @@ const getIconClass = (type) => {
 
 <style scoped>
 .toast-container {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 9999;
+  position: fixed !important;
+  top: 80px !important;
+  right: 20px !important;
+  z-index: 9999 !important;
   display: flex;
   flex-direction: column;
   gap: 10px;
   max-width: 350px;
+  pointer-events: none;
 }
 
 .toast {
@@ -66,6 +67,8 @@ const getIconClass = (type) => {
   transform: translateX(100%);
   transition: all 0.3s ease;
   cursor: pointer;
+  pointer-events: auto;
+  min-width: 300px;
 }
 
 .toast-visible {
