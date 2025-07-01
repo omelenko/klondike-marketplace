@@ -1,5 +1,5 @@
 <template>
-  <div class="admin-page">
+  <div class="admin-companies">
     <!-- Page Header -->
     <div class="admin-page-header">
       <div class="admin-page-title-section">
@@ -270,31 +270,7 @@ onMounted(() => {
   min-height: 100vh;
 }
 
-.admin-page-header {
-  position: relative;
-  z-index: 10;
-  margin-bottom: var(--admin-spacing-4);
-  background: var(--admin-bg-primary);
-  padding: 1rem 0;
-}
 
-.admin-page-title {
-  position: relative;
-  z-index: 11;
-  color: #1f2937;
-  font-size: 1.875rem;
-  font-weight: 700;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  visibility: visible !important;
-  opacity: 1 !important;
-}
-
-.admin-page-title i {
-  color: var(--admin-primary);
-}
 
 .admin-company-table {
   background: var(--admin-white);

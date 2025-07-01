@@ -1,268 +1,136 @@
 <template>
-  <span class="tag" :class="statusClass">
-    {{ formattedStatus }}
+  <span class="status-badge" :class="statusClass">
+    {{ statusText }}
   </span>
 </template>
 
-<script setup>
-import { computed } from 'vue';
-
-const props = defineProps({
-  status: {
-    type: [String, Number],
-    required: true
+<script>
+export default {
+  name: 'StatusBadge',
+  props: {
+    status: {
+      type: [String, Number],
+      required: true
+    },
+    type: {
+      type: String,
+      default: 'general' // 'general', 'product', 'order', 'payment'
+    }
   },
-  label: {
-    type: String,
-    default: ''
-  },
-  type: {
-    type: String,
-    default: 'default',
-    validator: (value) => ['default', 'order', 'payment', 'user', 'product'].includes(value)
+  computed: {
+    statusClass() {
+      const status = this.status.toString().toLowerCase();
+
+      // Product-specific status handling
+      if (this.type === 'product') {
+        switch (status) {
+          case '0': // Pending
+            return 'status-pending';
+          case '1': // Approved
+            return 'status-success';
+          case '2': // Rejected
+            return 'status-danger';
+          case '3': // Archived
+            return 'status-default';
+          default:
+            return 'status-default';
+        }
+      }
+
+      // General status handling
+      switch (status) {
+        case 'approved':
+        case 'active':
+        case 'completed':
+        case 'success':
+        case '1':
+          return 'status-success';
+        case 'pending':
+        case 'in progress':
+        case 'processing':
+        case '0':
+          return 'status-pending';
+        case 'rejected':
+        case 'failed':
+        case 'cancelled':
+        case 'inactive':
+        case '-1':
+        case '2':
+          return 'status-danger';
+        default:
+          return 'status-default';
+      }
+    },
+    statusText() {
+      const status = this.status.toString().toLowerCase();
+
+      // Product-specific status text
+      if (this.type === 'product') {
+        switch (status) {
+          case '0':
+            return 'Pending';
+          case '1':
+            return 'Approved';
+          case '2':
+            return 'Rejected';
+          case '3':
+            return 'Archived';
+          default:
+            return 'Unknown';
+        }
+      }
+
+      // General status text
+      switch (status) {
+        case '1':
+          return 'Approved';
+        case '0':
+          return 'Pending';
+        case '-1':
+        case '2':
+          return 'Rejected';
+        default:
+          return status.charAt(0).toUpperCase() + status.slice(1);
+      }
+    }
   }
-});
-
-// Format status text
-const formattedStatus = computed(() => {
-  if (props.status === null || props.status === undefined) return 'Unknown';
-
-  if (props.label) return props.label;
-
-  // Handle order status (matching backend enums)
-  if (props.type === 'order') {
-    const statusMap = {
-      // Numeric values (backend enum values)
-      0: 'Processing',  // OrderStatus.Processing = 0
-      1: 'Pending',     // OrderStatus.Pending = 1
-      2: 'Shipped',     // OrderStatus.Shipped = 2
-      3: 'Delivered',   // OrderStatus.Delivered = 3
-      4: 'Cancelled',   // OrderStatus.Cancelled = 4
-      // String values (for backward compatibility)
-      'Processing': 'Processing',
-      'Pending': 'Pending',
-      'Shipped': 'Shipped',
-      'Delivered': 'Delivered',
-      'Cancelled': 'Cancelled'
-    };
-    return statusMap[props.status] || props.status.toString();
-  }
-
-  // Handle payment status (matching backend enums)
-  if (props.type === 'payment') {
-    const statusMap = {
-      // Numeric values (backend enum values)
-      0: 'Pending',     // PaymentStatus.Pending = 0
-      1: 'Completed',   // PaymentStatus.Completed = 1
-      2: 'Refunded',    // PaymentStatus.Refunded = 2
-      3: 'Failed',      // PaymentStatus.Failed = 3
-      // String values (for backward compatibility)
-      'Pending': 'Pending',
-      'Completed': 'Completed',
-      'Refunded': 'Refunded',
-      'Failed': 'Failed'
-    };
-    return statusMap[props.status] || props.status.toString();
-  }
-
-  // Handle product status
-  if (props.type === 'product') {
-    const statusMap = {
-      0: 'Pending',
-      1: 'Approved',
-      2: 'Rejected',
-      'pending': 'Pending',
-      'approved': 'Approved',
-      'rejected': 'Rejected'
-    };
-    return statusMap[props.status] || props.status.toString();
-  }
-
-  // Handle seller request status (matching backend RequestStatus enum)
-  if (props.type === 'seller-request') {
-    const statusMap = {
-      // Numeric values (backend enum values)
-      0: 'Pending',     // RequestStatus.Pending = 0
-      1: 'Approved',    // RequestStatus.Approved = 1
-      2: 'Rejected',    // RequestStatus.Rejected = 2
-      // String values (for backward compatibility)
-      'Pending': 'Pending',
-      'Approved': 'Approved',
-      'Rejected': 'Rejected'
-    };
-    return statusMap[props.status] || props.status.toString();
-  }
-
-  // Handle other types - check for common seller request statuses
-  const status = props.status.toString().toLowerCase();
-  if (['pending', 'approved', 'rejected'].includes(status)) {
-    return props.status.toString();
-  }
-
-  return props.status.toString();
-});
-
-// Determine status class based on status and type
-const statusClass = computed(() => {
-  if (props.status === null || props.status === undefined) return 'is-light';
-
-  // Order status classes (matching backend enums)
-  if (props.type === 'order') {
-    const classMap = {
-      // Numeric values (backend enum values)
-      0: 'is-info',     // Processing
-      1: 'is-warning',  // Pending
-      2: 'is-primary',  // Shipped
-      3: 'is-success',  // Delivered
-      4: 'is-danger',   // Cancelled
-      // String values (for backward compatibility)
-      'Processing': 'is-info',
-      'Pending': 'is-warning',
-      'Shipped': 'is-primary',
-      'Delivered': 'is-success',
-      'Cancelled': 'is-danger'
-    };
-    return classMap[props.status] || 'is-light';
-  }
-
-  // Payment status classes (matching backend enums)
-  if (props.type === 'payment') {
-    const classMap = {
-      // Numeric values (backend enum values)
-      0: 'is-warning',  // Pending
-      1: 'is-success',  // Completed
-      2: 'is-info',     // Refunded
-      3: 'is-danger',   // Failed
-      // String values (for backward compatibility)
-      'Pending': 'is-warning',
-      'Completed': 'is-success',
-      'Refunded': 'is-info',
-      'Failed': 'is-danger'
-    };
-    return classMap[props.status] || 'is-light';
-  }
-
-  // Product status classes
-  if (props.type === 'product') {
-    const classMap = {
-      0: 'is-warning',  // Pending
-      1: 'is-success', // Approved
-      2: 'is-danger',  // Rejected
-      'pending': 'is-warning',
-      'approved': 'is-success',
-      'rejected': 'is-danger'
-    };
-    return classMap[props.status] || 'is-light';
-  }
-
-  // Seller request status classes (matching backend RequestStatus enum)
-  if (props.type === 'seller-request') {
-    const classMap = {
-      // Numeric values (backend enum values)
-      0: 'is-warning',  // Pending
-      1: 'is-success',  // Approved
-      2: 'is-danger',   // Rejected
-      // String values (for backward compatibility)
-      'Pending': 'is-warning',
-      'Approved': 'is-success',
-      'Rejected': 'is-danger'
-    };
-    return classMap[props.status] || 'is-light';
-  }
-
-  // Default status classes
-  const status = props.status.toString().toLowerCase();
-  switch (status) {
-    case 'active':
-    case 'approved':
-    case 'completed':
-    case '1':
-      return 'is-success';
-    case 'inactive':
-    case 'pending':
-    case '0':
-      return 'is-warning';
-    case 'rejected':
-    case 'cancelled':
-    case '2':
-      return 'is-danger';
-    default:
-      return 'is-light';
-  }
-});
+};
 </script>
 
 <style scoped>
-.tag {
+.status-badge {
   display: inline-flex;
   align-items: center;
   padding: var(--admin-space-xs) var(--admin-space-sm);
   border-radius: var(--admin-radius-full);
   font-size: var(--admin-text-xs);
-  font-weight: var(--admin-font-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: var(--admin-font-semibold);
+  text-transform: capitalize;
+  border: 1px solid transparent;
   transition: all var(--admin-transition-fast);
 }
 
-.tag.is-success {
-  background: var(--admin-success-bg);
+.status-success {
+  background-color: var(--admin-success-bg);
   color: var(--admin-success-dark);
-  border: 1px solid var(--admin-success-light);
+  border-color: var(--admin-success-light);
 }
 
-.tag.is-warning {
-  background: var(--admin-warning-bg);
+.status-pending {
+  background-color: var(--admin-warning-bg);
   color: var(--admin-warning-dark);
-  border: 1px solid var(--admin-warning-light);
+  border-color: var(--admin-warning-light);
 }
 
-.tag.is-danger {
-  background: var(--admin-danger-bg);
+.status-danger {
+  background-color: var(--admin-danger-bg);
   color: var(--admin-danger-dark);
-  border: 1px solid var(--admin-danger-light);
+  border-color: var(--admin-danger-light);
 }
 
-.tag.is-info {
-  background: var(--admin-info-bg);
-  color: var(--admin-info-dark);
-  border: 1px solid var(--admin-info-light);
-}
-
-.tag.is-primary {
-  background: var(--admin-primary-bg);
-  color: var(--admin-primary-dark);
-  border: 1px solid var(--admin-primary-light);
-}
-
-.tag.is-light {
-  background: var(--admin-gray-100);
-  color: var(--admin-gray-600);
-  border: 1px solid var(--admin-gray-200);
-}
-
-.tag.is-success.is-light {
-  background-color: #effaf3;
-  color: #257942;
-}
-
-.tag.is-warning.is-light {
-  background-color: #fffbeb;
-  color: #947600;
-}
-
-.tag.is-danger.is-light {
-  background-color: #feecf0;
-  color: #cc0f35;
-}
-
-.tag.is-info.is-light {
-  background-color: #eef6fc;
-  color: #1d72aa;
-}
-
-.tag.is-primary.is-light {
-  background-color: #fff0e6;
-  color: #cc5f00;
+.status-default {
+  background-color: var(--admin-gray-100);
+  color: var(--admin-gray-700);
+  border-color: var(--admin-gray-300);
 }
 </style>

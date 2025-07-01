@@ -264,8 +264,6 @@ const rejectRequest = (requestId) => {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  max-height: 400px;
-  overflow-y: auto;
 }
 
 .admin-seller-requests__item {

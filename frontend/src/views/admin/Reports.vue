@@ -64,6 +64,7 @@
             :data="reportData"
             :dateRange="dateRange"
             :filters="additionalFilters"
+            @period-changed="handlePeriodChange"
           />
 
           <!-- Products Report -->
@@ -72,6 +73,7 @@
             :data="reportData"
             :dateRange="dateRange"
             :filters="additionalFilters"
+            @period-changed="handlePeriodChange"
           />
 
           <!-- Users Report -->
@@ -129,14 +131,14 @@
 <script>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useToast } from '@/composables/useToast'
-import ReportFilters from '@/components/admin/reports/ReportFilters.vue'
-import ReportPreview from '@/components/admin/reports/ReportPreview.vue'
-import ReportExport from '@/components/admin/reports/ReportExport.vue'
-import FinancialReport from '@/components/admin/reports/FinancialReport.vue'
-import SalesReport from '@/components/admin/reports/SalesReport.vue'
-import ProductsReport from '@/components/admin/reports/ProductsReport.vue'
-import UsersReport from '@/components/admin/reports/UsersReport.vue'
-import OrdersReport from '@/components/admin/reports/OrdersReport.vue'
+import ReportFilters from '@/admin/components/reports/ReportFilters.vue'
+import ReportPreview from '@/admin/components/reports/ReportPreview.vue'
+import ReportExport from '@/admin/components/reports/ReportExport.vue'
+import FinancialReport from '@/admin/components/reports/FinancialReport.vue'
+import SalesReport from '@/admin/components/reports/SalesReport.vue'
+import ProductsReport from '@/admin/components/reports/ProductsReport.vue'
+import UsersReport from '@/admin/components/reports/UsersReport.vue'
+import OrdersReport from '@/admin/components/reports/OrdersReport.vue'
 import { reportsService } from '@/services/reports.service'
 
 export default {
@@ -242,6 +244,16 @@ export default {
       showToast(`${format.toUpperCase()} export failed: ${error}`, 'error')
     }
 
+    const handlePeriodChange = (period) => {
+      // Update additional filters with new period
+      additionalFilters.period = period
+
+      // Reload report data with new period
+      if (canGenerateReport.value) {
+        loadReportData()
+      }
+    }
+
     // Watchers
     watch([selectedReportType, () => dateRange.startDate, () => dateRange.endDate], () => {
       handleFiltersChange()
@@ -265,6 +277,7 @@ export default {
       canGenerateReport,
       loadReportData,
       handleFiltersChange,
+      handlePeriodChange,
       handleExportStarted,
       handleExportCompleted,
       handleExportError

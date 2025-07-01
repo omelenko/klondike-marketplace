@@ -251,7 +251,6 @@
                   <sales-chart
                     :data="salesData"
                     :period="selectedPeriod"
-                    @period-changed="handlePeriodChange"
                   />
                 </template>
                 <template #fallback>
@@ -262,7 +261,8 @@
                 </template>
               </Suspense>
             </div>
-            <div class="admin-dashboard__chart-footer">
+            <!-- Chart footer hidden to avoid duplication with chart data -->
+            <!-- <div class="admin-dashboard__chart-footer">
               <div class="admin-dashboard__chart-stats">
                 <div class="admin-dashboard__stat-item">
                   <span class="admin-dashboard__stat-label">Total Revenue</span>
@@ -279,7 +279,7 @@
                   </span>
                 </div>
               </div>
-            </div>
+            </div> -->
           </div>
 
           <!-- Orders Status Chart -->
@@ -303,7 +303,8 @@
                 </template>
               </Suspense>
             </div>
-            <div class="admin-dashboard__chart-footer">
+            <!-- Chart footer hidden to avoid duplication with chart legend -->
+            <!-- <div class="admin-dashboard__chart-footer">
               <div class="admin-dashboard__status-legend">
                 <div
                   class="admin-dashboard__legend-item"
@@ -318,7 +319,7 @@
                   <span class="admin-dashboard__legend-count">{{ status.count }}</span>
                 </div>
               </div>
-            </div>
+            </div> -->
           </div>
 
           <!-- Site Profit Chart -->
@@ -348,7 +349,6 @@
                     :data="siteProfitData"
                     :total-profit="siteProfitForPeriod"
                     :period="selectedProfitPeriod"
-                    @period-changed="handleProfitPeriodChange"
                   />
                 </template>
                 <template #fallback>
@@ -359,7 +359,8 @@
                 </template>
               </Suspense>
             </div>
-            <div class="admin-dashboard__chart-footer">
+            <!-- Chart footer hidden to avoid duplication with chart data -->
+            <!-- <div class="admin-dashboard__chart-footer">
               <div class="admin-dashboard__profit-breakdown">
                 <div class="admin-dashboard__breakdown-item">
                   <span class="admin-dashboard__breakdown-label">Total Commission</span>
@@ -374,7 +375,7 @@
                   <span class="admin-dashboard__breakdown-value">{{ formatCurrency(projectedMonthlyProfit) }}</span>
                 </div>
               </div>
-            </div>
+            </div> -->
           </div>
         </div>
       </section>
@@ -468,71 +469,11 @@
 
         <div class="admin-dashboard__activity-grid">
           <div class="admin-dashboard__activity-card">
-            <div class="admin-recent-orders">
-              <div class="admin-recent-orders__header">
-                <h3 class="admin-recent-orders__title">
-                  <i class="admin-recent-orders__icon fas fa-shopping-cart"></i>
-                  Recent Orders
-                </h3>
-                <router-link
-                  to="/admin/orders"
-                  class="admin-recent-orders__view-all"
-                >
-                  <span>View All</span>
-                  <i class="fas fa-arrow-right"></i>
-                </router-link>
-              </div>
-              <div class="admin-recent-orders__content">
-                <div v-if="recentOrders.length === 0" class="admin-recent-orders__empty">
-                  <div class="admin-recent-orders__empty-icon">
-                    <i class="fas fa-shopping-cart"></i>
-                  </div>
-                  <h4 class="admin-recent-orders__empty-title">No Recent Orders</h4>
-                  <p class="admin-recent-orders__empty-text">
-                    Orders will appear here once customers start making purchases.
-                  </p>
-                </div>
-                <div v-else class="admin-recent-orders__list">
-                  <div
-                    v-for="order in recentOrders"
-                    :key="order.id"
-                    class="admin-recent-orders__item"
-                  >
-                    <div class="admin-recent-orders__item-header">
-                      <div class="admin-recent-orders__order-info">
-                        <span class="admin-recent-orders__order-id">#{{ order.id }}</span>
-                        <span class="admin-recent-orders__order-date">{{ formatDate(order.createdAt) }}</span>
-                      </div>
-                      <div class="admin-recent-orders__order-status">
-                        <span class="admin-recent-orders__status-badge" :class="`admin-recent-orders__status-badge--${order.status}`">
-                          {{ order.status }}
-                        </span>
-                      </div>
-                    </div>
-                    <div class="admin-recent-orders__item-content">
-                      <div class="admin-recent-orders__customer">
-                        <div class="admin-recent-orders__customer-avatar">
-                          <i class="fas fa-user"></i>
-                        </div>
-                        <div class="admin-recent-orders__customer-info">
-                          <span class="admin-recent-orders__customer-name">{{ order.customerName }}</span>
-                          <span class="admin-recent-orders__customer-email">{{ order.customerEmail }}</span>
-                        </div>
-                      </div>
-                      <div class="admin-recent-orders__order-details">
-                        <div class="admin-recent-orders__amount">
-                          <span class="admin-recent-orders__amount-label">Total</span>
-                          <span class="admin-recent-orders__amount-value">{{ formatCurrency(order.total) }}</span>
-                        </div>
-                        <div class="admin-recent-orders__items">
-                          <span class="admin-recent-orders__items-count">{{ order.itemsCount }} items</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <recent-orders-optimized
+              :orders="recentOrders"
+              :loading="loading"
+              @process-order="handleProcessOrder"
+            />
           </div>
 
           <div class="admin-dashboard__activity-card">
@@ -561,7 +502,12 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, computed, defineAsyncComponent } from 'vue';
+import { useRouter } from 'vue-router';
 import { dashboardService } from '@/admin/services/dashboard';
+import RecentOrdersOptimized from '@/admin/components/dashboard/RecentOrdersOptimized.vue';
+
+// Router
+const router = useRouter();
 
 // Lazy loaded components
 const SalesChart = defineAsyncComponent(() => import('@/admin/components/dashboard/SalesChart.vue'));
@@ -883,11 +829,12 @@ const cancelAndRetry = () => {
 
 // Period change handlers
 let periodChangeTimeout = null;
-const handlePeriodChange = async (period) => {
+const handlePeriodChange = async (event) => {
   if (periodChangeTimeout) {
     clearTimeout(periodChangeTimeout);
   }
 
+  const period = event.target ? event.target.value : event;
   selectedPeriod.value = period;
 
   periodChangeTimeout = setTimeout(async () => {
@@ -906,11 +853,12 @@ const handlePeriodChange = async (period) => {
 };
 
 let profitPeriodChangeTimeout = null;
-const handleProfitPeriodChange = async (period) => {
+const handleProfitPeriodChange = async (event) => {
   if (profitPeriodChangeTimeout) {
     clearTimeout(profitPeriodChangeTimeout);
   }
 
+  const period = event.target ? event.target.value : event;
   selectedProfitPeriod.value = period;
 
   profitPeriodChangeTimeout = setTimeout(async () => {
@@ -947,6 +895,11 @@ const handleRejectRequest = (requestId) => {
   // For now, just show a notification
 };
 
+// Navigation methods
+const viewOrder = (orderId) => {
+  router.push(`/admin/orders/${orderId}`);
+};
+
 // Lifecycle hooks
 onMounted(() => {
   fetchDashboardData();
@@ -971,238 +924,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import '@/assets/css/admin/pages/dashboard-new.css';
+@import '@/assets/css/admin/pages/dashboard.css';
 
-/* Additional styles for inline Recent Orders component */
-.admin-recent-orders {
-  background: white;
-  border-radius: 1rem;
-  padding: 1.5rem;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.admin-recent-orders__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.admin-recent-orders__title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #1f2937;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.admin-recent-orders__icon {
-  color: #3b82f6;
-  font-size: 1rem;
-}
-
-.admin-recent-orders__view-all {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  color: white;
-  text-decoration: none;
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: all 0.3s ease;
-}
-
-.admin-recent-orders__view-all:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  color: white;
-  text-decoration: none;
-}
-
-.admin-recent-orders__content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.admin-recent-orders__empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 2rem 1rem;
-}
-
-.admin-recent-orders__empty-icon {
-  font-size: 2rem;
-  color: #6b7280;
-  margin-bottom: 1rem;
-}
-
-.admin-recent-orders__empty-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #374151;
-  margin: 0 0 0.5rem 0;
-}
-
-.admin-recent-orders__empty-text {
-  color: #6b7280;
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.admin-recent-orders__list {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.admin-recent-orders__item {
-  border: 1px solid #e5e7eb;
-  border-radius: 0.75rem;
-  padding: 1rem;
-  transition: all 0.3s ease;
-  cursor: pointer;
-  background: #fafafa;
-}
-
-.admin-recent-orders__item:hover {
-  border-color: #3b82f6;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  transform: translateY(-1px);
-}
-
-.admin-recent-orders__item-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-}
-
-.admin-recent-orders__order-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.admin-recent-orders__order-id {
-  font-weight: 600;
-  color: #1f2937;
-  font-size: 0.875rem;
-}
-
-.admin-recent-orders__order-date {
-  font-size: 0.75rem;
-  color: #6b7280;
-}
-
-.admin-recent-orders__status-badge {
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.admin-recent-orders__status-badge--pending {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.admin-recent-orders__status-badge--completed {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.admin-recent-orders__status-badge--processing {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.admin-recent-orders__item-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.admin-recent-orders__customer {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex: 1;
-}
-
-.admin-recent-orders__customer-avatar {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 0.75rem;
-}
-
-.admin-recent-orders__customer-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.admin-recent-orders__customer-name {
-  font-weight: 500;
-  color: #1f2937;
-  font-size: 0.875rem;
-}
-
-.admin-recent-orders__customer-email {
-  font-size: 0.75rem;
-  color: #6b7280;
-}
-
-.admin-recent-orders__order-details {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.25rem;
-}
-
-.admin-recent-orders__amount {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.admin-recent-orders__amount-label {
-  font-size: 0.75rem;
-  color: #6b7280;
-}
-
-.admin-recent-orders__amount-value {
-  font-weight: 600;
-  color: #1f2937;
-  font-size: 0.875rem;
-}
-
-.admin-recent-orders__items-count {
-  font-size: 0.75rem;
-  color: #6b7280;
-}
+/* Dashboard specific styles - Recent Orders component is now external */
 </style>

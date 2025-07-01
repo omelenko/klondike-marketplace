@@ -28,10 +28,45 @@
   margin-bottom: var(--admin-space-2xl);
   color: white;
   box-shadow: var(--admin-shadow-lg);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
 }
 
 .admin-page-header-content {
   max-width: 800px;
+}
+
+.admin-page-title-section {
+  flex: 1;
+}
+
+.admin-page-title {
+  font-size: var(--admin-text-4xl);
+  font-weight: var(--admin-font-bold);
+  color: white;
+  margin: 0 0 var(--admin-space-sm) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-md);
+}
+
+.admin-page-icon {
+  font-size: var(--admin-text-3xl);
+  opacity: 0.9;
+}
+
+.admin-page-subtitle {
+  font-size: var(--admin-text-lg);
+  color: rgba(255, 255, 255, 0.8);
+  margin: 0;
+  font-weight: var(--admin-font-normal);
+}
+
+.admin-page-actions {
+  display: flex;
+  gap: var(--admin-space-md);
+  align-items: flex-start;
 }
 
 .admin-page-header-actions {

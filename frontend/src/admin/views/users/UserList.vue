@@ -1,5 +1,5 @@
 <template>
-  <div class="admin-page">
+  <div class="admin-users">
     <!-- Page Header -->
     <div class="admin-page-header">
       <div class="admin-page-title-section">
@@ -20,31 +20,33 @@
     </div>
 
     <!-- Search and Filters -->
-    <search-and-filters
-      :search="filters.search"
-      :filters="filters"
-      :filter-fields="filterOptions"
-      :loading="loading"
-      @search-changed="handleSearchChange"
-      @filter-changed="handleFilterChange"
-      @clear-filters="clearFilters"
-      @apply-filters="applyFilters">
+    <div class="admin-user-filters">
+      <search-and-filters
+        :search="filters.search"
+        :filters="filters"
+        :filter-fields="filterOptions"
+        :loading="loading"
+        @search-changed="handleSearchChange"
+        @filter-changed="handleFilterChange"
+        @clear-filters="clearFilters"
+        @apply-filters="applyFilters">
 
-      <!-- Custom filter slots -->
-      <template #custom-filters>
-        <div class="admin-filter-group">
-          <label class="admin-filter-label">Role</label>
-          <select v-model="filters.role" class="admin-filter-select">
-            <option value="">All Roles</option>
-            <option :value="ROLE_KEYS.ADMIN">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.ADMIN] }}</option>
-            <option :value="ROLE_KEYS.MODERATOR">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.MODERATOR] }}</option>
-            <option :value="ROLE_KEYS.SELLER">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.SELLER] }}</option>
-            <option :value="ROLE_KEYS.SELLER_OWNER">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.SELLER_OWNER] }}</option>
-            <option :value="ROLE_KEYS.BUYER">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.BUYER] }}</option>
-          </select>
-        </div>
-      </template>
-    </search-and-filters>
+        <!-- Custom filter slots -->
+        <template #custom-filters>
+          <div class="admin-filter-group">
+            <label class="admin-filter-label">Role</label>
+            <select v-model="filters.role" class="admin-filter-select">
+              <option value="">All Roles</option>
+              <option :value="ROLE_KEYS.ADMIN">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.ADMIN] }}</option>
+              <option :value="ROLE_KEYS.MODERATOR">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.MODERATOR] }}</option>
+              <option :value="ROLE_KEYS.SELLER">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.SELLER] }}</option>
+              <option :value="ROLE_KEYS.SELLER_OWNER">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.SELLER_OWNER] }}</option>
+              <option :value="ROLE_KEYS.BUYER">{{ ROLE_DISPLAY_NAMES[ROLE_KEYS.BUYER] }}</option>
+            </select>
+          </div>
+        </template>
+      </search-and-filters>
+    </div>
 
     <!-- Loading State -->
     <div v-if="loading && isFirstLoad" class="admin-loading-state">
@@ -83,7 +85,7 @@
     </div>
 
     <!-- Users Table -->
-    <div v-else class="admin-card">
+    <div v-else class="admin-user-table">
       <div class="admin-card-header">
         <h3 class="admin-card-title">
           <i class="fas fa-table"></i>
@@ -365,90 +367,5 @@ const deleteUser = async () => {
 </script>
 
 <style scoped>
-/* User info styling */
-.admin-user-info {
-  display: flex;
-  align-items: center;
-  gap: var(--admin-spacing-sm);
-}
-
-.admin-user-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--admin-primary-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 14px;
-  flex-shrink: 0;
-}
-
-.admin-user-details {
-  min-width: 0;
-}
-
-.admin-user-name {
-  font-weight: 600;
-  color: var(--admin-text-primary);
-  margin-bottom: 2px;
-}
-
-.admin-user-id {
-  font-size: 12px;
-  color: var(--admin-text-secondary);
-}
-
-.admin-email {
-  color: var(--admin-text-primary);
-  word-break: break-word;
-}
-
-.admin-date {
-  color: var(--admin-text-secondary);
-  font-size: 14px;
-}
-
-/* Badge styling for roles */
-.admin-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: var(--admin-border-radius-sm);
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.admin-badge.is-admin {
-  background: linear-gradient(135deg, #dc3545, #c82333);
-  color: white;
-  box-shadow: 0 2px 4px rgba(220, 53, 69, 0.3);
-}
-
-.admin-badge.is-moderator {
-  background: linear-gradient(135deg, #6f42c1, #5a32a3);
-  color: white;
-  box-shadow: 0 2px 4px rgba(111, 66, 193, 0.3);
-}
-
-.admin-badge.is-sellerowner {
-  background: linear-gradient(135deg, #17a2b8, #138496);
-  color: white;
-  box-shadow: 0 2px 4px rgba(23, 162, 184, 0.3);
-}
-
-.admin-badge.is-seller {
-  background: linear-gradient(135deg, #28a745, #1e7e34);
-  color: white;
-  box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
-}
-
-.admin-badge.is-buyer {
-  background: linear-gradient(135deg, #6c757d, #545b62);
-  color: white;
-  box-shadow: 0 2px 4px rgba(108, 117, 125, 0.3);
-}
+@import '@/assets/css/admin/pages/users.css';
 </style>

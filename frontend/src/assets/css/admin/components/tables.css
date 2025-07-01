@@ -131,6 +131,91 @@
   align-items: center;
 }
 
+.admin-table-td-actions {
+  text-align: right;
+  white-space: nowrap;
+  width: 120px;
+}
+
+.admin-table-th-actions {
+  text-align: right;
+  width: 120px;
+}
+
+/* ===== ACTION BUTTONS ===== */
+.admin-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--admin-radius-md);
+  cursor: pointer;
+  transition: all var(--admin-transition-fast);
+  font-size: var(--admin-text-sm);
+  text-decoration: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.admin-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.admin-action-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--admin-shadow-md);
+}
+
+/* Action Button Variants */
+.admin-action-btn--view {
+  background: linear-gradient(135deg, var(--admin-info) 0%, var(--admin-info-dark) 100%);
+  color: white;
+}
+
+.admin-action-btn--view:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+.admin-action-btn--edit {
+  background: linear-gradient(135deg, var(--admin-primary) 0%, var(--admin-primary-dark) 100%);
+  color: white;
+}
+
+.admin-action-btn--edit:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.admin-action-btn--delete {
+  background: linear-gradient(135deg, var(--admin-danger) 0%, var(--admin-danger-dark) 100%);
+  color: white;
+}
+
+.admin-action-btn--delete:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+}
+
+.admin-action-btn--approve {
+  background: linear-gradient(135deg, var(--admin-success) 0%, var(--admin-success-dark) 100%);
+  color: white;
+}
+
+.admin-action-btn--approve:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
+}
+
+.admin-action-btn--reject {
+  background: linear-gradient(135deg, var(--admin-warning) 0%, var(--admin-warning-dark) 100%);
+  color: white;
+}
+
+.admin-action-btn--reject:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+}
+
 /* ===== STATUS BADGES IN TABLES ===== */
 .admin-status-badge {
   display: inline-flex;

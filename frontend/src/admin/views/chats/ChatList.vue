@@ -156,8 +156,8 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { chatsService } from '@/admin/services/chats';
-import SearchAndFilters from '@/components/admin/SearchAndFilters.vue';
-import Pagination from '@/components/admin/Pagination.vue';
+import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
+import Pagination from '@/admin/components/common/Pagination.vue';
 
 // Utility function for debouncing
 const debounce = (func, wait) => {

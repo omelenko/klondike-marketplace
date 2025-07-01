@@ -1,17 +1,31 @@
 <template>
   <div class="admin-seller-request-detail">
-    <div class="admin-page-header">
+    <!-- Enhanced Page Header -->
+    <div class="admin-page-header-enhanced">
       <div class="admin-header-content">
         <div class="admin-header-left">
-          <h1 class="admin-page-title">
-            <i class="fas fa-store"></i>
-            Seller Request Details
+          <div class="admin-breadcrumb">
+            <router-link to="/admin/seller-requests" class="admin-breadcrumb-link">
+              <i class="fas fa-users"></i>
+              Seller Requests
+            </router-link>
+            <i class="fas fa-chevron-right admin-breadcrumb-separator"></i>
+            <span class="admin-breadcrumb-current">Request Details</span>
+          </div>
+          <h1 class="admin-page-title-enhanced">
+            <div class="admin-title-icon">
+              <i class="fas fa-store"></i>
+            </div>
+            <div class="admin-title-content">
+              <span class="admin-title-main">Seller Request Details</span>
+              <span class="admin-title-sub">Review and manage seller application</span>
+            </div>
           </h1>
         </div>
         <div class="admin-header-right">
-          <router-link to="/admin/seller-requests" class="admin-btn admin-btn-secondary">
+          <router-link to="/admin/seller-requests" class="admin-btn admin-btn-secondary-enhanced">
             <i class="fas fa-arrow-left"></i>
-            <span>Back to Seller Requests</span>
+            <span>Back to List</span>
           </router-link>
         </div>
       </div>
@@ -36,43 +50,66 @@
       </router-link>
     </div>
     <div v-else>
-      <!-- Request Header -->
-      <div class="admin-card">
+      <!-- Enhanced Request Header -->
+      <div class="admin-card-enhanced admin-request-summary">
         <div class="admin-card-content">
-          <div class="admin-seller-request-header">
-            <div class="admin-seller-request-info">
-              <h2 class="admin-seller-request-title">{{ request.companyRequestData?.name || 'Seller Request' }}</h2>
-              <div class="admin-seller-request-meta">
-                <status-badge
-                  :status="getStatusString(request.status)"
-                  type="default" />
-                <span class="admin-seller-request-date">Submitted on {{ formatDate(request.createdAt) }}</span>
+          <div class="admin-seller-request-header-enhanced">
+            <div class="admin-seller-request-info-enhanced">
+              <div class="admin-company-header">
+                <div class="admin-company-avatar">
+                  <i class="fas fa-building"></i>
+                </div>
+                <div class="admin-company-details">
+                  <h2 class="admin-company-name">{{ request.companyRequestData?.name || 'Seller Request' }}</h2>
+                  <p class="admin-company-description">{{ request.companyRequestData?.description || 'No description provided' }}</p>
+                </div>
+              </div>
+              <div class="admin-request-meta-enhanced">
+                <div class="admin-meta-item">
+                  <i class="fas fa-calendar-alt"></i>
+                  <span>Submitted {{ formatDate(request.createdAt) }}</span>
+                </div>
+                <div class="admin-meta-item">
+                  <i class="fas fa-user"></i>
+                  <span>{{ request.user?.username || 'Unknown User' }}</span>
+                </div>
+                <div class="admin-meta-item">
+                  <status-badge
+                    :status="getStatusString(request.status)"
+                    type="default" />
+                </div>
               </div>
             </div>
-            <div class="admin-seller-request-actions">
-              <div v-if="getStatusString(request.status) === 'pending'" class="admin-seller-request-status-actions">
+            <div class="admin-seller-request-actions-enhanced">
+              <div v-if="getStatusString(request.status) === 'pending'" class="admin-action-buttons">
                 <button
-                  class="admin-btn admin-btn-success"
+                  class="admin-btn admin-btn-success-enhanced"
                   @click="confirmApprove"
                   :disabled="processing">
                   <i class="fas fa-check"></i>
-                  <span>Approve</span>
+                  <span>Approve Request</span>
                 </button>
                 <button
-                  class="admin-btn admin-btn-danger"
+                  class="admin-btn admin-btn-danger-enhanced"
                   @click="confirmReject"
                   :disabled="processing">
                   <i class="fas fa-times"></i>
-                  <span>Reject</span>
+                  <span>Reject Request</span>
                 </button>
               </div>
-              <div v-else-if="getStatusString(request.status) === 'approved'" class="admin-alert admin-alert-success">
+              <div v-else-if="getStatusString(request.status) === 'approved'" class="admin-status-badge admin-status-approved">
                 <i class="fas fa-check-circle"></i>
-                <span>Approved on {{ formatDate(request.updatedAt) }}</span>
+                <div class="admin-status-content">
+                  <span class="admin-status-title">Approved</span>
+                  <span class="admin-status-date">{{ formatDate(request.updatedAt) }}</span>
+                </div>
               </div>
-              <div v-else-if="getStatusString(request.status) === 'rejected'" class="admin-alert admin-alert-danger">
+              <div v-else-if="getStatusString(request.status) === 'rejected'" class="admin-status-badge admin-status-rejected">
                 <i class="fas fa-times-circle"></i>
-                <span>Rejected on {{ formatDate(request.updatedAt) }}</span>
+                <div class="admin-status-content">
+                  <span class="admin-status-title">Rejected</span>
+                  <span class="admin-status-date">{{ formatDate(request.updatedAt) }}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -468,15 +505,36 @@ const getFullAddress = () => {
 };
 
 // Get day name
-const getDayName = (dayNumber) => {
-  // Handle different day numbering systems
+const getDayName = (dayValue) => {
+  // Handle null, undefined
+  if (dayValue === null || dayValue === undefined) {
+    return 'Not specified';
+  }
+
+  // If it's already a string from enum (Monday, Tuesday, etc.)
+  if (typeof dayValue === 'string') {
+    // Map enum string values to display names
+    const dayMap = {
+      'Monday': 'Monday',
+      'Tuesday': 'Tuesday',
+      'Wednesday': 'Wednesday',
+      'Thursday': 'Thursday',
+      'Friday': 'Friday',
+      'Saturday': 'Saturday',
+      'Sunday': 'Sunday'
+    };
+
+    return dayMap[dayValue] || dayValue; // Return the mapped value or original if not found
+  }
+
+  // Handle numeric values (legacy support)
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-  // Convert to number if it's a string
-  let dayIndex = typeof dayNumber === 'string' ? parseInt(dayNumber, 10) : dayNumber;
+  // Convert to number if it's a string number
+  let dayIndex = typeof dayValue === 'string' ? parseInt(dayValue, 10) : dayValue;
 
-  // Handle null, undefined, or NaN
-  if (dayIndex === null || dayIndex === undefined || isNaN(dayIndex)) {
+  // Handle NaN
+  if (isNaN(dayIndex)) {
     return 'Not specified';
   }
 
@@ -639,10 +697,140 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* Enhanced Page Styles */
+.admin-seller-request-detail {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* Enhanced Page Header */
+.admin-page-header-enhanced {
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  color: white;
+  padding: 2rem 2rem 3rem;
+  margin-bottom: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.admin-page-header-enhanced::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+  pointer-events: none;
+}
+
+.admin-header-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.admin-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.admin-breadcrumb-link {
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: color 0.2s ease;
+}
+
+.admin-breadcrumb-link:hover {
+  color: white;
+}
+
+.admin-breadcrumb-separator {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.8rem;
+}
+
+.admin-breadcrumb-current {
+  color: white;
+  font-weight: 500;
+}
+
+.admin-page-title-enhanced {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+}
+
+.admin-title-icon {
+  width: 60px;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: white;
+}
+
+.admin-title-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-title-main {
+  font-size: 2rem;
+  font-weight: 700;
+  color: white;
+  line-height: 1.2;
+}
+
+.admin-title-sub {
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 400;
+  margin-top: 0.25rem;
+}
+
+.admin-btn-secondary-enhanced {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.admin-btn-secondary-enhanced:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  transform: translateY(-1px);
+}
+
 /* Admin Grid Layout */
 .admin-grid {
   display: grid;
-  gap: var(--admin-spacing-4);
+  gap: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 2rem;
 }
 
 .admin-grid-seller-request {
@@ -652,6 +840,188 @@ onMounted(() => {
     "finance schedule"
     "additional documents"
     "rejection rejection";
+}
+
+/* Enhanced Cards */
+.admin-card-enhanced {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.admin-card-enhanced:hover {
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  transform: translateY(-2px);
+}
+
+.admin-request-summary {
+  margin-bottom: 2rem;
+}
+
+/* Enhanced Request Header */
+.admin-seller-request-header-enhanced {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  padding: 2rem;
+}
+
+.admin-seller-request-info-enhanced {
+  flex: 1;
+}
+
+.admin-company-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-company-avatar {
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.admin-company-details {
+  flex: 1;
+}
+
+.admin-company-name {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin: 0 0 0.5rem 0;
+  line-height: 1.3;
+}
+
+.admin-company-description {
+  color: #718096;
+  font-size: 1rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.admin-request-meta-enhanced {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.admin-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #4a5568;
+  font-size: 0.9rem;
+}
+
+.admin-meta-item i {
+  color: #667eea;
+  width: 16px;
+}
+
+/* Enhanced Action Buttons */
+.admin-seller-request-actions-enhanced {
+  flex-shrink: 0;
+}
+
+.admin-action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-btn-success-enhanced {
+  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+  color: white;
+  border: none;
+  padding: 0.875rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(72, 187, 120, 0.3);
+}
+
+.admin-btn-success-enhanced:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(72, 187, 120, 0.4);
+}
+
+.admin-btn-danger-enhanced {
+  background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+  color: white;
+  border: none;
+  padding: 0.875rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(245, 101, 101, 0.3);
+}
+
+.admin-btn-danger-enhanced:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(245, 101, 101, 0.4);
+}
+
+/* Status Badges */
+.admin-status-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.admin-status-approved {
+  background: linear-gradient(135deg, #c6f6d5 0%, #9ae6b4 100%);
+  color: #22543d;
+  border: 1px solid #9ae6b4;
+}
+
+.admin-status-rejected {
+  background: linear-gradient(135deg, #fed7d7 0%, #feb2b2 100%);
+  color: #742a2a;
+  border: 1px solid #feb2b2;
+}
+
+.admin-status-badge i {
+  font-size: 1.25rem;
+}
+
+.admin-status-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-status-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.admin-status-date {
+  font-size: 0.875rem;
+  opacity: 0.8;
 }
 
 .admin-card-company {

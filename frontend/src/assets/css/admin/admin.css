@@ -26,6 +26,14 @@
 @import './pages/products.css';
 @import './pages/orders.css';
 
+/* ===== LEGACY STYLES (TO BE REFACTORED) ===== */
+@import '../admin-components.css';
+@import '../admin-design-system.css';
+@import '../admin-layout-fix.css';
+@import '../admin-dashboard-fix.css';
+@import '../admin-form-fixes.css';
+@import '../admin-utilities.css';
+
 /* ===== BASE RESET AND NORMALIZATION ===== */
 * {
   box-sizing: border-box;
@@ -50,6 +58,47 @@ body {
 .admin-app {
   min-height: 100vh;
   background-color: var(--admin-bg-primary);
+}
+
+/* ===== ADMIN PAGE CONTAINERS ===== */
+.admin-companies,
+.admin-products,
+.admin-company-edit,
+.admin-product-edit,
+.admin-page-content {
+  background-color: var(--admin-bg-primary) !important;
+  min-height: 100vh;
+  color: var(--admin-text-primary) !important;
+}
+
+/* ===== ADMIN CARDS ===== */
+.admin-card {
+  background-color: var(--admin-white) !important;
+  color: var(--admin-text-primary) !important;
+}
+
+/* ===== ADMIN FORMS ===== */
+.admin-form-control {
+  background-color: var(--admin-white) !important;
+  color: var(--admin-text-primary) !important;
+  border-color: var(--admin-border-light) !important;
+}
+
+/* ===== ADMIN TABLES ===== */
+.admin-table {
+  background-color: var(--admin-white) !important;
+  color: var(--admin-text-primary) !important;
+}
+
+.admin-table-container {
+  background-color: var(--admin-white) !important;
+}
+
+/* ===== ADMIN MODALS ===== */
+.modal-card,
+.modal-card-body {
+  background-color: var(--admin-white) !important;
+  color: var(--admin-text-primary) !important;
 }
 
 /* ===== GLOBAL ADMIN STYLES ===== */

@@ -36,59 +36,66 @@
 
       <!-- Orders List -->
       <div v-else class="admin-recent-orders__list">
-        <div 
-          v-for="order in orders" 
+        <div
+          v-for="order in orders"
           :key="order.id"
-          class="admin-recent-orders__item"
+          class="admin-recent-orders__card"
           @click="navigateToOrder(order.id)"
         >
-          <div class="admin-recent-orders__item-header">
-            <div class="admin-recent-orders__order-info">
-              <span class="admin-recent-orders__order-id">#{{ order.id }}</span>
+          <!-- Card Header -->
+          <div class="admin-recent-orders__card-header">
+            <div class="admin-recent-orders__order-meta">
+              <span class="admin-recent-orders__order-id">#{{ order.id.slice(-8) }}</span>
               <span class="admin-recent-orders__order-date">{{ formatDate(order.createdAt) }}</span>
             </div>
-            <div class="admin-recent-orders__order-status">
+            <div class="admin-recent-orders__status-wrapper">
               <status-badge :status="order.status" type="order" />
             </div>
           </div>
 
-          <div class="admin-recent-orders__item-content">
-            <div class="admin-recent-orders__customer">
+          <!-- Card Body -->
+          <div class="admin-recent-orders__card-body">
+            <!-- Customer Section -->
+            <div class="admin-recent-orders__customer-section">
               <div class="admin-recent-orders__customer-avatar">
                 <i class="fas fa-user"></i>
               </div>
-              <div class="admin-recent-orders__customer-info">
-                <span class="admin-recent-orders__customer-name">{{ order.customerName }}</span>
-                <span class="admin-recent-orders__customer-email">{{ order.customerEmail }}</span>
+              <div class="admin-recent-orders__customer-details">
+                <div class="admin-recent-orders__customer-name">{{ order.customerName }}</div>
+                <div class="admin-recent-orders__customer-email">{{ order.customerEmail }}</div>
               </div>
             </div>
 
-            <div class="admin-recent-orders__order-details">
-              <div class="admin-recent-orders__amount">
-                <span class="admin-recent-orders__amount-label">Total</span>
-                <span class="admin-recent-orders__amount-value">{{ formatCurrency(order.total) }}</span>
+            <!-- Order Summary -->
+            <div class="admin-recent-orders__order-summary">
+              <div class="admin-recent-orders__total-section">
+                <div class="admin-recent-orders__total-label">Total</div>
+                <div class="admin-recent-orders__total-amount">{{ formatCurrency(order.total) }}</div>
               </div>
-              <div class="admin-recent-orders__items">
-                <span class="admin-recent-orders__items-count">{{ order.itemsCount }} items</span>
+              <div class="admin-recent-orders__items-section">
+                <div class="admin-recent-orders__items-count">{{ order.itemsCount }} items</div>
               </div>
             </div>
           </div>
 
-          <div class="admin-recent-orders__item-actions">
-            <button 
-              class="admin-recent-orders__action-btn admin-recent-orders__action-btn--view"
+          <!-- Card Footer -->
+          <div class="admin-recent-orders__card-footer">
+            <button
+              class="admin-recent-orders__view-btn"
               @click.stop="navigateToOrder(order.id)"
               :title="`View order #${order.id}`"
             >
-              <i class="fas fa-eye"></i>
+              <i class="fas fa-arrow-right"></i>
+              <span>View Details</span>
             </button>
-            <button 
+            <button
               v-if="order.status === 'pending'"
-              class="admin-recent-orders__action-btn admin-recent-orders__action-btn--process"
+              class="admin-recent-orders__process-btn"
               @click.stop="processOrder(order.id)"
               :title="`Process order #${order.id}`"
             >
               <i class="fas fa-check"></i>
+              <span>Process</span>
             </button>
           </div>
         </div>
@@ -265,178 +272,252 @@ const processOrder = (orderId) => {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-height: 400px;
-  overflow-y: auto;
 }
 
-.admin-recent-orders__item {
+/* Card Container */
+.admin-recent-orders__card {
+  background: white;
   border: 1px solid #e5e7eb;
-  border-radius: 0.75rem;
-  padding: 1rem;
-  transition: all 0.3s ease;
+  border-radius: 12px;
+  margin-bottom: 1rem;
   cursor: pointer;
-  background: #fafafa;
+  transition: all 0.3s ease;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
-.admin-recent-orders__item:hover {
+.admin-recent-orders__card:hover {
   border-color: #3b82f6;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  transform: translateY(-1px);
+  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15);
+  transform: translateY(-2px);
 }
 
-.admin-recent-orders__item-header {
+.admin-recent-orders__card:last-child {
+  margin-bottom: 0;
+}
+
+/* Card Header */
+.admin-recent-orders__card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
 }
 
-.admin-recent-orders__order-info {
+.admin-recent-orders__order-meta {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
 .admin-recent-orders__order-id {
-  font-weight: 600;
-  color: #1f2937;
+  font-weight: 700;
+  color: #1e293b;
   font-size: 0.875rem;
+  font-family: 'Monaco', 'Menlo', monospace;
 }
 
 .admin-recent-orders__order-date {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: #64748b;
+  font-weight: 500;
 }
 
-.admin-recent-orders__item-content {
+.admin-recent-orders__status-wrapper {
+  flex-shrink: 0;
+}
+
+/* Card Body */
+.admin-recent-orders__card-body {
+  padding: 1.25rem;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
+  flex-direction: column;
+  gap: 1rem;
 }
 
-.admin-recent-orders__customer {
+/* Customer Section */
+.admin-recent-orders__customer-section {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  flex: 1;
 }
 
 .admin-recent-orders__customer-avatar {
-  width: 2rem;
-  height: 2rem;
+  width: 3rem;
+  height: 3rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
-  font-size: 0.75rem;
+  font-size: 1rem;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
 }
 
-.admin-recent-orders__customer-info {
+.admin-recent-orders__customer-details {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 0.25rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .admin-recent-orders__customer-name {
-  font-weight: 500;
-  color: #1f2937;
+  font-weight: 600;
+  color: #1e293b;
   font-size: 0.875rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .admin-recent-orders__customer-email {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.admin-recent-orders__order-details {
+/* Order Summary */
+.admin-recent-orders__order-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: #f1f5f9;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.admin-recent-orders__total-section {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
   gap: 0.25rem;
 }
 
-.admin-recent-orders__amount {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.admin-recent-orders__amount-label {
+.admin-recent-orders__total-label {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
-.admin-recent-orders__amount-value {
-  font-weight: 600;
-  color: #1f2937;
-  font-size: 0.875rem;
+.admin-recent-orders__total-amount {
+  font-weight: 700;
+  color: #059669;
+  font-size: 1.125rem;
+  font-family: 'Monaco', 'Menlo', monospace;
+}
+
+.admin-recent-orders__items-section {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .admin-recent-orders__items-count {
-  font-size: 0.75rem;
-  color: #6b7280;
+  font-size: 0.875rem;
+  color: #475569;
+  font-weight: 500;
+  background: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  border: 1px solid #cbd5e1;
 }
 
-.admin-recent-orders__item-actions {
+/* Card Footer */
+.admin-recent-orders__card-footer {
+  padding: 1rem 1.25rem;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.75rem;
   justify-content: flex-end;
 }
 
-.admin-recent-orders__action-btn {
-  width: 2rem;
-  height: 2rem;
-  border: none;
-  border-radius: 0.375rem;
+.admin-recent-orders__view-btn {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-size: 0.75rem;
 }
 
-.admin-recent-orders__action-btn--view {
-  background: #f3f4f6;
-  color: #374151;
+.admin-recent-orders__view-btn:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
 }
 
-.admin-recent-orders__action-btn--view:hover {
-  background: #e5e7eb;
-  color: #1f2937;
+.admin-recent-orders__process-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #059669;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.admin-recent-orders__action-btn--process {
-  background: #dcfce7;
-  color: #166534;
+.admin-recent-orders__process-btn:hover {
+  background: #047857;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.4);
 }
 
-.admin-recent-orders__action-btn--process:hover {
-  background: #bbf7d0;
-  color: #14532d;
-}
-
-/* Responsive */
+/* Responsive Design */
 @media screen and (max-width: 768px) {
   .admin-recent-orders {
     padding: 1rem;
   }
-  
-  .admin-recent-orders__item-content {
+
+  .admin-recent-orders__card-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .admin-recent-orders__card-body {
+    padding: 1rem;
+  }
+
+  .admin-recent-orders__card-footer {
+    padding: 0.75rem 1rem;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .admin-recent-orders__view-btn,
+  .admin-recent-orders__process-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .admin-recent-orders__order-summary {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;
   }
-  
-  .admin-recent-orders__order-details {
-    align-items: flex-start;
-  }
-  
-  .admin-recent-orders__amount {
-    align-items: flex-start;
+
+  .admin-recent-orders__customer-name,
+  .admin-recent-orders__customer-email {
+    white-space: normal;
   }
 }
 </style>

@@ -1,13 +1,12 @@
 <template>
   <div class="admin-orders">
     <div class="admin-page-header">
-      <div class="admin-header-content">
-        <div class="admin-header-left">
-          <h1 class="admin-page-title">
-            <i class="fas fa-shopping-cart"></i>
-            Orders
-          </h1>
-        </div>
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title">
+          <i class="fas fa-shopping-cart admin-page-icon"></i>
+          Orders Management
+        </h1>
+        <p class="admin-page-subtitle">Track and manage customer orders</p>
       </div>
     </div>
 

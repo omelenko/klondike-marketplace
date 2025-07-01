@@ -119,9 +119,10 @@
         <div class="field">
           <div class="control">
             <button
-              class="button is-primary is-fullwidth"
-              @click="openModal"
+              class="button is-primary is-fullwidth update-status-btn"
+              @click.stop="openModal"
               :disabled="loading"
+              type="button"
             >
               <span class="icon">
                 <i class="fas fa-edit"></i>
@@ -198,10 +199,12 @@ const hasChanges = computed(() => {
 
 // Methods
 const openModal = () => {
+  console.log('OrderStatusUpdate: openModal called');
   showModal.value = true;
   // Reset to current values when opening
   localOrderStatus.value = props.currentOrderStatus;
   localPaymentStatus.value = props.currentPaymentStatus;
+  console.log('OrderStatusUpdate: Modal should be open now, showModal =', showModal.value);
 };
 
 const closeModal = () => {
@@ -314,9 +317,36 @@ watch(() => props.currentPaymentStatus, (newStatus) => {
 
 .button.is-fullwidth {
   justify-content: center;
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
 }
 
 .button .icon {
   margin-right: 0.5rem;
+}
+
+/* Ensure button is clickable */
+.order-status-update .button {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.order-status-update .button:disabled {
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+
+/* Specific styles for update status button */
+.update-status-btn {
+  position: relative !important;
+  z-index: 10 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+.update-status-btn:hover {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
 }
 </style>

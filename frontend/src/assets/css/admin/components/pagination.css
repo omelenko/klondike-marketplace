@@ -153,3 +153,87 @@
     order: 3;
   }
 }
+
+/* ===== BULMA PAGINATION OVERRIDE ===== */
+/* Fix for Bulma pagination display issues */
+
+.pagination {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.5rem !important;
+  margin: 1.5rem 0 !important;
+}
+
+.pagination-list {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.25rem !important;
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.pagination-list li {
+  display: inline-block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.pagination-link,
+.pagination-previous,
+.pagination-next {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 2.5rem !important;
+  height: 2.5rem !important;
+  padding: 0.5rem !important;
+  background: white !important;
+  border: 1px solid #dbdbdb !important;
+  border-radius: 4px !important;
+  color: #363636 !important;
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.pagination-link:hover,
+.pagination-previous:hover,
+.pagination-next:hover {
+  background: #f5f5f5 !important;
+  border-color: #b5b5b5 !important;
+  color: #363636 !important;
+}
+
+.pagination-link.is-current {
+  background: #ff7700 !important;
+  border-color: #ff7700 !important;
+  color: white !important;
+}
+
+.pagination-link.is-current:hover {
+  background: #e66a00 !important;
+  border-color: #e66a00 !important;
+}
+
+.pagination-previous:disabled,
+.pagination-next:disabled {
+  background: #f5f5f5 !important;
+  border-color: #dbdbdb !important;
+  color: #b5b5b5 !important;
+  cursor: not-allowed !important;
+  opacity: 0.6 !important;
+}
+
+.pagination-ellipsis {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 2.5rem !important;
+  height: 2.5rem !important;
+  color: #b5b5b5 !important;
+  font-size: 0.875rem !important;
+}

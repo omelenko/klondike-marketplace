@@ -214,8 +214,7 @@ const getDeleteTooltip = (category) => {
 
 /* Table Body */
 .table-body {
-  max-height: 600px;
-  overflow-y: auto;
+  /* Remove height restriction to display full height */
 }
 
 .table-row {

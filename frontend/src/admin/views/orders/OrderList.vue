@@ -155,7 +155,7 @@
     </div>
 
     <!-- Status Update Modal -->
-    <div v-if="showStatusModal" class="admin-modal">
+    <div v-if="showStatusModal" class="admin-modal admin-modal-active">
       <div class="admin-modal-backdrop" @click="closeStatusModal"></div>
       <div class="admin-modal-content">
         <div class="admin-modal-header">

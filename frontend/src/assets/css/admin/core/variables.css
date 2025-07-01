@@ -14,6 +14,7 @@
   --admin-secondary: #764ba2;
   --admin-secondary-dark: #6b46c1;
   --admin-secondary-light: #c4b5fd;
+  --admin-secondary-bg: #f3f0ff;
   
   /* Status Colors */
   --admin-success: #10b981;
@@ -53,6 +54,15 @@
   --admin-bg-primary: #f8fafc;
   --admin-bg-secondary: #ffffff;
   --admin-bg-tertiary: #f9fafb;
+
+  /* Text Colors */
+  --admin-text-primary: var(--admin-gray-900);
+  --admin-text-secondary: var(--admin-gray-700);
+  --admin-text-muted: var(--admin-gray-500);
+  --admin-text-light: var(--admin-gray-400);
+
+  /* Border Colors */
+  --admin-border-light: var(--admin-gray-200);
   
   /* ===== SPACING ===== */
   --admin-space-xs: 4px;
@@ -128,8 +138,8 @@
   --admin-z-tooltip: 1070;
   
   /* ===== LAYOUT ===== */
-  --admin-container-max-width: 1200px;
-  --admin-sidebar-width: 280px;
+  --admin-container-max-width: 1500px;
+  --admin-sidebar-width: 320px;
   --admin-header-height: 64px;
   
   /* ===== GRADIENTS ===== */

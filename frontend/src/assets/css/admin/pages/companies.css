@@ -4,12 +4,20 @@
 /* ===== COMPANIES PAGE LAYOUT ===== */
 .admin-companies {
   padding: var(--admin-space-2xl);
-  background-color: var(--admin-bg-primary);
+  background-color: var(--admin-bg-primary) !important;
   min-height: 100vh;
+  color: var(--admin-text-primary) !important;
+}
+
+/* ===== COMPANY EDIT PAGE ===== */
+.admin-company-edit {
+  background-color: var(--admin-bg-primary) !important;
+  min-height: 100vh;
+  color: var(--admin-text-primary) !important;
 }
 
 .admin-companies .admin-page-header {
-  background: var(--admin-gradient-secondary);
+  background: var(--admin-gradient-primary);
   border-radius: var(--admin-radius-xl);
   padding: var(--admin-space-3xl);
   margin-bottom: var(--admin-space-2xl);

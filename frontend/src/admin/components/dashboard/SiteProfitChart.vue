@@ -5,21 +5,11 @@
         <i class="fas fa-chart-line admin-card-icon"></i>
         Site Profit (15% Commission)
       </div>
-      <div class="admin-card-actions">
-        <div class="admin-form-field">
-          <select v-model="selectedPeriod" @change="onPeriodChange" class="admin-form-select admin-form-select-sm">
-            <option value="week">Last 7 days</option>
-            <option value="month">Last 30 days</option>
-            <option value="quarter">Last 3 months</option>
-            <option value="year">Last 12 months</option>
-          </select>
-        </div>
-      </div>
     </div>
     <div class="admin-card-content">
       <div class="admin-stats-grid">
         <div class="admin-stat-item">
-          <div class="admin-stat-label">Total Profit ({{ selectedPeriod === 'week' ? 'Last 7 days' : selectedPeriod === 'month' ? 'Last 30 days' : selectedPeriod === 'quarter' ? 'Last 3 months' : 'Last 12 months' }})</div>
+          <div class="admin-stat-label">Total Profit ({{ props.period === 'week' ? 'Last 7 days' : props.period === 'month' ? 'Last 30 days' : props.period === 'quarter' ? 'Last 3 months' : 'Last 12 months' }})</div>
           <div class="admin-stat-value admin-stat-value-primary">{{ formatCurrency(currentPeriodProfit) }}</div>
         </div>
         <div class="admin-stat-item">
@@ -84,6 +74,10 @@ const props = defineProps({
     type: Number,
     default: 0
   },
+  period: {
+    type: String,
+    default: 'month'
+  },
   loading: {
     type: Boolean,
     default: false
@@ -94,7 +88,6 @@ const emit = defineEmits(['period-changed']);
 
 // Reactive data
 const chartCanvas = ref(null);
-const selectedPeriod = ref('month');
 const loading = ref(false);
 let chartInstance = null;
 
@@ -125,10 +118,7 @@ const formatCurrency = (value) => {
   }).format(numValue);
 };
 
-// Handle period change
-const onPeriodChange = () => {
-  emit('period-changed', selectedPeriod.value);
-};
+
 
 // Initialize chart
 const initChart = () => {

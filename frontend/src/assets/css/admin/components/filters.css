@@ -280,12 +280,12 @@
 }
 
 .admin-filters-panel {
-  background: var(--admin-gray-800);
+  background: var(--admin-gradient-primary);
   border-radius: var(--admin-radius-lg);
   padding: var(--admin-space-xl);
   margin-bottom: var(--admin-space-md);
-  border: 1px solid var(--admin-border-dark);
-  box-shadow: var(--admin-shadow-sm);
+  border: 1px solid var(--admin-border-light);
+  box-shadow: var(--admin-shadow-md);
 }
 
 .admin-filters-content {
@@ -314,7 +314,7 @@
 .admin-filter-label {
   font-size: var(--admin-text-sm);
   font-weight: var(--admin-font-medium);
-  color: var(--admin-gray-300);
+  color: var(--admin-white);
   margin-bottom: var(--admin-space-xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;

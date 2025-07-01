@@ -305,9 +305,9 @@ export default {
   top: 0;
   box-shadow: var(--admin-shadow-lg);
   z-index: 100;
-  width: 250px;
+  width: 320px;
   transition: all var(--admin-transition-normal);
-  overflow-y: auto;
+  overflow-y: hidden;
   overflow-x: hidden;
 }
 
@@ -437,7 +437,8 @@ export default {
   flex-direction: column;
   min-height: 100vh;
   background-color: var(--dark-bg);
-  width: calc(100% - 250px);
+  margin-left: 320px;
+  width: calc(100% - 320px);
   transition: all 0.3s ease;
   flex: 1;
 }
@@ -589,7 +590,7 @@ export default {
 
   .sidebar:not(.collapsed) {
     transform: translateX(0);
-    width: 250px;
+    width: 320px;
     box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
   }
 

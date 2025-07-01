@@ -1,66 +1,71 @@
 <template>
-  <nav class="admin-pagination" role="navigation" aria-label="pagination">
+  <nav class="modern-pagination" role="navigation" aria-label="pagination">
+    <!-- Previous Button -->
     <button
-      class="admin-pagination-btn admin-pagination-prev"
+      class="pagination-btn pagination-prev"
       :disabled="currentPage <= 1"
-      @click="changePage(currentPage - 1)">
+      @click="goToPage(currentPage - 1)"
+    >
       <i class="fas fa-chevron-left"></i>
       <span>Previous</span>
     </button>
 
-    <div class="admin-pagination-list">
-      <!-- First page -->
+    <!-- Page Numbers -->
+    <div class="pagination-numbers">
+      <!-- First Page -->
       <button
         v-if="showFirstPage"
-        class="admin-pagination-link"
-        :class="{ 'admin-pagination-current': currentPage === 1 }"
-        @click="changePage(1)">
+        class="pagination-number"
+        @click="goToPage(1)"
+      >
         1
       </button>
 
-      <!-- Ellipsis if needed -->
-      <span v-if="showLeftEllipsis" class="admin-pagination-ellipsis">
-        &hellip;
-      </span>
+      <!-- First Ellipsis -->
+      <span v-if="showFirstEllipsis" class="pagination-ellipsis">...</span>
 
-      <!-- Pages around current page -->
+      <!-- Visible Pages -->
       <button
         v-for="page in visiblePages"
         :key="page"
-        class="admin-pagination-link"
-        :class="{ 'admin-pagination-current': currentPage === page }"
-        @click="changePage(page)">
+        class="pagination-number"
+        :class="{ 'active': page === currentPage }"
+        @click="goToPage(page)"
+      >
         {{ page }}
       </button>
 
-      <!-- Ellipsis if needed -->
-      <span v-if="showRightEllipsis" class="admin-pagination-ellipsis">
-        &hellip;
-      </span>
+      <!-- Last Ellipsis -->
+      <span v-if="showLastEllipsis" class="pagination-ellipsis">...</span>
 
-      <!-- Last page -->
+      <!-- Last Page -->
       <button
         v-if="showLastPage"
-        class="admin-pagination-link"
-        :class="{ 'admin-pagination-current': currentPage === totalPages }"
-        @click="changePage(totalPages)">
+        class="pagination-number"
+        @click="goToPage(totalPages)"
+      >
         {{ totalPages }}
       </button>
     </div>
 
+    <!-- Next Button -->
     <button
-      class="admin-pagination-btn admin-pagination-next"
+      class="pagination-btn pagination-next"
       :disabled="currentPage >= totalPages"
-      @click="changePage(currentPage + 1)">
+      @click="goToPage(currentPage + 1)"
+    >
       <span>Next</span>
       <i class="fas fa-chevron-right"></i>
     </button>
+
+
   </nav>
 </template>
 
 <script setup>
 import { computed } from 'vue';
 
+// Props
 const props = defineProps({
   currentPage: {
     type: Number,
@@ -76,50 +81,47 @@ const props = defineProps({
   }
 });
 
+// Emits
 const emit = defineEmits(['page-changed']);
 
-// Calculate visible pages
+// Computed
 const visiblePages = computed(() => {
-  if (props.totalPages <= props.maxVisiblePages) {
-    // If total pages is less than max visible, show all pages
-    return Array.from({ length: props.totalPages }, (_, i) => i + 1);
+  const { currentPage, totalPages, maxVisiblePages } = props;
+  const pages = [];
+  
+  let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+  let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+  
+  // Adjust start page if we're near the end
+  if (endPage - startPage + 1 < maxVisiblePages) {
+    startPage = Math.max(1, endPage - maxVisiblePages + 1);
   }
-
-  // Calculate start and end of visible pages
-  let start = Math.max(props.currentPage - Math.floor(props.maxVisiblePages / 2), 1);
-  let end = start + props.maxVisiblePages - 1;
-
-  // Adjust if end exceeds total pages
-  if (end > props.totalPages) {
-    end = props.totalPages;
-    start = Math.max(end - props.maxVisiblePages + 1, 1);
+  
+  for (let i = startPage; i <= endPage; i++) {
+    pages.push(i);
   }
-
-  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  
+  return pages;
 });
 
-// Determine if we need to show first page and left ellipsis
 const showFirstPage = computed(() => {
-  return props.totalPages > props.maxVisiblePages && visiblePages.value[0] > 1;
+  return props.totalPages > 1 && !visiblePages.value.includes(1);
 });
 
-const showLeftEllipsis = computed(() => {
+const showLastPage = computed(() => {
+  return props.totalPages > 1 && !visiblePages.value.includes(props.totalPages);
+});
+
+const showFirstEllipsis = computed(() => {
   return showFirstPage.value && visiblePages.value[0] > 2;
 });
 
-// Determine if we need to show last page and right ellipsis
-const showLastPage = computed(() => {
-  return props.totalPages > props.maxVisiblePages &&
-         visiblePages.value[visiblePages.value.length - 1] < props.totalPages;
+const showLastEllipsis = computed(() => {
+  return showLastPage.value && visiblePages.value[visiblePages.value.length - 1] < props.totalPages - 1;
 });
 
-const showRightEllipsis = computed(() => {
-  return showLastPage.value &&
-         visiblePages.value[visiblePages.value.length - 1] < props.totalPages - 1;
-});
-
-// Change page handler
-const changePage = (page) => {
+// Methods
+const goToPage = (page) => {
   if (page >= 1 && page <= props.totalPages && page !== props.currentPage) {
     emit('page-changed', page);
   }
@@ -127,53 +129,142 @@ const changePage = (page) => {
 </script>
 
 <style scoped>
-.pagination {
-  margin-top: var(--admin-space-xl);
+.modern-pagination {
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: var(--admin-space-xs);
+  justify-content: center;
+  gap: var(--admin-space-md, 1rem);
+  margin: var(--admin-space-2xl, 2rem) 0;
+  padding: var(--admin-space-lg, 1.5rem);
+  background: var(--admin-white, white);
+  border-radius: var(--admin-radius-xl, 12px);
+  box-shadow: var(--admin-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.1));
+  border: 1px solid var(--admin-border-light, #f3f4f6);
 }
 
-.pagination-link,
-.pagination-previous,
-.pagination-next {
-  padding: var(--admin-space-sm) var(--admin-space-md);
-  border: 1px solid var(--admin-border-color);
-  background: var(--admin-white);
-  color: var(--admin-gray-600);
-  border-radius: var(--admin-radius-md);
+.pagination-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-sm, 0.5rem);
+  padding: var(--admin-space-sm, 0.5rem) var(--admin-space-lg, 1rem);
+  background: var(--admin-white, white);
+  border: 1px solid var(--admin-border-color, #e5e7eb);
+  border-radius: var(--admin-radius-md, 6px);
+  color: var(--admin-gray-700, #374151);
+  font-size: var(--admin-text-sm, 0.875rem);
+  font-weight: var(--admin-font-medium, 500);
   cursor: pointer;
-  transition: all var(--admin-transition-fast);
-  font-size: var(--admin-text-sm);
-  min-width: 40px;
-  text-align: center;
+  transition: all var(--admin-transition-normal, 0.2s ease);
+  text-decoration: none;
 }
 
-.pagination-link.is-current {
-  background-color: var(--admin-primary);
-  border-color: var(--admin-primary);
-  color: white;
-  font-weight: var(--admin-font-semibold);
+.pagination-btn:hover:not(:disabled) {
+  background: var(--admin-gray-50, #f9fafb);
+  border-color: var(--admin-primary, #3b82f6);
+  color: var(--admin-primary, #3b82f6);
+  transform: translateY(-1px);
 }
 
-.pagination-link:hover:not(.is-current),
-.pagination-previous:hover:not([disabled]),
-.pagination-next:hover:not([disabled]) {
-  background-color: var(--admin-gray-50);
-  border-color: var(--admin-gray-300);
-  color: var(--admin-gray-700);
-}
-
-.pagination-previous[disabled],
-.pagination-next[disabled] {
+.pagination-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  background-color: var(--admin-gray-100);
+  background: var(--admin-gray-100, #f3f4f6);
+  color: var(--admin-gray-400, #9ca3af);
+}
+
+.pagination-numbers {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-xs, 0.25rem);
+}
+
+.pagination-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--admin-white, white);
+  border: 1px solid var(--admin-border-color, #e5e7eb);
+  border-radius: var(--admin-radius-md, 6px);
+  color: var(--admin-gray-700, #374151);
+  font-size: var(--admin-text-sm, 0.875rem);
+  font-weight: var(--admin-font-medium, 500);
+  cursor: pointer;
+  transition: all var(--admin-transition-normal, 0.2s ease);
+  text-decoration: none;
+}
+
+.pagination-number:hover {
+  background: var(--admin-gray-50, #f9fafb);
+  border-color: var(--admin-primary, #3b82f6);
+  color: var(--admin-primary, #3b82f6);
+  transform: translateY(-1px);
+}
+
+.pagination-number.active {
+  background: var(--admin-primary, #3b82f6);
+  border-color: var(--admin-primary, #3b82f6);
+  color: var(--admin-white, white);
+  box-shadow: var(--admin-shadow-md, 0 4px 6px rgba(0, 0, 0, 0.1));
 }
 
 .pagination-ellipsis {
-  color: var(--admin-gray-400);
-  padding: var(--admin-space-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--admin-gray-400, #9ca3af);
+  font-size: var(--admin-text-sm, 0.875rem);
+}
+
+
+
+/* Responsive adjustments */
+@media screen and (max-width: 768px) {
+  .modern-pagination {
+    flex-direction: column;
+    gap: var(--admin-space-md, 1rem);
+    padding: var(--admin-space-md, 1rem);
+  }
+
+  .pagination-btn {
+    padding: var(--admin-space-xs, 0.25rem) var(--admin-space-sm, 0.5rem);
+    font-size: var(--admin-text-xs, 0.75rem);
+  }
+
+  .pagination-number {
+    width: 36px;
+    height: 36px;
+    font-size: var(--admin-text-xs, 0.75rem);
+  }
+
+  .pagination-ellipsis {
+    width: 36px;
+    height: 36px;
+    font-size: var(--admin-text-xs, 0.75rem);
+  }
+
+  .pagination-info {
+    position: static;
+    transform: none;
+    text-align: center;
+  }
+
+  .page-text {
+    font-size: var(--admin-text-xs, 0.75rem);
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .pagination-numbers {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .pagination-btn span {
+    display: none;
+  }
 }
 </style>

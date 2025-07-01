@@ -479,6 +479,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+@import '@/assets/css/admin/pages/categories.css';
 .category-list {
   padding: 1rem;
 }

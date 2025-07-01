@@ -2,8 +2,11 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
 import store from './store';
+// Global styles
 import './assets/css/style.css';
-import './assets/css/admin.css';
+
+// Admin styles - consolidated
+import './assets/css/admin/admin.css';
 
 // Add Font Awesome CSS
 const link = document.createElement('link');

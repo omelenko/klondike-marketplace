@@ -29,7 +29,7 @@ const AdminProducts = () => import('../admin/views/Products.vue');
 const AdminProductView = () => import('../admin/components/products/ProductView.vue');
 const AdminProductEdit = () => import('../admin/components/products/ProductEdit.vue');
 const AdminProductCreate = () => import('../admin/components/products/ProductCreate.vue');
-const AdminProductTest = () => import('../admin/components/products/ProductTestPage.vue');
+// const AdminProductTest = () => import('../admin/components/products/ProductTestPage.vue'); // Removed - file deleted
 const AdminApiTest = () => import('../admin/components/products/ApiTestPage.vue');
 const AdminProductEditTest = () => import('../admin/components/products/ProductEditTest.vue');
 const EnhancedComponentsTest = () => import('../admin/components/products/EnhancedComponentsTest.vue');
@@ -88,7 +88,7 @@ const routes = [
   { path: '/register', name: 'Register', component: RegisterPage, meta: { guestOnly: true } },
   { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true } },
   { path: '/cart', name: 'Cart', component: CartPage, meta: {requiresAuth: true} },
-  { path: '/catalog/:slug([a-zA-Z-0-9]+)', name: 'Catalog', component: CatalogPage, meta: {requiresAuth: false}},
+  { path: '/catalog/:value([a-zA-Z-0-9]+)', name: 'Catalog', component: CatalogPage, meta: {requiresAuth: false}},
   { path: '/product/:slug([a-zA-Z-0-9]+)', name: 'Product', component: ProductPage, meta: {requiresAuth: false}},
   { path: '/profile', name: 'Profile', component: UserProfile, meta: { requiresAuth: true }},
   { path: '/user/profile', name: 'UserProfile', component: UserProfile, meta: { requiresAuth: true }},
@@ -143,11 +143,11 @@ const routes = [
         name: 'AdminProductEdit',
         component: AdminProductEdit
       },
-      {
-        path: 'products/test',
-        name: 'AdminProductTest',
-        component: AdminProductTest
-      },
+      // {
+      //   path: 'products/test',
+      //   name: 'AdminProductTest',
+      //   component: AdminProductTest
+      // }, // Removed - component deleted
       {
         path: 'api-test',
         name: 'AdminApiTest',

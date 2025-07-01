@@ -29,12 +29,7 @@
 
 /* ===== USER FILTERS ===== */
 .admin-user-filters {
-  background: var(--admin-white);
-  border-radius: var(--admin-radius-xl);
-  padding: var(--admin-space-2xl);
   margin-bottom: var(--admin-space-2xl);
-  box-shadow: var(--admin-shadow-md);
-  border: 1px solid var(--admin-border-color);
 }
 
 .admin-user-filters .field {
@@ -85,13 +80,61 @@
   margin-bottom: var(--admin-space-2xl);
 }
 
-.admin-user-table .table {
+/* ===== USER INFO STYLING ===== */
+.admin-user-info {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-md);
+}
+
+.admin-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--admin-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.admin-user-details {
+  min-width: 0;
+}
+
+.admin-user-name {
+  font-weight: var(--admin-font-semibold);
+  color: var(--admin-gray-900);
+  margin-bottom: 2px;
+  font-size: var(--admin-text-sm);
+}
+
+.admin-user-id {
+  font-size: var(--admin-text-xs);
+  color: var(--admin-gray-500);
+  font-family: var(--admin-font-mono);
+}
+
+.admin-email {
+  color: var(--admin-gray-700);
+  word-break: break-word;
+  font-size: var(--admin-text-sm);
+}
+
+.admin-date {
+  color: var(--admin-gray-500);
+  font-size: var(--admin-text-sm);
+}
+
+.admin-user-table .admin-table {
   width: 100%;
   border-collapse: collapse;
   margin: 0;
 }
 
-.admin-user-table .table th {
+.admin-user-table .admin-table-th {
   background: var(--admin-gray-50);
   color: var(--admin-gray-700);
   font-weight: var(--admin-font-semibold);
@@ -103,18 +146,18 @@
   letter-spacing: 0.05em;
 }
 
-.admin-user-table .table td {
+.admin-user-table .admin-table-td {
   padding: var(--admin-space-lg);
   border-bottom: 1px solid var(--admin-border-light);
   vertical-align: middle;
   font-size: var(--admin-text-sm);
 }
 
-.admin-user-table .table tr:hover {
+.admin-user-table .admin-table-row:hover {
   background: var(--admin-gray-25);
 }
 
-.admin-user-table .table tr:last-child td {
+.admin-user-table .admin-table-row:last-child .admin-table-td {
   border-bottom: none;
 }
 
@@ -202,6 +245,49 @@
   background: var(--admin-danger-dark);
   border-color: var(--admin-danger-dark);
   transform: translateY(-1px);
+}
+
+/* ===== ROLE BADGES ===== */
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--admin-space-xs) var(--admin-space-sm);
+  border-radius: var(--admin-radius-sm);
+  font-size: var(--admin-text-xs);
+  font-weight: var(--admin-font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  line-height: 1;
+}
+
+.admin-badge.is-admin {
+  background: linear-gradient(135deg, var(--admin-danger), var(--admin-danger-dark));
+  color: white;
+  box-shadow: 0 2px 4px rgba(220, 53, 69, 0.3);
+}
+
+.admin-badge.is-moderator {
+  background: linear-gradient(135deg, #6f42c1, #5a32a3);
+  color: white;
+  box-shadow: 0 2px 4px rgba(111, 66, 193, 0.3);
+}
+
+.admin-badge.is-sellerowner {
+  background: linear-gradient(135deg, var(--admin-info), var(--admin-info-dark));
+  color: white;
+  box-shadow: 0 2px 4px rgba(23, 162, 184, 0.3);
+}
+
+.admin-badge.is-seller {
+  background: linear-gradient(135deg, var(--admin-success), var(--admin-success-dark));
+  color: white;
+  box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
+}
+
+.admin-badge.is-buyer {
+  background: linear-gradient(135deg, var(--admin-gray-600), var(--admin-gray-700));
+  color: white;
+  box-shadow: 0 2px 4px rgba(108, 117, 125, 0.3);
 }
 
 /* ===== USER ID TRUNCATION ===== */

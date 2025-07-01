@@ -152,7 +152,7 @@
 import { ref, computed } from 'vue';
 import { reviewsService } from '@/admin/services/reviews';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
-import Pagination from '@/components/admin/Pagination.vue';
+import Pagination from '@/admin/components/common/Pagination.vue';
 import { useAdminSearch } from '@/composables/useAdminSearch';
 
 // Filter configuration

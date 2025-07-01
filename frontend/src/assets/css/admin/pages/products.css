@@ -4,8 +4,16 @@
 /* ===== PRODUCTS PAGE LAYOUT ===== */
 .admin-products {
   padding: var(--admin-space-2xl);
-  background-color: var(--admin-bg-primary);
+  background-color: var(--admin-bg-primary) !important;
   min-height: 100vh;
+  color: var(--admin-text-primary) !important;
+}
+
+/* ===== PRODUCT EDIT PAGE ===== */
+.admin-product-edit {
+  background-color: var(--admin-bg-primary) !important;
+  min-height: 100vh;
+  color: var(--admin-text-primary) !important;
 }
 
 .admin-products .admin-page-header {

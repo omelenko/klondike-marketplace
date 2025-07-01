@@ -1,19 +1,18 @@
 <template>
   <div class="admin-products">
     <div class="admin-page-header">
-      <div class="admin-header-content">
-        <div class="admin-header-left">
-          <h1 class="admin-page-title">
-            <i class="fas fa-box"></i>
-            Products
-          </h1>
-        </div>
-        <div class="admin-header-right">
-          <button class="admin-btn admin-btn-primary" @click="createProduct">
-            <i class="fas fa-plus"></i>
-            <span>Create Product</span>
-          </button>
-        </div>
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title">
+          <i class="fas fa-box admin-page-icon"></i>
+          Products Management
+        </h1>
+        <p class="admin-page-subtitle">Manage product catalog and inventory</p>
+      </div>
+      <div class="admin-page-actions">
+        <button class="admin-btn admin-btn-primary" @click="createProduct">
+          <i class="fas fa-plus"></i>
+          <span>Create Product</span>
+        </button>
       </div>
     </div>
 

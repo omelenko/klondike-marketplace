@@ -1,113 +1,32 @@
 <template>
-  <div class="product-list">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Products</h1>
-        </div>
+  <div class="admin-products">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title">
+          <i class="fas fa-box admin-page-icon"></i>
+          Products Management
+        </h1>
+        <p class="admin-page-subtitle">Manage product catalog, inventory, and approvals</p>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <router-link to="/admin/products/create" class="button is-primary">
-            <span class="icon">
-              <i class="fas fa-plus"></i>
-            </span>
-            <span>Add Product</span>
-          </router-link>
-        </div>
+      <div class="admin-page-actions">
+        <router-link to="/admin/products/create" class="admin-btn admin-btn-primary">
+          <i class="fas fa-plus"></i>
+          Add Product
+        </router-link>
       </div>
     </div>
 
-    <!-- Filters -->
-    <div class="card mb-4">
-      <div class="card-content">
-        <div class="columns is-multiline">
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Search</label>
-              <div class="control has-icons-left">
-                <input
-                  class="input"
-                  type="text"
-                  placeholder="Search by name, SKU, description..."
-                  v-model="filters.search"
-                  @input="debouncedSearch">
-                <span class="icon is-small is-left">
-                  <i class="fas fa-search"></i>
-                </span>
-              </div>
-            </div>
-          </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Category</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="filters.categoryId" @change="fetchProducts(1)">
-                    <option value="">All Categories</option>
-                    <option
-                      v-for="category in categories"
-                      v-if="category && category.id"
-                      :key="category.id"
-                      :value="category.id">
-                      {{ category.name || 'Unknown Category' }}
-                    </option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Status</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="filters.status" @change="fetchProducts(1)">
-                    <option value="">All Statuses</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Approved">Approved</option>
-                    <option value="Rejected">Rejected</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="column is-3">
-            <div class="field">
-              <label class="label">Stock</label>
-              <div class="control">
-                <div class="select is-fullwidth">
-                  <select v-model="filters.stock" @change="fetchProducts(1)">
-                    <option value="">All</option>
-                    <option value="in_stock">In Stock</option>
-                    <option value="low_stock">Low Stock</option>
-                    <option value="out_of_stock">Out of Stock</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="column is-12">
-            <div class="field is-grouped is-grouped-right">
-              <div class="control">
-                <button 
-                  class="button is-light" 
-                  @click="resetFilters">
-                  Reset
-                </button>
-              </div>
-              <div class="control">
-                <button 
-                  class="button is-primary" 
-                  @click="fetchProducts"
-                  :class="{ 'is-loading': loading }">
-                  Apply Filters
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- Search and Filters -->
+    <div class="admin-product-filters">
+      <search-and-filters
+        :search="filters.search"
+        :filters="filters"
+        :filter-fields="filterOptions"
+        :loading="loading"
+        @search-changed="handleSearchChange"
+        @filter-changed="handleFilterChange"
+        @reset-filters="resetFilters" />
     </div>
 
     <!-- Products Table -->
@@ -255,6 +174,7 @@ import { categoriesService } from '@/admin/services/categories';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
+import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 
 // Enhanced state management with caching
 const products = ref([]);
@@ -411,6 +331,55 @@ const filters = reactive({
   status: '',
   stock: ''
 });
+
+// Filter options for SearchAndFilters component
+const filterOptions = computed(() => [
+  {
+    key: 'categoryId',
+    label: 'Category',
+    type: 'select',
+    options: [
+      { value: '', label: 'All Categories' },
+      ...categories.value.map(category => ({
+        value: category.id,
+        label: category.name || 'Unknown Category'
+      }))
+    ]
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    type: 'select',
+    options: [
+      { value: '', label: 'All Statuses' },
+      { value: 'Pending', label: 'Pending' },
+      { value: 'Approved', label: 'Approved' },
+      { value: 'Rejected', label: 'Rejected' }
+    ]
+  },
+  {
+    key: 'stock',
+    label: 'Stock',
+    type: 'select',
+    options: [
+      { value: '', label: 'All' },
+      { value: 'in_stock', label: 'In Stock' },
+      { value: 'low_stock', label: 'Low Stock' },
+      { value: 'out_of_stock', label: 'Out of Stock' }
+    ]
+  }
+]);
+
+// Search and filter handlers
+const handleSearchChange = (searchValue) => {
+  filters.search = searchValue;
+  debouncedSearch();
+};
+
+const handleFilterChange = (filterKey, filterValue) => {
+  filters[filterKey] = filterValue;
+  fetchProducts(1);
+};
 
 // Enhanced fetch products with better error handling
 const fetchProducts = async (page = 1, retryCount = 0) => {
@@ -726,66 +695,5 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.product-list {
-  padding: 1rem;
-}
-
-.title {
-  margin-bottom: 1.5rem;
-}
-
-.mb-4 {
-  margin-bottom: 1.5rem;
-}
-
-.mt-2 {
-  margin-top: 0.5rem;
-}
-
-.mt-4 {
-  margin-top: 1.5rem;
-}
-
-.py-6 {
-  padding-top: 3rem;
-  padding-bottom: 3rem;
-}
-
-.image-cell {
-  width: 60px;
-}
-
-.product-name {
-  font-weight: 500;
-}
-
-.product-sku {
-  font-size: 0.8rem;
-  color: #7a7a7a;
-}
-
-.table th {
-  font-weight: 600;
-  color: #363636;
-  background-color: #f9f9f9;
-}
-
-.button.is-primary {
-  background-color: #ff7700;
-}
-
-.button.is-primary:hover {
-  background-color: #e66a00;
-}
-
-.button.is-primary.is-outlined {
-  background-color: transparent;
-  border-color: #ff7700;
-  color: #ff7700;
-}
-
-.button.is-primary.is-outlined:hover {
-  background-color: #ff7700;
-  color: white;
-}
+@import '@/assets/css/admin/pages/products.css';
 </style>

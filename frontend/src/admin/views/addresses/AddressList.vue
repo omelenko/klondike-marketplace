@@ -182,9 +182,9 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { addressesService } from '@/admin/services/addresses';
-import SearchAndFilters from '@/components/admin/SearchAndFilters.vue';
-import Pagination from '@/components/admin/Pagination.vue';
-import AddressForm from '@/components/admin/AddressForm.vue';
+import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
+import Pagination from '@/admin/components/common/Pagination.vue';
+import AddressForm from '@/admin/components/common/AddressForm.vue';
 
 // Utility function for debouncing
 const debounce = (func, wait) => {

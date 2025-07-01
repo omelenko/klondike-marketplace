@@ -85,7 +85,7 @@
 </template>
 
 <script setup>
-import StatusBadge from '@/components/admin/common/StatusBadge.vue';
+import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 
 defineProps({
   requests: {

@@ -205,32 +205,12 @@
         />
         
         <!-- Pagination -->
-        <nav class="pagination is-centered mt-5" v-if="pagination.totalPages > 1">
-          <button 
-            class="pagination-previous" 
-            @click="changePage(pagination.currentPage - 1)"
-            :disabled="pagination.currentPage <= 1">
-            Previous
-          </button>
-          <button 
-            class="pagination-next" 
-            @click="changePage(pagination.currentPage + 1)"
-            :disabled="pagination.currentPage >= pagination.totalPages">
-            Next
-          </button>
-          <ul class="pagination-list">
-            <li v-for="page in visiblePages" :key="page">
-              <button 
-                v-if="page !== '...'"
-                class="pagination-link"
-                :class="{ 'is-current': page === pagination.currentPage }"
-                @click="changePage(page)">
-                {{ page }}
-              </button>
-              <span v-else class="pagination-ellipsis">&hellip;</span>
-            </li>
-          </ul>
-        </nav>
+        <div class="pagination-wrapper" v-if="pagination.totalPages > 1">
+          <pagination
+            :current-page="pagination.currentPage"
+            :total-pages="pagination.totalPages"
+            @page-changed="changePage" />
+        </div>
       </div>
     </div>
 
@@ -253,6 +233,7 @@ import { useRouter } from 'vue-router';
 import CategoryTable from '@/admin/components/categories/CategoryTable.vue';
 import CategoryHierarchy from '@/admin/components/categories/CategoryHierarchy.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
+import Pagination from '@/admin/components/common/Pagination.vue';
 import { categoriesService } from '@/admin/services/categories';
 
 // Debounce utility function
@@ -345,27 +326,7 @@ const filterCategories = computed(() => {
   return parentCategories.value;
 });
 
-const visiblePages = computed(() => {
-  const current = pagination.value.currentPage;
-  const total = pagination.value.totalPages;
-  const pages = [];
 
-  if (total <= 7) {
-    for (let i = 1; i <= total; i++) {
-      pages.push(i);
-    }
-  } else {
-    if (current <= 4) {
-      pages.push(1, 2, 3, 4, 5, '...', total);
-    } else if (current >= total - 3) {
-      pages.push(1, '...', total - 4, total - 3, total - 2, total - 1, total);
-    } else {
-      pages.push(1, '...', current - 1, current, current + 1, '...', total);
-    }
-  }
-
-  return pages;
-});
 
 // Debounced search
 const debouncedSearch = debounce(() => {
@@ -1068,6 +1029,54 @@ onMounted(() => {
   .stats-card-value {
     font-size: 1.5rem;
   }
+}
+
+/* Pagination wrapper */
+.pagination-wrapper {
+  margin: 2rem 0;
+  display: flex;
+  justify-content: center;
+}
+
+.pagination-link,
+.pagination-previous,
+.pagination-next {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 2.5rem !important;
+  height: 2.5rem !important;
+  padding: 0.5rem !important;
+  background: white !important;
+  border: 1px solid #dbdbdb !important;
+  border-radius: 4px !important;
+  color: #363636 !important;
+  font-size: 0.875rem !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.pagination-link:hover,
+.pagination-previous:hover,
+.pagination-next:hover {
+  background: #f5f5f5 !important;
+  border-color: #b5b5b5 !important;
+}
+
+.pagination-link.is-current {
+  background: #ff7700 !important;
+  border-color: #ff7700 !important;
+  color: white !important;
+}
+
+.pagination-ellipsis {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 2.5rem !important;
+  height: 2.5rem !important;
+  color: #b5b5b5 !important;
 }
 </style>
 

@@ -5,25 +5,6 @@
         <i class="fas fa-chart-line"></i>
         Sales Overview
       </h3>
-      <div class="admin-chart-tabs">
-        <div class="admin-tab-group">
-          <button
-            :class="['admin-tab', { 'active': selectedPeriod === 'week' }]"
-            @click="changePeriod('week')">
-            Week
-          </button>
-          <button
-            :class="['admin-tab', { 'active': selectedPeriod === 'month' }]"
-            @click="changePeriod('month')">
-            Month
-          </button>
-          <button
-            :class="['admin-tab', { 'active': selectedPeriod === 'year' }]"
-            @click="changePeriod('year')">
-            Year
-          </button>
-        </div>
-      </div>
     </div>
     <div class="admin-card-content">
       <div v-if="loading" class="admin-loading-state">
@@ -78,6 +59,10 @@ const props = defineProps({
     type: Array,
     required: true
   },
+  period: {
+    type: String,
+    default: 'month'
+  },
   loading: {
     type: Boolean,
     default: false
@@ -88,17 +73,7 @@ const emit = defineEmits(['period-changed']);
 
 const chartCanvas = ref(null);
 const chart = ref(null);
-const selectedPeriod = ref('month');
 const loading = ref(false);
-
-// Change period handler
-const changePeriod = (period) => {
-  if (selectedPeriod.value === period) return;
-
-  selectedPeriod.value = period;
-  loading.value = true;
-  emit('period-changed', period);
-};
 
 // Computed properties for chart data
 const chartData = computed(() => {
