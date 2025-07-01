@@ -1,61 +1,54 @@
 <template>
-  <div class="card">
-    <div class="card-header">
-      <p class="card-header-title requests-title">Pending Seller Requests</p>
-      <div class="card-header-icon">
-        <router-link to="/admin/seller-requests" class="button is-small is-primary">
-          <span>View All</span>
-          <span class="icon is-small">
-            <i class="fas fa-arrow-right"></i>
-          </span>
-        </router-link>
-      </div>
+  <div class="admin-card admin-pending-requests">
+    <div class="admin-card-header">
+      <h3 class="admin-card-title">
+        <i class="fas fa-store"></i>
+        Pending Seller Requests
+      </h3>
+      <router-link to="/admin/seller-requests" class="admin-btn admin-btn-primary admin-btn-sm">
+        <span>View All</span>
+        <i class="fas fa-arrow-right"></i>
+      </router-link>
     </div>
-    <div class="card-content">
-      <div v-if="loading" class="has-text-centered py-4">
-        <span class="icon is-large">
-          <i class="fas fa-spinner fa-pulse fa-2x"></i>
-        </span>
-        <p class="mt-2">Loading requests...</p>
+    <div class="admin-card-content">
+      <div v-if="loading" class="admin-loading-state">
+        <div class="admin-spinner">
+          <i class="fas fa-spinner fa-pulse"></i>
+        </div>
+        <p class="admin-loading-text">Loading requests...</p>
       </div>
-      <div v-else-if="!requests || requests.length === 0" class="has-text-centered py-4">
-        <span class="icon is-large">
-          <i class="fas fa-store fa-2x"></i>
-        </span>
-        <p class="mt-2">No pending seller requests</p>
+      <div v-else-if="!requests || requests.length === 0" class="admin-empty-state">
+        <div class="admin-empty-icon">
+          <i class="fas fa-store"></i>
+        </div>
+        <p class="admin-empty-text">No pending seller requests</p>
       </div>
-      <div v-else>
-        <div class="seller-request" v-for="request in requests" :key="request.id">
-          <div class="seller-request-header">
-            <div class="seller-info">
-              <h4 class="seller-name">{{ request.userName }}</h4>
-              <p class="store-name">{{ request.companyName }}</p>
+      <div v-else class="admin-requests-list">
+        <div class="admin-request-item" v-for="request in requests" :key="request.id">
+          <div class="admin-request-header">
+            <div class="admin-seller-info">
+              <h4 class="admin-seller-name">{{ request.userName }}</h4>
+              <p class="admin-store-name">{{ request.companyName }}</p>
             </div>
-            <div class="request-date">
+            <div class="admin-request-date">
               {{ formatDate(request.createdAt) }}
             </div>
           </div>
-          <div class="seller-request-actions">
-            <router-link :to="`/admin/seller-requests/${request.id}`" class="button is-small">
-              <span class="icon is-small">
-                <i class="fas fa-eye"></i>
-              </span>
+          <div class="admin-request-actions">
+            <router-link :to="`/admin/seller-requests/${request.id}`" class="admin-btn admin-btn-ghost admin-btn-sm">
+              <i class="fas fa-eye"></i>
               <span>View</span>
             </router-link>
             <button
-              class="button is-small is-success"
+              class="admin-btn admin-btn-success admin-btn-sm"
               @click="approveRequest(request.id)">
-              <span class="icon is-small">
-                <i class="fas fa-check"></i>
-              </span>
+              <i class="fas fa-check"></i>
               <span>Approve</span>
             </button>
             <button
-              class="button is-small is-danger"
+              class="admin-btn admin-btn-danger admin-btn-sm"
               @click="rejectRequest(request.id)">
-              <span class="icon is-small">
-                <i class="fas fa-times"></i>
-              </span>
+              <i class="fas fa-times"></i>
               <span>Reject</span>
             </button>
           </div>
@@ -133,91 +126,127 @@ const rejectRequest = (id) => {
 </script>
 
 <style scoped>
-.card {
+.admin-pending-requests {
   height: 100%;
-  transition: box-shadow 0.3s;
 }
 
-.card:hover {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+.admin-requests-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-md);
 }
 
-.card-header-title {
-  font-weight: 600;
+.admin-request-item {
+  padding: var(--admin-space-lg);
+  border: 1px solid var(--admin-border-light);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-gray-25);
+  transition: all var(--admin-transition-fast);
 }
 
-.card-header-icon {
-  padding: 0.75rem;
+.admin-request-item:hover {
+  background: var(--admin-white);
+  border-color: var(--admin-border-color);
+  box-shadow: var(--admin-shadow-sm);
 }
 
-.seller-request {
-  padding: 1rem;
-  border-bottom: 1px solid #f1f1f1;
-}
-
-.seller-request:last-child {
-  border-bottom: none;
-}
-
-.seller-request-header {
+.admin-request-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--admin-space-md);
 }
 
-.seller-name {
-  font-size: 1rem;
-  font-weight: 700;
-  margin-bottom: 0.25rem;
-  color: #ffffff;
+.admin-seller-info {
+  flex: 1;
 }
 
-.store-name {
-  font-size: 0.9rem;
-  color: #e0e0e0;
-  font-weight: 500;
+.admin-seller-name {
+  font-size: var(--admin-text-base);
+  font-weight: var(--admin-font-semibold);
+  margin-bottom: var(--admin-space-xs);
+  color: var(--admin-gray-900);
+  margin: 0 0 var(--admin-space-xs) 0;
 }
 
-.request-date {
-  font-size: 0.85rem;
-  color: #e0e0e0;
-  font-weight: 500;
+.admin-store-name {
+  font-size: var(--admin-text-sm);
+  color: var(--admin-gray-600);
+  font-weight: var(--admin-font-medium);
+  margin: 0;
 }
 
-.seller-request-actions {
+.admin-request-date {
+  font-size: var(--admin-text-xs);
+  color: var(--admin-gray-500);
+  font-weight: var(--admin-font-medium);
+  text-align: right;
+}
+
+.admin-request-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--admin-space-sm);
+  flex-wrap: wrap;
 }
 
-.button.is-primary {
-  background-color: transparent;
-  border-color: #ff7700;
-  color: #ff7700;
+.admin-loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--admin-space-4xl);
+  color: var(--admin-gray-600);
 }
 
-.button.is-primary:hover {
-  background-color: #ff7700;
-  color: white;
+.admin-spinner {
+  font-size: 2rem;
+  color: var(--admin-primary);
+  margin-bottom: var(--admin-space-md);
 }
 
-.py-4 {
-  padding-top: 2rem;
-  padding-bottom: 2rem;
+.admin-loading-text {
+  font-size: var(--admin-text-sm);
+  margin: 0;
 }
 
-.mt-2 {
-  margin-top: 0.5rem;
+.admin-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--admin-space-4xl);
+  color: var(--admin-gray-500);
 }
 
-@media screen and (max-width: 768px) {
-  .seller-request-actions {
-    flex-wrap: wrap;
+.admin-empty-icon {
+  font-size: 3rem;
+  color: var(--admin-gray-400);
+  margin-bottom: var(--admin-space-lg);
+}
+
+.admin-empty-text {
+  font-size: var(--admin-text-base);
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .admin-request-header {
+    flex-direction: column;
+    gap: var(--admin-space-sm);
   }
 
-  .seller-request-actions .button {
+  .admin-request-date {
+    text-align: left;
+  }
+
+  .admin-request-actions {
+    justify-content: stretch;
+  }
+
+  .admin-request-actions .admin-btn {
     flex: 1;
-    min-width: 80px;
+    min-width: 0;
   }
 }
 </style>

@@ -1,6 +1,8 @@
 ﻿using Marketplace.Application.Queries.Company;
 using Marketplace.Application.Queries.CompanySchedule;
 using Marketplace.Application.Queries.Product;
+using Marketplace.Application.Responses;
+using Marketplace.Presentation.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -86,7 +88,7 @@ public class CompanyController : BasicApiController
             pageSize);
 
         var response = await _mediator.Send(query, cancellationToken);
-        return Ok(response);
+        return Ok(ApiResponse<PaginatedResponse<ProductResponse>>.SuccessWithData(response));
     }
 
     [HttpGet("slug/{slug}/products")]
@@ -116,6 +118,8 @@ public class CompanyController : BasicApiController
             pageSize);
 
         var response = await _mediator.Send(query, cancellationToken);
-        return Ok(response);
+        return Ok(ApiResponse<PaginatedResponse<ProductResponse>>.SuccessWithData(response));
     }
+
+
 }

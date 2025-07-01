@@ -1,149 +1,119 @@
 <template>
-  <div class="modal" :class="{ 'is-active': isOpen }">
-    <div class="modal-background" @click="$emit('close')"></div>
-    <div class="modal-card">
-      <header class="modal-card-head">
-        <p class="modal-card-title">{{ user ? 'Edit User' : 'Add User' }}</p>
-        <button class="delete" aria-label="close" @click="$emit('close')"></button>
-      </header>
-      <section class="modal-card-body">
-        <form @submit.prevent="submitForm">
+  <div class="admin-modal" :class="{ 'admin-modal-active': isOpen }">
+    <div class="admin-modal-background" @click="$emit('close')"></div>
+    <div class="admin-modal-content">
+      <div class="admin-modal-header">
+        <h3 class="admin-modal-title">{{ user ? 'Edit User' : 'Add User' }}</h3>
+        <button class="admin-modal-close" @click="$emit('close')">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="admin-modal-body">
+        <form @submit.prevent="submitForm" class="admin-user-form">
           <!-- Basic Info -->
-          <div class="columns">
-            <div class="column is-6">
-              <div class="field">
-                <label class="label">First Name</label>
-                <div class="control">
-                  <input 
-                    class="input" 
-                    type="text" 
-                    placeholder="First name" 
-                    v-model="form.firstName"
-                    required>
-                </div>
-              </div>
+          <div class="admin-form-row">
+            <div class="admin-form-group">
+              <label class="admin-form-label">First Name</label>
+              <input
+                class="admin-form-input"
+                type="text"
+                placeholder="First name"
+                v-model="form.firstName"
+                required>
             </div>
-            <div class="column is-6">
-              <div class="field">
-                <label class="label">Last Name</label>
-                <div class="control">
-                  <input 
-                    class="input" 
-                    type="text" 
-                    placeholder="Last name" 
-                    v-model="form.lastName"
-                    required>
-                </div>
-              </div>
-            </div>
-          </div>
-          
-          <div class="field">
-            <label class="label">Email</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="email" 
-                placeholder="Email address" 
-                v-model="form.email"
+            <div class="admin-form-group">
+              <label class="admin-form-label">Last Name</label>
+              <input
+                class="admin-form-input"
+                type="text"
+                placeholder="Last name"
+                v-model="form.lastName"
                 required>
             </div>
           </div>
-          
-          <div class="field">
-            <label class="label">Username</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="text" 
-                placeholder="Username" 
-                v-model="form.username"
-                required>
-            </div>
+
+          <div class="admin-form-group">
+            <label class="admin-form-label">Email</label>
+            <input
+              class="admin-form-input"
+              type="email"
+              placeholder="Email address"
+              v-model="form.email"
+              required>
           </div>
-          
+
+          <div class="admin-form-group">
+            <label class="admin-form-label">Username</label>
+            <input
+              class="admin-form-input"
+              type="text"
+              placeholder="Username"
+              v-model="form.username"
+              required>
+          </div>
+
           <!-- Password (only for new users) -->
-          <div class="field" v-if="!user">
-            <label class="label">Password</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="password" 
-                placeholder="Password" 
-                v-model="form.password"
-                required>
-            </div>
+          <div class="admin-form-group" v-if="!user">
+            <label class="admin-form-label">Password</label>
+            <input
+              class="admin-form-input"
+              type="password"
+              placeholder="Password"
+              v-model="form.password"
+              required>
           </div>
-          
+
           <!-- Role and Status -->
-          <div class="columns">
-            <div class="column is-6">
-              <div class="field">
-                <label class="label">Role</label>
-                <div class="control">
-                  <div class="select is-fullwidth">
-                    <select v-model="form.role" required>
-                      <option value="Admin">Admin</option>
-                      <option value="Seller">Seller</option>
-                      <option value="Customer">Customer</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
+          <div class="admin-form-row">
+            <div class="admin-form-group">
+              <label class="admin-form-label">Role</label>
+              <select class="admin-form-select" v-model="form.role" required>
+                <option value="Admin">Admin</option>
+                <option value="Seller">Seller</option>
+                <option value="Customer">Customer</option>
+              </select>
             </div>
-            <div class="column is-6">
-              <div class="field">
-                <label class="label">Status</label>
-                <div class="control">
-                  <div class="select is-fullwidth">
-                    <select v-model="form.status" required>
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                      <option value="pending">Pending</option>
-                      <option value="banned">Banned</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
+            <div class="admin-form-group">
+              <label class="admin-form-label">Status</label>
+              <select class="admin-form-select" v-model="form.status" required>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="pending">Pending</option>
+                <option value="banned">Banned</option>
+              </select>
             </div>
           </div>
-          
+
           <!-- Phone and Address -->
-          <div class="field">
-            <label class="label">Phone</label>
-            <div class="control">
-              <input 
-                class="input" 
-                type="tel" 
-                placeholder="Phone number" 
-                v-model="form.phone">
-            </div>
+          <div class="admin-form-group">
+            <label class="admin-form-label">Phone</label>
+            <input
+              class="admin-form-input"
+              type="tel"
+              placeholder="Phone number"
+              v-model="form.phone">
           </div>
-          
-          <div class="field">
-            <label class="label">Address</label>
-            <div class="control">
-              <textarea 
-                class="textarea" 
-                placeholder="Address" 
-                v-model="form.address"
-                rows="2"></textarea>
-            </div>
+
+          <div class="admin-form-group">
+            <label class="admin-form-label">Address</label>
+            <textarea
+              class="admin-form-textarea"
+              placeholder="Address"
+              v-model="form.address"
+              rows="2"></textarea>
           </div>
         </form>
-      </section>
-      <footer class="modal-card-foot">
-        <button class="button is-primary" @click="submitForm" :disabled="isSubmitting">
+      </div>
+      <div class="admin-modal-footer">
+        <button class="admin-btn admin-btn-primary" @click="submitForm" :disabled="isSubmitting">
           <span v-if="isSubmitting">
-            <span class="icon">
-              <i class="fas fa-spinner fa-spin"></i>
-            </span>
+            <i class="fas fa-spinner fa-spin"></i>
             <span>Saving...</span>
           </span>
           <span v-else>Save</span>
         </button>
-        <button class="button" @click="$emit('close')">Cancel</button>
-      </footer>
+        <button class="admin-btn admin-btn-secondary" @click="$emit('close')">Cancel</button>
+      </div>
     </div>
   </div>
 </template>
@@ -239,8 +209,21 @@ watch(() => props.isOpen, (isOpen) => {
 </script>
 
 <style scoped>
-.modal-card {
-  width: 80%;
-  max-width: 600px;
+.admin-user-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-lg);
+}
+
+.admin-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--admin-space-lg);
+}
+
+@media (max-width: 768px) {
+  .admin-form-row {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

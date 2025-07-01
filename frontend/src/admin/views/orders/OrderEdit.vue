@@ -1,65 +1,35 @@
 <template>
-  <div class="admin-order-edit">
-    <!-- Header -->
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <nav class="breadcrumb" aria-label="breadcrumbs">
-            <ul>
-              <li>
-                <router-link to="/admin/orders">
-                  <span class="icon is-small">
-                    <i class="fas fa-list"></i>
-                  </span>
-                  <span>Orders</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link :to="`/admin/orders/${orderId}/view`">
-                  <span class="icon is-small">
-                    <i class="fas fa-eye"></i>
-                  </span>
-                  <span>View Order</span>
-                </router-link>
-              </li>
-              <li class="is-active">
-                <a href="#" aria-current="page">
-                  <span class="icon is-small">
-                    <i class="fas fa-edit"></i>
-                  </span>
-                  <span>Edit Order</span>
-                </a>
-              </li>
-            </ul>
-          </nav>
-        </div>
+  <div class="admin-page">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title-section">
+        <button @click="goBack" class="admin-btn admin-btn-ghost admin-btn-sm">
+          <i class="fas fa-arrow-left"></i>
+          Back to Orders
+        </button>
+        <h1 class="admin-page-title">
+          <i class="fas fa-edit admin-page-icon"></i>
+          Edit Order
+        </h1>
+        <p class="admin-page-subtitle">Update order status and information</p>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <div class="buttons">
-            <button
-              class="button is-success"
-              @click="saveOrder"
-              :class="{ 'is-loading': saving }"
-              :disabled="saving || !hasChanges"
-            >
-              <span class="icon">
-                <i class="fas fa-save"></i>
-              </span>
-              <span>Save Changes</span>
-            </button>
-            <button
-              class="button is-light"
-              @click="cancelEdit"
-              :disabled="saving"
-            >
-              <span class="icon">
-                <i class="fas fa-times"></i>
-              </span>
-              <span>Cancel</span>
-            </button>
-          </div>
-        </div>
+      <div class="admin-page-actions">
+        <button @click="resetForm" class="admin-btn admin-btn-secondary">
+          <i class="fas fa-undo"></i>
+          Reset
+        </button>
+        <button @click="cancelEdit" class="admin-btn admin-btn-ghost">
+          <i class="fas fa-times"></i>
+          Cancel
+        </button>
+        <button
+          @click="saveOrder"
+          :disabled="saving || !hasChanges"
+          class="admin-btn admin-btn-primary"
+        >
+          <i class="fas fa-save" :class="{ 'fa-spinner fa-pulse': saving }"></i>
+          {{ saving ? 'Saving...' : 'Save Changes' }}
+        </button>
       </div>
     </div>
 
@@ -566,6 +536,24 @@ const cancelEdit = () => {
 
 const goBack = () => {
   router.push(`/admin/orders/${orderId.value}/view`);
+};
+
+const resetForm = () => {
+  if (order.value) {
+    // Reset form to original order data
+    editableOrder.value = {
+      ...order.value,
+      // Ensure nested objects are properly copied
+      shippingAddress: { ...order.value.shippingAddress },
+      billingAddress: { ...order.value.billingAddress },
+      items: order.value.items.map(item => ({ ...item }))
+    };
+
+    // Clear any validation errors
+    errors.value = {};
+
+    console.log('Form reset to original order data');
+  }
 };
 
 // Utility functions (same as OrderView.vue)

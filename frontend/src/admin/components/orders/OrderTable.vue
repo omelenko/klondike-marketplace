@@ -1,7 +1,7 @@
 <template>
   <div class="order-table">
     <div class="table-container">
-      <table class="table is-fullwidth is-striped">
+      <table class="table">
         <thead>
           <tr>
             <th>Order ID</th>
@@ -15,20 +15,30 @@
         </thead>
         <tbody v-if="!loading && orders.length > 0">
           <tr v-for="order in orders" :key="order.id">
-            <td>{{ order.id }}</td>
-            <td>{{ order.customerName }}</td>
-            <td>{{ formatDate(order.createdAt) }}</td>
-            <td>{{ formatCurrency(order.total) }}</td>
+            <td>
+              <span class="admin-order-id">{{ order.id }}</span>
+            </td>
+            <td>
+              <div class="admin-order-customer">
+                <div class="admin-order-customer-name">{{ order.customerName }}</div>
+              </div>
+            </td>
+            <td>
+              <span class="admin-order-date">{{ formatDate(order.createdAt) }}</span>
+            </td>
+            <td>
+              <span class="admin-order-total">{{ formatCurrency(order.total) }}</span>
+            </td>
             <td>
               <status-badge :status="order.status" type="order" />
             </td>
             <td>
-              <span class="tag" :class="getPaymentStatusClass(order.paymentStatusText)">
+              <span class="admin-payment-status" :class="getPaymentStatusClass(order.paymentStatusText)">
                 {{ order.paymentStatusText || 'Unknown' }}
               </span>
             </td>
             <td>
-              <div class="buttons are-small">
+              <div class="admin-order-actions">
                 <button
                   class="button is-info"
                   @click="$emit('view', order.id)"

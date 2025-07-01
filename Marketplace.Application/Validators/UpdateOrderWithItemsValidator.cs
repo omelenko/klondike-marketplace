@@ -22,13 +22,13 @@ public class UpdateOrderWithItemsValidator : AbstractValidator<UpdateOrderWithIt
             .MaximumLength(500).WithMessage("Адреса доставки не може перевищувати 500 символів.")
             .When(x => !string.IsNullOrEmpty(x.ShippingAddress));
 
-        RuleFor(x => x.TrackingNumber)
-            .MaximumLength(100).WithMessage("Номер відстеження не може перевищувати 100 символів.")
-            .When(x => !string.IsNullOrEmpty(x.TrackingNumber));
+        RuleFor(x => x.PostalCode)
+            .MaximumLength(20).WithMessage("Поштовий код не може перевищувати 20 символів.")
+            .When(x => !string.IsNullOrEmpty(x.PostalCode));
 
-        RuleFor(x => x.ShippingMethod)
-            .MaximumLength(100).WithMessage("Метод доставки не може перевищувати 100 символів.")
-            .When(x => !string.IsNullOrEmpty(x.ShippingMethod));
+        RuleFor(x => x.ShippingMethodId)
+            .NotEmpty().WithMessage("Ідентифікатор методу доставки не може бути пустим.")
+            .When(x => x.ShippingMethodId.HasValue);
 
         RuleFor(x => x.Notes)
             .MaximumLength(1000).WithMessage("Примітки не можуть перевищувати 1000 символів.")

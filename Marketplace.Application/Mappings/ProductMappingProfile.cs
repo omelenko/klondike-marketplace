@@ -37,6 +37,7 @@ namespace Marketplace.Application.Mappings
                 .ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
                 .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : "Unknown"))
                 .ForMember(dest => dest.Attributes, opt => opt.MapFrom(src => src.Attributes))
+                .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status))
                 .ForMember(dest => dest.MetaTitle, opt => opt.MapFrom(src => src.Meta.Title))
                 .ForMember(dest => dest.MetaImage, opt => opt.MapFrom(src => src.Meta.Image != null ? src.Meta.Image.Value : null))
                 .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description))

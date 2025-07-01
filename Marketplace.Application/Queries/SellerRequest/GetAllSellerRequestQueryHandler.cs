@@ -40,28 +40,63 @@ public class GetAllSellerRequestQueryHandler :
             }
         }
 
-        // Текстовий фільтр
+        // Текстовий фільтр - використовуємо клієнтську оцінку для Value Objects
         if (!string.IsNullOrEmpty(request.Filter))
         {
             Console.WriteLine($"🔍 Applying text filter: '{request.Filter}'");
-            var textFilter = (Expression<Func<Domain.Entities.SellerRequest, bool>>)(a =>
-                a.AdditionalInformation.Contains(request.Filter) ||
-                a.User.Username.Contains(request.Filter) ||
-                a.User.Email.Value.Contains(request.Filter));
 
-            // Комбінуємо фільтри
-            if (filter != null)
+            // Отримуємо всі записи з базовим фільтром (без пагінації)
+            var allItems = await _repository.GetAllAsync(
+                filter: filter,
+                orderBy: "CreatedAt",
+                descending: true,
+                page: null,
+                pageSize: null,
+                cancellationToken: cancellationToken,
+                includes: new Expression<Func<Domain.Entities.SellerRequest, object>>[] {
+                    sr => sr.User
+                }
+            );
+
+            Console.WriteLine($"📊 Retrieved {allItems.Count()} items from database");
+
+            // Застосовуємо текстовий фільтр на клієнті
+            var searchTerm = request.Filter.ToLower();
+            var filteredItems = allItems.Where(sr =>
+                (sr.AdditionalInformation != null && sr.AdditionalInformation.ToLower().Contains(searchTerm)) ||
+                (sr.User?.Username != null && sr.User.Username.ToLower().Contains(searchTerm)) ||
+                (sr.User?.Email?.Value != null && sr.User.Email.Value.ToLower().Contains(searchTerm))
+            ).ToList();
+
+            Console.WriteLine($"📊 After client-side filtering: {filteredItems.Count} items");
+
+            // Застосовуємо пагінацію до відфільтрованих результатів
+            var page = request.Page ?? 1;
+            var pageSize = request.PageSize ?? 15;
+            var totalCount = filteredItems.Count;
+            var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+
+            var paginatedItems = filteredItems
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            // Створюємо пагіновану відповідь з відфільтрованими даними
+            var filteredPagedResult = new PagedResult<Domain.Entities.SellerRequest>
             {
-                Console.WriteLine($"🔍 Combining status filter with text filter");
-                filter = filter.And(textFilter);
-            }
-            else
-            {
-                Console.WriteLine($"🔍 Using only text filter");
-                filter = textFilter;
-            }
+                Items = paginatedItems,
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize
+            };
+
+            var response = CreatePaginatedResponse(request, filteredPagedResult, "sellerrequests");
+            Console.WriteLine($"📤 Returning filtered response with {response.Data?.Count() ?? 0} items out of {totalCount} total");
+
+            return response;
         }
 
+        // Якщо немає текстового фільтру, використовуємо стандартну логіку
         if (filter == null)
         {
             Console.WriteLine("🔍 No filter applied - fetching all seller requests");
@@ -83,20 +118,10 @@ public class GetAllSellerRequestQueryHandler :
 
         Console.WriteLine($"📊 Repository returned {pagedResult.Items?.Count() ?? 0} items out of {pagedResult.TotalCount} total");
 
-        // Логування ID запитів для дебагу
-        if (pagedResult.Items != null)
-        {
-            Console.WriteLine($"[DEBUG] SellerRequest IDs:");
-            foreach (var sr in pagedResult.Items.Take(5))
-            {
-                Console.WriteLine($"[DEBUG] ID: {sr.Id}, Status: {sr.Status}, UserId: {sr.UserId}");
-            }
-        }
-
         // Створюємо пагіновану відповідь
-        var response = CreatePaginatedResponse(request, pagedResult, "sellerrequests");
-        Console.WriteLine($"📤 Returning response with {response.Data?.Count() ?? 0} items");
+        var standardResponse = CreatePaginatedResponse(request, pagedResult, "sellerrequests");
+        Console.WriteLine($"📤 Returning standard response with {standardResponse.Data?.Count() ?? 0} items");
 
-        return response;
+        return standardResponse;
     }
 }

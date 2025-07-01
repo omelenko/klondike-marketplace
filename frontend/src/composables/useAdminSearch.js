@@ -84,7 +84,7 @@ export function useAdminSearch(options = {}) {
     const currentRequestId = ++requestId.value;
 
     // Перевіряємо чи не дублюємо запит
-    const requestKey = `${page}-${JSON.stringify(activeFilters.value)}`;
+    const requestKey = `${page}-${JSON.stringify(activeFilters.value)}-${sortBy.value}-${sortOrder.value}`;
     if (pendingRequests.value.has(requestKey) && !force) {
       console.log('🔄 Duplicate request prevented:', requestKey);
       return;
@@ -113,15 +113,17 @@ export function useAdminSearch(options = {}) {
     if (!append) {
       currentPage.value = page;
     }
-    error.value = null;
+
+    // Безпечне скидання помилки
+    if (error.value !== undefined) {
+      error.value = null;
+    }
 
     try {
       // Підготовка параметрів для API
       const apiParams = {
         page: currentPage.value,
-        pageSize: pageSize.value,
-        orderBy: sortBy.value,
-        descending: sortOrder.value === 'desc'
+        pageSize: pageSize.value
       };
 
       // Додаємо пошук як filter та search параметри
@@ -138,9 +140,11 @@ export function useAdminSearch(options = {}) {
             // Пошук вже додано як filter
             return;
           } else if (key === 'sortBy') {
-            apiParams.orderBy = value;
+            // Передаємо sortBy як є для usersService
+            apiParams.sortBy = value;
           } else if (key === 'sortOrder') {
-            apiParams.descending = value === 'desc';
+            // Передаємо sortOrder як є для usersService
+            apiParams.sortOrder = value;
           } else if (key === 'status') {
             // Конвертуємо статус в числове значення для backend
             console.log('🔄 Converting status filter:', value);
@@ -165,9 +169,11 @@ export function useAdminSearch(options = {}) {
         Object.entries(activeFilters.value).forEach(([key, value]) => {
           if (key !== 'search') {
             if (key === 'sortBy') {
-              apiParams.orderBy = value;
+              // Передаємо sortBy як є для usersService
+              apiParams.sortBy = value;
             } else if (key === 'sortOrder') {
-              apiParams.descending = value === 'desc';
+              // Передаємо sortOrder як є для usersService
+              apiParams.sortOrder = value;
             } else if (key === 'status') {
               console.log('🔄 Converting status filter (client-side):', value);
               apiParams.status = value;
@@ -186,12 +192,12 @@ export function useAdminSearch(options = {}) {
         });
       }
 
-      console.log('Fetching data with params:', apiParams);
+      console.log('🔍 useAdminSearch: Fetching data with params:', apiParams);
 
       const response = await fetchFunction(apiParams);
 
-      // Перевіряємо чи запит ще актуальний
-      if (currentRequestId !== requestId.value) {
+      // Перевіряємо чи запит ще актуальний (тільки якщо це не перший запит)
+      if (currentRequestId !== requestId.value && !isFirstLoad.value) {
         console.log('🚫 Request outdated, ignoring response');
         return;
       }
@@ -342,6 +348,12 @@ export function useAdminSearch(options = {}) {
       });
 
     } catch (err) {
+      // Ігноруємо скасовані запити
+      if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
+        console.log('🚫 Request was canceled, ignoring error');
+        return;
+      }
+
       console.error('Error fetching data:', err);
 
       // Provide more specific error messages
@@ -358,7 +370,10 @@ export function useAdminSearch(options = {}) {
         errorMessage = err.message;
       }
 
-      error.value = errorMessage;
+      // Безпечне встановлення помилки
+      if (error.value !== undefined) {
+        error.value = errorMessage;
+      }
       items.value = [];
       totalPages.value = 1;
       totalItems.value = 0;
@@ -495,6 +510,13 @@ export function useAdminSearch(options = {}) {
       });
     }
   });
+
+  // Автоматично завантажуємо дані при ініціалізації (з затримкою)
+  setTimeout(() => {
+    if (!loading.value) {
+      fetchData(1);
+    }
+  }, 100);
 
   return {
     // Стан

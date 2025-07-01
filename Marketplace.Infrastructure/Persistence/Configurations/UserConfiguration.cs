@@ -57,6 +57,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasOne(u => u.ApprovedByUser)
             .WithMany()
             .HasForeignKey(u => u.ApprovedByUserId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

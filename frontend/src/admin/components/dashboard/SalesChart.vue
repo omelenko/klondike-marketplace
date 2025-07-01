@@ -1,51 +1,67 @@
 <template>
-  <div class="card">
-    <div class="card-header">
-      <p class="card-header-title sales-title">Sales Overview</p>
-      <div class="card-header-icon">
-        <div class="tabs is-toggle is-small">
-          <ul>
-            <li :class="{ 'is-active': selectedPeriod === 'week' }">
-              <a @click="changePeriod('week')">Week</a>
-            </li>
-            <li :class="{ 'is-active': selectedPeriod === 'month' }">
-              <a @click="changePeriod('month')">Month</a>
-            </li>
-            <li :class="{ 'is-active': selectedPeriod === 'year' }">
-              <a @click="changePeriod('year')">Year</a>
-            </li>
-          </ul>
-        </div>
-      </div>
+  <div class="admin-card admin-sales-chart">
+    <div class="admin-card-header">
+      <h3 class="admin-card-title">
+        <i class="fas fa-chart-line"></i>
+        Sales Overview
+      </h3>
     </div>
-    <div class="card-content">
-      <div v-if="loading" class="has-text-centered py-6">
-        <span class="icon is-large">
-          <i class="fas fa-spinner fa-pulse fa-2x"></i>
-        </span>
-        <p class="mt-2">Loading chart data...</p>
+    <div class="admin-card-content">
+      <div v-if="loading" class="admin-loading-state">
+        <div class="admin-spinner">
+          <i class="fas fa-spinner fa-pulse"></i>
+        </div>
+        <p class="admin-loading-text">Loading chart data...</p>
       </div>
-      <div v-else-if="!data || data.length === 0" class="has-text-centered py-6">
-        <span class="icon is-large">
-          <i class="fas fa-chart-line fa-2x"></i>
-        </span>
-        <p class="mt-2">No sales data available for this period</p>
+      <div v-else-if="!data || data.length === 0" class="admin-empty-state">
+        <div class="admin-empty-icon">
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <p class="admin-empty-text">No sales data available for this period</p>
       </div>
-      <div v-else class="chart-container">
-        <canvas ref="chartCanvas" height="300"></canvas>
+      <div v-else class="admin-chart-container">
+        <canvas ref="chartCanvas" :id="`sales-chart-${Math.random().toString(36).substr(2, 9)}`" height="300"></canvas>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, watch, computed } from 'vue';
-import Chart from 'chart.js/auto';
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  LineController,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+} from 'chart.js';
+
+// Register Chart.js components
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  LineController,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+);
 
 const props = defineProps({
   data: {
     type: Array,
     required: true
+  },
+  period: {
+    type: String,
+    default: 'month'
   },
   loading: {
     type: Boolean,
@@ -57,35 +73,33 @@ const emit = defineEmits(['period-changed']);
 
 const chartCanvas = ref(null);
 const chart = ref(null);
-const selectedPeriod = ref('month');
 const loading = ref(false);
-
-// Change period handler
-const changePeriod = (period) => {
-  if (selectedPeriod.value === period) return;
-
-  selectedPeriod.value = period;
-  loading.value = true;
-  emit('period-changed', period);
-};
 
 // Computed properties for chart data
 const chartData = computed(() => {
+  // Validate data
+  if (!props.data || !Array.isArray(props.data) || props.data.length === 0) {
+    return {
+      labels: [],
+      datasets: []
+    };
+  }
+
   return {
-    labels: props.data.map(item => item.label),
+    labels: props.data.map(item => item.label || 'Unknown'),
     datasets: [
       {
         label: 'Sales',
-        data: props.data.map(item => item.value),
-        backgroundColor: 'rgba(255, 119, 0, 0.2)',
-        borderColor: '#ff7700',
-        borderWidth: 2,
-        pointBackgroundColor: '#ff7700',
-        pointBorderColor: '#ffffff',
+        data: props.data.map(item => Number(item.value) || 0),
+        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        borderColor: 'var(--admin-primary)',
+        borderWidth: 3,
+        pointBackgroundColor: 'var(--admin-primary)',
+        pointBorderColor: 'var(--admin-white)',
         pointBorderWidth: 2,
-        pointRadius: 4,
-        pointHoverRadius: 6,
-        tension: 0.3,
+        pointRadius: 5,
+        pointHoverRadius: 8,
+        tension: 0.4,
         fill: true
       }
     ]
@@ -94,13 +108,34 @@ const chartData = computed(() => {
 
 // Initialize chart
 const initChart = () => {
+  // Destroy existing chart if it exists
   if (chart.value) {
-    chart.value.destroy();
+    try {
+      chart.value.destroy();
+    } catch (e) {
+      console.warn('Error destroying chart:', e);
+    }
+    chart.value = null;
+  }
+
+  if (!chartCanvas.value) {
+    console.warn('Chart canvas not available for SalesChart');
+    return;
+  }
+
+  // Validate data before creating chart
+  if (!props.data || !Array.isArray(props.data) || props.data.length === 0) {
+    console.warn('Invalid or empty data for SalesChart');
+    return;
   }
 
   const ctx = chartCanvas.value.getContext('2d');
+  if (!ctx) {
+    console.warn('Unable to get 2D context for SalesChart');
+    return;
+  }
 
-  chart.value = new Chart(ctx, {
+  chart.value = new ChartJS(ctx, {
     type: 'line',
     data: chartData.value,
     options: {
@@ -111,61 +146,26 @@ const initChart = () => {
           display: false
         },
         tooltip: {
-          backgroundColor: 'rgba(0, 0, 0, 0.7)',
-          titleFont: {
-            size: 14,
-            weight: 'bold'
-          },
-          bodyFont: {
-            size: 13
-          },
-          padding: 12,
-          callbacks: {
-            label: function(context) {
-              let label = context.dataset.label || '';
-              if (label) {
-                label += ': ';
-              }
-              if (context.parsed.y !== null) {
-                label += new Intl.NumberFormat('uk-UA', {
-                  style: 'currency',
-                  currency: 'UAH'
-                }).format(context.parsed.y);
-              }
-              return label;
-            }
-          }
+          backgroundColor: 'rgba(17, 24, 39, 0.95)',
+          titleColor: '#ffffff',
+          bodyColor: '#ffffff',
+          borderColor: '#3b82f6',
+          borderWidth: 1
         }
       },
       scales: {
         y: {
           beginAtZero: true,
           ticks: {
-            color: '#e0e0e0',
-            font: {
-              weight: 'bold',
-              size: 12
-            },
-            callback: function(value) {
-              return new Intl.NumberFormat('uk-UA', {
-                style: 'currency',
-                currency: 'UAH',
-                notation: 'compact',
-                compactDisplay: 'short'
-              }).format(value);
-            }
+            color: '#6b7280'
           },
           grid: {
-            color: 'rgba(255, 255, 255, 0.1)'
+            color: '#e5e7eb'
           }
         },
         x: {
           ticks: {
-            color: '#e0e0e0',
-            font: {
-              weight: 'bold',
-              size: 12
-            }
+            color: '#6b7280'
           },
           grid: {
             display: false
@@ -177,66 +177,123 @@ const initChart = () => {
 };
 
 // Update chart when data changes
-watch(() => props.data, () => {
+watch(() => props.data, (newData) => {
   loading.value = false;
 
   // Wait for next tick to ensure DOM is updated
   setTimeout(() => {
-    if (props.data && props.data.length > 0) {
+    if (newData && newData.length > 0 && chartCanvas.value) {
       initChart();
     }
-  }, 0);
+  }, 100); // Increased timeout for better reliability
 }, { deep: true });
 
 onMounted(() => {
-  if (props.data && props.data.length > 0) {
-    initChart();
+  // Wait for DOM to be fully rendered
+  setTimeout(() => {
+    if (props.data && props.data.length > 0 && chartCanvas.value) {
+      initChart();
+    }
+  }, 100);
+});
+
+onUnmounted(() => {
+  if (chart.value) {
+    try {
+      chart.value.destroy();
+    } catch (e) {
+      console.warn('Error destroying chart on unmount:', e);
+    }
+    chart.value = null;
   }
 });
 </script>
 
 <style scoped>
-.card {
+.admin-sales-chart {
   height: 100%;
-  transition: box-shadow 0.3s;
 }
 
-.card:hover {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+.admin-chart-tabs {
+  display: flex;
+  align-items: center;
 }
 
-.card-header-title {
-  font-weight: 600;
+.admin-tab-group {
+  display: flex;
+  background: var(--admin-gray-100);
+  border-radius: var(--admin-radius-lg);
+  padding: 4px;
+  gap: 2px;
 }
 
-.chart-container {
+.admin-tab {
+  background: none;
+  border: none;
+  padding: var(--admin-space-sm) var(--admin-space-md);
+  border-radius: var(--admin-radius-md);
+  font-size: var(--admin-text-sm);
+  font-weight: var(--admin-font-medium);
+  color: var(--admin-gray-600);
+  cursor: pointer;
+  transition: all var(--admin-transition-fast);
+}
+
+.admin-tab:hover {
+  color: var(--admin-gray-900);
+  background: var(--admin-gray-200);
+}
+
+.admin-tab.active {
+  background: var(--admin-primary);
+  color: white;
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.admin-chart-container {
   height: 300px;
   position: relative;
+  padding: var(--admin-space-md);
 }
 
-.tabs.is-toggle li.is-active a {
-  background-color: #ff7700;
-  border-color: #ff7700;
+.admin-loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--admin-space-4xl);
+  color: var(--admin-gray-600);
 }
 
-.tabs.is-toggle a {
-  border-width: 1px;
-  border-style: solid;
-  border-color: #dbdbdb;
-  border-radius: 4px;
-  padding: 0.25em 0.75em;
+.admin-spinner {
+  font-size: 2rem;
+  color: var(--admin-primary);
+  margin-bottom: var(--admin-space-md);
 }
 
-.tabs.is-toggle ul {
-  border-bottom: none;
+.admin-loading-text {
+  font-size: var(--admin-text-sm);
+  margin: 0;
 }
 
-.py-6 {
-  padding-top: 3rem;
-  padding-bottom: 3rem;
+.admin-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--admin-space-4xl);
+  color: var(--admin-gray-500);
 }
 
-.mt-2 {
-  margin-top: 0.5rem;
+.admin-empty-icon {
+  font-size: 3rem;
+  color: var(--admin-gray-400);
+  margin-bottom: var(--admin-space-lg);
+}
+
+.admin-empty-text {
+  font-size: var(--admin-text-base);
+  margin: 0;
+  text-align: center;
 }
 </style>

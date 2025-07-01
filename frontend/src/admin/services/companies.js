@@ -1,5 +1,59 @@
 import api from '@/services/api';
 
+// Простий кеш для даних компаній
+const cache = new Map();
+const CACHE_DURATION = 5 * 60 * 1000; // 5 хвилин
+
+// Функція для створення ключа кешу
+const createCacheKey = (endpoint, params) => {
+  const sortedParams = Object.keys(params || {})
+    .sort()
+    .map(key => `${key}=${params[key]}`)
+    .join('&');
+  return `${endpoint}?${sortedParams}`;
+};
+
+// Функція для перевірки валідності кешу
+const isCacheValid = (cacheEntry) => {
+  return cacheEntry && (Date.now() - cacheEntry.timestamp) < CACHE_DURATION;
+};
+
+// Функція для отримання з кешу або виконання запиту
+const getCachedOrFetch = async (cacheKey, fetchFunction) => {
+  const cached = cache.get(cacheKey);
+
+  if (isCacheValid(cached)) {
+    console.log('Returning cached data for:', cacheKey);
+    return cached.data;
+  }
+
+  console.log('Fetching fresh data for:', cacheKey);
+  const data = await fetchFunction();
+
+  // Зберігаємо в кеш
+  cache.set(cacheKey, {
+    data,
+    timestamp: Date.now()
+  });
+
+  return data;
+};
+
+// Функція для очищення кешу
+const clearCache = (pattern) => {
+  if (pattern) {
+    // Очищаємо кеш за патерном
+    for (const key of cache.keys()) {
+      if (key.includes(pattern)) {
+        cache.delete(key);
+      }
+    }
+  } else {
+    // Очищаємо весь кеш
+    cache.clear();
+  }
+};
+
 export const companiesService = {
   async getCompanies(params = {}) {
     try {
@@ -11,8 +65,19 @@ export const companiesService = {
       // Базові параметри пагінації
       if (params.page) apiParams.page = params.page;
       if (params.pageSize) apiParams.pageSize = params.pageSize;
-      if (params.orderBy) apiParams.orderBy = params.orderBy;
-      if (params.descending !== undefined) apiParams.descending = params.descending;
+
+      // Конвертуємо sortBy/sortOrder в orderBy/descending
+      if (params.sortBy) {
+        apiParams.orderBy = params.sortBy;
+      } else if (params.orderBy) {
+        apiParams.orderBy = params.orderBy;
+      }
+
+      if (params.sortOrder) {
+        apiParams.descending = params.sortOrder === 'desc';
+      } else if (params.descending !== undefined) {
+        apiParams.descending = params.descending;
+      }
 
       // Пошук - використовуємо 'filter' як очікує API
       if (params.search && params.search.trim() !== '') {
@@ -24,7 +89,7 @@ export const companiesService = {
       // Статус фільтр видалено - тепер показуємо тільки схвалені компанії
 
       // Featured фільтр
-      if (params.featured && params.featured.trim() !== '') {
+      if (params.featured && params.featured.trim() !== '' && params.featured !== 'all') {
         apiParams.isFeatured = params.featured === 'true';
       }
 
@@ -163,5 +228,111 @@ export const companiesService = {
       console.error('Error updating detailed company:', error);
       throw new Error(error.response?.data?.message || 'Failed to update detailed company');
     }
+  },
+
+  // Get company users
+  async getCompanyUsers(companyId, params = {}) {
+    const cacheKey = createCacheKey(`/api/admin/companies/${companyId}/users`, params);
+
+    return getCachedOrFetch(cacheKey, async () => {
+      try {
+        console.log('Requesting company users with params:', params);
+
+        // Стандартизуємо параметри для відповідності API
+        const apiParams = {};
+
+        // Базові параметри пагінації
+        if (params.page) apiParams.page = params.page;
+        if (params.pageSize) apiParams.pageSize = params.pageSize;
+
+        // Параметри сортування
+        if (params.orderBy) apiParams.orderBy = params.orderBy;
+        if (params.descending !== undefined) apiParams.descending = params.descending;
+
+        // Пошук - використовуємо 'filter' як очікує API
+        if (params.search && params.search.trim() !== '') {
+          apiParams.filter = params.search.trim();
+        } else if (params.filter && params.filter.trim() !== '') {
+          apiParams.filter = params.filter.trim();
+        }
+
+        console.log('Final API params for company users:', apiParams);
+
+        const response = await api.get(`/api/admin/companies/${companyId}/users`, { params: apiParams });
+        console.log('Admin company users API response:', response.data);
+
+        // Admin endpoint повертає дані в response.data.data (ApiResponse<PaginatedResponse<CompanyUserResponse>>)
+        if (response.data && response.data.success && response.data.data) {
+          console.log('Returning paginated users data:', response.data.data);
+          console.log('Total users:', response.data.data.total);
+          console.log('Current page:', response.data.data.currentPage);
+          console.log('Total pages:', response.data.data.lastPage);
+          console.log('Users count:', response.data.data.data?.length);
+          return response.data;
+        }
+
+        console.error('Invalid response format for users:', response.data);
+        throw new Error('Invalid response format from server');
+      } catch (error) {
+        console.error('Error getting company users:', error);
+        throw new Error(error.response?.data?.message || 'Failed to get company users');
+      }
+    });
+  },
+
+  // Get company products
+  async getCompanyProducts(companyId, params = {}) {
+    const cacheKey = createCacheKey(`/api/admin/companies/${companyId}/products`, params);
+
+    return getCachedOrFetch(cacheKey, async () => {
+      try {
+        console.log('Requesting company products with params:', params);
+
+        // Стандартизуємо параметри для відповідності API
+        const apiParams = {};
+
+        // Базові параметри пагінації
+        if (params.page) apiParams.page = params.page;
+        if (params.pageSize) apiParams.pageSize = params.pageSize;
+
+        // Параметри сортування
+        if (params.orderBy) apiParams.orderBy = params.orderBy;
+        if (params.descending !== undefined) apiParams.descending = params.descending;
+
+        // Пошук - використовуємо 'filter' як очікує API
+        if (params.search && params.search.trim() !== '') {
+          apiParams.filter = params.search.trim();
+        } else if (params.filter && params.filter.trim() !== '') {
+          apiParams.filter = params.filter.trim();
+        }
+
+        console.log('Final API params for company products:', apiParams);
+
+        // Використовуємо admin endpoint
+        const response = await api.get(`/api/admin/companies/${companyId}/products`, { params: apiParams });
+        console.log('Admin company products API response:', response.data);
+
+        // Admin endpoint повертає дані в response.data.data (ApiResponse<PaginatedResponse<ProductResponse>>)
+        if (response.data && response.data.success && response.data.data) {
+          console.log('Returning paginated products data:', response.data.data);
+          console.log('Total products:', response.data.data.total);
+          console.log('Current page:', response.data.data.currentPage);
+          console.log('Total pages:', response.data.data.lastPage);
+          console.log('Products count:', response.data.data.data?.length);
+          return response.data;
+        }
+
+        console.error('Invalid response format for products:', response.data);
+        throw new Error('Invalid response format from server');
+      } catch (error) {
+        console.error('Error getting company products:', error);
+        throw new Error(error.response?.data?.message || 'Failed to get company products');
+      }
+    });
+  },
+
+  // Функція для очищення кешу
+  clearCache(pattern) {
+    clearCache(pattern);
   }
 };

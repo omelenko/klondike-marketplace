@@ -1,69 +1,69 @@
 <template>
-  <div class="card">
-    <div class="card-header">
-      <p class="card-header-title">
-        <span class="icon">
-          <i class="fas fa-chart-line"></i>
-        </span>
-        <span>Site Profit (15% Commission)</span>
-      </p>
-      <div class="card-header-icon">
-        <div class="field">
-          <div class="control">
-            <div class="select is-small">
-              <select v-model="selectedPeriod" @change="onPeriodChange">
-                <option value="week">Last 7 days</option>
-                <option value="month">Last 30 days</option>
-                <option value="quarter">Last 3 months</option>
-                <option value="year">Last 12 months</option>
-              </select>
-            </div>
-          </div>
-        </div>
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <div class="admin-card-title">
+        <i class="fas fa-chart-line admin-card-icon"></i>
+        Site Profit (15% Commission)
       </div>
     </div>
-    <div class="card-content">
-      <div class="level">
-        <div class="level-left">
-          <div class="level-item">
-            <div>
-              <p class="heading">Total Profit ({{ selectedPeriod === 'week' ? 'Last 7 days' : selectedPeriod === 'month' ? 'Last 30 days' : selectedPeriod === 'quarter' ? 'Last 3 months' : 'Last 12 months' }})</p>
-              <p class="title is-4">{{ formatCurrency(currentPeriodProfit) }}</p>
-            </div>
-          </div>
+    <div class="admin-card-content">
+      <div class="admin-stats-grid">
+        <div class="admin-stat-item">
+          <div class="admin-stat-label">Total Profit ({{ props.period === 'week' ? 'Last 7 days' : props.period === 'month' ? 'Last 30 days' : props.period === 'quarter' ? 'Last 3 months' : 'Last 12 months' }})</div>
+          <div class="admin-stat-value admin-stat-value-primary">{{ formatCurrency(currentPeriodProfit) }}</div>
         </div>
-        <div class="level-right">
-          <div class="level-item">
-            <div>
-              <p class="heading">Average Daily</p>
-              <p class="title is-5">{{ formatCurrency(averageDailyProfit) }}</p>
-            </div>
-          </div>
+        <div class="admin-stat-item">
+          <div class="admin-stat-label">Average Daily</div>
+          <div class="admin-stat-value admin-stat-value-secondary">{{ formatCurrency(averageDailyProfit) }}</div>
         </div>
       </div>
 
-      <div v-if="loading" class="has-text-centered py-6">
-        <span class="icon is-large">
-          <i class="fas fa-spinner fa-pulse fa-2x"></i>
-        </span>
-        <p class="mt-2">Loading profit data...</p>
+      <div v-if="loading" class="admin-loading-state">
+        <div class="admin-spinner">
+          <i class="fas fa-spinner fa-pulse"></i>
+        </div>
+        <p class="admin-loading-text">Loading profit data...</p>
       </div>
-      <div v-else-if="!data || data.length === 0" class="has-text-centered py-6">
-        <span class="icon is-large">
-          <i class="fas fa-chart-line fa-2x"></i>
-        </span>
-        <p class="mt-2">No profit data available for this period</p>
+      <div v-else-if="!data || data.length === 0" class="admin-empty-state">
+        <div class="admin-empty-icon">
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <p class="admin-empty-text">No profit data available for this period</p>
       </div>
-      <div v-else class="chart-container">
-        <canvas ref="chartCanvas" height="300"></canvas>
+      <div v-else class="admin-chart-container">
+        <canvas ref="chartCanvas" :id="`profit-chart-${Math.random().toString(36).substr(2, 9)}`"></canvas>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, watch, computed } from 'vue';
-import Chart from 'chart.js/auto';
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  LineController,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+} from 'chart.js';
+
+// Register Chart.js components
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  LineController,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+);
 
 const props = defineProps({
   data: {
@@ -73,6 +73,10 @@ const props = defineProps({
   totalProfit: {
     type: Number,
     default: 0
+  },
+  period: {
+    type: String,
+    default: 'month'
   },
   loading: {
     type: Boolean,
@@ -84,7 +88,6 @@ const emit = defineEmits(['period-changed']);
 
 // Reactive data
 const chartCanvas = ref(null);
-const selectedPeriod = ref('month');
 const loading = ref(false);
 let chartInstance = null;
 
@@ -115,54 +118,75 @@ const formatCurrency = (value) => {
   }).format(numValue);
 };
 
-// Handle period change
-const onPeriodChange = () => {
-  emit('period-changed', selectedPeriod.value);
-};
+
 
 // Initialize chart
 const initChart = () => {
-  if (!chartCanvas.value || !props.data || props.data.length === 0) return;
+  if (!chartCanvas.value || !props.data || props.data.length === 0) {
+    console.warn('Chart canvas or data not available for SiteProfitChart');
+    return;
+  }
 
   // Destroy existing chart
   if (chartInstance) {
-    chartInstance.destroy();
+    try {
+      chartInstance.destroy();
+    } catch (e) {
+      console.warn('Error destroying chart:', e);
+    }
+    chartInstance = null;
   }
 
   const ctx = chartCanvas.value.getContext('2d');
-  
-  chartInstance = new Chart(ctx, {
+
+  chartInstance = new ChartJS(ctx, {
     type: 'line',
     data: {
       labels: props.data.map(item => item.label || item.date),
       datasets: [{
         label: 'Site Profit (UAH)',
         data: props.data.map(item => item.value || 0),
-        borderColor: '#3273dc',
-        backgroundColor: 'rgba(50, 115, 220, 0.1)',
+        borderColor: '#ff7700',
+        backgroundColor: 'rgba(255, 119, 0, 0.1)',
         borderWidth: 3,
         fill: true,
         tension: 0.4,
-        pointBackgroundColor: '#3273dc',
+        pointBackgroundColor: '#ff7700',
         pointBorderColor: '#ffffff',
-        pointBorderWidth: 2,
-        pointRadius: 5,
-        pointHoverRadius: 8
+        pointBorderWidth: 3,
+        pointRadius: 6,
+        pointHoverRadius: 10,
+        pointHoverBackgroundColor: '#e66a00',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 3
       }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      interaction: {
+        intersect: false,
+        mode: 'index'
+      },
       plugins: {
         legend: {
           display: false
         },
         tooltip: {
-          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          backgroundColor: 'rgba(31, 41, 55, 0.95)',
           titleColor: '#ffffff',
           bodyColor: '#ffffff',
-          borderColor: '#3273dc',
-          borderWidth: 1,
+          borderColor: '#ff7700',
+          borderWidth: 2,
+          cornerRadius: 8,
+          padding: 12,
+          titleFont: {
+            size: 14,
+            weight: 'bold'
+          },
+          bodyFont: {
+            size: 13
+          },
           callbacks: {
             label: function(context) {
               return `Profit: ${formatCurrency(context.parsed.y)}`;
@@ -174,28 +198,38 @@ const initChart = () => {
         y: {
           beginAtZero: true,
           ticks: {
-            color: '#4a4a4a',
+            color: '#6b7280',
             font: {
-              weight: 'bold',
-              size: 12
+              size: 12,
+              weight: '500'
             },
+            padding: 8,
             callback: function(value) {
               return formatCurrency(value);
             }
           },
           grid: {
-            color: 'rgba(0, 0, 0, 0.1)'
+            color: 'rgba(107, 114, 128, 0.2)',
+            drawBorder: false
+          },
+          border: {
+            display: false
           }
         },
         x: {
           ticks: {
-            color: '#4a4a4a',
+            color: '#6b7280',
             font: {
-              weight: 'bold',
-              size: 12
-            }
+              size: 12,
+              weight: '500'
+            },
+            padding: 8,
+            maxRotation: 45
           },
           grid: {
+            display: false
+          },
+          border: {
             display: false
           }
         }
@@ -205,20 +239,34 @@ const initChart = () => {
 };
 
 // Update chart when data changes
-watch(() => props.data, () => {
+watch(() => props.data, (newData) => {
   loading.value = false;
-  
+
   // Wait for next tick to ensure DOM is updated
   setTimeout(() => {
-    if (props.data && props.data.length > 0) {
+    if (newData && newData.length > 0 && chartCanvas.value) {
       initChart();
     }
-  }, 0);
+  }, 100); // Increased timeout for better reliability
 }, { deep: true });
 
 onMounted(() => {
-  if (props.data && props.data.length > 0) {
-    initChart();
+  // Wait for DOM to be fully rendered
+  setTimeout(() => {
+    if (props.data && props.data.length > 0 && chartCanvas.value) {
+      initChart();
+    }
+  }, 100);
+});
+
+onUnmounted(() => {
+  if (chartInstance) {
+    try {
+      chartInstance.destroy();
+    } catch (e) {
+      console.warn('Error destroying chart on unmount:', e);
+    }
+    chartInstance = null;
   }
 });
 </script>

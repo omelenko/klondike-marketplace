@@ -1,173 +1,150 @@
 <template>
-  <div class="seller-request-list">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Seller Requests</h1>
-        </div>
+  <div class="admin-page">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title">
+          <i class="fas fa-store admin-page-icon"></i>
+          Seller Requests
+        </h1>
+        <p class="admin-page-subtitle">Review and manage seller application requests</p>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <div class="field has-addons">
-            <div class="control">
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="admin-card">
+      <div class="admin-card-content">
+        <div class="admin-form-grid admin-form-grid-2">
+          <div class="admin-form-field">
+            <label class="admin-form-label">Search</label>
+            <div class="admin-form-control">
               <input
-                class="input"
+                class="admin-form-input"
                 type="text"
                 placeholder="Search by username, email, or company info..."
                 v-model="searchQuery"
                 @input="debouncedSearch"
               />
             </div>
-            <div class="control">
-              <button class="button is-info" @click="search">
-                <span class="icon">
-                  <i class="fas fa-search"></i>
-                </span>
-              </button>
+          </div>
+
+          <div class="admin-form-field">
+            <label class="admin-form-label">Status</label>
+            <div class="admin-form-control">
+              <select class="admin-form-select" v-model="filters.status" @change="search">
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Filters -->
-    <div class="box">
-      <div class="columns">
-        <div class="column is-4">
-          <div class="field">
-            <label class="label">Status</label>
-            <div class="control">
-              <div class="select is-fullwidth">
-                <select v-model="filters.status" @change="search">
-                  <option value="">All Statuses</option>
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-              </div>
-            </div>
+    <div class="admin-card">
+      <div class="admin-card-content">
+        <div v-if="loading && !requests.length" class="admin-loading-state">
+          <div class="admin-spinner">
+            <i class="fas fa-spinner fa-pulse"></i>
           </div>
+          <p class="admin-loading-text">Loading seller requests...</p>
         </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-content">
-        <div v-if="loading && !requests.length" class="has-text-centered py-6">
-          <span class="icon is-large">
-            <i class="fas fa-spinner fa-pulse fa-2x"></i>
-          </span>
-          <p class="mt-2">Loading seller requests...</p>
-        </div>
-        <div v-else-if="!requests.length" class="has-text-centered py-6">
-          <span class="icon is-large">
-            <i class="fas fa-store fa-2x"></i>
-          </span>
-          <p class="mt-2">No seller requests found</p>
-          <p class="mt-2">There are currently no seller requests to review</p>
+        <div v-else-if="!requests.length" class="admin-empty-state">
+          <div class="admin-empty-icon">
+            <i class="fas fa-store"></i>
+          </div>
+          <h3 class="admin-empty-title">No seller requests found</h3>
+          <p class="admin-empty-text">There are currently no seller requests to review</p>
         </div>
         <div v-else>
-          <div class="columns is-multiline">
+          <div class="admin-seller-requests-grid">
             <div
               v-for="request in requests"
               :key="request.id"
-              class="column is-12-tablet is-6-desktop">
-              <div class="card seller-request-card">
-                <div class="card-content">
-                  <div class="media">
-                    <div class="media-left">
-                      <figure class="image is-64x64">
-                        <img
-                          :src="request.user?.avatar || 'https://via.placeholder.com/64'"
-                          :alt="(request.user?.firstName || '') + ' ' + (request.user?.lastName || '')"
-                          @error="handleImageError">
-                      </figure>
+              class="admin-seller-request-card">
+              <div class="admin-seller-request-content">
+                  <div class="admin-seller-request-header">
+                    <div class="admin-seller-request-avatar">
+                      <img
+                        :src="request.user?.avatar || 'https://via.placeholder.com/64'"
+                        :alt="(request.user?.firstName || '') + ' ' + (request.user?.lastName || '')"
+                        @error="handleImageError">
                     </div>
-                    <div class="media-content">
-                      <p class="title is-4">{{ request.user?.username || 'Unknown User' }}</p>
-                      <p class="subtitle is-6">
+                    <div class="admin-seller-request-info">
+                      <h3 class="admin-seller-request-title">{{ request.user?.username || 'Unknown User' }}</h3>
+                      <p class="admin-seller-request-email">
                         <a :href="`mailto:${request.user?.email?.value || request.user?.email}`">{{ request.user?.email?.value || request.user?.email }}</a>
                       </p>
-                      <p class="subtitle is-6">
-                        <status-badge
-                          :status="getStatusString(request.status)"
-                          type="default" />
-                        <span class="ml-2">{{ formatDate(request.createdAt) }}</span>
-                      </p>
+                      <div class="admin-seller-request-meta">
+                        <span class="admin-badge" :class="getStatusBadgeClass(request.status)">
+                          {{ getStatusString(request.status) }}
+                        </span>
+                        <span class="admin-seller-request-date">{{ formatDate(request.createdAt) }}</span>
+                      </div>
                     </div>
                   </div>
 
-                  <div class="content">
-                    <div class="field">
-                      <label class="label">Company Name</label>
-                      <p>{{ request.companyRequestData?.name || 'N/A' }}</p>
+                  <div class="admin-seller-request-details">
+                    <div class="admin-info-group">
+                      <label class="admin-info-label">Company Name</label>
+                      <p class="admin-info-value">{{ request.companyRequestData?.name || 'N/A' }}</p>
                     </div>
 
-                    <div class="field">
-                      <label class="label">Company Description</label>
-                      <p>{{ request.companyRequestData?.description || 'N/A' }}</p>
+                    <div class="admin-info-group">
+                      <label class="admin-info-label">Company Description</label>
+                      <p class="admin-info-value">{{ request.companyRequestData?.description || 'N/A' }}</p>
                     </div>
 
-                    <div class="field">
-                      <label class="label">Contact Email</label>
-                      <p>{{ request.companyRequestData?.contactEmail || 'N/A' }}</p>
+                    <div class="admin-info-group">
+                      <label class="admin-info-label">Contact Email</label>
+                      <p class="admin-info-value">{{ request.companyRequestData?.contactEmail || 'N/A' }}</p>
                     </div>
 
-                    <div class="field">
-                      <label class="label">Contact Phone</label>
-                      <p>{{ request.companyRequestData?.contactPhone || 'N/A' }}</p>
+                    <div class="admin-info-group">
+                      <label class="admin-info-label">Contact Phone</label>
+                      <p class="admin-info-value">{{ request.companyRequestData?.contactPhone || 'N/A' }}</p>
                     </div>
 
-                    <div v-if="request.additionalInformation" class="field">
-                      <label class="label">Additional Information</label>
-                      <p>{{ request.additionalInformation }}</p>
+                    <div v-if="request.additionalInformation" class="admin-info-group">
+                      <label class="admin-info-label">Additional Information</label>
+                      <p class="admin-info-value">{{ request.additionalInformation }}</p>
                     </div>
 
-                    <!-- View Details Button -->
-                    <div class="field mt-4">
-                      <router-link
-                        :to="{ name: 'AdminSellerRequestDetail', params: { id: request.id } }"
-                        class="button is-info is-small">
-                        <span class="icon">
-                          <i class="fas fa-eye"></i>
-                        </span>
-                        <span>View Details</span>
-                      </router-link>
+                  </div>
+
+                  <div class="admin-seller-request-actions">
+                    <router-link
+                      :to="{ name: 'AdminSellerRequestDetail', params: { id: request.id } }"
+                      class="admin-btn admin-btn-secondary admin-btn-sm">
+                      <i class="fas fa-eye"></i>
+                      <span>View Details</span>
+                    </router-link>
+
+                    <div v-if="getStatusString(request.status) === 'pending'" class="admin-seller-request-status-actions">
+                      <button
+                        class="admin-btn admin-btn-success admin-btn-sm"
+                        @click="confirmApprove(request)"
+                        :disabled="request.processing">
+                        <i class="fas fa-check"></i>
+                        Approve
+                      </button>
+                      <button
+                        class="admin-btn admin-btn-danger admin-btn-sm"
+                        @click="confirmReject(request)"
+                        :disabled="request.processing">
+                        <i class="fas fa-times"></i>
+                        Reject
+                      </button>
                     </div>
 
-                    <div v-if="getStatusString(request.status) === 'pending'" class="field is-grouped mt-4">
-                      <div class="control">
-                        <button
-                          class="button is-success"
-                          @click="confirmApprove(request)"
-                          :class="{ 'is-loading': request.processing }">
-                          <span class="icon">
-                            <i class="fas fa-check"></i>
-                          </span>
-                          <span>Approve</span>
-                        </button>
-                      </div>
-                      <div class="control">
-                        <button
-                          class="button is-danger"
-                          @click="confirmReject(request)"
-                          :class="{ 'is-loading': request.processing }">
-                          <span class="icon">
-                            <i class="fas fa-times"></i>
-                          </span>
-                          <span>Reject</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div v-else-if="getStatusString(request.status) === 'approved'" class="field mt-4">
+                    <div v-else-if="getStatusString(request.status) === 'approved'" class="admin-seller-request-user-link">
                       <router-link
                         :to="`/admin/users/${request.userId}`"
-                        class="button is-info">
-                        <span class="icon">
-                          <i class="fas fa-user"></i>
-                        </span>
-                        <span>View Seller Profile</span>
+                        class="admin-btn admin-btn-primary admin-btn-sm">
+                        <i class="fas fa-user"></i>
+                        View Seller Profile
                       </router-link>
                     </div>
 
@@ -209,39 +186,50 @@
       @cancel="cancelProcess" />
 
     <!-- Reject Modal -->
-    <div class="modal" :class="{ 'is-active': showRejectModal }">
-      <div class="modal-background" @click="cancelProcess"></div>
-      <div class="modal-card">
-        <header class="modal-card-head">
-          <p class="modal-card-title">Reject Seller Request</p>
-          <button class="delete" aria-label="close" @click="cancelProcess"></button>
-        </header>
-        <section class="modal-card-body">
-          <p>Are you sure you want to reject {{ requestToProcess?.user?.username }}'s seller request?</p>
+    <div class="admin-modal" :class="{ 'admin-modal-active': showRejectModal }">
+      <div class="admin-modal-backdrop" @click="cancelProcess"></div>
+      <div class="admin-modal-content">
+        <div class="admin-modal-header">
+          <h3 class="admin-modal-title">
+            <i class="fas fa-times-circle"></i>
+            Reject Seller Request
+          </h3>
+          <button class="admin-modal-close" @click="cancelProcess">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div class="admin-modal-body">
+          <p class="admin-text-secondary mb-4">
+            Are you sure you want to reject <strong>{{ requestToProcess?.user?.username }}</strong>'s seller request?
+          </p>
 
-          <div class="field mt-4">
-            <label class="label">Reason for Rejection (Optional)</label>
-            <div class="control">
+          <div class="admin-form-field">
+            <label class="admin-form-label">Reason for Rejection (Optional)</label>
+            <div class="admin-form-control">
               <textarea
-                class="textarea"
+                class="admin-form-textarea"
                 v-model="rejectionReason"
-                placeholder="Provide a reason for rejection">
+                placeholder="Provide a reason for rejection"
+                rows="4">
               </textarea>
             </div>
           </div>
-        </section>
-        <footer class="modal-card-foot">
+        </div>
+        <div class="admin-modal-footer">
           <button
-            class="button is-danger"
+            class="admin-btn admin-btn-danger"
             @click="rejectRequest"
-            :class="{ 'is-loading': processing }">
+            :disabled="processing">
+            <i class="fas fa-times" :class="{ 'fa-spinner fa-pulse': processing }"></i>
             Reject
           </button>
-          <button class="button is-light" @click="cancelProcess">Cancel</button>
-        </footer>
+          <button class="admin-btn admin-btn-secondary" @click="cancelProcess">
+            <i class="fas fa-ban"></i>
+            Cancel
+          </button>
+        </div>
       </div>
     </div>
-  </div>
 </template>
 
 <script setup>
@@ -300,8 +288,13 @@ const fetchRequests = async (page = 1) => {
     };
 
     console.log('🔍 Fetching seller requests with params:', params);
+    console.log('🔍 Search query value:', searchQuery.value);
+    console.log('🔍 Filter status value:', filters.status);
+
     const response = await sellerRequestsService.getSellerRequests(params);
     console.log('📥 Raw API response:', response);
+    console.log('📥 Response success:', response?.success);
+    console.log('📥 Response data keys:', response?.data ? Object.keys(response.data) : 'no data');
 
     // Обробляємо відповідь від сервісу
     let requestsData = [];
@@ -366,6 +359,8 @@ const fetchRequests = async (page = 1) => {
 };
 
 const search = () => {
+  console.log('🔍 Search triggered with query:', searchQuery.value);
+  console.log('🔍 Search triggered with status filter:', filters.status);
   currentPage.value = 1;
   fetchRequests();
 };
@@ -407,6 +402,21 @@ const getStatusString = (status) => {
   }
 };
 
+// Get status badge class
+const getStatusBadgeClass = (status) => {
+  const statusString = getStatusString(status);
+  switch (statusString) {
+    case 'pending':
+      return 'admin-badge-warning';
+    case 'approved':
+      return 'admin-badge-success';
+    case 'rejected':
+      return 'admin-badge-danger';
+    default:
+      return 'admin-badge-secondary';
+  }
+};
+
 // Handle image error
 const handleImageError = (event) => {
   event.target.src = 'https://via.placeholder.com/64?text=No+Image';
@@ -427,10 +437,21 @@ const confirmReject = (request) => {
 
 // Cancel process
 const cancelProcess = () => {
+  console.log('cancelProcess called');
   showApproveModal.value = false;
   showRejectModal.value = false;
   requestToProcess.value = null;
   rejectionReason.value = '';
+  console.log('Modals closed');
+};
+
+// Global escape key handler
+const handleEscapeKey = (event) => {
+  if (event.key === 'Escape') {
+    if (showRejectModal.value || showApproveModal.value) {
+      cancelProcess();
+    }
+  }
 };
 
 // Approve request
@@ -511,67 +532,142 @@ const rejectRequest = async () => {
 // Lifecycle hooks
 onMounted(() => {
   fetchRequests();
+
+  // Add global escape key handler
+  document.addEventListener('keydown', handleEscapeKey);
+});
+
+// Cleanup on unmount
+import { onUnmounted } from 'vue';
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleEscapeKey);
 });
 </script>
 
 <style scoped>
-.seller-request-list {
-  padding: 1rem;
+.admin-seller-request-list {
+  padding: var(--admin-space-2xl);
+  background: var(--admin-bg-primary);
+  min-height: 100vh;
 }
 
-.title {
-  margin-bottom: 1.5rem;
+.admin-seller-requests-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: var(--admin-space-xl);
 }
 
-.mt-2 {
-  margin-top: 0.5rem;
-}
-
-.mt-4 {
-  margin-top: 1.5rem;
-}
-
-.ml-2 {
-  margin-left: 0.5rem;
-}
-
-.py-6 {
-  padding-top: 3rem;
-  padding-bottom: 3rem;
-}
-
-.seller-request-card {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.seller-request-card .card-content {
-  flex-grow: 1;
-}
-
-.seller-request-card .media {
-  align-items: center;
-}
-
-.seller-request-card .media-left .image {
-  border-radius: 50%;
+.admin-seller-request-card {
+  background: var(--admin-white);
+  border-radius: var(--admin-radius-lg);
+  border: 1px solid var(--admin-border-light);
+  box-shadow: var(--admin-shadow-sm);
+  transition: all 0.2s ease;
   overflow: hidden;
 }
 
-.seller-request-card .media-left .image img {
-  object-fit: cover;
+.admin-seller-request-card:hover {
+  box-shadow: var(--admin-shadow-md);
+  transform: translateY(-2px);
+}
+
+.admin-seller-request-content {
+  padding: var(--admin-space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-lg);
+}
+
+.admin-seller-request-header {
+  display: flex;
+  gap: var(--admin-space-md);
+  align-items: flex-start;
+}
+
+.admin-seller-request-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid var(--admin-border-light);
+  flex-shrink: 0;
+}
+
+.admin-seller-request-avatar img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
 }
 
-.seller-request-card .field {
-  margin-bottom: 1rem;
+.admin-seller-request-info {
+  flex: 1;
+  min-width: 0;
 }
 
-.seller-request-card .label {
-  font-size: 0.9rem;
-  margin-bottom: 0.25rem;
+.admin-seller-request-title {
+  font-size: var(--admin-text-lg);
+  font-weight: var(--admin-font-semibold);
+  color: var(--admin-gray-900);
+  margin: 0 0 var(--admin-space-xs) 0;
+}
+
+.admin-seller-request-email {
+  font-size: var(--admin-text-sm);
+  color: var(--admin-gray-600);
+  margin: 0 0 var(--admin-space-sm) 0;
+}
+
+.admin-seller-request-email a {
+  color: var(--admin-primary);
+  text-decoration: none;
+}
+
+.admin-seller-request-email a:hover {
+  text-decoration: underline;
+}
+
+.admin-seller-request-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+}
+
+.admin-seller-request-date {
+  font-size: var(--admin-text-xs);
+  color: var(--admin-gray-500);
+}
+
+.admin-seller-request-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-md);
+}
+
+.admin-seller-request-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-md);
+  padding-top: var(--admin-space-lg);
+  border-top: 1px solid var(--admin-border-light);
+}
+
+.admin-seller-request-status-actions {
+  display: flex;
+  gap: var(--admin-space-sm);
+}
+
+.admin-seller-request-user-link {
+  display: flex;
+}
+
+@media (max-width: 768px) {
+  .admin-seller-requests-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-seller-request-status-actions {
+    flex-direction: column;
+  }
 }
 
 .button.is-primary {

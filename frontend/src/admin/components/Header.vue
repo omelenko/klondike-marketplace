@@ -224,20 +224,8 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.admin-header {
-  padding: 0.5rem 1.5rem;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e0e0e0;
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.1);
-}
-
-.navbar {
-  background-color: transparent;
-}
-
-.navbar-brand {
-  margin-left: 3rem;
-}
+/* Header styles are now handled by admin-layout-fix.css */
+/* Keep only component-specific styles here */
 
 .navbar-brand .title {
   color: #333;
@@ -340,23 +328,6 @@ onUnmounted(() => {
   color: #ff7700;
 }
 
-/* Mobile Sidebar Toggle */
-.sidebar-toggle {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
-  background-color: transparent;
-  border: none;
-  color: #333;
-  font-size: 1.25rem;
-  cursor: pointer;
-  z-index: 10;
-}
-
-/* Responsive Adjustments */
-@media screen and (max-width: 1023px) {
-  .navbar-brand {
-    margin-left: 3rem;
-  }
-}
+/* Mobile Sidebar Toggle - handled by admin-layout-fix.css */
+/* Responsive Adjustments - handled by admin-layout-fix.css */
 </style>

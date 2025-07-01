@@ -69,4 +69,24 @@ public class AdminDashboardController : BasicApiController
 
         return Ok(ApiResponse<List<AdminSellerRequestResponse>>.SuccessWithData(response));
     }
+
+    [HttpGet("site-profit")]
+    public async Task<IActionResult> GetSiteProfitData(
+        [FromQuery] string period = "month",
+        CancellationToken cancellationToken = default)
+    {
+        // Get sales data for the specified period
+        var query = new GetAdminSalesDataQuery(period);
+        var salesData = await _mediator.Send(query, cancellationToken);
+
+        // Calculate site profit (15% commission from sales)
+        var siteProfitData = salesData.Select(item => new AdminSalesDataItem
+        {
+            Label = item.Label,
+            Value = item.Value * 0.15m, // 15% commission
+            Date = item.Date
+        }).ToList();
+
+        return Ok(ApiResponse<List<AdminSalesDataItem>>.SuccessWithData(siteProfitData));
+    }
 }

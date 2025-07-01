@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Upload Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .section { margin: 20px 0; padding: 20px; border: 1px solid #ccc; }
+        .result { margin: 10px 0; padding: 10px; background: #f5f5f5; }
+        .error { background: #ffebee; color: #c62828; }
+        .success { background: #e8f5e8; color: #2e7d32; }
+        button { margin: 5px; padding: 10px 15px; }
+        input[type="file"] { margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Image Upload API Test</h1>
+    
+    <!-- Login Section -->
+    <div class="section">
+        <h2>1. Login</h2>
+        <button onclick="login()">Login as Admin</button>
+        <div id="loginResult" class="result"></div>
+    </div>
+
+    <!-- Get Products Section -->
+    <div class="section">
+        <h2>2. Get Products</h2>
+        <button onclick="getProducts()">Get Products</button>
+        <div id="productsResult" class="result"></div>
+    </div>
+
+    <!-- Product Images Section -->
+    <div class="section">
+        <h2>3. Product Images</h2>
+        <input type="file" id="productImageFile" accept="image/*">
+        <button onclick="uploadProductImage()">Upload Product Image</button>
+        <button onclick="getProductImages()">Get Product Images</button>
+        <button onclick="deleteProductImage()">Delete Last Image</button>
+        <div id="productImagesResult" class="result"></div>
+    </div>
+
+    <!-- Meta Image Section -->
+    <div class="section">
+        <h2>4. Meta Image</h2>
+        <input type="file" id="metaImageFile" accept="image/*">
+        <button onclick="uploadMetaImage()">Upload Meta Image</button>
+        <button onclick="getMetaImage()">Get Meta Image</button>
+        <button onclick="deleteMetaImage()">Delete Meta Image</button>
+        <div id="metaImageResult" class="result"></div>
+    </div>
+
+    <!-- Database Check Section -->
+    <div class="section">
+        <h2>5. Database Check</h2>
+        <button onclick="checkDatabase()">Check Database</button>
+        <div id="databaseResult" class="result"></div>
+    </div>
+
+    <script>
+        let token = '';
+        let currentProductId = '';
+        let lastImageId = '';
+
+        async function login() {
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'admin@marketplace.com',
+                        password: 'Admin123!'
+                    })
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    token = data.data.token;
+                    document.getElementById('loginResult').innerHTML = 
+                        `<div class="success">✅ Login successful! Token: ${token.substring(0, 50)}...</div>`;
+                } else {
+                    throw new Error(data.message || 'Login failed');
+                }
+            } catch (error) {
+                document.getElementById('loginResult').innerHTML = 
+                    `<div class="error">❌ Login failed: ${error.message}</div>`;
+            }
+        }
+
+        async function getProducts() {
+            try {
+                const response = await fetch('/api/products?page=1&pageSize=5');
+                const data = await response.json();
+                
+                if (response.ok && data.data.items.length > 0) {
+                    currentProductId = data.data.items[0].id;
+                    document.getElementById('productsResult').innerHTML = 
+                        `<div class="success">✅ Products loaded! Using product: ${data.data.items[0].name} (ID: ${currentProductId})</div>`;
+                } else {
+                    throw new Error('No products found');
+                }
+            } catch (error) {
+                document.getElementById('productsResult').innerHTML = 
+                    `<div class="error">❌ Failed to get products: ${error.message}</div>`;
+            }
+        }
+
+        async function uploadProductImage() {
+            if (!token || !currentProductId) {
+                alert('Please login and get products first');
+                return;
+            }
+
+            const fileInput = document.getElementById('productImageFile');
+            if (!fileInput.files[0]) {
+                alert('Please select a file');
+                return;
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+
+                const response = await fetch(`/api/admin/products/${currentProductId}/images/single`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    lastImageId = data.data.id;
+                    document.getElementById('productImagesResult').innerHTML = 
+                        `<div class="success">✅ Product image uploaded! ID: ${lastImageId}, URL: ${data.data.imageUrl}</div>`;
+                } else {
+                    throw new Error(data.message || 'Upload failed');
+                }
+            } catch (error) {
+                document.getElementById('productImagesResult').innerHTML = 
+                    `<div class="error">❌ Upload failed: ${error.message}</div>`;
+            }
+        }
+
+        async function getProductImages() {
+            if (!currentProductId) {
+                alert('Please get products first');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/products/${currentProductId}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const images = data.data.images || [];
+                    document.getElementById('productImagesResult').innerHTML = 
+                        `<div class="success">✅ Product has ${images.length} images: ${JSON.stringify(images, null, 2)}</div>`;
+                } else {
+                    throw new Error(data.message || 'Failed to get images');
+                }
+            } catch (error) {
+                document.getElementById('productImagesResult').innerHTML = 
+                    `<div class="error">❌ Failed to get images: ${error.message}</div>`;
+            }
+        }
+
+        async function deleteProductImage() {
+            if (!token || !currentProductId || !lastImageId) {
+                alert('Please upload an image first');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/admin/products/${currentProductId}/images/${lastImageId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    document.getElementById('productImagesResult').innerHTML = 
+                        `<div class="success">✅ Product image deleted! ID: ${lastImageId}</div>`;
+                    lastImageId = '';
+                } else {
+                    const data = await response.json();
+                    throw new Error(data.message || 'Delete failed');
+                }
+            } catch (error) {
+                document.getElementById('productImagesResult').innerHTML = 
+                    `<div class="error">❌ Delete failed: ${error.message}</div>`;
+            }
+        }
+
+        async function uploadMetaImage() {
+            if (!token || !currentProductId) {
+                alert('Please login and get products first');
+                return;
+            }
+
+            const fileInput = document.getElementById('metaImageFile');
+            if (!fileInput.files[0]) {
+                alert('Please select a file');
+                return;
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+
+                const response = await fetch(`/api/admin/products/${currentProductId}/meta-image`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    document.getElementById('metaImageResult').innerHTML = 
+                        `<div class="success">✅ Meta image uploaded! URL: ${data.data.imageUrl}</div>`;
+                } else {
+                    throw new Error(data.message || 'Upload failed');
+                }
+            } catch (error) {
+                document.getElementById('metaImageResult').innerHTML = 
+                    `<div class="error">❌ Upload failed: ${error.message}</div>`;
+            }
+        }
+
+        async function getMetaImage() {
+            if (!currentProductId) {
+                alert('Please get products first');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/products/${currentProductId}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const metaImage = data.data.metaImage;
+                    document.getElementById('metaImageResult').innerHTML = 
+                        `<div class="success">✅ Meta image: ${metaImage ? JSON.stringify(metaImage, null, 2) : 'No meta image'}</div>`;
+                } else {
+                    throw new Error(data.message || 'Failed to get meta image');
+                }
+            } catch (error) {
+                document.getElementById('metaImageResult').innerHTML = 
+                    `<div class="error">❌ Failed to get meta image: ${error.message}</div>`;
+            }
+        }
+
+        async function deleteMetaImage() {
+            if (!token || !currentProductId) {
+                alert('Please login and get products first');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/admin/products/${currentProductId}/meta-image`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    document.getElementById('metaImageResult').innerHTML = 
+                        `<div class="success">✅ Meta image deleted!</div>`;
+                } else {
+                    const data = await response.json();
+                    throw new Error(data.message || 'Delete failed');
+                }
+            } catch (error) {
+                document.getElementById('metaImageResult').innerHTML = 
+                    `<div class="error">❌ Delete failed: ${error.message}</div>`;
+            }
+        }
+
+        async function checkDatabase() {
+            // This would require a special endpoint to check database state
+            document.getElementById('databaseResult').innerHTML = 
+                `<div>Database check would require special admin endpoint. Check server logs and database directly.</div>`;
+        }
+    </script>
+</body>
+</html>

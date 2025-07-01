@@ -21,6 +21,10 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IUserRoleService, UserRoleService>();
         services.AddScoped<ICategoryHierarchyService, CategoryHierarchyService>();
 
+        // Reports services
+        services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IExportService, ExportService>();
+
         // Реєстрація AutoMapper
         services.AddAutoMapper(Assembly.GetExecutingAssembly());
 

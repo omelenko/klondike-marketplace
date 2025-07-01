@@ -1,10 +1,9 @@
 import api from '@/services/api';
-import { getRoleValue, getRoleKey } from './roles';
 
 export const usersService = {
   async getUsers(params = {}) {
     try {
-      console.log('Requesting users with params:', params);
+      console.log('🔍 Requesting users with params:', params);
 
       // Log the full URL being requested
       const url = '/api/admin/users';
@@ -22,48 +21,49 @@ export const usersService = {
         fixedParams.pageSize = params.pageSize;
       }
 
-      // Не додаємо параметр пошуку, оскільки він викликає помилку на сервері
-      // Пошук буде виконано на клієнті
+      // Додаємо параметр пошуку
+      if (params.search !== undefined && params.search !== null && params.search !== '') {
+        fixedParams.search = params.search;
+        console.log(`Adding search parameter: ${fixedParams.search}`);
+      }
 
       // Додаємо параметр ролі, якщо він є, з правильним перетворенням
       if (params.role !== undefined && params.role !== null && params.role !== '') {
-        // Використовуємо функцію з модуля ролей для отримання числового значення
-        const roleValue = getRoleValue(params.role);
+        // Імпортуємо функцію для перетворення ролі
+        const { getRoleForBackend } = await import('./roles.js');
 
-        if (roleValue !== -1) {
-          fixedParams.role = roleValue;
-          console.log(`Converting role ${params.role} to numeric value ${fixedParams.role}`);
+        const backendRole = getRoleForBackend(params.role);
+        if (backendRole && backendRole !== 'unknown') {
+          fixedParams.role = backendRole;
+          console.log(`Converting role ${params.role} to backend enum ${fixedParams.role}`);
         } else {
           console.log(`Invalid role: ${params.role}, not adding to params`);
         }
       }
 
-      // Не використовуємо параметри сортування за роллю, оскільки це викликає помилку
-      // Сортування буде виконано на клієнті
 
-      // Log the token for debugging (masked for security)
-      const token = localStorage.getItem('token');
-      console.log('Auth token present:', !!token);
-
-      console.log('Final request params:', fixedParams);
 
       const response = await api.get(url, { params: fixedParams });
-
-      // Log the raw response for debugging
-      console.log('Raw API response status:', response.status);
 
       // Check for ApiResponse<T> format
       if (response.data && response.data.success && response.data.data) {
         const responseData = response.data.data;
 
-        console.log('Users data received (ApiResponse format):', {
-          count: responseData.items?.length || 0,
-          totalItems: responseData.totalItems || responseData.total,
-          currentPage: responseData.currentPage || responseData.page
-        });
+        // Дані отримано успішно
+
+        // Обробляємо користувачів для правильного відображення ролей
+        const users = responseData.items || responseData.data || [];
+        const processedUsers = users.map(user => ({
+          ...user,
+          originalRole: user.role,
+          // Роль вже приходить у правильному форматі з бекенду
+        }));
+
+        // Сортуємо користувачів за роллю (за замовчуванням)
+        await sortUsersByRole(processedUsers);
 
         return {
-          users: responseData.items || responseData.data,
+          data: processedUsers,
           pagination: {
             total: responseData.totalItems || responseData.total,
             page: responseData.currentPage || responseData.page,
@@ -77,13 +77,26 @@ export const usersService = {
         const responseData = response.data.data;
 
         console.log('Users data received (direct format):', {
-          count: responseData.items?.length || 0,
+          count: (responseData.items || responseData.data)?.length || 0,
           totalItems: responseData.totalItems || responseData.total,
-          currentPage: responseData.currentPage || responseData.page
+          currentPage: responseData.currentPage || responseData.page,
+          rawResponseData: responseData
         });
 
+        // Обробляємо користувачів для правильного відображення ролей
+        const users = responseData.items || [];
+        const processedUsers = users.map(user => ({
+          ...user,
+          originalRole: user.role,
+          // Роль вже приходить у правильному форматі з бекенду
+        }));
+
+        // Сортуємо користувачів за роллю (за замовчуванням)
+        console.log('🔄 Sorting users by role');
+        await sortUsersByRole(processedUsers);
+
         return {
-          users: responseData.items || [],
+          data: processedUsers,
           pagination: {
             total: responseData.totalItems || responseData.total || 0,
             page: responseData.currentPage || responseData.page || 1,
@@ -96,6 +109,12 @@ export const usersService = {
       console.error('Invalid response format:', response.data);
       throw new Error('Invalid response format from server');
     } catch (error) {
+      // Ігноруємо скасовані запити
+      if (error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
+        console.log('🚫 Users request was canceled');
+        throw error; // Передаємо далі, щоб useAdminSearch міг обробити
+      }
+
       console.error('Error fetching users:', error);
 
       // Enhanced error logging
@@ -153,17 +172,20 @@ export const usersService = {
       // Перетворюємо роль у правильний формат для API
       const formattedData = { ...userData };
 
-      // Перетворюємо роль на числове значення для API
+      // Перетворюємо роль у числове значення enum для бекенду
       if (formattedData.role !== undefined && formattedData.role !== null) {
+        const { getRoleValue, ROLE_KEYS } = await import('./roles.js');
         const roleValue = getRoleValue(formattedData.role);
 
         if (roleValue !== -1) {
           formattedData.role = roleValue;
-          console.log(`Converting role ${userData.role} to numeric value ${formattedData.role}`);
+          console.log(`Converting role ${userData.role} to backend enum value ${formattedData.role}`);
         } else {
           console.log(`Invalid role: ${userData.role}, using default role`);
-          formattedData.role = 0; // Default to Buyer
+          formattedData.role = 0; // Default to Buyer (0)
         }
+      } else {
+        formattedData.role = 0; // Default role if not specified (Buyer = 0)
       }
 
       console.log('Sending formatted data to API for new user:', formattedData);
@@ -186,15 +208,17 @@ export const usersService = {
       // Перетворюємо роль у правильний формат для API
       const formattedData = { ...userData };
 
-      // Перетворюємо роль на числове значення для API
+      // Перетворюємо роль у числове значення enum для бекенду
       if (formattedData.role !== undefined && formattedData.role !== null) {
+        const { getRoleValue } = await import('./roles.js');
         const roleValue = getRoleValue(formattedData.role);
 
         if (roleValue !== -1) {
           formattedData.role = roleValue;
-          console.log(`Converting role ${userData.role} to numeric value ${formattedData.role}`);
+          console.log(`Converting role ${userData.role} to backend enum value ${formattedData.role}`);
         } else {
           console.log(`Invalid role: ${userData.role}, not changing role`);
+          delete formattedData.role; // Видаляємо невалідну роль
         }
       }
 
@@ -233,13 +257,14 @@ export const usersService = {
       // Перетворюємо роль у правильний формат для API
       let formattedRole = role;
 
-      // Перетворюємо роль на числове значення для API
+      // Перетворюємо роль у формат бекенду (рядкове значення enum)
       if (role !== undefined && role !== null) {
-        const roleValue = getRoleValue(role);
+        const { getRoleForBackend } = await import('./roles.js');
+        const backendRole = getRoleForBackend(role);
 
-        if (roleValue !== -1) {
-          formattedRole = roleValue;
-          console.log(`Converting role ${role} to numeric value ${formattedRole}`);
+        if (backendRole && backendRole !== 'unknown') {
+          formattedRole = backendRole;
+          console.log(`Converting role ${role} to backend enum ${formattedRole}`);
         } else {
           console.log(`Invalid role: ${role}, not changing role`);
         }
@@ -422,4 +447,17 @@ export const usersService = {
       };
     }
   }
+};
+
+/**
+ * Сортує користувачів за роллю (за замовчуванням)
+ * @param {Array} users - масив користувачів
+ */
+const sortUsersByRole = async (users) => {
+  const { compareRoles } = await import('./roles.js');
+
+  users.sort((a, b) => {
+    // Сортування за роллю (Admin -> Moderator -> SellerOwner -> Seller -> Buyer)
+    return compareRoles(a.role, b.role);
+  });
 };

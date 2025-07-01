@@ -22,7 +22,7 @@ class AddressConfiguration : IEntityTypeConfiguration<Address>
         builder.HasOne(a => a.User)
             .WithMany()
             .HasForeignKey(a => a.UserId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.OwnsOne(c => c.AddressVO, a =>
         {

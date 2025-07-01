@@ -20,6 +20,8 @@ public class OrderResponse
     public string? ShippingAddressLine { get; set; }
     public string? ShippingCity { get; set; }
     public string? ShippingCountry { get; set; }
+    public string? Notes { get; set; }
+    public string? PostalCode { get; set; }
     public DateTime CreatedAt { get; set; }
 
     // Payment information

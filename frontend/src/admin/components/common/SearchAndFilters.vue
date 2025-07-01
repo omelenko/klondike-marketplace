@@ -1,65 +1,66 @@
 <template>
-  <div class="search-and-filters">
-    <!-- Search Bar -->
-    <div class="card mb-4">
-      <div class="card-content">
-        <div class="columns is-multiline">
+  <div class="admin-search-and-filters">
+    <!-- Search and Filters Panel -->
+    <div class="admin-filters-panel">
+      <div class="admin-filters-content">
+        <div class="admin-filters-row">
           <!-- Search Input -->
-          <div class="column" :class="searchColumnClass">
-            <div class="field">
-              <label class="label">{{ searchLabel }}</label>
-              <div class="control has-icons-left">
-                <input
-                  class="input"
-                  type="text"
-                  :placeholder="searchPlaceholder"
-                  v-model="localFilters.search"
-                  @input="handleSearchInput"
-                />
-                <span class="icon is-small is-left">
-                  <i class="fas fa-search"></i>
-                </span>
+          <div class="admin-filter-group" :class="searchColumnClass">
+            <label class="admin-filter-label">{{ searchLabel }}</label>
+            <div class="admin-search-wrapper">
+              <input
+                class="admin-search-input"
+                type="text"
+                :placeholder="searchPlaceholder"
+                v-model="localFilters.search"
+                @input="handleSearchInput"
+              />
+              <div class="admin-search-icon">
+                <i class="fas fa-search"></i>
               </div>
             </div>
           </div>
 
           <!-- Dynamic Filter Fields -->
-          <div 
-            v-for="filter in filterFields" 
+          <div
+            v-for="filter in filterFields"
             :key="filter.key"
-            class="column" 
-            :class="filter.columnClass || 'is-3'"
+            class="admin-filter-group"
+            :class="filter.columnClass || 'admin-filter-group-default'"
           >
-            <div class="field">
-              <label class="label">{{ filter.label }}</label>
-              <div class="control">
-                <!-- Select Filter -->
-                <div v-if="filter.type === 'select'" class="select is-fullwidth">
-                  <select
-                    v-model="localFilters[filter.key]"
-                    @change="handleFilterChange(filter.key, localFilters[filter.key])"
+            <label class="admin-filter-label">{{ filter.label }}</label>
+            <div class="admin-filter-control">
+              <!-- Select Filter -->
+              <div v-if="filter.type === 'select'" class="admin-select-wrapper">
+                <select
+                  class="admin-select"
+                  v-model="localFilters[filter.key]"
+                  @change="handleFilterChange(filter.key, localFilters[filter.key])"
+                >
+                  <!-- Add "All" option if specified -->
+                  <option
+                    v-if="filter.allOption"
+                    value=""
                   >
-                    <!-- Add "All" option if specified -->
-                    <option
-                      v-if="filter.allOption"
-                      value=""
-                    >
-                      {{ filter.allOption }}
-                    </option>
-                    <option
-                      v-for="option in filter.options"
+                    {{ filter.allOption }}
+                  </option>
+                  <option
+                    v-for="option in filter.options"
                       :key="option.value"
                       :value="option.value"
                     >
                       {{ option.label }}
                     </option>
                   </select>
+                  <div class="admin-select-arrow">
+                    <i class="fas fa-chevron-down"></i>
+                  </div>
                 </div>
 
                 <!-- Text Input Filter -->
                 <input
                   v-else-if="filter.type === 'text'"
-                  class="input"
+                  class="admin-input"
                   type="text"
                   :placeholder="filter.placeholder"
                   v-model="localFilters[filter.key]"
@@ -69,7 +70,7 @@
                 <!-- Date Input Filter -->
                 <input
                   v-else-if="filter.type === 'date'"
-                  class="input"
+                  class="admin-input"
                   type="date"
                   v-model="localFilters[filter.key]"
                   @change="handleFilterChange(filter.key, localFilters[filter.key])"
@@ -78,7 +79,7 @@
                 <!-- Number Input Filter -->
                 <input
                   v-else-if="filter.type === 'number'"
-                  class="input"
+                  class="admin-input"
                   type="number"
                   :placeholder="filter.placeholder"
                   v-model="localFilters[filter.key]"
@@ -89,44 +90,42 @@
           </div>
 
           <!-- Reset Button -->
-          <div class="column is-2" v-if="showResetButton">
-            <div class="field" style="margin-top: 1.9rem;">
-              <div class="buttons is-right">
-                <button
-                  class="button is-light"
-                  @click="resetFilters"
-                  :class="{ 'is-loading': loading }"
-                >
-                  {{ resetButtonText }}
-                </button>
-              </div>
-            </div>
+          <div class="admin-filter-group admin-filter-actions" v-if="showResetButton">
+            <button
+              class="admin-btn admin-btn-secondary"
+              @click="resetFilters"
+              :class="{ 'admin-btn-loading': loading }"
+            >
+              <i class="fas fa-undo"></i>
+              {{ resetButtonText }}
+            </button>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Filter Status Bar -->
-    <div class="level mb-4" v-if="showStatusBar && (totalItems > 0 || hasActiveFilters)">
-      <div class="level-left">
-        <div class="level-item">
-          <p>
-            <strong>{{ totalItems }}</strong> {{ itemName }} found
-            <span v-if="hasActiveFilters">
-              with filters:
-              <span 
-                v-for="(value, key) in activeFilters" 
-                :key="key"
-                class="tag is-info is-light mr-1"
-              >
-                {{ getFilterDisplayName(key) }}: {{ getFilterDisplayValue(key, value) }}
-              </span>
+    <div class="admin-status-bar" v-if="showStatusBar && (totalItems > 0 || hasActiveFilters)">
+      <div class="admin-status-content">
+        <div class="admin-status-info">
+          <span class="admin-status-count">{{ totalItems }}</span>
+          <span class="admin-status-text">{{ itemName }} found</span>
+          <div v-if="hasActiveFilters" class="admin-active-filters">
+            <span class="admin-filters-label">with filters:</span>
+            <span
+              v-for="(value, key) in activeFilters"
+              :key="key"
+              class="admin-filter-tag"
+            >
+              {{ getFilterDisplayName(key) }}: {{ getFilterDisplayValue(key, value) }}
+              <button class="admin-filter-tag-remove" @click="removeFilter(key)">
+                <i class="fas fa-times"></i>
+              </button>
             </span>
-          </p>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 </template>
 
 <script setup>
@@ -134,6 +133,10 @@ import { ref, computed, watch } from 'vue';
 
 // Props
 const props = defineProps({
+  search: {
+    type: String,
+    default: ''
+  },
   filters: {
     type: Object,
     required: true
@@ -184,11 +187,18 @@ const props = defineProps({
 const emit = defineEmits([
   'search-changed',
   'filter-changed',
-  'reset-filters'
+  'reset-filters',
+  'clear-filters',
+  'apply-filters',
+  'update:search',
+  'update:filters'
 ]);
 
 // Local reactive copy of filters
-const localFilters = ref({ ...props.filters });
+const localFilters = ref({
+  search: props.search || '',
+  ...props.filters
+});
 
 // Computed properties
 const hasActiveFilters = computed(() => {
@@ -223,6 +233,16 @@ const resetFilters = () => {
 
   // Emit reset event to parent
   emit('reset-filters');
+  emit('clear-filters');
+};
+
+const applyFilters = () => {
+  emit('apply-filters');
+};
+
+const removeFilter = (key) => {
+  localFilters.value[key] = '';
+  emit('filter-changed', key, '');
 };
 
 const getFilterDisplayName = (key) => {
@@ -245,14 +265,25 @@ const getFilterDisplayValue = (key, value) => {
 
 // Watch for external filter changes and sync immediately
 watch(() => props.filters, (newFilters) => {
-  localFilters.value = { ...newFilters };
+  localFilters.value = {
+    search: props.search || '',
+    ...newFilters
+  };
 }, { deep: true, immediate: true });
+
+// Watch for external search changes
+watch(() => props.search, (newSearch) => {
+  if (localFilters.value.search !== newSearch) {
+    localFilters.value.search = newSearch || '';
+  }
+}, { immediate: true });
 
 // Watch for local filter changes and emit them
 watch(localFilters, (newLocalFilters) => {
   // Sync search changes
-  if (newLocalFilters.search !== props.filters.search) {
+  if (newLocalFilters.search !== props.search) {
     emit('search-changed', newLocalFilters.search);
+    emit('update:search', newLocalFilters.search);
   }
 
   // Sync other filter changes
@@ -261,6 +292,9 @@ watch(localFilters, (newLocalFilters) => {
       emit('filter-changed', key, newLocalFilters[key]);
     }
   });
+
+  // Emit update:filters for v-model
+  emit('update:filters', newLocalFilters);
 }, { deep: true });
 </script>
 

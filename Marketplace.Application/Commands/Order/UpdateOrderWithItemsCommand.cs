@@ -9,8 +9,8 @@ public class UpdateOrderWithItemsCommand : IRequest<UpdateOrderResponse>
     public OrderStatus? Status { get; set; }
     public PaymentStatus? PaymentStatus { get; set; }
     public string? ShippingAddress { get; set; }
-    public string? TrackingNumber { get; set; }
-    public string? ShippingMethod { get; set; }
+    public string? PostalCode { get; set; }
+    public Guid? ShippingMethodId { get; set; }
     public string? Notes { get; set; }
     public List<UpdateOrderItemDto>? Items { get; set; }
 }

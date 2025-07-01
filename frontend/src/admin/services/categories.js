@@ -25,8 +25,11 @@ export const categoriesService = {
   },
 
   async getCategories(params = {}) {
+    // Extract signal from params
+    const { signal, ...apiParams } = params;
+
     // If no specific filters and cache is valid, use cached data
-    const hasFilters = Object.keys(params).length > 0;
+    const hasFilters = Object.keys(apiParams).length > 0;
     if (!hasFilters && isCacheValid('categories') && cache.categories) {
       return cache.categories;
     }
@@ -34,9 +37,16 @@ export const categoriesService = {
     try {
       // First try the admin endpoint (which doesn't exist, so skip to public)
       try {
-        console.log('Fetching categories with params:', params);
+        console.log('Fetching categories with params:', apiParams);
+
+        // Support for AbortSignal
+        const config = { params: apiParams };
+        if (signal) {
+          config.signal = signal;
+        }
+
         // Skip admin endpoint for now and use public endpoint directly
-        const response = await apiService.get('/api/categories/all', { params });
+        const response = await apiService.get('/api/categories/all', config);
         console.log('Categories API response:', response.data);
 
         // Handle paginated response from backend
@@ -208,7 +218,15 @@ export const categoriesService = {
 
   async createCategory(categoryData) {
     try {
-      const response = await apiService.post('/api/admin/categories', categoryData);
+      // Clean up empty string values
+      const cleanData = { ...categoryData };
+      if (cleanData.image === '') cleanData.image = null;
+      if (cleanData.metaImage === '') cleanData.metaImage = null;
+      if (cleanData.description === '') cleanData.description = null;
+      if (cleanData.metaTitle === '') cleanData.metaTitle = null;
+      if (cleanData.metaDescription === '') cleanData.metaDescription = null;
+
+      const response = await apiService.post('/api/admin/categories', cleanData);
 
       // Invalidate cache
       cache.categories = null;
@@ -225,7 +243,15 @@ export const categoriesService = {
 
   async updateCategory(id, categoryData) {
     try {
-      const response = await apiService.put(`/api/admin/categories/${id}`, categoryData);
+      // Clean up empty string values
+      const cleanData = { ...categoryData };
+      if (cleanData.image === '') cleanData.image = null;
+      if (cleanData.metaImage === '') cleanData.metaImage = null;
+      if (cleanData.description === '') cleanData.description = null;
+      if (cleanData.metaTitle === '') cleanData.metaTitle = null;
+      if (cleanData.metaDescription === '') cleanData.metaDescription = null;
+
+      const response = await apiService.put(`/api/admin/categories/${id}`, cleanData);
 
       // Invalidate cache
       cache.categories = null;

@@ -95,6 +95,9 @@ internal class Program
 
         builder.Services.AddApplication();
 
+        // Register Reports Services
+        builder.Services.AddScoped<Marketplace.Application.Services.MockReportsService>();
+
         // Реєстрація валідаторів презентаційного рівня
         builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 

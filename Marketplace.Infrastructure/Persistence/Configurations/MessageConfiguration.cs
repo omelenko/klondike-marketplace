@@ -30,7 +30,7 @@ namespace Marketplace.Infrastructure.Persistence.Configurations
             builder.HasOne(m => m.Sender)
                 .WithMany()  // Немає колекції у User
                 .HasForeignKey(m => m.SenderId)
-                .OnDelete(DeleteBehavior.Restrict);  // Забороняємо видаляти користувача, якщо є пов'язані повідомлення
+                .OnDelete(DeleteBehavior.Cascade);  // Видаляємо повідомлення при видаленні користувача
 
             // Визначаємо максимальну довжину для тексту повідомлення
             builder.Property(m => m.MessageText)

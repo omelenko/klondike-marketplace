@@ -25,7 +25,10 @@ public class OrderItemMappingProfile : Profile
             .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
             .ForMember(dest => dest.Quantity, opt => opt.MapFrom(src => src.Quantity))
             .ForMember(dest => dest.PriceAmount, opt => opt.MapFrom(src => src.Price.Amount))
-            .ForMember(dest => dest.PriceCurrency, opt => opt.MapFrom(src => src.Price.Currency));
+            .ForMember(dest => dest.PriceCurrency, opt => opt.MapFrom(src => src.Price.Currency))
+            .ForMember(dest => dest.ProductName, opt => opt.MapFrom(src => src.Product != null ? src.Product.Name : null))
+            .ForMember(dest => dest.ProductImage, opt => opt.Ignore())
+            .ForMember(dest => dest.ProductSlug, opt => opt.MapFrom(src => src.Product != null ? src.Product.Slug : null));
 
         // Мапінг для оновлення OrderItem (UpdateOrderItemCommand -> OrderItem)
         //CreateMap<UpdateOrderItemCommand, OrderItem>()

@@ -54,7 +54,8 @@ public class GetProductsByCompanyQueryHandler :
             descending: request.Descending,
             page: request.Page ?? 1,
             pageSize: request.PageSize ?? 15,
-            cancellationToken: cancellationToken
+            cancellationToken: cancellationToken,
+            includes: p => p.Category
             );
 
         // Створюємо пагіновану відповідь

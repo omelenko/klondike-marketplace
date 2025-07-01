@@ -1,10 +1,13 @@
 <template>
-  <div class="company-list">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Companies</h1>
-        </div>
+  <div class="admin-companies">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title">
+          <i class="fas fa-building admin-page-icon"></i>
+          Companies
+        </h1>
+        <p class="admin-page-subtitle">Manage and monitor company profiles</p>
       </div>
     </div>
 
@@ -24,109 +27,108 @@
     />
 
     <!-- Loading -->
-    <div class="has-text-centered py-6" v-if="loading && isFirstLoad">
-      <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-2x"></i>
-      </span>
-      <p class="mt-2">Loading companies...</p>
+    <div v-if="loading && isFirstLoad" class="admin-loading-state">
+      <div class="admin-spinner">
+        <i class="fas fa-spinner fa-pulse"></i>
+      </div>
+      <p class="admin-loading-text">Loading companies...</p>
     </div>
 
     <!-- Error -->
-    <div class="notification is-danger" v-else-if="error">
-      <button class="delete" @click="error = null"></button>
+    <div v-else-if="error" class="admin-alert admin-alert-danger">
+      <button class="admin-alert-close" @click="error = null">
+        <i class="fas fa-times"></i>
+      </button>
       {{ error }}
     </div>
 
     <!-- No Data -->
-    <div class="has-text-centered py-6" v-else-if="!loading && !items.length">
-      <span class="icon is-large">
-        <i class="fas fa-building fa-2x"></i>
-      </span>
-      <p class="mt-2">No companies found</p>
-      <p class="mt-2">Try adjusting your search criteria or filters</p>
+    <div v-else-if="!loading && !items.length" class="admin-empty-state">
+      <div class="admin-empty-icon">
+        <i class="fas fa-building"></i>
+      </div>
+      <h3 class="admin-empty-title">No companies found</h3>
+      <p class="admin-empty-text">Try adjusting your search criteria or filters</p>
     </div>
 
     <!-- Companies Table -->
-    <div class="card" v-else>
-      <div class="card-content">
-        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
-          <table class="table is-fullwidth is-hoverable">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Contact</th>
-                <th>Location</th>
-                <th>Featured</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="company in items" :key="company.id">
-                <td>
-                  <div class="media">
-                    <div class="media-left" v-if="company.imageUrl">
-                      <figure class="image is-48x48">
-                        <img :src="company.imageUrl" :alt="company.name" class="is-rounded">
-                      </figure>
-                    </div>
-                    <div class="media-content">
-                      <p class="title is-6">{{ company.name }}</p>
-                      <p class="subtitle is-7">{{ company.slug }}</p>
-                    </div>
+    <div v-else class="admin-company-table">
+      <div class="admin-table-container" :class="{ 'admin-table-loading': loading && !isFirstLoad }">
+        <table class="admin-table">
+          <thead class="admin-table-header">
+            <tr>
+              <th class="admin-table-th">Name</th>
+              <th class="admin-table-th">Contact</th>
+              <th class="admin-table-th">Location</th>
+              <th class="admin-table-th">Featured</th>
+              <th class="admin-table-th">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="admin-table-body">
+            <tr v-for="company in items" :key="company.id" class="admin-table-row">
+              <td class="admin-table-td">
+                <div class="admin-company-info">
+                  <img
+                    v-if="company.imageUrl"
+                    :src="company.imageUrl"
+                    :alt="company.name"
+                    class="admin-company-logo">
+                  <div class="admin-company-details">
+                    <h4 class="admin-company-name">{{ company.name }}</h4>
+                    <p class="admin-company-slug">{{ company.slug }}</p>
                   </div>
-                </td>
-                <td>
-                  <p>{{ company.contactEmail }}</p>
-                  <p class="has-text-grey is-size-7">{{ company.contactPhone }}</p>
-                </td>
-                <td>
-                  <p>{{ company.addressCity }}, {{ company.addressRegion }}</p>
-                  <p class="has-text-grey is-size-7">{{ company.addressStreet }}</p>
-                </td>
-                <td>
-                  <span v-if="company.isFeatured" class="tag is-info">Featured</span>
-                  <span v-else class="tag">Regular</span>
-                </td>
-                <td>
-                  <div class="buttons">
-                    <router-link
-                      :to="{ name: 'AdminCompanyDetail', params: { id: company.id } }"
-                      class="button is-small is-info">
-                      <span class="icon">
-                        <i class="fas fa-eye"></i>
-                      </span>
-                      <span>View</span>
-                    </router-link>
-                    <router-link
-                      :to="{ name: 'AdminCompanyEdit', params: { id: company.id } }"
-                      class="button is-small is-warning">
-                      <span class="icon">
-                        <i class="fas fa-edit"></i>
-                      </span>
-                      <span>Edit</span>
-                    </router-link>
-                    <button
-                      class="button is-small is-danger"
-                      @click="deleteCompany(company.id)"
-                      :disabled="actionLoading">
-                      <span class="icon">
-                        <i class="fas fa-trash"></i>
-                      </span>
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                </div>
+              </td>
+              <td class="admin-table-td">
+                <div class="admin-company-contact">
+                  <p class="admin-contact-email">{{ company.contactEmail }}</p>
+                  <p class="admin-contact-phone">{{ company.contactPhone }}</p>
+                </div>
+              </td>
+              <td class="admin-table-td">
+                <div class="admin-company-location">
+                  <p class="admin-location-city">{{ company.addressCity }}, {{ company.addressRegion }}</p>
+                  <p class="admin-location-street">{{ company.addressStreet }}</p>
+                </div>
+              </td>
+              <td class="admin-table-td">
+                <span v-if="company.isFeatured" class="admin-badge admin-badge-primary">Featured</span>
+                <span v-else class="admin-badge admin-badge-secondary">Regular</span>
+              </td>
+              <td class="admin-table-td">
+                <div class="admin-table-actions">
+                  <router-link
+                    :to="{ name: 'AdminCompanyDetail', params: { id: company.id } }"
+                    class="admin-btn admin-btn-secondary admin-btn-sm">
+                    <i class="fas fa-eye"></i>
+                    <span>View</span>
+                  </router-link>
+                  <router-link
+                    :to="{ name: 'AdminCompanyEdit', params: { id: company.id } }"
+                    class="admin-btn admin-btn-warning admin-btn-sm">
+                    <i class="fas fa-edit"></i>
+                    <span>Edit</span>
+                  </router-link>
+                  <button
+                    class="admin-btn admin-btn-danger admin-btn-sm"
+                    @click="deleteCompany(company.id)"
+                    :disabled="actionLoading">
+                    <i class="fas fa-trash"></i>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
-          <!-- Loading overlay -->
-          <div v-if="loading && !isFirstLoad" class="table-loading-overlay">
-            <div class="loading-spinner">
-              <i class="fas fa-spinner fa-pulse"></i>
-            </div>
+        <!-- Loading overlay -->
+        <div v-if="loading && !isFirstLoad" class="table-loading-overlay">
+          <div class="loading-spinner">
+            <i class="fas fa-spinner fa-pulse"></i>
           </div>
         </div>
+      </div>
 
         <!-- Pagination -->
         <Pagination
@@ -137,7 +139,6 @@
         />
       </div>
     </div>
-  </div>
 </template>
 
 <script setup>
@@ -157,8 +158,8 @@ const filterFields = [
     label: 'Featured',
     type: 'select',
     columnClass: 'is-3',
-    allOption: 'All Companies',
     options: [
+      { value: 'all', label: 'All Companies' },
       { value: 'true', label: 'Featured Only' },
       { value: 'false', label: 'Regular Only' }
     ]
@@ -201,7 +202,7 @@ const {
 } = useAdminSearch({
   fetchFunction: companiesService.getCompanies,
   defaultFilters: {
-    featured: '',
+    featured: 'all',
     sortBy: 'ApprovedAt',
     sortOrder: 'desc'
   },
@@ -228,17 +229,11 @@ const handleFilterChange = (filterKey, filterValue) => {
 };
 
 const handleResetFilters = () => {
-  Object.keys(filters).forEach(key => {
-    if (key === 'search') {
-      filters[key] = '';
-    } else if (key === 'sortBy') {
-      filters[key] = 'ApprovedAt';
-    } else if (key === 'sortOrder') {
-      filters[key] = 'desc';
-    } else {
-      filters[key] = '';
-    }
-  });
+  // Повертаємо фільтри до значень за замовчуванням
+  filters.search = '';
+  filters.featured = 'all';
+  filters.sortBy = 'ApprovedAt';
+  filters.sortOrder = 'desc';
 };
 
 // Company actions
@@ -267,58 +262,124 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.company-list {
-  padding: 1.5rem;
+@import '@/assets/css/admin/core/variables.css';
+
+.admin-companies {
+  padding: var(--admin-space-2xl);
+  background: var(--admin-bg-primary);
+  min-height: 100vh;
 }
 
-.title {
-  margin-bottom: 1.5rem;
+
+
+.admin-company-table {
+  background: var(--admin-white);
+  border-radius: var(--admin-radius-lg);
+  border: 1px solid var(--admin-border-light);
+  overflow: hidden;
+  box-shadow: var(--admin-shadow-sm);
 }
 
-.table-container {
+.admin-table-container {
   overflow-x: auto;
   position: relative;
 }
 
-.table-container.is-loading {
+.admin-table-container.admin-table-loading {
   opacity: 0.7;
   transition: opacity 0.3s;
 }
 
-.table-loading-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+.admin-company-info {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background-color: rgba(255, 255, 255, 0.5);
-  z-index: 10;
+  gap: var(--admin-space-md);
 }
 
-.loading-spinner {
-  font-size: 2rem;
-  color: #ff7700;
+.admin-company-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--admin-radius-lg);
+  object-fit: cover;
+  border: 2px solid var(--admin-border-light);
+  flex-shrink: 0;
 }
 
-.buttons {
+.admin-company-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-company-name {
+  font-size: var(--admin-text-base);
+  font-weight: var(--admin-font-semibold);
+  color: var(--admin-gray-900);
+  margin: 0 0 var(--admin-space-xs) 0;
+}
+
+.admin-company-slug {
+  font-size: var(--admin-text-sm);
+  color: var(--admin-gray-500);
+  margin: 0;
+}
+
+.admin-company-contact {
   display: flex;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: var(--admin-space-xs);
 }
 
-.py-6 {
-  padding-top: 3rem;
-  padding-bottom: 3rem;
+.admin-contact-email {
+  font-size: var(--admin-text-sm);
+  color: var(--admin-gray-900);
+  margin: 0;
 }
 
-.mt-2 {
-  margin-top: 0.5rem;
+.admin-contact-phone {
+  font-size: var(--admin-text-xs);
+  color: var(--admin-gray-500);
+  margin: 0;
 }
 
-.ml-1 {
-  margin-left: 0.25rem;
+.admin-company-location {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-xs);
+}
+
+.admin-location-city {
+  font-size: var(--admin-text-sm);
+  color: var(--admin-gray-900);
+  margin: 0;
+}
+
+.admin-location-street {
+  font-size: var(--admin-text-xs);
+  color: var(--admin-gray-500);
+  margin: 0;
+}
+
+.admin-table-actions {
+  display: flex;
+  gap: var(--admin-space-xs);
+  justify-content: flex-start;
+}
+
+@media (max-width: 768px) {
+  .admin-table-actions {
+    flex-direction: column;
+  }
+
+  .admin-company-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--admin-space-sm);
+  }
+
+  .admin-company-logo {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 .button.is-primary {

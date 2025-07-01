@@ -9,4 +9,4 @@ public record GetAdminUsersQuery(
     string? OrderBy = null,
     bool Descending = false,
     int? Page = null,
-    int? PageSize = null) : PaginatedQuery<UserResponse>(null, OrderBy, Descending, Page, PageSize);
+    int? PageSize = null) : PaginatedQuery<UserDto>(null, OrderBy, Descending, Page, PageSize);

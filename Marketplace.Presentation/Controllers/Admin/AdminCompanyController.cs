@@ -4,6 +4,8 @@ using Marketplace.Application.Commands.File;
 using Marketplace.Application.Commands.Meta;
 using Marketplace.Application.Queries.Company;
 using Marketplace.Application.Queries.CompanySchedule;
+using Marketplace.Application.Queries.CompanyUser;
+using Marketplace.Application.Queries.Product;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
 using MediatR;
@@ -305,5 +307,51 @@ public class AdminCompanyController : BasicApiController
         return Ok(ApiResponse<object>.SuccessWithData(
             new { rejectedCount = result },
             $"Успішно відхилено {result} компаній."));
+    }
+
+    [HttpGet("{id}/users")]
+    public async Task<IActionResult> GetCompanyUsers(
+        [FromRoute] Guid id,
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetCompanyUsersByCompanyIdQuery(
+            id,
+            filter,
+            orderBy,
+            descending,
+            page,
+            pageSize);
+
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(ApiResponse<PaginatedResponse<CompanyUserResponse>>.SuccessWithData(response));
+    }
+
+    [HttpGet("{id}/products")]
+    public async Task<IActionResult> GetCompanyProducts(
+        [FromRoute] Guid id,
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetProductsByCompanyQuery(
+            id,
+            filter,
+            orderBy,
+            descending,
+            page,
+            pageSize);
+
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(ApiResponse<PaginatedResponse<ProductResponse>>.SuccessWithData(response));
     }
 }

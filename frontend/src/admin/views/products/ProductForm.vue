@@ -207,69 +207,36 @@
                 <p class="card-header-title">Product Images</p>
               </div>
               <div class="card-content">
-                <div class="file is-boxed is-centered mb-4">
-                  <label class="file-label">
-                    <input 
-                      class="file-input" 
-                      type="file" 
-                      accept="image/*" 
-                      multiple
-                      @change="handleImageUpload">
-                    <span class="file-cta">
-                      <span class="file-icon">
-                        <i class="fas fa-upload"></i>
-                      </span>
-                      <span class="file-label">
-                        Choose images to upload
-                      </span>
-                    </span>
-                  </label>
-                </div>
+                <ProductImagesManager
+                  ref="productImagesManager"
+                  :product-id="isEditMode ? productId : null"
+                  :images="product.images || []"
+                  :is-create="!isEditMode"
+                  @images-updated="handleImagesUpdated"
+                  @main-image-changed="handleMainImageChanged"
+                  @image-uploaded="handleImageUploaded"
+                  @image-deleted="handleImageDeleted"
+                  @pending-images-changed="handlePendingImagesChanged"
+                />
+              </div>
+            </div>
 
-                <div v-if="uploadingImages" class="has-text-centered mb-4">
-                  <span class="icon is-large">
-                    <i class="fas fa-spinner fa-pulse fa-2x"></i>
-                  </span>
-                  <p class="mt-2">Uploading images...</p>
-                </div>
-
-                <div v-if="product.images && product.images.length > 0" class="product-images">
-                  <div 
-                    v-for="(image, index) in product.images" 
-                    :key="index" 
-                    class="product-image-item">
-                    <div class="image-container">
-                      <img :src="image.url" alt="Product image">
-                      <div class="image-actions">
-                        <button 
-                          type="button"
-                          class="button is-small is-primary" 
-                          :class="{ 'is-outlined': !image.isMain }"
-                          @click="setMainImage(index)"
-                          title="Set as main image">
-                          <span class="icon is-small">
-                            <i class="fas fa-star"></i>
-                          </span>
-                        </button>
-                        <button 
-                          type="button"
-                          class="button is-small is-danger" 
-                          @click="removeImage(index)"
-                          title="Remove image">
-                          <span class="icon is-small">
-                            <i class="fas fa-trash"></i>
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                    <div class="image-info">
-                      <span v-if="image.isMain" class="tag is-primary">Main</span>
-                    </div>
-                  </div>
-                </div>
-                <div v-else class="has-text-centered">
-                  <p>No images uploaded yet</p>
-                </div>
+            <!-- Meta Image -->
+            <div class="card mt-4">
+              <div class="card-header">
+                <p class="card-header-title">Meta Image (SEO)</p>
+              </div>
+              <div class="card-content">
+                <MetaImageManager
+                  ref="metaImageManager"
+                  :product-id="isEditMode ? productId : null"
+                  :meta-image="product.metaImage"
+                  :is-create="!isEditMode"
+                  @meta-image-updated="handleMetaImageUpdated"
+                  @meta-image-uploaded="handleMetaImageUploaded"
+                  @meta-image-deleted="handleMetaImageDeleted"
+                  @pending-meta-image-changed="handlePendingMetaImageChanged"
+                />
               </div>
             </div>
           </div>
@@ -400,6 +367,8 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { productsService } from '@/admin/services/products';
 import { categoriesService } from '@/admin/services/categories';
+import ProductImagesManager from '@/admin/components/products/ProductImagesManager.vue';
+import MetaImageManager from '@/admin/components/products/MetaImageManager.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -411,6 +380,10 @@ const error = ref(null);
 const categories = ref([]);
 const uploadingImages = ref(false);
 const tagsInput = ref('');
+
+// Component refs
+const productImagesManager = ref(null);
+const metaImageManager = ref(null);
 
 // Product data
 const product = reactive({
@@ -429,7 +402,8 @@ const product = reactive({
   publishDate: new Date().toISOString().split('T')[0],
   categoryId: '',
   tags: [],
-  images: []
+  images: [],
+  metaImage: null
 });
 
 // Computed properties
@@ -491,85 +465,65 @@ const fetchCategories = async () => {
   }
 };
 
-// Handle image upload
-const handleImageUpload = async (event) => {
-  const files = event.target.files;
-  if (!files.length) return;
-  
-  uploadingImages.value = true;
-  
-  try {
-    for (const file of files) {
-      if (!file.type.startsWith('image/')) continue;
-      
-      if (isEditMode.value) {
-        // Upload to server if in edit mode
-        const response = await productsService.uploadProductImage(productId.value, file);
-        if (response.image) {
-          product.images.push(response.image);
-        }
-      } else {
-        // Just create a local URL for preview if in create mode
-        const imageUrl = URL.createObjectURL(file);
-        product.images.push({
-          url: imageUrl,
-          file: file,
-          isMain: product.images.length === 0 // First image is main by default
-        });
-      }
-    }
-    
-    // Clear the input
-    event.target.value = '';
-  } catch (err) {
-    console.error('Error uploading images:', err);
-    error.value = 'Failed to upload images. Please try again.';
-  } finally {
-    uploadingImages.value = false;
+// New image management methods
+const handleImagesUpdated = async () => {
+  // Reload product data to get updated images
+  if (isEditMode.value) {
+    await fetchProduct();
   }
 };
 
-// Set main image
-const setMainImage = (index) => {
-  product.images.forEach((image, i) => {
-    image.isMain = i === index;
-  });
-  
-  if (isEditMode.value && product.images[index].id) {
-    productsService.setMainProductImage(productId.value, product.images[index].id)
-      .catch(err => {
-        console.error('Error setting main image:', err);
-      });
+const handleMainImageChanged = (imageId) => {
+  console.log('Main image changed:', imageId);
+  // The ProductImagesManager handles the API call
+  // We just need to refresh the data if in edit mode
+  if (isEditMode.value) {
+    fetchProduct();
   }
 };
 
-// Remove image
-const removeImage = async (index) => {
-  const image = product.images[index];
-  
-  if (isEditMode.value && image.id) {
-    try {
-      await productsService.deleteProductImage(productId.value, image.id);
-    } catch (err) {
-      console.error('Error deleting image:', err);
-      return;
-    }
+const handleImageUploaded = (response) => {
+  console.log('Image uploaded:', response);
+  // Refresh product data if in edit mode
+  if (isEditMode.value) {
+    fetchProduct();
   }
-  
-  // Remove from array
-  product.images.splice(index, 1);
-  
-  // If we removed the main image, set the first image as main
-  if (image.isMain && product.images.length > 0) {
-    product.images[0].isMain = true;
-    
-    if (isEditMode.value && product.images[0].id) {
-      productsService.setMainProductImage(productId.value, product.images[0].id)
-        .catch(err => {
-          console.error('Error setting main image:', err);
-        });
-    }
+};
+
+const handleImageDeleted = (imageId) => {
+  console.log('Image deleted:', imageId);
+  // Refresh product data if in edit mode
+  if (isEditMode.value) {
+    fetchProduct();
   }
+};
+
+const handlePendingImagesChanged = (pendingImages) => {
+  console.log('Pending images changed:', pendingImages);
+  // Store pending images for later processing if needed
+};
+
+// Meta image management methods
+const handleMetaImageUpdated = async () => {
+  // Reload product data to get updated meta image
+  if (isEditMode.value) {
+    await fetchProduct();
+  }
+};
+
+const handleMetaImageUploaded = (metaImageUrl) => {
+  console.log('Meta image uploaded:', metaImageUrl);
+  product.metaImage = metaImageUrl;
+};
+
+const handleMetaImageDeleted = () => {
+  console.log('Meta image deleted');
+  product.metaImage = null;
+};
+
+const handlePendingMetaImageChanged = (pendingMetaImage) => {
+  console.log('Pending meta image changed:', pendingMetaImage);
+  // Store pending meta image for later processing if needed
 };
 
 // Remove tag
@@ -607,13 +561,19 @@ const saveProduct = async () => {
     } else {
       // Create new product
       savedProduct = await productsService.createProduct(productData);
-      
-      // Upload images if any
-      if (product.images.length > 0 && savedProduct.product && savedProduct.product.id) {
-        for (const image of product.images) {
-          if (image.file) {
-            await productsService.uploadProductImage(savedProduct.product.id, image.file);
-          }
+
+      // Upload pending images and meta image if any
+      if (savedProduct.product && savedProduct.product.id) {
+        const newProductId = savedProduct.product.id;
+
+        // Upload pending images through ProductImagesManager
+        if (productImagesManager.value) {
+          await productImagesManager.value.uploadPendingImages(newProductId);
+        }
+
+        // Upload pending meta image through MetaImageManager
+        if (metaImageManager.value) {
+          await metaImageManager.value.uploadPendingImage();
         }
       }
     }

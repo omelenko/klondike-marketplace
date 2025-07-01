@@ -1,111 +1,211 @@
 <template>
-  <div class="sidebar-container">
+  <div class="modern-sidebar">
     <!-- Mobile Close Button -->
     <button
-      class="sidebar-close is-hidden-desktop"
+      class="sidebar-close-btn"
       @click="toggleSidebar"
       v-if="isMobile">
-      <span class="icon">
-        <i class="fas fa-times"></i>
-      </span>
+      <i class="fas fa-times"></i>
     </button>
 
-    <div class="sidebar-header">
-      <div class="logo-container">
-        <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
-        <h2 class="title is-5 has-text-white">Klondike Admin</h2>
+    <!-- Enhanced Header -->
+    <div class="sidebar-header-enhanced">
+      <div class="logo-section">
+        <div class="logo-icon">
+          <i class="fas fa-store"></i>
+        </div>
+        <div class="logo-text">
+          <h2 class="brand-name">Klondike</h2>
+          <span class="brand-subtitle">Admin Panel</span>
+        </div>
       </div>
     </div>
 
-    <nav class="panel sidebar">
-      <p class="menu-label">General</p>
-      <div class="menu-list">
-        <a @click.prevent="navigateTo('/admin/dashboard')" class="panel-block" :class="{ 'is-active': isActive('/admin/dashboard') }">
-          <span class="panel-icon"><i class="fas fa-tachometer-alt"></i></span> Dashboard
-        </a>
+    <!-- Enhanced Navigation -->
+    <nav class="sidebar-nav">
+      <!-- Dashboard Section -->
+      <div class="nav-section">
+        <div class="nav-section-header">
+          <i class="fas fa-tachometer-alt"></i>
+          <span>Overview</span>
+        </div>
+        <div class="nav-items">
+          <a @click.prevent="navigateTo('/admin/dashboard')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/dashboard') }">
+            <div class="nav-item-content">
+              <i class="fas fa-chart-line nav-item-icon"></i>
+              <span class="nav-item-text">Dashboard</span>
+            </div>
+          </a>
+        </div>
       </div>
 
-      <p class="menu-label">Users</p>
-      <div class="menu-list">
-        <!-- Users - only for admins -->
-        <a v-if="isAdmin" @click.prevent="navigateTo('/admin/users')" class="panel-block" :class="{ 'is-active': isActive('/admin/users') }">
-          <span class="panel-icon"><i class="fas fa-users"></i></span> Users
-        </a>
-        <!-- Seller Applications - for both admins and moderators -->
-        <a @click.prevent="navigateTo('/admin/seller-requests')" class="panel-block" :class="{ 'is-active': isActive('/admin/seller-requests') }">
-          <span class="panel-icon"><i class="fas fa-user-plus"></i></span> Seller Applications
-        </a>
-        <!-- Companies - for both admins and moderators -->
-        <a @click.prevent="navigateTo('/admin/companies')" class="panel-block" :class="{ 'is-active': isActive('/admin/companies') }">
-          <span class="panel-icon"><i class="fas fa-building"></i></span> Companies
-        </a>
+      <!-- Users Section -->
+      <div class="nav-section">
+        <div class="nav-section-header">
+          <i class="fas fa-users"></i>
+          <span>User Management</span>
+        </div>
+        <div class="nav-items">
+          <a v-if="isAdmin"
+             @click.prevent="navigateTo('/admin/users')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/users') }">
+            <div class="nav-item-content">
+              <i class="fas fa-user nav-item-icon"></i>
+              <span class="nav-item-text">Users</span>
+            </div>
+          </a>
+          <a @click.prevent="navigateTo('/admin/seller-requests')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/seller-requests') }">
+            <div class="nav-item-content">
+              <i class="fas fa-user-plus nav-item-icon"></i>
+              <span class="nav-item-text">Seller Applications</span>
+            </div>
+          </a>
+          <a @click.prevent="navigateTo('/admin/companies')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/companies') }">
+            <div class="nav-item-content">
+              <i class="fas fa-building nav-item-icon"></i>
+              <span class="nav-item-text">Companies</span>
+            </div>
+          </a>
+        </div>
       </div>
 
-      <!-- Catalog - only for admins -->
-      <template v-if="isAdmin">
-        <p class="menu-label">Catalog</p>
-        <div class="menu-list">
-          <a @click.prevent="navigateTo('/admin/products')" class="panel-block" :class="{ 'is-active': isActive('/admin/products') }">
-            <span class="panel-icon"><i class="fas fa-box"></i></span> Products
+      <!-- Catalog Section - only for admins -->
+      <div v-if="isAdmin" class="nav-section">
+        <div class="nav-section-header">
+          <i class="fas fa-box"></i>
+          <span>Catalog</span>
+        </div>
+        <div class="nav-items">
+          <a @click.prevent="navigateTo('/admin/products')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/products') }">
+            <div class="nav-item-content">
+              <i class="fas fa-cube nav-item-icon"></i>
+              <span class="nav-item-text">Products</span>
+            </div>
           </a>
-          <a @click.prevent="navigateTo('/admin/categories')" class="panel-block" :class="{ 'is-active': isActive('/admin/categories') }">
-            <span class="panel-icon"><i class="fas fa-tags"></i></span> Categories
+          <a @click.prevent="navigateTo('/admin/categories')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/categories') }">
+            <div class="nav-item-content">
+              <i class="fas fa-tags nav-item-icon"></i>
+              <span class="nav-item-text">Categories</span>
+            </div>
           </a>
         </div>
-
-        <p class="menu-label">Sales</p>
-        <div class="menu-list">
-          <a @click.prevent="navigateTo('/admin/orders')" class="panel-block" :class="{ 'is-active': isActive('/admin/orders') }">
-            <span class="panel-icon"><i class="fas fa-shopping-cart"></i></span> Orders
-          </a>
-          <a @click.prevent="navigateTo('/admin/reports')" class="panel-block" :class="{ 'is-active': isActive('/admin/reports') }">
-            <span class="panel-icon"><i class="fas fa-chart-bar"></i></span> Reports
-          </a>
-        </div>
-      </template>
-
-      <!-- Communication - for both admins and moderators -->
-      <p class="menu-label">Communication</p>
-      <div class="menu-list">
-        <a @click.prevent="navigateTo('/admin/reviews')" class="panel-block" :class="{ 'is-active': isActive('/admin/reviews') }">
-          <span class="panel-icon"><i class="fas fa-star"></i></span> Reviews
-        </a>
-        <a @click.prevent="navigateTo('/admin/ratings')" class="panel-block" :class="{ 'is-active': isActive('/admin/ratings') }">
-          <span class="panel-icon"><i class="fas fa-star-half-alt"></i></span> Ratings
-        </a>
-        <a @click.prevent="navigateTo('/admin/chats')" class="panel-block" :class="{ 'is-active': isActive('/admin/chats') }">
-          <span class="panel-icon"><i class="fas fa-comments"></i></span> Chats
-        </a>
       </div>
 
-      <!-- System - only for admins -->
-      <template v-if="isAdmin">
-        <p class="menu-label">System</p>
-        <div class="menu-list">
-          <a @click.prevent="navigateTo('/admin/addresses')" class="panel-block" :class="{ 'is-active': isActive('/admin/addresses') }">
-            <span class="panel-icon"><i class="fas fa-map-marker-alt"></i></span> Addresses
+      <!-- Sales Section - only for admins -->
+      <div v-if="isAdmin" class="nav-section">
+        <div class="nav-section-header">
+          <i class="fas fa-shopping-cart"></i>
+          <span>Sales</span>
+        </div>
+        <div class="nav-items">
+          <a @click.prevent="navigateTo('/admin/orders')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/orders') }">
+            <div class="nav-item-content">
+              <i class="fas fa-receipt nav-item-icon"></i>
+              <span class="nav-item-text">Orders</span>
+            </div>
+          </a>
+          <a @click.prevent="navigateTo('/admin/reports')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/reports') }">
+            <div class="nav-item-content">
+              <i class="fas fa-chart-bar nav-item-icon"></i>
+              <span class="nav-item-text">Reports</span>
+            </div>
           </a>
         </div>
-      </template>
+      </div>
 
-      <!-- Configuration section - only for admins -->
-      <template v-if="isAdmin">
-        <p class="menu-label">Configuration</p>
-        <div class="menu-list">
-          <a @click.prevent="navigateTo('/admin/settings')" class="panel-block" :class="{ 'is-active': isActive('/admin/settings') }">
-            <span class="panel-icon"><i class="fas fa-cog"></i></span> Settings
+      <!-- Communication Section -->
+      <div class="nav-section">
+        <div class="nav-section-header">
+          <i class="fas fa-comments"></i>
+          <span>Communication</span>
+        </div>
+        <div class="nav-items">
+          <a @click.prevent="navigateTo('/admin/reviews')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/reviews') }">
+            <div class="nav-item-content">
+              <i class="fas fa-star nav-item-icon"></i>
+              <span class="nav-item-text">Reviews</span>
+            </div>
           </a>
-          <a @click.prevent="navigateTo('/admin/security')" class="panel-block" :class="{ 'is-active': isActive('/admin/security') }">
-            <span class="panel-icon"><i class="fas fa-shield-alt"></i></span> Security & Logs
+          <a @click.prevent="navigateTo('/admin/ratings')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/ratings') }">
+            <div class="nav-item-content">
+              <i class="fas fa-star-half-alt nav-item-icon"></i>
+              <span class="nav-item-text">Ratings</span>
+            </div>
+          </a>
+          <a @click.prevent="navigateTo('/admin/chats')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/chats') }">
+            <div class="nav-item-content">
+              <i class="fas fa-comment-dots nav-item-icon"></i>
+              <span class="nav-item-text">Chats</span>
+            </div>
           </a>
         </div>
-      </template>
+      </div>
 
-      <div class="panel-block logout-container">
-        <button class="button is-danger is-fullwidth" @click="logout" :disabled="isNavigating">
-          <span class="icon"><i class="fas fa-sign-out-alt"></i></span>
-          <span>Logout</span>
-        </button>
+      <!-- System Section - only for admins -->
+      <div v-if="isAdmin" class="nav-section">
+        <div class="nav-section-header">
+          <i class="fas fa-cogs"></i>
+          <span>System</span>
+        </div>
+        <div class="nav-items">
+          <a @click.prevent="navigateTo('/admin/addresses')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/addresses') }">
+            <div class="nav-item-content">
+              <i class="fas fa-map-marker-alt nav-item-icon"></i>
+              <span class="nav-item-text">Addresses</span>
+            </div>
+          </a>
+          <a @click.prevent="navigateTo('/admin/settings')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/settings') }">
+            <div class="nav-item-content">
+              <i class="fas fa-cog nav-item-icon"></i>
+              <span class="nav-item-text">Settings</span>
+            </div>
+          </a>
+          <a @click.prevent="navigateTo('/admin/security')"
+             class="nav-item"
+             :class="{ 'active': isActive('/admin/security') }">
+            <div class="nav-item-content">
+              <i class="fas fa-shield-alt nav-item-icon"></i>
+              <span class="nav-item-text">Security & Logs</span>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Logout Section -->
+      <div class="nav-section nav-section-logout">
+        <div class="nav-items">
+          <button class="logout-btn" @click="logout" :disabled="isNavigating">
+            <div class="nav-item-content">
+              <i class="fas fa-sign-out-alt nav-item-icon"></i>
+              <span class="nav-item-text">Logout</span>
+            </div>
+          </button>
+        </div>
       </div>
     </nav>
   </div>
@@ -248,97 +348,256 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.sidebar-container {
-  height: 100%;
-  min-height: 100vh;
-  background-color: #2a2a2a;
-  padding: 1rem;
+/* Modern Sidebar Styles */
+.modern-sidebar {
+  background: linear-gradient(180deg, #1e293b 0%, #334155 100%);
+  height: 100vh;
+  width: 350px;
   position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.sidebar-header {
+/* Enhanced Header */
+.sidebar-header-enhanced {
+  padding: 2rem 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+}
+
+.logo-section {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  gap: 1rem;
 }
 
-.logo-container {
+.logo-icon {
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
   display: flex;
   align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.5rem;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
-.logo {
-  height: 30px;
-  margin-right: 0.5rem;
+.logo-text {
+  display: flex;
+  flex-direction: column;
 }
 
-.sidebar {
-  height: 100%;
-}
-
-.menu-label {
-  color: #999;
+.brand-name {
+  color: white;
+  font-size: 1.5rem;
   font-weight: 700;
-  text-transform: uppercase;
-  font-size: 0.8rem;
-  letter-spacing: 0.1em;
-  margin-top: 1.5rem;
-  margin-bottom: 0.5rem;
-  padding-left: 0.75rem;
+  margin: 0;
+  line-height: 1.2;
 }
 
-.panel-block {
+.brand-subtitle {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: 0.25rem;
+}
+
+/* Enhanced Navigation */
+.sidebar-nav {
+  padding: 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.nav-section {
+  margin-bottom: 0.5rem;
+}
+
+.nav-section-header {
   display: flex;
   align-items: center;
-  padding: 0.75rem;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+}
+
+.nav-section-header i {
+  font-size: 0.875rem;
+  width: 16px;
+  text-align: center;
+}
+
+.nav-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0 1rem;
+}
+
+.nav-item {
+  display: block;
+  text-decoration: none;
+  color: rgba(255, 255, 255, 0.8);
+  border-radius: 8px;
+  transition: all 0.2s ease;
   cursor: pointer;
-  transition: background-color 0.2s;
-  color: #ccc;
-  border-radius: 4px;
-  margin-bottom: 0.25rem;
+  position: relative;
+  overflow: hidden;
 }
 
-.panel-block:hover {
-  background-color: #3a3a3a;
-  color: #fff;
+.nav-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  transform: scaleY(0);
+  transition: transform 0.2s ease;
 }
 
-.panel-block.is-active {
-  background-color: #ff7700;
-  color: #fff;
-  font-weight: bold;
+.nav-item:hover::before,
+.nav-item.active::before {
+  transform: scaleY(1);
 }
 
-.panel-icon {
-  margin-right: 0.75rem;
+.nav-item-content {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  transition: all 0.2s ease;
 }
 
-.logout-container {
-  margin-top: 2rem;
+.nav-item:hover .nav-item-content {
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+  transform: translateX(4px);
+}
+
+.nav-item.active .nav-item-content {
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
+  font-weight: 600;
+}
+
+.nav-item-icon {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.nav-item-text {
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* Logout Section */
+.nav-section-logout {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.logout-btn {
+  width: 100%;
+  background: transparent;
   border: none;
+  color: rgba(255, 255, 255, 0.8);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
 }
 
-.sidebar-close {
+.logout-btn:hover {
+  background: rgba(220, 53, 69, 0.1);
+  color: #ff6b6b;
+}
+
+.logout-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.logout-btn .nav-item-content {
+  padding: 1rem;
+}
+
+/* Mobile Close Button */
+.sidebar-close-btn {
   position: absolute;
   top: 1rem;
   right: 1rem;
-  background: none;
+  background: rgba(255, 255, 255, 0.1);
   border: none;
-  color: #fff;
+  color: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  transition: all 0.2s ease;
   z-index: 10;
 }
 
-/* Responsive Adjustments */
-@media screen and (max-width: 1023px) {
-  .sidebar-container {
+.sidebar-close-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.05);
+}
+
+/* Responsive Design */
+@media screen and (max-width: 1024px) {
+  .modern-sidebar {
+    width: 100%;
     position: fixed;
     top: 0;
     left: 0;
-    width: 250px;
-    z-index: 30;
-    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .sidebar-header-enhanced {
+    padding: 1.5rem 1rem;
+  }
+
+  .logo-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 1.25rem;
+  }
+
+  .brand-name {
+    font-size: 1.25rem;
+  }
+
+  .nav-items {
+    padding: 0 0.75rem;
+  }
+
+  .nav-item-content {
+    padding: 0.75rem 0.875rem;
   }
 }
 </style>

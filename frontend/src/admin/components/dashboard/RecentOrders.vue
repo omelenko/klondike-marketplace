@@ -1,31 +1,30 @@
 <template>
-  <div class="card">
-    <div class="card-header">
-      <p class="card-header-title orders-title">Recent Orders</p>
-      <div class="card-header-icon">
-        <router-link to="/admin/orders" class="button is-small is-primary">
-          <span>View All</span>
-          <span class="icon is-small">
-            <i class="fas fa-arrow-right"></i>
-          </span>
-        </router-link>
-      </div>
+  <div class="admin-card admin-recent-orders">
+    <div class="admin-card-header">
+      <h3 class="admin-card-title">
+        <i class="fas fa-shopping-cart"></i>
+        Recent Orders
+      </h3>
+      <router-link to="/admin/orders" class="admin-btn admin-btn-primary admin-btn-sm">
+        <span>View All</span>
+        <i class="fas fa-arrow-right"></i>
+      </router-link>
     </div>
-    <div class="card-content">
-      <div v-if="loading" class="has-text-centered py-4">
-        <span class="icon is-large">
-          <i class="fas fa-spinner fa-pulse fa-2x"></i>
-        </span>
-        <p class="mt-2">Loading orders...</p>
+    <div class="admin-card-content">
+      <div v-if="loading" class="admin-loading-state">
+        <div class="admin-spinner">
+          <i class="fas fa-spinner fa-pulse"></i>
+        </div>
+        <p class="admin-loading-text">Loading orders...</p>
       </div>
-      <div v-else-if="!orders || orders.length === 0" class="has-text-centered py-4">
-        <span class="icon is-large">
-          <i class="fas fa-shopping-cart fa-2x"></i>
-        </span>
-        <p class="mt-2">No recent orders found</p>
+      <div v-else-if="!orders || orders.length === 0" class="admin-empty-state">
+        <div class="admin-empty-icon">
+          <i class="fas fa-shopping-cart"></i>
+        </div>
+        <p class="admin-empty-text">No recent orders found</p>
       </div>
-      <div v-else class="table-container">
-        <table class="table is-fullwidth is-hoverable">
+      <div v-else class="admin-table-container">
+        <table class="admin-table">
           <thead>
             <tr>
               <th>Order ID</th>
@@ -33,23 +32,21 @@
               <th>Total</th>
               <th>Status</th>
               <th>Date</th>
-              <th></th>
+              <th class="admin-table-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="order in orders" :key="order.id">
-              <td>{{ order.id }}</td>
-              <td>{{ order.customerName }}</td>
-              <td>{{ formatCurrency(order.total) }}</td>
+              <td class="admin-table-id">#{{ order.id }}</td>
+              <td class="admin-table-customer">{{ order.customerName }}</td>
+              <td class="admin-table-amount">{{ formatCurrency(order.total) }}</td>
               <td>
                 <status-badge :status="order.status" type="order" />
               </td>
-              <td>{{ formatDate(order.createdAt) }}</td>
-              <td class="has-text-right">
-                <router-link :to="`/admin/orders/${order.id}`" class="button is-small">
-                  <span class="icon is-small">
-                    <i class="fas fa-eye"></i>
-                  </span>
+              <td class="admin-table-date">{{ formatDate(order.createdAt) }}</td>
+              <td class="admin-table-actions">
+                <router-link :to="`/admin/orders/${order.id}`" class="admin-btn admin-btn-ghost admin-btn-sm">
+                  <i class="fas fa-eye"></i>
                 </router-link>
               </td>
             </tr>
@@ -125,58 +122,125 @@ const formatDate = (dateString) => {
 </script>
 
 <style scoped>
-.card {
+.admin-recent-orders {
   height: 100%;
-  transition: box-shadow 0.3s;
 }
 
-.card:hover {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
-.card-header-title {
-  font-weight: 600;
-}
-
-.card-header-icon {
-  padding: 0.75rem;
-}
-
-.table-container {
+.admin-table-container {
   overflow-x: auto;
+  margin: calc(-1 * var(--admin-space-md));
+  padding: var(--admin-space-md);
 }
 
-.table {
-  margin-bottom: 0;
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--admin-text-sm);
 }
 
-.table th {
-  font-weight: 600;
-  color: #363636;
-  background-color: #f9f9f9;
+.admin-table th {
+  background: var(--admin-gray-50);
+  color: var(--admin-gray-700);
+  font-weight: var(--admin-font-semibold);
+  padding: var(--admin-space-md);
+  text-align: left;
+  border-bottom: 2px solid var(--admin-border-color);
+  font-size: var(--admin-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
-.table td {
+.admin-table td {
+  padding: var(--admin-space-md);
+  border-bottom: 1px solid var(--admin-border-light);
   vertical-align: middle;
 }
 
-.button.is-primary {
-  background-color: transparent;
-  border-color: #ff7700;
-  color: #ff7700;
+.admin-table tbody tr:hover {
+  background: var(--admin-gray-25);
 }
 
-.button.is-primary:hover {
-  background-color: #ff7700;
-  color: white;
+.admin-table-id {
+  font-weight: var(--admin-font-medium);
+  color: var(--admin-primary);
+  font-family: var(--admin-font-mono);
 }
 
-.py-4 {
-  padding-top: 2rem;
-  padding-bottom: 2rem;
+.admin-table-customer {
+  font-weight: var(--admin-font-medium);
+  color: var(--admin-gray-900);
 }
 
-.mt-2 {
-  margin-top: 0.5rem;
+.admin-table-amount {
+  font-weight: var(--admin-font-semibold);
+  color: var(--admin-gray-900);
+  font-family: var(--admin-font-mono);
+}
+
+.admin-table-date {
+  color: var(--admin-gray-600);
+  font-size: var(--admin-text-xs);
+}
+
+.admin-table-actions {
+  text-align: right;
+  width: 80px;
+}
+
+.admin-loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--admin-space-4xl);
+  color: var(--admin-gray-600);
+}
+
+.admin-spinner {
+  font-size: 2rem;
+  color: var(--admin-primary);
+  margin-bottom: var(--admin-space-md);
+}
+
+.admin-loading-text {
+  font-size: var(--admin-text-sm);
+  margin: 0;
+}
+
+.admin-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--admin-space-4xl);
+  color: var(--admin-gray-500);
+}
+
+.admin-empty-icon {
+  font-size: 3rem;
+  color: var(--admin-gray-400);
+  margin-bottom: var(--admin-space-lg);
+}
+
+.admin-empty-text {
+  font-size: var(--admin-text-base);
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .admin-table {
+    font-size: var(--admin-text-xs);
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: var(--admin-space-sm);
+  }
+
+  .admin-table-customer,
+  .admin-table-date {
+    display: none;
+  }
 }
 </style>

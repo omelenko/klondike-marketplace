@@ -1,38 +1,64 @@
 <template>
-  <div class="order-detail">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Order Details</h1>
-        </div>
+  <div class="admin-page">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title-section">
+        <button @click="goBack" class="admin-btn admin-btn-ghost admin-btn-sm">
+          <i class="fas fa-arrow-left"></i>
+          Back to Orders
+        </button>
+        <h1 class="admin-page-title">
+          <i class="fas fa-shopping-cart admin-page-icon"></i>
+          Order Details
+        </h1>
+        <p class="admin-page-subtitle">View and manage order information</p>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <router-link to="/admin/orders" class="button is-light">
-            <span class="icon">
-              <i class="fas fa-arrow-left"></i>
-            </span>
-            <span>Back to Orders</span>
-          </router-link>
-        </div>
+      <div class="admin-page-actions">
+        <button @click="printOrder" class="admin-btn admin-btn-secondary">
+          <i class="fas fa-print"></i>
+          Print
+        </button>
+        <router-link
+          :to="`/admin/orders/${order?.id}/edit`"
+          class="admin-btn admin-btn-primary">
+          <i class="fas fa-edit"></i>
+          Edit Order
+        </router-link>
       </div>
     </div>
 
-    <div v-if="loading" class="has-text-centered py-6">
-      <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-2x"></i>
-      </span>
-      <p class="mt-2">Loading order details...</p>
+    <!-- Loading State -->
+    <div v-if="loading" class="admin-loading-state">
+      <div class="admin-spinner">
+        <i class="fas fa-spinner fa-pulse"></i>
+      </div>
+      <p class="admin-loading-text">Loading order details...</p>
     </div>
-    <div v-else-if="error" class="notification is-danger">
-      <button class="delete" @click="error = null"></button>
-      {{ error }}
+
+    <!-- Error State -->
+    <div v-else-if="error" class="admin-alert admin-alert-danger">
+      <i class="fas fa-exclamation-triangle"></i>
+      <div>
+        <strong>Error loading order</strong>
+        <p>{{ error }}</p>
+      </div>
+      <button @click="loadOrder" class="admin-btn admin-btn-sm admin-btn-danger">
+        <i class="fas fa-retry"></i>
+        Retry
+      </button>
     </div>
-    <div v-else-if="!order || !order.id" class="notification is-warning">
-      <p>Order not found.</p>
-      <router-link to="/admin/orders" class="button is-primary mt-4">
+
+    <!-- Not Found State -->
+    <div v-else-if="!order?.id" class="admin-empty-state">
+      <div class="admin-empty-icon">
+        <i class="fas fa-shopping-cart"></i>
+      </div>
+      <h3 class="admin-empty-title">Order not found</h3>
+      <p class="admin-empty-text">The order you're looking for doesn't exist or has been removed.</p>
+      <button @click="goBack" class="admin-btn admin-btn-primary">
+        <i class="fas fa-arrow-left"></i>
         Back to Orders
-      </router-link>
+      </button>
     </div>
     <div v-else>
       <!-- Order Header -->
@@ -665,6 +691,16 @@ const processRefund = async () => {
 // Print order
 const printOrder = () => {
   window.print();
+};
+
+// Go back to orders list
+const goBack = () => {
+  router.push('/admin/orders');
+};
+
+// Load order (alias for fetchOrder for consistency)
+const loadOrder = () => {
+  fetchOrder();
 };
 
 // Lifecycle hooks
