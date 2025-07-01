@@ -433,7 +433,7 @@ namespace Marketplace.Infrastructure.Migrations
                     Attributes = table.Column<Dictionary<string, string>>(type: "hstore", nullable: true),
                     IsApproved = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     ApprovedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    ApprovedByUserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ApprovedByUserId = table.Column<Guid>(type: "uuid", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     MetaTitle = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),

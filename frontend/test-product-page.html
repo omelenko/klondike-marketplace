@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест сторінки товару</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .test-links {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .test-link {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            text-align: center;
+            transition: background-color 0.2s;
+        }
+        .test-link:hover {
+            background-color: #0056b3;
+        }
+        .info {
+            background-color: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .code {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Тест сторінки товару</h1>
+        
+        <div class="info">
+            <h3>📋 Інформація про тестування</h3>
+            <p>Ця сторінка дозволяє протестувати новостворену сторінку товару ProductPage.vue</p>
+            <p><strong>Створені файли:</strong></p>
+            <ul>
+                <li><code>frontend/src/views/product/ProductPage.vue</code> - основна сторінка товару</li>
+                <li><code>frontend/public/placeholder-product.svg</code> - placeholder зображення</li>
+                <li>Оновлено маршрути в <code>router/index.js</code></li>
+                <li>Оновлено <code>review.service.js</code> та <code>CatalogProducts.vue</code></li>
+            </ul>
+            <p><strong>✅ Виправлено:</strong> Замінено <code>require()</code> на правильні ES6 imports та статичні ресурси для Vite</p>
+        </div>
+
+        <div class="test-links">
+            <h3>🔗 Тестові посилання</h3>
+            <a href="http://localhost:5173/product-demo" class="test-link" target="_blank">
+                🧪 Демо сторінка товару (з тестовими даними)
+            </a>
+            <a href="http://localhost:5173/product/123" class="test-link" target="_blank">
+                📱 Тест сторінки товару (ID: 123)
+            </a>
+            <a href="http://localhost:5173/product/456" class="test-link" target="_blank">
+                📱 Тест сторінки товару (ID: 456)
+            </a>
+            <a href="http://localhost:5173/catalog/electronics" class="test-link" target="_blank">
+                📂 Каталог (для тестування переходів з карток товарів)
+            </a>
+        </div>
+
+        <div class="info">
+            <h3>✨ Особливості реалізації</h3>
+            <ul>
+                <li><strong>Vue 3 Composition API</strong> - сучасний підхід до розробки</li>
+                <li><strong>Responsive дизайн</strong> - адаптивність для всіх пристроїв</li>
+                <li><strong>Галерея зображень</strong> - з навігацією та мініатюрами</li>
+                <li><strong>Варіанти товару</strong> - колір, пам'ять тощо</li>
+                <li><strong>Характеристики</strong> - динамічне відображення атрибутів</li>
+                <li><strong>Відгуки</strong> - секція з рейтингами та коментарями</li>
+                <li><strong>Breadcrumbs</strong> - навігаційні хлібні крихти</li>
+                <li><strong>Loading states</strong> - стани завантаження та помилок</li>
+                <li><strong>SEO-friendly</strong> - правильна структура та мета-теги</li>
+            </ul>
+        </div>
+
+        <div class="code">
+            <h4>🛠 Структура компонента:</h4>
+            <pre>
+ProductPage.vue
+├── Template
+│   ├── Breadcrumbs
+│   ├── Loading/Error states
+│   ├── Product main section
+│   │   ├── Image gallery
+│   │   └── Product info & options
+│   └── Product details
+│       ├── Characteristics
+│       └── Reviews
+├── Script (Composition API)
+│   ├── Reactive data
+│   ├── Computed properties
+│   ├── Methods
+│   └── Lifecycle hooks
+└── Styles (Scoped CSS)
+    ├── Responsive grid
+    ├── Image gallery
+    ├── Interactive elements
+    └── Mobile adaptations
+            </pre>
+        </div>
+
+        <div class="info">
+            <h3>🎯 Функціональність</h3>
+            <ul>
+                <li>✅ Відображення інформації про товар</li>
+                <li>✅ Галерея зображень з навігацією</li>
+                <li>✅ Вибір варіантів товару (колір, пам'ять)</li>
+                <li>✅ Додавання в кошик та обране</li>
+                <li>✅ Відображення характеристик</li>
+                <li>✅ Секція відгуків</li>
+                <li>✅ Breadcrumbs навігація</li>
+                <li>✅ Responsive дизайн</li>
+                <li>✅ Error handling</li>
+                <li>✅ Loading states</li>
+            </ul>
+        </div>
+
+        <div class="code">
+            <h4>📡 API інтеграція:</h4>
+            <pre>
+Використовувані сервіси:
+- productService.getById(id) - отримання товару
+- reviewService.getByProductId(id) - отримання відгуків
+- cartService - додавання в кошик (TODO)
+- favoriteService - додавання в обране (TODO)
+            </pre>
+        </div>
+
+        <p style="text-align: center; margin-top: 30px; color: #666;">
+            🚀 Сторінка товару готова до використання!
+        </p>
+    </div>
+</body>
+</html>

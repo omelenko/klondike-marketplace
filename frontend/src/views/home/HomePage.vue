@@ -54,26 +54,32 @@
   </div>
 </template>
 
-<script setup>
+<script>
+import ProductService from '@/services/product.service';
+import CategoryService from '@/services/category.service';
 import TopProducts from '@/components/home/TopProducts.vue';
 import RecommendedProducts from '@/components/home/RecommendedProducts.vue';
 import HouseholdAppliances from '@/components/home/HouseholdAppliances.vue';
 import HomeCategories from '@/components/home/HomeCategories.vue';
-</script>
 
-<script>
-import ProductService from '@/services/product.service';
-import CategoryService from '@/services/category.service';
-
-export default 
+export default
 {
-  data() 
+  components: {
+    TopProducts,
+    RecommendedProducts,
+    HouseholdAppliances,
+    HomeCategories
+  },
+  data()
   {
     return {
       categories: [],
       topProducts: [],
       householdProducts: [],
       recommendedProducts: [],
+      householdProductsSlug: 'category-af40cfeb',
+      recommendedProductsSlug: 'category-3996f4c9',
+      topProductsSlug: 'category-3996f4c9',
       error: null,
     };
   },
@@ -83,17 +89,6 @@ export default
     await this.fetchTopProducts();
     await this.fetchHouseholdProducts();
     await this.fetchRecommendedProducts();
-  },
-  computed: {
-    filteredTopProducts() {
-      return this.topProducts.filter(product => product.status == 1); // Skip out-of-stock products
-    },
-    filteredHouseholdProducts() {
-      return this.householdProducts.filter(product => product.status == 1);
-    },
-    filteredRecommendedProducts() {
-      return this.recommendedProducts.filter(product => product.status == 1);
-    }
   },
   methods: {
     async fetchCategories(params = {pageSize: 18}) {
@@ -107,9 +102,9 @@ export default
         console.error(error);
       }
     },
-    async fetchHouseholdProducts(params = {}) {
+    async fetchHouseholdProducts(params) {
       try {
-        const response = await CategoryService.getProducts('category-5',params);
+        const response = await CategoryService.getProducts(this.householdProductsSlug, params = {status: 1});
         this.householdProducts = response.data.data;
         this.error = null;
       } catch (error) {
@@ -117,9 +112,9 @@ export default
         console.error(error);
       }
     },
-    async fetchTopProducts(params = {}) {
+    async fetchTopProducts(params) {
       try {
-        const response = await ProductService.getAll(params);
+        const response = await ProductService.getAll(params = {status: 1});
         this.topProducts = response.data.data;
         this.error = null;
       } catch (error) {
@@ -127,15 +122,26 @@ export default
         console.error(error);
       }
     },
-    async fetchRecommendedProducts(params = {}) {
+    async fetchRecommendedProducts(params) {
       try {
-        const response = await CategoryService.getProducts('category-0',params);
+        const response = await CategoryService.getProducts(this.recommendedProductsSlug, params = {status: 1});
         this.recommendedProducts = response.data.data;
         this.error = null;
       } catch (error) {
         this.error = 'Failed to load recommended products. Please try again.';
         console.error(error);
       }
+    }
+  },
+  computed: {
+    filteredTopProducts() {
+      return this.topProducts || [];
+    },
+    filteredHouseholdProducts() {
+      return this.householdProducts || [];
+    },
+    filteredRecommendedProducts() {
+      return this.recommendedProducts || [];
     }
   }
 };

@@ -619,7 +619,7 @@ namespace Marketplace.Infrastructure.Migrations
                     b.Property<DateTime?>("ApprovedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("ApprovedByUserId")
+                    b.Property<Guid?>("ApprovedByUserId")
                         .HasColumnType("uuid");
 
                     b.Property<Dictionary<string, string>>("Attributes")
@@ -1478,8 +1478,7 @@ namespace Marketplace.Infrastructure.Migrations
                     b.HasOne("Marketplace.Domain.Entities.User", "ApprovedByUser")
                         .WithMany()
                         .HasForeignKey("ApprovedByUserId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Marketplace.Domain.Entities.Category", "Category")
                         .WithMany()

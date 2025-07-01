@@ -120,6 +120,7 @@ public class CategoryController : BasicApiController
         [FromQuery] string? filter = null,
         [FromQuery] string? orderBy = null,
         [FromQuery] bool descending = false,
+        [FromQuery] string? status = null,
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
         [FromQuery] string? include = null,
@@ -137,6 +138,7 @@ public class CategoryController : BasicApiController
             category.Id,
             filter,
             orderBy,
+            status,
             descending,
             page,
             pageSize);
