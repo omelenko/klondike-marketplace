@@ -29,9 +29,9 @@
                     </a>
                   </li>
                   <li>
-                    <a 
+                    <a
                       :class="{ 'is-active': activeTab === 'orders' }"
-                      @click="activeTab = 'orders'">
+                      @click="switchToOrdersTab">
                       <span class="icon"><i class="fas fa-shopping-bag"></i></span>
                       <span>Мої замовлення</span>
                     </a>
@@ -134,8 +134,86 @@
                 </router-link>
               </div>
               <div v-else>
-                <!-- Orders list will be implemented later -->
-                <p>Список замовлень буде реалізовано пізніше</p>
+                <div class="order-history">
+                  <div v-for="order in orders" :key="order.id" class="order-card">
+                    <div class="order-header">
+                      <div class="order-info">
+                        <h4 class="order-id">
+                          <span class="order-label">Замовлення:</span>
+                          <span class="order-number" :title="order.id">#{{ order.id }}</span>
+                        </h4>
+                        <p class="order-date">{{ formatDate(order.createdAt) }}</p>
+                      </div>
+                      <div class="order-status-section">
+                        <div class="status-badges">
+                          <span class="status-badge order-status" :class="getOrderStatusClass(order.status)">
+                            {{ getOrderStatusText(order.status) }}
+                          </span>
+                          <span class="status-badge payment-status" :class="getPaymentStatusClass(order.paymentStatus)">
+                            {{ getPaymentStatusText(order.paymentStatus) }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="order-details">
+                      <div class="order-summary">
+                        <div class="total-price">
+                          <span class="price-label">Загальна сума:</span>
+                          <span class="price-amount">{{ formatOrderPrice(order) }}</span>
+                        </div>
+                        <div class="items-count">
+                          <span class="items-label">Товарів:</span>
+                          <span class="items-number">{{ order.itemsCount || 0 }}</span>
+                        </div>
+                      </div>
+
+                      <div class="order-actions">
+                        <button
+                          class="button is-small is-info"
+                          @click="viewOrderDetails(order.id)">
+                          <span class="icon"><i class="fas fa-eye"></i></span>
+                          <span>Деталі</span>
+                        </button>
+                        <button
+                          v-if="canCancelOrder(order)"
+                          class="button is-small is-danger"
+                          @click="cancelOrder(order.id)">
+                          <span class="icon"><i class="fas fa-times"></i></span>
+                          <span>Скасувати</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Pagination -->
+                  <div v-if="ordersPagination.totalPages > 1" class="pagination-wrapper">
+                    <nav class="pagination is-centered" role="navigation">
+                      <button
+                        class="pagination-previous"
+                        :disabled="ordersPagination.currentPage <= 1"
+                        @click="loadOrders(ordersPagination.currentPage - 1)">
+                        Попередня
+                      </button>
+                      <button
+                        class="pagination-next"
+                        :disabled="ordersPagination.currentPage >= ordersPagination.totalPages"
+                        @click="loadOrders(ordersPagination.currentPage + 1)">
+                        Наступна
+                      </button>
+                      <ul class="pagination-list">
+                        <li v-for="page in visiblePages" :key="page">
+                          <button
+                            class="pagination-link"
+                            :class="{ 'is-current': page === ordersPagination.currentPage }"
+                            @click="loadOrders(page)">
+                            {{ page }}
+                          </button>
+                        </li>
+                      </ul>
+                    </nav>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -638,6 +716,14 @@ const wishlist = ref([]);
 const sellerRequests = ref([]);
 const userAvatar = ref('https://via.placeholder.com/128?text=User');
 
+// Pagination state
+const ordersPagination = ref({
+  currentPage: 1,
+  totalPages: 1,
+  totalItems: 0,
+  pageSize: 10
+});
+
 // Form state
 const sellerRequestForm = reactive({
   // Company Information
@@ -684,6 +770,27 @@ const sellerRequestForm = reactive({
 // Computed properties
 const isBuyerUser = computed(() => isBuyer());
 const isSellerUser = computed(() => isSeller());
+
+const visiblePages = computed(() => {
+  const current = ordersPagination.value.currentPage;
+  const total = ordersPagination.value.totalPages;
+  const pages = [];
+
+  // Показуємо максимум 5 сторінок
+  let start = Math.max(1, current - 2);
+  let end = Math.min(total, start + 4);
+
+  // Коригуємо початок, якщо кінець менший за 5 сторінок
+  if (end - start < 4) {
+    start = Math.max(1, end - 4);
+  }
+
+  for (let i = start; i <= end; i++) {
+    pages.push(i);
+  }
+
+  return pages;
+});
 
 // Methods
 const formatDate = (dateString) => {
@@ -767,6 +874,226 @@ const fetchSellerRequests = async () => {
   }
 };
 
+const loadOrders = async (page = 1) => {
+  loading.value = true;
+  try {
+    const response = await fetch(`/api/users/me/orders?page=${page}&pageSize=${ordersPagination.value.pageSize}&orderBy=CreatedAt&descending=true`, {
+      headers: {
+        'Authorization': `Bearer ${store.getters['auth/token']}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      console.log('Orders API response:', data); // Debug log
+      orders.value = data.data.items || [];
+
+      // Debug log для першого замовлення
+      if (orders.value.length > 0) {
+        console.log('First order data:', orders.value[0]);
+      }
+
+      ordersPagination.value = {
+        currentPage: data.data.currentPage || 1,
+        totalPages: data.data.totalPages || 1,
+        totalItems: data.data.totalItems || 0,
+        pageSize: data.data.pageSize || 10
+      };
+    } else {
+      console.error('Failed to load orders');
+      orders.value = [];
+    }
+  } catch (error) {
+    console.error('Error loading orders:', error);
+    orders.value = [];
+  } finally {
+    loading.value = false;
+  }
+};
+
+const formatCurrency = (amount, currency = 'UAH') => {
+  if (!amount && amount !== 0) return '0.00 ₴';
+
+  const formatter = new Intl.NumberFormat('uk-UA', {
+    style: 'currency',
+    currency: currency === 'UAH' ? 'UAH' : 'USD',
+    minimumFractionDigits: 2
+  });
+
+  return formatter.format(amount);
+};
+
+const formatOrderPrice = (order) => {
+  // Спробуємо різні поля для ціни
+  let amount = order.totalPriceAmount || order.totalPrice || order.total || order.amount;
+  let currency = order.totalPriceCurrency || order.currency || 'UAH';
+
+  // Якщо ціна все ще null/undefined, спробуємо порахувати з items
+  if (!amount && amount !== 0 && order.items && order.items.length > 0) {
+    amount = order.items.reduce((sum, item) => {
+      const itemPrice = item.price || item.unitPrice || item.totalPrice || 0;
+      const quantity = item.quantity || 1;
+      return sum + (itemPrice * quantity);
+    }, 0);
+  }
+
+  return formatCurrency(amount, currency);
+};
+
+const getOrderStatusClass = (status) => {
+  // Обробляємо як числові, так і текстові статуси
+  let statusKey = status;
+
+  // Якщо статус - число, конвертуємо в текст
+  if (typeof status === 'number') {
+    const statusMap = {
+      0: 'pending',
+      1: 'processing',
+      2: 'shipped',
+      3: 'delivered',
+      4: 'cancelled',
+      5: 'refunded'
+    };
+    statusKey = statusMap[status] || 'pending';
+  }
+
+  const statusClasses = {
+    'pending': 'is-warning',
+    'processing': 'is-info',
+    'shipped': 'is-primary',
+    'delivered': 'is-success',
+    'cancelled': 'is-danger',
+    'refunded': 'is-light'
+  };
+  return statusClasses[statusKey?.toLowerCase()] || 'is-light';
+};
+
+const getOrderStatusText = (status) => {
+  // Обробляємо як числові, так і текстові статуси
+  let statusKey = status;
+
+  // Якщо статус - число, конвертуємо в текст
+  if (typeof status === 'number') {
+    const statusMap = {
+      0: 'pending',
+      1: 'processing',
+      2: 'shipped',
+      3: 'delivered',
+      4: 'cancelled',
+      5: 'refunded'
+    };
+    statusKey = statusMap[status] || 'pending';
+  }
+
+  const statusTexts = {
+    'pending': 'Очікує',
+    'processing': 'Обробляється',
+    'shipped': 'Відправлено',
+    'delivered': 'Доставлено',
+    'cancelled': 'Скасовано',
+    'refunded': 'Повернено'
+  };
+  return statusTexts[statusKey?.toLowerCase()] || 'Невідомо';
+};
+
+const getPaymentStatusClass = (status) => {
+  // Обробляємо як числові, так і текстові статуси
+  let statusKey = status;
+
+  // Якщо статус - число, конвертуємо в текст
+  if (typeof status === 'number') {
+    const statusMap = {
+      0: 'pending',
+      1: 'paid',
+      2: 'failed',
+      3: 'refunded',
+      4: 'cancelled'
+    };
+    statusKey = statusMap[status] || 'pending';
+  }
+
+  const statusClasses = {
+    'pending': 'is-warning',
+    'paid': 'is-success',
+    'failed': 'is-danger',
+    'refunded': 'is-info',
+    'cancelled': 'is-light'
+  };
+  return statusClasses[statusKey?.toLowerCase()] || 'is-light';
+};
+
+const getPaymentStatusText = (status) => {
+  // Обробляємо як числові, так і текстові статуси
+  let statusKey = status;
+
+  // Якщо статус - число, конвертуємо в текст
+  if (typeof status === 'number') {
+    const statusMap = {
+      0: 'pending',
+      1: 'paid',
+      2: 'failed',
+      3: 'refunded',
+      4: 'cancelled'
+    };
+    statusKey = statusMap[status] || 'pending';
+  }
+
+  const statusTexts = {
+    'pending': 'Очікує оплати',
+    'paid': 'Оплачено',
+    'failed': 'Помилка оплати',
+    'refunded': 'Повернено',
+    'cancelled': 'Скасовано'
+  };
+  return statusTexts[statusKey?.toLowerCase()] || 'Невідомо';
+};
+
+const canCancelOrder = (order) => {
+  const cancellableStatuses = ['pending', 'processing'];
+  return cancellableStatuses.includes(order.status?.toLowerCase());
+};
+
+const viewOrderDetails = (orderId) => {
+  // Тут можна додати модальне вікно або перехід на сторінку деталей замовлення
+  console.log('View order details:', orderId);
+  alert(`Деталі замовлення #${orderId} будуть реалізовані пізніше`);
+};
+
+const cancelOrder = async (orderId) => {
+  if (!confirm('Ви впевнені, що хочете скасувати це замовлення?')) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/users/me/orders/${orderId}/cancel`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${store.getters['auth/token']}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (response.ok) {
+      alert('Замовлення успішно скасовано');
+      await loadOrders(ordersPagination.value.currentPage);
+    } else {
+      const errorData = await response.json();
+      alert(errorData.message || 'Помилка при скасуванні замовлення');
+    }
+  } catch (error) {
+    console.error('Error cancelling order:', error);
+    alert('Помилка при скасуванні замовлення');
+  }
+};
+
+const switchToOrdersTab = async () => {
+  activeTab.value = 'orders';
+  if (orders.value.length === 0) {
+    await loadOrders();
+  }
+};
+
 const submitSellerRequest = async () => {
   submitting.value = true;
   try {
@@ -844,6 +1171,9 @@ const submitSellerRequest = async () => {
 
 // Lifecycle hooks
 onMounted(async () => {
+  // Завантажуємо замовлення
+  await loadOrders();
+
   // Завантажуємо заявки на отримання статусу продавця
   if (isBuyerUser.value) {
     await fetchSellerRequests();
@@ -932,5 +1262,214 @@ onMounted(async () => {
 
 .image.is-128x128 img {
   object-fit: cover;
+}
+
+/* Order History Styles */
+.order-history {
+  margin-top: 1rem;
+}
+
+.order-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.2s ease;
+}
+
+.order-card:hover {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 1.25rem;
+  border-bottom: 1px solid #f3f4f6;
+  background: #f8fafc;
+  border-radius: 8px 8px 0 0;
+}
+
+.order-info {
+  flex: 1;
+}
+
+.order-id {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.order-label {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.order-number {
+  color: #3b82f6;
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  word-break: break-all;
+  max-width: 200px;
+  display: inline-block;
+}
+
+.order-date {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.order-status-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.status-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.status-badge.order-status.is-warning {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.status-badge.order-status.is-info {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.status-badge.order-status.is-primary {
+  background-color: #e0e7ff;
+  color: #5b21b6;
+}
+
+.status-badge.order-status.is-success {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.status-badge.order-status.is-danger {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.status-badge.payment-status.is-warning {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.status-badge.payment-status.is-success {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.status-badge.payment-status.is-danger {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.status-badge.payment-status.is-info {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.order-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem;
+}
+
+.order-summary {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+}
+
+.total-price, .items-count {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.price-label, .items-label {
+  font-size: 0.75rem;
+  color: #6b7280;
+  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+.price-amount {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #059669;
+}
+
+.items-number {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.order-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pagination-wrapper {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .order-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .order-status-section {
+    align-items: flex-start;
+  }
+
+  .status-badges {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .order-details {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .order-summary {
+    justify-content: space-between;
+  }
+
+  .order-actions {
+    justify-content: center;
+  }
 }
 </style>

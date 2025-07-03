@@ -30,6 +30,7 @@ public class ShippingMethod : IEntity
         Id = Guid.NewGuid();
         Price = price;
         EstimatedDays = estimatedDays;
+        Name = name; // Додаємо відсутнє присвоєння
     }
 
     public ShippingMethod(
@@ -39,10 +40,12 @@ public class ShippingMethod : IEntity
         Name name
     )
     {
-        ValidateCreation(new Money(priceAmount, priceCurrency), estimatedDays, name);
+        var price = new Money(priceAmount, priceCurrency);
+        ValidateCreation(price, estimatedDays, name);
 
-        Price = new Money(priceAmount, priceCurrency);
+        Price = price;
         EstimatedDays = estimatedDays;
+        Name = name;
         Id = Guid.NewGuid();
     }
 
@@ -81,9 +84,18 @@ public class ShippingMethod : IEntity
     }
     private void ValidateCreation(Money price, uint estimatedDays, Name name)
     {
-        if (price.Amount <= 0) throw new DomainException("Ціна повинна бути більшою за 0.");
-        if (estimatedDays == 0) throw new DomainException("Оцінка днів доставки не може бути нульовою.");
-        if (string.IsNullOrWhiteSpace(name.ToString())) throw new DomainException("Ім'я способу доставки не може бути порожнім.");
+        // Для SelfPickup дозволяємо ціну 0 та 0 днів доставки
+        if (name != Name.SelfPickup && price.Amount == 0)
+            throw new DomainException("Ціна повинна бути більшою за 0 для платних методів доставки.");
+
+        if (price.Amount < 0)
+            throw new DomainException("Ціна не може бути від'ємною.");
+
+        if (name != Name.SelfPickup && estimatedDays == 0)
+            throw new DomainException("Оцінка днів доставки не може бути нульовою для методів доставки з часом.");
+
+        if (string.IsNullOrWhiteSpace(name.ToString()))
+            throw new DomainException("Ім'я способу доставки не може бути порожнім.");
     }
 
 }

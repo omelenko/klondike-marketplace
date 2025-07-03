@@ -25,6 +25,10 @@ public class CreateUserRequestValidator : AbstractValidator<CreateUserCommand>
 
         RuleFor(x => x.Role)
             .IsInEnum().WithMessage("Невірна роль.");
+
+        RuleFor(x => x.Birthday)
+            .LessThan(DateTime.Now).WithMessage("Дата народження має бути меншою за поточну дату.")
+            .When(x => x.Birthday.HasValue);
     }
 }
 

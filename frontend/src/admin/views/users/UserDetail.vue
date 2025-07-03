@@ -89,12 +89,38 @@
                 </div>
               </div>
 
+              <div class="admin-detail-row">
+                <div class="admin-detail-item">
+                  <label class="admin-detail-label">Email Confirmed</label>
+                  <div class="admin-detail-value">
+                    <span class="admin-badge" :class="user.emailConfirmed ? 'admin-badge-success' : 'admin-badge-warning'">
+                      {{ user.emailConfirmed ? 'Confirmed' : 'Not Confirmed' }}
+                    </span>
+                    <span v-if="user.emailConfirmedAt" class="admin-detail-timestamp">
+                      {{ formatDate(user.emailConfirmedAt) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="admin-detail-item">
+                  <label class="admin-detail-label">Approved</label>
+                  <div class="admin-detail-value">
+                    <span class="admin-badge" :class="user.isApproved ? 'admin-badge-success' : 'admin-badge-warning'">
+                      {{ user.isApproved ? 'Approved' : 'Not Approved' }}
+                    </span>
+                    <span v-if="user.approvedAt" class="admin-detail-timestamp">
+                      {{ formatDate(user.approvedAt) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               <div class="admin-detail-row" v-if="user.birthday">
                 <div class="admin-detail-item">
                   <label class="admin-detail-label">Birthday</label>
                   <div class="admin-detail-value">{{ formatDate(user.birthday) }}</div>
                 </div>
-                
+
                 <div class="admin-detail-item">
                   <label class="admin-detail-label">Registered</label>
                   <div class="admin-detail-value">{{ formatDate(user.createdAt || user.emailConfirmedAt) }}</div>
@@ -117,8 +143,68 @@
           </div>
         </div>
         <div class="admin-card-content">
-          <!-- Orders will be implemented later -->
-          <div class="admin-empty-state">
+          <div v-if="loadingOrders" class="admin-loading-state">
+            <div class="admin-spinner">
+              <i class="fas fa-spinner fa-pulse"></i>
+            </div>
+            <p class="admin-loading-text">Loading orders...</p>
+          </div>
+          <div v-else-if="orders && orders.length > 0" class="admin-orders-list">
+            <div v-for="order in orders" :key="order.id" class="admin-order-item">
+              <div class="admin-order-header">
+                <div class="admin-order-info">
+                  <h4 class="admin-order-number" :title="order.id">#{{ order.id.substring(0, 8) }}...</h4>
+                  <span class="admin-order-date">{{ formatDate(order.createdAt) }}</span>
+                </div>
+                <div class="admin-order-statuses">
+                  <div class="admin-order-status">
+                    <span class="admin-status-label">Order Status:</span>
+                    <span class="admin-badge" :class="getOrderStatusClass(order.status)">
+                      {{ getOrderStatusText(order.status) }}
+                    </span>
+                  </div>
+                  <div class="admin-payment-status">
+                    <span class="admin-status-label">Payment:</span>
+                    <span class="admin-badge" :class="getPaymentStatusClass(order.paymentStatus)">
+                      {{ getPaymentStatusText(order.paymentStatus) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="admin-order-details">
+                <div class="admin-order-amount">
+                  <span class="admin-amount-label">Total:</span>
+                  <strong>${{ formatOrderTotal(order) }}</strong>
+                </div>
+                <div class="admin-order-actions">
+                  <router-link
+                    :to="`/admin/orders/${order.id}`"
+                    class="admin-btn admin-btn-sm admin-btn-primary">
+                    <i class="fas fa-eye"></i>
+                    View Details
+                  </router-link>
+                </div>
+              </div>
+            </div>
+            <div v-if="ordersPagination && ordersPagination.totalPages > 1" class="admin-pagination">
+              <button
+                class="admin-btn admin-btn-sm admin-btn-secondary"
+                :disabled="!ordersPagination || ordersPagination.page <= 1"
+                @click="loadOrders((ordersPagination?.page || 1) - 1)">
+                Previous
+              </button>
+              <span class="admin-pagination-info">
+                Page {{ ordersPagination?.page || 1 }} of {{ ordersPagination?.totalPages || 1 }}
+              </span>
+              <button
+                class="admin-btn admin-btn-sm admin-btn-secondary"
+                :disabled="!ordersPagination || ordersPagination.page >= ordersPagination.totalPages"
+                @click="loadOrders((ordersPagination?.page || 1) + 1)">
+                Next
+              </button>
+            </div>
+          </div>
+          <div v-else class="admin-empty-state">
             <div class="admin-empty-icon">
               <i class="fas fa-shopping-cart"></i>
             </div>
@@ -147,6 +233,14 @@ const loading = ref(false);
 const error = ref(null);
 const user = ref(null);
 const totalOrders = ref(0);
+const orders = ref([]);
+const loadingOrders = ref(false);
+const ordersPagination = ref({
+  page: 1,
+  limit: 10,
+  total: 0,
+  totalPages: 1
+});
 
 // Computed
 const userId = computed(() => route.params.id);
@@ -155,18 +249,77 @@ const userId = computed(() => route.params.id);
 const loadUser = async () => {
   loading.value = true;
   error.value = null;
-  
+
   try {
     const userData = await usersService.getUserById(userId.value);
     user.value = userData;
-    
-    // Load orders count (placeholder for now)
-    totalOrders.value = 0;
+
+    // Load orders after user data is loaded
+    await loadOrders();
   } catch (err) {
     console.error('Error loading user:', err);
     error.value = 'Failed to load user data. Please try again.';
   } finally {
     loading.value = false;
+  }
+};
+
+// Load user orders
+const loadOrders = async (page = 1) => {
+  loadingOrders.value = true;
+
+  try {
+    console.log('Loading orders for user:', userId.value);
+    const response = await usersService.getUserOrders(userId.value, {
+      page,
+      pageSize: ordersPagination.value.limit,
+      orderBy: 'CreatedAt',
+      descending: true
+    });
+
+    console.log('📦 Orders response:', response);
+
+    // Перевіряємо, що response має правильну структуру
+    if (response && response.orders && response.pagination) {
+      orders.value = response.orders || [];
+      ordersPagination.value = {
+        page: response.pagination.page || 1,
+        limit: response.pagination.limit || 10,
+        total: response.pagination.total || 0,
+        totalPages: response.pagination.totalPages || 1
+      };
+      totalOrders.value = response.pagination.total || 0;
+
+      console.log('✅ Orders loaded successfully:', {
+        ordersCount: orders.value.length,
+        pagination: ordersPagination.value,
+        totalOrders: totalOrders.value
+      });
+    } else {
+      console.log('⚠️ Unexpected response format, setting defaults');
+      // Встановлюємо значення за замовчуванням
+      orders.value = [];
+      ordersPagination.value = {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 1
+      };
+      totalOrders.value = 0;
+    }
+  } catch (err) {
+    console.error('Error loading orders:', err);
+    // Встановлюємо значення за замовчуванням при помилці
+    orders.value = [];
+    ordersPagination.value = {
+      page: 1,
+      limit: 10,
+      total: 0,
+      totalPages: 1
+    };
+    totalOrders.value = 0;
+  } finally {
+    loadingOrders.value = false;
   }
 };
 
@@ -203,6 +356,91 @@ const formatDate = (dateString) => {
     hour: '2-digit',
     minute: '2-digit'
   }).format(new Date(dateString));
+};
+
+// Get order status class (matching backend OrderStatus enum)
+const getOrderStatusClass = (status) => {
+  const classMap = {
+    // Numeric values (backend enum values)
+    0: 'admin-badge-info',     // Processing
+    1: 'admin-badge-warning',  // Pending
+    2: 'admin-badge-primary',  // Shipped
+    3: 'admin-badge-success',  // Delivered
+    4: 'admin-badge-danger',   // Cancelled
+    // String values (for backward compatibility)
+    'Processing': 'admin-badge-info',
+    'Pending': 'admin-badge-warning',
+    'Shipped': 'admin-badge-primary',
+    'Delivered': 'admin-badge-success',
+    'Cancelled': 'admin-badge-danger'
+  };
+  return classMap[status] || 'admin-badge-secondary';
+};
+
+// Get order status text (matching backend OrderStatus enum)
+const getOrderStatusText = (status) => {
+  const statusMap = {
+    // Numeric values (backend enum values)
+    0: 'Processing',  // OrderStatus.Processing = 0
+    1: 'Pending',     // OrderStatus.Pending = 1
+    2: 'Shipped',     // OrderStatus.Shipped = 2
+    3: 'Delivered',   // OrderStatus.Delivered = 3
+    4: 'Cancelled',   // OrderStatus.Cancelled = 4
+    // String values (for backward compatibility)
+    'Processing': 'Processing',
+    'Pending': 'Pending',
+    'Shipped': 'Shipped',
+    'Delivered': 'Delivered',
+    'Cancelled': 'Cancelled'
+  };
+  return statusMap[status] || status || 'Unknown';
+};
+
+// Get payment status class (matching backend PaymentStatus enum)
+const getPaymentStatusClass = (paymentStatus) => {
+  const classMap = {
+    // Numeric values (backend enum values)
+    0: 'admin-badge-warning',  // Pending
+    1: 'admin-badge-success',  // Completed
+    2: 'admin-badge-info',     // Refunded
+    3: 'admin-badge-danger',   // Failed
+    // String values (for backward compatibility)
+    'Pending': 'admin-badge-warning',
+    'Completed': 'admin-badge-success',
+    'Refunded': 'admin-badge-info',
+    'Failed': 'admin-badge-danger'
+  };
+  return classMap[paymentStatus] || 'admin-badge-secondary';
+};
+
+// Get payment status text (matching backend PaymentStatus enum)
+const getPaymentStatusText = (paymentStatus) => {
+  const statusMap = {
+    // Numeric values (backend enum values)
+    0: 'Pending',     // PaymentStatus.Pending = 0
+    1: 'Completed',   // PaymentStatus.Completed = 1
+    2: 'Refunded',    // PaymentStatus.Refunded = 2
+    3: 'Failed',      // PaymentStatus.Failed = 3
+    // String values (for backward compatibility)
+    'Pending': 'Pending',
+    'Completed': 'Completed',
+    'Refunded': 'Refunded',
+    'Failed': 'Failed'
+  };
+  return statusMap[paymentStatus] || paymentStatus || 'Pending';
+};
+
+// Format order total from API response
+const formatOrderTotal = (order) => {
+  // API повертає TotalPriceAmount як основне поле
+  const total = order.totalPriceAmount ||
+                order.totalAmount ||
+                order.total ||
+                order.totalPrice?.amount ||
+                order.totalPrice ||
+                0;
+
+  return Number(total).toFixed(2);
 };
 
 // Lifecycle
@@ -267,10 +505,184 @@ onMounted(() => {
   font-weight: var(--admin-font-medium);
 }
 
+.admin-detail-timestamp {
+  display: block;
+  font-size: var(--admin-text-xs);
+  color: var(--admin-text-secondary);
+  font-weight: var(--admin-font-normal);
+  margin-top: var(--admin-space-xs);
+}
+
 @media (max-width: 768px) {
   .admin-detail-row {
     grid-template-columns: 1fr;
     gap: var(--admin-space-lg);
+  }
+}
+
+/* Orders List Styles */
+.admin-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-md);
+}
+
+.admin-order-item {
+  background: var(--admin-white);
+  border: 1px solid var(--admin-border-light);
+  border-radius: var(--admin-radius-lg);
+  padding: var(--admin-space-lg);
+  transition: all var(--admin-transition-fast);
+}
+
+.admin-order-item:hover {
+  box-shadow: var(--admin-shadow-md);
+  transform: translateY(-1px);
+}
+
+.admin-order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--admin-space-md);
+  gap: var(--admin-space-md);
+}
+
+.admin-order-info {
+  flex: 1;
+}
+
+.admin-order-number {
+  font-size: var(--admin-text-lg);
+  font-weight: var(--admin-font-semibold);
+  color: var(--admin-text-primary);
+  margin: 0 0 var(--admin-space-xs) 0;
+  cursor: help;
+}
+
+.admin-order-date {
+  color: var(--admin-text-secondary);
+  font-size: var(--admin-text-sm);
+}
+
+.admin-order-statuses {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-xs);
+  align-items: flex-end;
+}
+
+.admin-order-status,
+.admin-payment-status {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-xs);
+}
+
+.admin-status-label {
+  font-size: var(--admin-text-sm);
+  color: var(--admin-text-secondary);
+  font-weight: var(--admin-font-medium);
+}
+
+.admin-order-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: var(--admin-space-md);
+  border-top: 1px solid var(--admin-border-light);
+}
+
+.admin-order-amount {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-xs);
+}
+
+.admin-amount-label {
+  color: var(--admin-text-secondary);
+  font-size: var(--admin-text-sm);
+  font-weight: var(--admin-font-medium);
+}
+
+.admin-order-item {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-md);
+  padding: var(--admin-space-lg);
+  background: var(--admin-white);
+  transition: box-shadow 0.2s ease;
+}
+
+.admin-order-item:hover {
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.admin-order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--admin-space-md);
+}
+
+.admin-order-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-xs);
+}
+
+.admin-order-number {
+  font-size: var(--admin-text-lg);
+  font-weight: var(--admin-font-semibold);
+  color: var(--admin-gray-900);
+  margin: 0;
+}
+
+.admin-order-date {
+  font-size: var(--admin-text-sm);
+  color: var(--admin-gray-600);
+}
+
+.admin-order-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.admin-order-amount {
+  font-size: var(--admin-text-lg);
+  color: var(--admin-gray-900);
+}
+
+.admin-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--admin-space-md);
+  margin-top: var(--admin-space-lg);
+  padding-top: var(--admin-space-lg);
+  border-top: 1px solid var(--admin-border);
+}
+
+.admin-pagination-info {
+  font-size: var(--admin-text-sm);
+  color: var(--admin-gray-600);
+}
+
+@media (max-width: 768px) {
+  .admin-order-header,
+  .admin-order-details {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--admin-space-sm);
+  }
+
+  .admin-order-actions {
+    width: 100%;
+  }
+
+  .admin-pagination {
+    flex-direction: column;
+    gap: var(--admin-space-sm);
   }
 }
 </style>

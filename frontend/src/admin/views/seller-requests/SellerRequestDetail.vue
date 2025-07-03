@@ -1,33 +1,45 @@
 <template>
-  <div class="admin-seller-request-detail">
-    <!-- Enhanced Page Header -->
-    <div class="admin-page-header-enhanced">
-      <div class="admin-header-content">
-        <div class="admin-header-left">
-          <div class="admin-breadcrumb">
-            <router-link to="/admin/seller-requests" class="admin-breadcrumb-link">
-              <i class="fas fa-users"></i>
-              Seller Requests
-            </router-link>
-            <i class="fas fa-chevron-right admin-breadcrumb-separator"></i>
-            <span class="admin-breadcrumb-current">Request Details</span>
+  <div class="admin-page">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title-section">
+        <button @click="goBack" class="admin-btn admin-btn-ghost admin-btn-sm">
+          <i class="fas fa-arrow-left"></i>
+          Back to Seller Requests
+        </button>
+        <h1 class="admin-page-title">
+          <i class="fas fa-store admin-page-icon"></i>
+          Seller Request Details
+        </h1>
+        <p class="admin-page-subtitle">Review and manage seller application</p>
+      </div>
+      <div class="admin-page-actions">
+        <Transition name="fade" mode="out-in">
+          <div v-if="isPending" key="pending-actions" class="admin-action-buttons">
+            <button
+              class="admin-btn admin-btn-success"
+              @click="confirmApprove"
+              :disabled="processing">
+              <i class="fas fa-check"></i>
+              Approve Request
+            </button>
+            <button
+              class="admin-btn admin-btn-danger"
+              @click="confirmReject"
+              :disabled="processing">
+              <i class="fas fa-times"></i>
+              Reject Request
+            </button>
           </div>
-          <h1 class="admin-page-title-enhanced">
-            <div class="admin-title-icon">
-              <i class="fas fa-store"></i>
-            </div>
-            <div class="admin-title-content">
-              <span class="admin-title-main">Seller Request Details</span>
-              <span class="admin-title-sub">Review and manage seller application</span>
-            </div>
-          </h1>
-        </div>
-        <div class="admin-header-right">
-          <router-link to="/admin/seller-requests" class="admin-btn admin-btn-secondary-enhanced">
-            <i class="fas fa-arrow-left"></i>
-            <span>Back to List</span>
-          </router-link>
-        </div>
+          <div v-else-if="isApproved" key="approved-status" class="admin-status-badge admin-status-approved">
+            <i class="fas fa-check-circle"></i>
+            Approved
+          </div>
+          <div v-else-if="isRejected" key="rejected-status" class="admin-status-badge admin-status-rejected">
+            <i class="fas fa-times-circle"></i>
+            Rejected
+          </div>
+        </Transition>
       </div>
     </div>
 
@@ -49,76 +61,11 @@
         Back to Seller Requests
       </router-link>
     </div>
-    <div v-else>
-      <!-- Enhanced Request Header -->
-      <div class="admin-card-enhanced admin-request-summary">
-        <div class="admin-card-content">
-          <div class="admin-seller-request-header-enhanced">
-            <div class="admin-seller-request-info-enhanced">
-              <div class="admin-company-header">
-                <div class="admin-company-avatar">
-                  <i class="fas fa-building"></i>
-                </div>
-                <div class="admin-company-details">
-                  <h2 class="admin-company-name">{{ request.companyRequestData?.name || 'Seller Request' }}</h2>
-                  <p class="admin-company-description">{{ request.companyRequestData?.description || 'No description provided' }}</p>
-                </div>
-              </div>
-              <div class="admin-request-meta-enhanced">
-                <div class="admin-meta-item">
-                  <i class="fas fa-calendar-alt"></i>
-                  <span>Submitted {{ formatDate(request.createdAt) }}</span>
-                </div>
-                <div class="admin-meta-item">
-                  <i class="fas fa-user"></i>
-                  <span>{{ request.user?.username || 'Unknown User' }}</span>
-                </div>
-                <div class="admin-meta-item">
-                  <status-badge
-                    :status="getStatusString(request.status)"
-                    type="default" />
-                </div>
-              </div>
-            </div>
-            <div class="admin-seller-request-actions-enhanced">
-              <div v-if="getStatusString(request.status) === 'pending'" class="admin-action-buttons">
-                <button
-                  class="admin-btn admin-btn-success-enhanced"
-                  @click="confirmApprove"
-                  :disabled="processing">
-                  <i class="fas fa-check"></i>
-                  <span>Approve Request</span>
-                </button>
-                <button
-                  class="admin-btn admin-btn-danger-enhanced"
-                  @click="confirmReject"
-                  :disabled="processing">
-                  <i class="fas fa-times"></i>
-                  <span>Reject Request</span>
-                </button>
-              </div>
-              <div v-else-if="getStatusString(request.status) === 'approved'" class="admin-status-badge admin-status-approved">
-                <i class="fas fa-check-circle"></i>
-                <div class="admin-status-content">
-                  <span class="admin-status-title">Approved</span>
-                  <span class="admin-status-date">{{ formatDate(request.updatedAt) }}</span>
-                </div>
-              </div>
-              <div v-else-if="getStatusString(request.status) === 'rejected'" class="admin-status-badge admin-status-rejected">
-                <i class="fas fa-times-circle"></i>
-                <div class="admin-status-content">
-                  <span class="admin-status-title">Rejected</span>
-                  <span class="admin-status-date">{{ formatDate(request.updatedAt) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="admin-grid admin-grid-seller-request">
-        <!-- User Information -->
-        <div class="admin-card">
+    <!-- Seller Request Details Content -->
+    <div v-else class="admin-seller-request-content">
+      <div class="admin-seller-request-layout">
+        <!-- Applicant Information Card -->
+        <div class="admin-card admin-seller-request-section">
           <div class="admin-card-header">
             <h3 class="admin-card-title">
               <i class="fas fa-user admin-card-icon"></i>
@@ -126,57 +73,72 @@
             </h3>
           </div>
           <div class="admin-card-content">
-            <div class="admin-user-avatar-section">
-              <div class="admin-user-avatar admin-user-avatar-large">
+            <!-- Applicant Profile -->
+            <div class="applicant-profile-section">
+              <div class="applicant-avatar">
                 {{ getUserInitials(request.user?.username) }}
               </div>
-            </div>
-
-            <div class="admin-info-group">
-              <label class="admin-info-label">Username</label>
-              <div class="admin-info-value">{{ request.user?.username || 'N/A' }}</div>
-            </div>
-
-            <div class="admin-info-group">
-              <label class="admin-info-label">Email</label>
-              <div class="admin-info-value">
-                <a v-if="request.user?.email" :href="`mailto:${request.user.email}`" class="admin-link">
-                  {{ request.user.email }}
-                </a>
-                <span v-else>N/A</span>
+              <div class="applicant-info">
+                <h4 class="applicant-name">{{ request.user?.username || 'Unknown User' }}</h4>
+                <p class="applicant-email">
+                  <i class="fas fa-envelope"></i>
+                  {{ request.user?.email || 'No email provided' }}
+                </p>
+                <div class="applicant-badges">
+                  <span class="admin-badge admin-badge-info">{{ request.user?.role || 'User' }}</span>
+                  <status-badge
+                    :status="currentStatus"
+                    type="seller-request" />
+                </div>
               </div>
             </div>
 
-            <div class="admin-info-group">
-              <label class="admin-info-label">Role</label>
-              <div class="admin-info-value">
-                <span class="admin-badge admin-badge-secondary">{{ request.user?.role || 'Not provided' }}</span>
+            <!-- Applicant Details -->
+            <div class="admin-info-grid admin-info-grid-2">
+              <div class="admin-info-group">
+                <label class="admin-info-label">Registered Since</label>
+                <div class="admin-info-value">{{ formatDate(request.user?.createdAt) }}</div>
+              </div>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Email Status</label>
+                <div class="admin-info-value">
+                  <i class="fas fa-check-circle admin-text-success" v-if="request.user?.emailConfirmed"></i>
+                  <i class="fas fa-times-circle admin-text-danger" v-else></i>
+                  {{ request.user?.emailConfirmed ? 'Confirmed' : 'Not Confirmed' }}
+                </div>
+              </div>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Request Submitted</label>
+                <div class="admin-info-value">{{ formatDate(request.createdAt) }}</div>
+              </div>
+
+              <div class="admin-info-group">
+                <label class="admin-info-label">Request Status</label>
+                <div class="admin-info-value">
+                  <status-badge
+                    :status="currentStatus"
+                    type="seller-request" />
+                </div>
               </div>
             </div>
 
-            <div class="admin-info-group">
-              <label class="admin-info-label">Registered Since</label>
-              <div class="admin-info-value">{{ formatDate(request.user?.createdAt) }}</div>
-            </div>
-
-            <div class="admin-info-group">
-              <label class="admin-info-label">User Profile</label>
-              <div class="admin-info-value">
-                <router-link
-                  v-if="request.userId"
-                  :to="`/admin/users/${request.userId}`"
-                  class="admin-btn admin-btn-sm admin-btn-primary">
-                  <i class="fas fa-user"></i>
-                  View Profile
-                </router-link>
-                <span v-else>N/A</span>
-              </div>
+            <!-- Actions -->
+            <div class="admin-card-actions">
+              <router-link
+                v-if="request.userId"
+                :to="`/admin/users/${request.userId}`"
+                class="admin-btn admin-btn-secondary admin-btn-sm">
+                <i class="fas fa-external-link-alt"></i>
+                View Full Profile
+              </router-link>
             </div>
           </div>
         </div>
 
-        <!-- Company Information -->
-        <div class="admin-card admin-card-company">
+        <!-- Company Information Card -->
+        <div class="admin-card admin-seller-request-section">
           <div class="admin-card-header">
             <h3 class="admin-card-title">
               <i class="fas fa-building admin-card-icon"></i>
@@ -184,7 +146,15 @@
             </h3>
           </div>
           <div class="admin-card-content">
-            <div class="admin-form-grid admin-form-grid-2">
+            <!-- Company Image -->
+            <div v-if="request.companyRequestData?.imageUrl" class="company-image-section">
+              <img :src="request.companyRequestData.imageUrl"
+                   :alt="request.companyRequestData?.name"
+                   class="company-image" />
+            </div>
+
+            <!-- Basic Information -->
+            <div class="admin-info-grid admin-info-grid-2">
               <div class="admin-info-group">
                 <label class="admin-info-label">Company Name</label>
                 <div class="admin-info-value">{{ request.companyRequestData?.name || 'N/A' }}</div>
@@ -196,9 +166,10 @@
                   <a v-if="request.companyRequestData?.contactEmail"
                      :href="`mailto:${request.companyRequestData.contactEmail}`"
                      class="admin-link">
+                    <i class="fas fa-envelope"></i>
                     {{ request.companyRequestData.contactEmail }}
                   </a>
-                  <span v-else>N/A</span>
+                  <span v-else class="admin-text-muted">N/A</span>
                 </div>
               </div>
 
@@ -208,21 +179,10 @@
                   <a v-if="request.companyRequestData?.contactPhone"
                      :href="`tel:${request.companyRequestData.contactPhone}`"
                      class="admin-link">
+                    <i class="fas fa-phone"></i>
                     {{ request.companyRequestData.contactPhone }}
                   </a>
-                  <span v-else>N/A</span>
-                </div>
-              </div>
-
-              <div class="admin-info-group">
-                <label class="admin-info-label">Address</label>
-                <div class="admin-info-value">{{ getFullAddress() }}</div>
-              </div>
-
-              <div class="admin-info-group admin-info-group-full">
-                <label class="admin-info-label">Description</label>
-                <div class="admin-info-value admin-info-value-multiline">
-                  {{ request.companyRequestData?.description || 'N/A' }}
+                  <span v-else class="admin-text-muted">N/A</span>
                 </div>
               </div>
 
@@ -230,64 +190,93 @@
                 <label class="admin-info-label">Meta Title</label>
                 <div class="admin-info-value">{{ request.companyRequestData?.metaTitle || 'N/A' }}</div>
               </div>
+            </div>
 
-              <div class="admin-info-group">
-                <label class="admin-info-label">Meta Description</label>
-                <div class="admin-info-value">{{ request.companyRequestData?.metaDescription || 'N/A' }}</div>
+            <!-- Description -->
+            <div class="admin-info-group">
+              <label class="admin-info-label">Description</label>
+              <div class="admin-info-value admin-info-value-multiline">{{ request.companyRequestData?.description || 'No description provided' }}</div>
+            </div>
+
+            <!-- Address -->
+            <div v-if="getFullAddress()" class="admin-info-group">
+              <label class="admin-info-label">Address</label>
+              <div class="admin-info-value">
+                <i class="fas fa-map-marker-alt"></i>
+                {{ getFullAddress() }}
               </div>
             </div>
 
-            <div v-if="request.companyRequestData?.imageUrl" class="admin-info-group admin-mt-4">
-              <label class="admin-info-label">Company Image</label>
-              <div class="admin-info-value">
-                <div class="admin-image-preview">
-                  <img :src="request.companyRequestData.imageUrl" alt="Company image" class="admin-image-preview-img">
-                </div>
-              </div>
+            <!-- Meta Description -->
+            <div v-if="request.companyRequestData?.metaDescription" class="admin-info-group">
+              <label class="admin-info-label">Meta Description</label>
+              <div class="admin-info-value admin-info-value-multiline">{{ request.companyRequestData.metaDescription }}</div>
             </div>
           </div>
         </div>
 
         <!-- Finance Information -->
-        <div class="admin-card">
+        <div class="admin-card" style="grid-area: finance;">
           <div class="admin-card-header">
             <h3 class="admin-card-title">
               <i class="fas fa-credit-card admin-card-icon"></i>
-              Finance Information
+              Financial Information
             </h3>
           </div>
           <div class="admin-card-content">
-            <div class="admin-form-grid admin-form-grid-2">
-              <div class="admin-info-group">
-                <label class="admin-info-label">Bank Name</label>
-                <div class="admin-info-value">{{ request.financeRequestData?.bankName || 'N/A' }}</div>
-              </div>
 
-              <div class="admin-info-group">
-                <label class="admin-info-label">Bank Account</label>
-                <div class="admin-info-value">{{ request.financeRequestData?.bankAccount || 'N/A' }}</div>
-              </div>
+            <!-- Banking Information -->
+            <div class="finance-section">
+              <h4 class="finance-section-title">
+                <i class="fas fa-university"></i>
+                Banking Details
+              </h4>
+              <div class="admin-info-grid admin-info-grid-2">
+                <div class="admin-info-group">
+                  <label class="admin-info-label">Bank Name</label>
+                  <div class="admin-info-value">{{ request.financeRequestData?.bankName || 'N/A' }}</div>
+                </div>
 
-              <div class="admin-info-group">
-                <label class="admin-info-label">Bank Code</label>
-                <div class="admin-info-value">{{ request.financeRequestData?.bankCode || 'N/A' }}</div>
-              </div>
+                <div class="admin-info-group">
+                  <label class="admin-info-label">Bank Code</label>
+                  <div class="admin-info-value">{{ request.financeRequestData?.bankCode || 'N/A' }}</div>
+                </div>
 
-              <div class="admin-info-group">
-                <label class="admin-info-label">Tax ID</label>
-                <div class="admin-info-value">{{ request.financeRequestData?.taxId || 'N/A' }}</div>
-              </div>
+                <div class="admin-info-group">
+                  <label class="admin-info-label">Bank Account</label>
+                  <div class="admin-info-value admin-info-value-code">{{ formatBankAccount(request.financeRequestData?.bankAccount) }}</div>
+                </div>
 
-              <div class="admin-info-group admin-info-group-full">
-                <label class="admin-info-label">Payment Details</label>
-                <div class="admin-info-value admin-info-value-multiline">{{ request.financeRequestData?.paymentDetails || 'N/A' }}</div>
+                <div class="admin-info-group">
+                  <label class="admin-info-label">Tax ID</label>
+                  <div class="admin-info-value admin-info-value-code">{{ request.financeRequestData?.taxId || 'N/A' }}</div>
+                </div>
               </div>
             </div>
+
+            <!-- Payment Information -->
+            <div v-if="request.financeRequestData?.paymentDetails" class="finance-section">
+              <h4 class="finance-section-title">
+                <i class="fas fa-file-invoice-dollar"></i>
+                Payment Information
+              </h4>
+              <div class="admin-info-group">
+                <label class="admin-info-label">Payment Details</label>
+                <div class="admin-info-value admin-info-value-multiline">{{ request.financeRequestData.paymentDetails }}</div>
+              </div>
+            </div>
+
+            <!-- Security Notice -->
+            <div class="security-notice">
+              <i class="fas fa-shield-alt"></i>
+              <span>Financial information is encrypted and securely stored</span>
+            </div>
+
           </div>
         </div>
 
-        <!-- Schedule Information -->
-        <div class="admin-card">
+        <!-- Schedule Information Card -->
+        <div class="admin-card admin-seller-request-section">
           <div class="admin-card-header">
             <h3 class="admin-card-title">
               <i class="fas fa-clock admin-card-icon"></i>
@@ -295,31 +284,41 @@
             </h3>
           </div>
           <div class="admin-card-content">
-            <div v-if="request.scheduleRequestData?.daySchedules && request.scheduleRequestData.daySchedules.length > 0" class="admin-schedule-table">
-              <div class="admin-schedule-header">
-                <div class="admin-schedule-header-cell">Day</div>
-                <div class="admin-schedule-header-cell">Open Time</div>
-                <div class="admin-schedule-header-cell">Close Time</div>
-                <div class="admin-schedule-header-cell">Status</div>
-              </div>
-              <div class="admin-schedule-body">
-                <div v-for="schedule in request.scheduleRequestData.daySchedules" :key="schedule.day" class="admin-schedule-row">
-                  <div class="admin-schedule-cell admin-schedule-day">
-                    <strong>{{ getDayName(schedule.day) }}</strong>
-                  </div>
-                  <div class="admin-schedule-cell">
-                    {{ schedule.isClosed ? '-' : (schedule.openTime || 'Not set') }}
-                  </div>
-                  <div class="admin-schedule-cell">
-                    {{ schedule.isClosed ? '-' : (schedule.closeTime || 'Not set') }}
-                  </div>
-                  <div class="admin-schedule-cell">
-                    <span class="admin-badge" :class="schedule.isClosed ? 'admin-badge-danger' : 'admin-badge-success'">
-                      {{ schedule.isClosed ? 'Closed' : 'Open' }}
-                    </span>
-                  </div>
-                </div>
-              </div>
+            <div v-if="request.scheduleRequestData?.daySchedules && request.scheduleRequestData.daySchedules.length > 0" class="schedule-table-wrapper">
+              <table class="admin-table schedule-table">
+                <thead>
+                  <tr>
+                    <th class="day-column">Day</th>
+                    <th class="status-column">Status</th>
+                    <th class="time-column">Working Hours</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="schedule in request.scheduleRequestData.daySchedules" :key="schedule.day" class="schedule-row">
+                    <td class="day-cell">
+                      <div class="day-info">
+                        <span class="day-name">{{ getDayName(schedule.day) }}</span>
+                      </div>
+                    </td>
+                    <td class="status-cell">
+                      <span
+                        class="status-badge"
+                        :class="schedule.isClosed ? 'status-closed' : 'status-open'">
+                        <i class="fas" :class="schedule.isClosed ? 'fa-times' : 'fa-check'"></i>
+                        {{ schedule.isClosed ? 'Closed' : 'Open' }}
+                      </span>
+                    </td>
+                    <td class="time-cell">
+                      <div v-if="!schedule.isClosed" class="time-range">
+                        <span class="time-start">{{ schedule.openTime || 'Not set' }}</span>
+                        <span class="time-separator">-</span>
+                        <span class="time-end">{{ schedule.closeTime || 'Not set' }}</span>
+                      </div>
+                      <span v-else class="time-closed">-</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
             <div v-else class="admin-empty-state">
               <i class="fas fa-clock admin-empty-icon"></i>
@@ -328,8 +327,8 @@
           </div>
         </div>
 
-        <!-- Additional Information -->
-        <div class="admin-card">
+        <!-- Additional Information Card -->
+        <div class="admin-card admin-seller-request-section">
           <div class="admin-card-header">
             <h3 class="admin-card-title">
               <i class="fas fa-info-circle admin-card-icon"></i>
@@ -338,6 +337,7 @@
           </div>
           <div class="admin-card-content">
             <div v-if="request.additionalInformation" class="admin-info-group">
+              <label class="admin-info-label">Additional Notes</label>
               <div class="admin-info-value admin-info-value-multiline">{{ request.additionalInformation }}</div>
             </div>
             <div v-else class="admin-empty-state">
@@ -347,8 +347,8 @@
           </div>
         </div>
 
-        <!-- Documents -->
-        <div v-if="request.documents && request.documents.length > 0" class="admin-card">
+        <!-- Documents Card -->
+        <div v-if="request.documents && request.documents.length > 0" class="admin-card admin-seller-request-section">
           <div class="admin-card-header">
             <h3 class="admin-card-title">
               <i class="fas fa-file-alt admin-card-icon"></i>
@@ -383,19 +383,24 @@
           </div>
         </div>
 
-        <!-- Rejection Reason -->
-        <div v-if="request.status === 'rejected' && request.rejectionReason" class="admin-card admin-card-danger">
-          <div class="admin-card-header">
-            <h3 class="admin-card-title">
-              <i class="fas fa-times-circle admin-card-icon"></i>
-              Rejection Reason
-            </h3>
+        <!-- Rejection Reason Card -->
+        <Transition name="fade" mode="out-in">
+          <div v-if="hasRejectionReason" key="rejection-reason" class="admin-card admin-card-danger admin-seller-request-section">
+            <div class="admin-card-header">
+              <h3 class="admin-card-title">
+                <i class="fas fa-times-circle admin-card-icon"></i>
+                Rejection Reason
+              </h3>
+            </div>
+            <div class="admin-card-content">
+              <div class="admin-info-group">
+                <label class="admin-info-label">Reason</label>
+                <div class="admin-info-value admin-info-value-multiline">{{ request.rejectionReason || 'No reason provided' }}</div>
+              </div>
+            </div>
           </div>
-          <div class="admin-card-content">
-            <div class="admin-info-value admin-info-value-multiline">{{ request.rejectionReason }}</div>
-          </div>
-        </div>
-        </div>
+        </Transition>
+
       </div>
     </div>
 
@@ -447,10 +452,11 @@
         </footer>
       </div>
     </div>
+  </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { sellerRequestsService } from '@/admin/services/seller-requests';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
@@ -472,6 +478,20 @@ const rejectionReason = ref('');
 
 // Computed properties
 const requestId = computed(() => route.params.id);
+
+// Computed status to ensure reactivity
+const currentStatus = computed(() => getStatusString(request.value?.status));
+
+// Computed flags for status checks
+const isPending = computed(() => currentStatus.value === 'pending');
+const isApproved = computed(() => currentStatus.value === 'approved');
+const isRejected = computed(() => currentStatus.value === 'rejected');
+const hasRejectionReason = computed(() => isRejected.value && request.value?.rejectionReason);
+
+// Navigation
+const goBack = () => {
+  router.push('/admin/seller-requests');
+};
 
 // Fetch request data
 const fetchRequest = async () => {
@@ -566,6 +586,12 @@ const getStatusString = (status) => {
   }
 };
 
+// Get status CSS class
+const getStatusClass = (status) => {
+  const statusString = getStatusString(status);
+  return `status-${statusString}`;
+};
+
 // Format date
 const formatDate = (dateString) => {
   if (!dateString) return '';
@@ -619,6 +645,18 @@ const getDocumentIcon = (type) => {
   }
 };
 
+// Format bank account number
+const formatBankAccount = (account) => {
+  if (!account) return 'N/A';
+
+  // Format bank account number with spaces for better readability
+  // Example: 1234567890123456 -> 1234 5678 9012 3456
+  const cleaned = account.replace(/\s/g, '');
+  const formatted = cleaned.replace(/(.{4})/g, '$1 ').trim();
+
+  return formatted;
+};
+
 // Confirm approve
 const confirmApprove = () => {
   showApproveModal.value = true;
@@ -639,17 +677,32 @@ const cancelProcess = () => {
 
 // Approve request
 const approveRequest = async () => {
+  if (processing.value) return; // Prevent double-click
+
   processing.value = true;
 
   try {
     await sellerRequestsService.approveSellerRequest(requestId.value);
 
-    // Update request data
-    request.value.status = 1; // Approved
-    request.value.approvedAt = new Date();
-
-    // Close modal
+    // Close modal first
     showApproveModal.value = false;
+
+    // Wait for DOM update
+    await nextTick();
+
+    // Create new request object to trigger reactivity
+    const updatedRequest = {
+      ...request.value,
+      status: 1, // Approved
+      approvedAt: new Date().toISOString()
+    };
+
+    // Update request data
+    request.value = updatedRequest;
+
+    // Force another DOM update
+    await nextTick();
+
   } catch (err) {
     console.error('Error approving seller request:', err);
     error.value = 'Failed to approve seller request. Please try again.';
@@ -660,6 +713,8 @@ const approveRequest = async () => {
 
 // Reject request
 const rejectRequest = async () => {
+  if (processing.value) return; // Prevent double-click
+
   processing.value = true;
 
   try {
@@ -668,14 +723,30 @@ const rejectRequest = async () => {
       rejectionReason.value
     );
 
-    // Update request data
-    request.value.status = 2; // Rejected
-    request.value.rejectedAt = new Date();
-    request.value.rejectionReason = rejectionReason.value;
+    // Store rejection reason before clearing
+    const reason = rejectionReason.value || '';
 
-    // Close modal
+    // Close modal first
     showRejectModal.value = false;
     rejectionReason.value = '';
+
+    // Wait for DOM update
+    await nextTick();
+
+    // Create new request object to trigger reactivity
+    const updatedRequest = {
+      ...request.value,
+      status: 2, // Rejected
+      rejectedAt: new Date().toISOString(),
+      rejectionReason: reason
+    };
+
+    // Update request data
+    request.value = updatedRequest;
+
+    // Force another DOM update
+    await nextTick();
+
   } catch (err) {
     console.error('Error rejecting seller request:', err);
     error.value = 'Failed to reject seller request. Please try again.';
@@ -824,22 +895,33 @@ onMounted(() => {
   transform: translateY(-1px);
 }
 
-/* Admin Grid Layout */
-.admin-grid {
-  display: grid;
-  gap: 1.5rem;
+/* Seller Request Layout */
+.admin-seller-request-content {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 2rem;
+  padding: 0 var(--admin-space-lg);
+  background: var(--admin-bg-primary);
+  min-height: calc(100vh - 200px);
 }
 
-.admin-grid-seller-request {
-  grid-template-columns: 1fr 2fr;
-  grid-template-areas:
-    "user company"
-    "finance schedule"
-    "additional documents"
-    "rejection rejection";
+.admin-seller-request-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-xl);
+  padding: var(--admin-space-lg) 0;
+}
+
+.admin-seller-request-section {
+  margin-bottom: var(--admin-space-xl);
+  box-shadow: var(--admin-shadow-sm);
+  border: 1px solid var(--admin-border-light);
+  border-radius: var(--admin-border-radius-lg);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+}
+
+.admin-seller-request-section:hover {
+  box-shadow: var(--admin-shadow-md);
 }
 
 /* Enhanced Cards */
@@ -1237,18 +1319,155 @@ onMounted(() => {
   margin-top: var(--admin-spacing-4);
 }
 
+/* Enhanced Document Styles */
+.admin-documents-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.admin-document-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--admin-bg-secondary);
+  border: 1px solid var(--admin-border-light);
+  border-radius: var(--admin-border-radius-lg);
+  transition: all 0.2s ease;
+}
+
+.admin-document-item:hover {
+  background: var(--admin-bg-tertiary);
+  border-color: var(--admin-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--admin-shadow-md);
+}
+
+.admin-document-icon {
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, var(--admin-primary), var(--admin-secondary));
+  color: white;
+  border-radius: var(--admin-border-radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.admin-document-info {
+  flex: 1;
+}
+
+.admin-document-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  margin: 0 0 0.25rem 0;
+}
+
+.admin-document-type {
+  font-size: 0.875rem;
+  color: var(--admin-text-secondary);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.admin-document-actions {
+  flex-shrink: 0;
+}
+
+/* Enhanced Empty State */
+.admin-empty-state {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: var(--admin-text-muted);
+}
+
+.admin-empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.admin-empty-text {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
-  .admin-grid-seller-request {
+  .admin-seller-request-content {
+    padding: 0 var(--admin-space-md);
+  }
+
+  .admin-info-grid-2 {
     grid-template-columns: 1fr;
-    grid-template-areas:
-      "user"
-      "company"
-      "finance"
-      "schedule"
-      "additional"
-      "documents"
-      "rejection";
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-seller-request-content {
+    padding: 0 var(--admin-space-sm);
+  }
+
+  .admin-seller-request-layout {
+    gap: var(--admin-space-lg);
+    padding: var(--admin-space-md) 0;
+  }
+
+  .applicant-profile-section {
+    flex-direction: column;
+    text-align: center;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .applicant-avatar {
+    width: 64px;
+    height: 64px;
+    font-size: 1.25rem;
+  }
+
+  .applicant-name {
+    font-size: 1.25rem;
+  }
+
+  .schedule-table-wrapper {
+    font-size: 0.875rem;
+  }
+
+  .schedule-table th,
+  .schedule-table td {
+    padding: 0.75rem 0.5rem;
+  }
+
+  .time-range {
+    font-size: 0.8rem;
+    padding: 0.375rem 0.5rem;
+  }
+
+  .status-badge {
+    font-size: 0.7rem;
+    padding: 0.375rem 0.5rem;
+  }
+
+  .admin-document-item {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.75rem;
+  }
+
+  .admin-document-actions {
+    width: 100%;
+  }
+
+  .admin-btn {
+    width: 100%;
+    justify-content: center;
   }
 }
 
@@ -1515,6 +1734,138 @@ onMounted(() => {
   text-transform: capitalize;
 }
 
+/* Modern Design Styles */
+.seller-request-detail {
+  min-height: 100vh;
+  background: #f8fafc;
+  padding: 1rem;
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .modern-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 0 0.5rem;
+  }
+
+  .modern-card-content {
+    padding: 1rem;
+  }
+
+  .modern-profile-section {
+    flex-direction: column;
+    text-align: center;
+    gap: 1rem;
+  }
+}
+
+/* Admin User Profile Styles */
+.admin-user-profile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--admin-bg-secondary);
+  border-radius: var(--admin-border-radius);
+}
+
+.admin-user-avatar {
+  width: 60px;
+  height: 60px;
+  background: var(--admin-primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.admin-user-info {
+  flex: 1;
+}
+
+.admin-user-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  margin: 0 0 0.25rem 0;
+}
+
+.admin-user-email {
+  color: var(--admin-text-secondary);
+  margin: 0 0 0.5rem 0;
+}
+
+.admin-user-badges {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Admin Company Styles */
+.admin-company-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-company-logo {
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+}
+
+.admin-company-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--admin-border-radius);
+  border: 1px solid var(--admin-border-color);
+}
+
+.admin-company-placeholder {
+  width: 100%;
+  height: 100%;
+  background: var(--admin-bg-secondary);
+  border: 1px solid var(--admin-border-color);
+  border-radius: var(--admin-border-radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--admin-text-secondary);
+  font-size: 2rem;
+}
+
+.admin-company-info {
+  flex: 1;
+}
+
+.admin-company-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  margin: 0 0 0.5rem 0;
+}
+
+.admin-company-description {
+  color: var(--admin-text-secondary);
+  line-height: 1.5;
+  margin: 0;
+  line-height: 1.4;
+}
+
 .admin-document-actions {
   margin-left: auto;
 }
@@ -1526,6 +1877,353 @@ onMounted(() => {
 
 .admin-card-danger .admin-card-title {
   color: var(--admin-danger);
+}
+
+/* Finance Section Styles */
+.finance-section {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--admin-border-light);
+}
+
+.finance-section:last-of-type {
+  border-bottom: none;
+  margin-bottom: 1rem;
+}
+
+.finance-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  margin: 0 0 1rem 0;
+}
+
+.finance-section-title i {
+  color: var(--admin-primary);
+  font-size: 0.875rem;
+}
+
+.security-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--admin-bg-secondary);
+  border: 1px solid var(--admin-border-light);
+  border-radius: var(--admin-border-radius);
+  color: var(--admin-text-secondary);
+  font-size: 0.875rem;
+}
+
+.security-notice i {
+  color: var(--admin-success);
+}
+
+/* Applicant Profile Styles */
+.applicant-profile-section {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, var(--admin-bg-secondary) 0%, var(--admin-bg-tertiary) 100%);
+  border-radius: var(--admin-border-radius-lg);
+  border: 1px solid var(--admin-border-light);
+  position: relative;
+  overflow: hidden;
+}
+
+.applicant-profile-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--admin-primary), var(--admin-secondary));
+}
+
+.applicant-avatar {
+  width: 72px;
+  height: 72px;
+  background: linear-gradient(135deg, var(--admin-primary), var(--admin-secondary));
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  box-shadow: var(--admin-shadow-md);
+  border: 3px solid white;
+}
+
+.applicant-info {
+  flex: 1;
+}
+
+.applicant-name {
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--admin-text-primary);
+  margin: 0 0 0.5rem 0;
+  line-height: 1.2;
+}
+
+.applicant-email {
+  color: var(--admin-text-secondary);
+  margin: 0 0 0.75rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.applicant-email i {
+  color: var(--admin-primary);
+}
+
+.applicant-badges {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* Company Image Styles */
+.company-image-section {
+  margin-bottom: 2rem;
+  text-align: center;
+  padding: 1.5rem;
+  background: var(--admin-bg-secondary);
+  border-radius: var(--admin-border-radius-lg);
+  border: 1px solid var(--admin-border-light);
+}
+
+.company-image {
+  max-width: 240px;
+  max-height: 140px;
+  object-fit: contain;
+  border-radius: var(--admin-border-radius-lg);
+  border: 2px solid var(--admin-border-light);
+  box-shadow: var(--admin-shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.company-image:hover {
+  transform: scale(1.02);
+  box-shadow: var(--admin-shadow-md);
+}
+
+/* Enhanced Info Groups */
+.admin-info-group {
+  margin-bottom: 1.5rem;
+}
+
+.admin-info-group:last-child {
+  margin-bottom: 0;
+}
+
+.admin-info-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--admin-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+
+.admin-info-value {
+  font-size: 1rem;
+  color: var(--admin-text-primary);
+  line-height: 1.5;
+}
+
+.admin-info-value-multiline {
+  background: var(--admin-bg-secondary);
+  padding: 1rem;
+  border-radius: var(--admin-border-radius);
+  border: 1px solid var(--admin-border-light);
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.admin-info-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.admin-link {
+  color: var(--admin-primary);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: color 0.2s ease;
+}
+
+.admin-link:hover {
+  color: var(--admin-primary-dark);
+  text-decoration: underline;
+}
+
+.admin-text-muted {
+  color: var(--admin-text-muted);
+  font-style: italic;
+}
+
+/* Schedule Table Styles */
+.schedule-table-wrapper {
+  overflow-x: auto;
+  margin-bottom: 1.5rem;
+  border-radius: var(--admin-border-radius-lg);
+  border: 1px solid var(--admin-border-light);
+  background: white;
+}
+
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.schedule-table th,
+.schedule-table td {
+  padding: 1rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--admin-border-light);
+}
+
+.schedule-table th {
+  background: linear-gradient(135deg, var(--admin-bg-secondary) 0%, var(--admin-bg-tertiary) 100%);
+  font-weight: 700;
+  color: var(--admin-text-primary);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 2px solid var(--admin-border-medium);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.day-column {
+  width: 30%;
+}
+
+.status-column {
+  width: 25%;
+}
+
+.time-column {
+  width: 45%;
+}
+
+.schedule-row {
+  transition: background-color 0.2s ease;
+}
+
+.schedule-row:hover {
+  background: var(--admin-bg-tertiary);
+}
+
+.schedule-row:last-child td {
+  border-bottom: none;
+}
+
+.day-cell {
+  font-weight: 600;
+}
+
+.day-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.day-name {
+  font-weight: 700;
+  color: var(--admin-text-primary);
+  font-size: 1rem;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--admin-border-radius-lg);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  box-shadow: var(--admin-shadow-sm);
+  transition: all 0.2s ease;
+}
+
+.status-badge:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--admin-shadow-md);
+}
+
+.status-open {
+  background: linear-gradient(135deg, var(--admin-success), #22c55e);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.status-closed {
+  background: linear-gradient(135deg, var(--admin-danger), #ef4444);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.time-range {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  background: var(--admin-bg-secondary);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--admin-border-radius);
+  border: 1px solid var(--admin-border-light);
+}
+
+.time-start,
+.time-end {
+  color: var(--admin-primary);
+  font-weight: 700;
+}
+
+.time-separator {
+  color: var(--admin-text-secondary);
+  font-weight: 400;
+  margin: 0 0.25rem;
+}
+
+.time-closed {
+  color: var(--admin-text-muted);
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+/* Fade Transition */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 
 /* Responsive */

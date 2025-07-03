@@ -252,6 +252,86 @@ export const usersService = {
     }
   },
 
+  async getUserOrders(userId, params = {}) {
+    try {
+      console.log('🔍 Requesting user orders with params:', { userId, params });
+      const response = await api.get(`/api/admin/users/${userId}/orders`, { params });
+
+      console.log('📦 Raw API response:', response.data);
+
+      // Перевіряємо різні можливі структури відповіді
+      if (response.data) {
+        // Якщо data містить success та data (ApiResponse<PaginatedResponse<OrderResponse>>)
+        if (response.data.success && response.data.data) {
+          const paginatedData = response.data.data;
+          console.log('✅ Found ApiResponse<PaginatedResponse> format:', paginatedData);
+
+          return {
+            orders: paginatedData.data || [],  // PaginatedResponse.Data
+            pagination: {
+              total: paginatedData.total || 0,  // PaginatedResponse.Total
+              page: paginatedData.currentPage || 1,  // PaginatedResponse.CurrentPage
+              limit: paginatedData.perPage || 10,  // PaginatedResponse.PerPage
+              totalPages: paginatedData.lastPage || 1  // PaginatedResponse.LastPage
+            }
+          };
+        }
+        // Якщо data безпосередньо містить items (legacy format)
+        else if (response.data.items || response.data.data) {
+          const items = response.data.items || response.data.data || [];
+          console.log('⚠️ Found legacy format with items:', items);
+
+          return {
+            orders: items,
+            pagination: {
+              total: response.data.totalItems || response.data.total || items.length,
+              page: response.data.currentPage || response.data.page || 1,
+              limit: response.data.pageSize || response.data.perPage || 10,
+              totalPages: response.data.totalPages || response.data.lastPage || 1
+            }
+          };
+        }
+        // Якщо data є масивом
+        else if (Array.isArray(response.data)) {
+          console.log('⚠️ Found array format:', response.data);
+
+          return {
+            orders: response.data,
+            pagination: {
+              total: response.data.length,
+              page: 1,
+              limit: response.data.length,
+              totalPages: 1
+            }
+          };
+        }
+      }
+
+      // Повертаємо порожній результат замість помилки
+      return {
+        orders: [],
+        pagination: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 1
+        }
+      };
+    } catch (error) {
+      console.error(`Error fetching orders for user ${userId}:`, error);
+      // Повертаємо порожній результат замість викидання помилки
+      return {
+        orders: [],
+        pagination: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 1
+        }
+      };
+    }
+  },
+
   async changeUserRole(id, role) {
     try {
       // Перетворюємо роль у правильний формат для API
@@ -285,43 +365,7 @@ export const usersService = {
     }
   },
 
-  async getUserOrders(id, params = {}) {
-    try {
-      const response = await api.get(`/api/admin/users/${id}/orders`, { params });
-      return response.data;
-    } catch (error) {
-      console.error(`Error fetching orders for user ${id}:`, error);
-      // Return mock data
-      return {
-        orders: [
-          {
-            id: 'ORD-1001',
-            total: 156.78,
-            status: 'Processing',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2)
-          },
-          {
-            id: 'ORD-1002',
-            total: 89.99,
-            status: 'Delivered',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7)
-          },
-          {
-            id: 'ORD-1003',
-            total: 245.50,
-            status: 'Delivered',
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14)
-          }
-        ],
-        pagination: {
-          total: 3,
-          page: 1,
-          limit: 10,
-          totalPages: 1
-        }
-      };
-    }
-  },
+
 
   async resetUserPassword(id) {
     try {

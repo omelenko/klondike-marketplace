@@ -19,9 +19,8 @@ public class Money
 
     public Money(decimal amount, Currency currency)
     {
-        if (amount <= 0)
-            throw new ArgumentException("Сума повинна бути більшою за 0.", nameof(amount));
-
+        if (amount < 0)
+            throw new ArgumentException("Сума не може бути від'ємною.", nameof(amount));
 
         Amount = amount;
         Currency = currency;

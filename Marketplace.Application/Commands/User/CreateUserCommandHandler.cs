@@ -40,6 +40,19 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Guid>
             password,
             request.Role);
 
+        // Set birthday if provided
+        if (request.Birthday.HasValue)
+        {
+            user.UpdateBirthday(request.Birthday.Value);
+        }
+
+        // Auto-approve user when created through admin panel
+        user.ConfirmEmail(); // Automatically confirm email
+        if (request.CreatedByUserId.HasValue)
+        {
+            user.Approve(request.CreatedByUserId.Value); // Automatically approve user
+        }
+
         // Save user to database
         await _repository.AddAsync(user, cancellationToken);
 
