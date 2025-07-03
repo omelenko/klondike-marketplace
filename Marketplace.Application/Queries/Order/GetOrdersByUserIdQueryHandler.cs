@@ -6,6 +6,8 @@ using Marketplace.Domain.Repositories;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
+using Marketplace.Infrastructure.Persistence;
 
 namespace Marketplace.Application.Queries.Order;
 
@@ -14,13 +16,16 @@ public class GetOrdersByUserIdQueryHandler :
     IRequestHandler<GetOrdersByUserIdQuery, PaginatedResponse<OrderResponse>>
 {
     private readonly IOrderRepository _repository;
+    private readonly MarketplaceDbContext _context;
 
     public GetOrdersByUserIdQueryHandler(
         IOrderRepository repository,
         IConfiguration configuration,
-        IMapper mapper) : base(configuration, mapper)
+        IMapper mapper,
+        MarketplaceDbContext context) : base(configuration, mapper)
     {
         _repository = repository;
+        _context = context;
     }
 
     public async Task<PaginatedResponse<OrderResponse>> Handle(GetOrdersByUserIdQuery request, CancellationToken cancellationToken)
@@ -46,11 +51,58 @@ public class GetOrdersByUserIdQueryHandler :
             cancellationToken: cancellationToken,
             includes: new Expression<Func<Domain.Entities.Order, object>>[] {
                 o => o.ShippingMethod,
-                o => o.ShippingAddress
+                o => o.ShippingAddress,
+                o => o.Customer
             }
         );
 
-        // Створюємо пагіновану відповідь
-        return CreatePaginatedResponse(request, pagedResult, $"api/users/me/orders");
+        // Отримуємо Payment інформацію для кожного замовлення
+        var orderIds = pagedResult.Items.Select(o => o.Id).ToList();
+        var payments = await _context.Set<Domain.Entities.Payment>()
+            .Where(p => orderIds.Contains(p.OrderId))
+            .ToListAsync(cancellationToken);
+
+        // Отримуємо кількість товарів для кожного замовлення
+        var orderItems = await _context.Set<Domain.Entities.OrderItem>()
+            .Where(oi => orderIds.Contains(oi.OrderId))
+            .GroupBy(oi => oi.OrderId)
+            .Select(g => new { OrderId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        // Мапимо результати та додаємо Payment інформацію
+        var orderResponses = new List<OrderResponse>();
+        foreach (var order in pagedResult.Items)
+        {
+            var orderResponse = Mapper.Map<OrderResponse>(order);
+
+            // Додаємо Payment інформацію
+            var payment = payments.FirstOrDefault(p => p.OrderId == order.Id);
+            if (payment != null)
+            {
+                orderResponse.PaymentStatus = payment.Status;
+                orderResponse.PaymentMethod = payment.PaymentMethod;
+                orderResponse.PaymentStatusText = payment.Status.ToString();
+                orderResponse.PaymentMethodText = payment.PaymentMethod.ToString();
+            }
+            else
+            {
+                // Встановлюємо значення за замовчуванням для замовлень без платежів
+                orderResponse.PaymentStatus = null;
+                orderResponse.PaymentMethod = null;
+                orderResponse.PaymentStatusText = "Unknown";
+                orderResponse.PaymentMethodText = "Unknown";
+            }
+
+            // Додаємо кількість товарів
+            var itemCount = orderItems.FirstOrDefault(oi => oi.OrderId == order.Id);
+            orderResponse.ItemsCount = itemCount?.Count ?? 0;
+
+            orderResponses.Add(orderResponse);
+        }
+
+        // Створюємо пагіновану відповідь з оновленими даними
+        var response = CreatePaginatedResponse(request, pagedResult, $"api/users/me/orders");
+        response.Data = orderResponses;
+        return response;
     }
 }

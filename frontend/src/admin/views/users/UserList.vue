@@ -104,6 +104,7 @@
                 <th class="admin-table-th">Username</th>
                 <th class="admin-table-th">Email</th>
                 <th class="admin-table-th">Role</th>
+                <th class="admin-table-th">Status</th>
                 <th class="admin-table-th">Registered</th>
                 <th class="admin-table-th admin-table-th-actions">Actions</th>
               </tr>
@@ -128,6 +129,16 @@
                   <span class="admin-badge" :class="getRoleClass(user.role)">
                     {{ getRoleDisplayName(user.role) }}
                   </span>
+                </td>
+                <td class="admin-table-td">
+                  <div class="admin-status-badges">
+                    <span class="admin-badge admin-badge-xs" :class="user.emailConfirmed ? 'admin-badge-success' : 'admin-badge-warning'">
+                      {{ user.emailConfirmed ? 'Email ✓' : 'Email ✗' }}
+                    </span>
+                    <span class="admin-badge admin-badge-xs" :class="user.isApproved ? 'admin-badge-success' : 'admin-badge-warning'">
+                      {{ user.isApproved ? 'Approved ✓' : 'Pending ✗' }}
+                    </span>
+                  </div>
                 </td>
                 <td class="admin-table-td">
                   <div class="admin-date">{{ formatDate(user.createdAt || user.emailConfirmedAt) }}</div>
@@ -368,4 +379,16 @@ const deleteUser = async () => {
 
 <style scoped>
 @import '@/assets/css/admin/pages/users.css';
+
+.admin-status-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-badge-xs {
+  font-size: 10px;
+  padding: 2px 6px;
+  line-height: 1.2;
+}
 </style>

@@ -8,7 +8,7 @@ public class UserResponse
     public string Username { get; set; }
     public string Email { get; set; }
     public string Password { get; set; }
-    public DateTime Birthday { get; set; }
+    public DateTime? Birthday { get; set; }
     public Role Role { get; set; }
     public string? Phone { get; set; }
     public Gender? Gender { get; set; }
@@ -20,8 +20,8 @@ public class UserResponse
     public string PasswordResetToken { get; set; }
     public DateTime EmailConfirmedAt { get; set; }
     public bool IsApproved { get; set; }
-    public DateTime ApprovedAt { get; set; }
-    public Guid ApprovedByUserId { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public Guid? ApprovedByUserId { get; set; }
     public UserResponse() { }
     public UserResponse(Guid id, string username, string email, string password, DateTime birthday, Role role, string? phone, Gender? gender, Language? language, string? firstName, string? lastName, DateTime lastSeenAt, string emailConfirmationToken, string passwordResetToken, DateTime emailConfirmedAt, bool isApproved, DateTime approvedAt, Guid approvedByUserId)
     {

@@ -178,6 +178,8 @@ internal class Program
     {
         using var scope = app.Services.CreateScope();
         var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
-        seeder.Seed(15, 100);
+        // Збільшуємо кількість даних для реалістичного тестування:
+        // 150 компаній, ~1000 замовлень, ~500 користувачів, ~1500 продуктів
+        seeder.Seed(150, 1500);
     }
 }

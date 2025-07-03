@@ -17,6 +17,7 @@ public class UserDto
     public Language? Language { get; set; }
     public string? FirstName { get; set; }
     public string? LastName { get; set; }
+    public DateTime? Birthday { get; set; }
     public DateTime? LastSeenAt { get; set; }
     public bool EmailConfirmed { get; set; }
     public DateTime? EmailConfirmedAt { get; set; }

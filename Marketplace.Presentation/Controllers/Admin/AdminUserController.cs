@@ -1,5 +1,6 @@
 ﻿﻿using Marketplace.Application.Commands.User;
 using Marketplace.Application.Queries.User;
+using Marketplace.Application.Queries.Order;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
 using MediatR;
@@ -60,6 +61,28 @@ public class AdminUserController : BasicApiController
         return response != null ? Ok(ApiResponse<DetailedUserResponse>.SuccessWithData(response)) : NotFound(ApiResponse.Failure("User not found"));
     }
 
+    [HttpGet("{id}/orders")]
+    public async Task<IActionResult> GetUserOrders(
+        [FromRoute] Guid id,
+        [FromQuery] string? filter = null,
+        [FromQuery] string? orderBy = null,
+        [FromQuery] bool descending = false,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetOrdersByUserIdQuery(
+            id,
+            filter,
+            orderBy,
+            descending,
+            page,
+            pageSize);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(ApiResponse<PaginatedResponse<OrderResponse>>.SuccessWithData(response));
+    }
+
     [HttpPost]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserCommand command, CancellationToken cancellationToken)
     {
@@ -69,7 +92,11 @@ public class AdminUserController : BasicApiController
             return Forbid("Модератори не можуть призначати роль адміністратора");
         }
 
-        var userId = await _mediator.Send(command, cancellationToken);
+        // Add current user ID to the command for auto-approval
+        var currentUserId = GetCurrentUserId();
+        var commandWithCreator = command with { CreatedByUserId = currentUserId };
+
+        var userId = await _mediator.Send(commandWithCreator, cancellationToken);
         return CreatedAtAction(nameof(GetUserById), new { id = userId }, ApiResponse<Guid>.SuccessWithData(userId));
     }
 

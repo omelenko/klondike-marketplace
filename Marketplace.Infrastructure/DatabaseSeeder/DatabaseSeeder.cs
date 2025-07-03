@@ -36,7 +36,7 @@ public class DatabaseSeeder
         // 1. UserSeeder - Create admin user and regular users
         var adminUser = CreateAdminUserIfNotExists();
         var moderatorUser = CreateModeratorUserIfNotExists();
-        var users = CreateUsersIfNotExist(100);
+        var users = CreateUsersIfNotExist(500); // Збільшуємо до 500 користувачів
 
         // Додаємо адміністратора та модератора до списку користувачів
         var allUsers = new List<User>(users);
@@ -68,16 +68,14 @@ public class DatabaseSeeder
         var categories = CreateCategoriesIfNotExist();
 
         // 8. ProductSeeder - Create products distributed across categories
-        var products = CreateProductsIfNotExist(companies, categories, allUsers, 300);
+        var products = CreateProductsIfNotExist(companies, categories, allUsers, productCount);
 
         // 9. AddressSeeder - Create addresses for users
-        var addresses = CreateAddressesIfNotExist(allUsers, count);
+        var addresses = CreateAddressesIfNotExist(allUsers, count * 2); // Більше адрес
 
-        // 10. ShippingMethodSeeder - Create shipping methods
-        var shippingMethods = CreateShippingMethodsIfNotExist();
-
-        // 11. OrderSeeder - Create orders for buyer users
-        var orders = CreateOrdersIfNotExist(allUsers, addresses, shippingMethods, count * 8);
+        // 10. OrderSeeder - Create orders for buyer users (збільшуємо до ~1000)
+        // Кожне замовлення створює свій власний Shipping Method
+        var orders = CreateOrdersIfNotExist(allUsers, addresses, Math.Max(1000, count * 7));
 
         // 12. OrderItemSeeder - Create order items for ALL orders
         CreateOrderItemsForAllOrders(orders, products);
@@ -89,26 +87,26 @@ public class DatabaseSeeder
         CreatePaymentsIfNotExist(orders);
 
         // 14. CartSeeder - Create carts for all users
-        var carts = CreateCartsIfNotExist(allUsers, count);
-        CreateCartItemsIfNotExist(carts, products, count * 3);
+        var carts = CreateCartsIfNotExist(allUsers, count * 2);
+        CreateCartItemsIfNotExist(carts, products, count * 6); // Більше товарів у кошиках
 
         // 15. WishlistSeeder - Create wishlists for all users
-        var wishlists = CreateWishlistsIfNotExist(allUsers, count);
-        CreateWishlistItemsIfNotExist(wishlists, products, count * 3);
+        var wishlists = CreateWishlistsIfNotExist(allUsers, count * 2);
+        CreateWishlistItemsIfNotExist(wishlists, products, count * 8); // Більше товарів у списках бажань
 
         // 16. RatingSeeder - Create ratings for ordered products
-        var ratings = CreateRatingsIfNotExist(products, allUsers, count * 2);
+        var ratings = CreateRatingsIfNotExist(products, allUsers, count * 5); // Більше рейтингів
 
         // 17. ReviewSeeder - Create reviews for some ratings
-        CreateReviewsIfNotExist(products, allUsers, ratings, count);
+        CreateReviewsIfNotExist(products, allUsers, ratings, count * 3); // Більше відгуків
 
         // Additional entities (not in main plan but needed)
-        var coupons = CreateCouponsIfNotExist(count);
+        var coupons = CreateCouponsIfNotExist(count * 2); // Більше купонів
         CreateOrderCouponsIfNotExist(orders, coupons);
-        var chats = CreateChatsIfNotExist(allUsers, companies, count);
-        CreateMessagesIfNotExist(chats, allUsers, count * 5);
-        CreateNotificationsIfNotExist(allUsers, count * 3);
-        CreateFavoritesIfNotExist(allUsers, products, count * 2);
+        var chats = CreateChatsIfNotExist(allUsers, companies, count * 2); // Більше чатів
+        CreateMessagesIfNotExist(chats, allUsers, count * 10); // Більше повідомлень
+        CreateNotificationsIfNotExist(allUsers, count * 5); // Більше сповіщень
+        CreateFavoritesIfNotExist(allUsers, products, count * 4); // Більше вподобань
 
         Console.WriteLine("Database seeding completed successfully.");
     }
@@ -1051,11 +1049,11 @@ public class DatabaseSeeder
                 }
             }
 
-            // Встановлюємо дати створення та оновлення (5 місяців = 150 днів)
-            product.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 150));
+            // Встановлюємо дати створення та оновлення (півтори року = 540 днів)
+            product.CreatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 540));
             if (new Random().Next(100) < 50) // 50% продуктів оновлені
             {
-                product.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 30));
+                product.UpdatedAt = DateTime.UtcNow.AddDays(-new Random().Next(1, 90)); // Оновлення за останні 3 місяці
             }
         }
 
@@ -1195,6 +1193,8 @@ public class DatabaseSeeder
         Console.WriteLine($"Created {reviewsToCreate} reviews.");
     }
 
+    // DEPRECATED: Цей метод більше не використовується, оскільки кожне замовлення створює свій власний ShippingMethod
+    /*
     private List<ShippingMethod> CreateShippingMethodsIfNotExist()
     {
         // Перевірка, чи є вже методи доставки
@@ -1242,6 +1242,7 @@ public class DatabaseSeeder
         // Повертаємо всі методи доставки
         return _context.ShippingMethods.ToList();
     }
+    */
 
     private List<Coupon> CreateCouponsIfNotExist(int count)
     {
@@ -1325,7 +1326,7 @@ public class DatabaseSeeder
         return _context.Coupons.ToList();
     }
 
-    private List<Order> CreateOrdersIfNotExist(List<User> users, List<Address> addresses, List<ShippingMethod> shippingMethods, int count)
+    private List<Order> CreateOrdersIfNotExist(List<User> users, List<Address> addresses, int count)
     {
         // Перевірка, чи є вже замовлення
         var existingCount = _context.Orders.Count();
@@ -1349,24 +1350,47 @@ public class DatabaseSeeder
             return new List<Order>();
         }
 
+        // Створюємо список для зберігання нових shipping methods
+        var newShippingMethods = new List<ShippingMethod>();
+
         // Налаштування генератора фейкових даних для Order
         var orderFaker = new Faker<Order>()
             .CustomInstantiator(f =>
             {
-                // Вибираємо випадкового Buyer користувача, адресу та метод доставки
+                // Вибираємо випадкового Buyer користувача та адресу
                 var user = f.PickRandom(buyerUsers);
 
                 // Вибираємо адресу, яка належить цьому користувачу, або будь-яку іншу
                 var userAddresses = addresses.Where(a => a.UserId == user.Id).ToList();
                 var address = userAddresses.Any() ? f.PickRandom(userAddresses) : f.PickRandom(addresses);
 
-                var shippingMethod = f.PickRandom(shippingMethods);
+                // Створюємо унікальний Shipping Method для цього замовлення
+                var shippingMethodNames = new[] {
+                    Name.NovaPoshta, Name.UkrPoshta, Name.Courier, Name.SelfPickup
+                };
+
+                var selectedName = f.PickRandom(shippingMethodNames);
+
+                // Логіка ціни: SelfPickup = 0, інші методи = 20-150 грн
+                var priceAmount = selectedName == Name.SelfPickup ? 0m : f.Random.Decimal(20, 150);
+
+                // Логіка часу доставки: SelfPickup = 0 днів, інші = 1-7 днів
+                var estimatedDays = selectedName == Name.SelfPickup ? 0u : (uint)f.Random.Int(1, 7);
+
+                var shippingMethod = new ShippingMethod(
+                    priceAmount: priceAmount,
+                    priceCurrency: Currency.UAH,
+                    estimatedDays: estimatedDays,
+                    name: selectedName
+                );
+
+                // Додаємо shipping method до списку для збереження
+                newShippingMethods.Add(shippingMethod);
 
                 // Створюємо тимчасову ціну, яка буде оновлена після створення OrderItems
                 var totalPrice = new Money(1.00m, Currency.UAH);
 
                 // Генеруємо випадковий статус замовлення з більшою ймовірністю для активних статусів
-                // Додаємо більше замовлень зі статусом Cancelled
                 var orderStatus = f.Random.WeightedRandom(
                     new[] { OrderStatus.Processing, OrderStatus.Pending, OrderStatus.Shipped, OrderStatus.Delivered, OrderStatus.Cancelled },
                     new[] { 0.15f, 0.25f, 0.25f, 0.2f, 0.15f }  // 15% замовлень скасовані
@@ -1382,8 +1406,8 @@ public class DatabaseSeeder
                 // Встановлюємо статус замовлення
                 order.Status = orderStatus;
 
-                // Встановлюємо дату створення з діапазоном 5 місяців (150 днів назад)
-                order.CreatedAt = DateTime.UtcNow.AddDays(-f.Random.Int(1, 150));
+                // Встановлюємо дату створення з діапазоном півтори року (540 днів назад)
+                order.CreatedAt = DateTime.UtcNow.AddDays(-f.Random.Int(1, 540));
 
                 return order;
             });
@@ -1391,11 +1415,15 @@ public class DatabaseSeeder
         // Генерація даних
         var newOrders = orderFaker.Generate(ordersToCreate);
 
-        // Додавання до бази
+        // Спочатку зберігаємо shipping methods
+        _context.ShippingMethods.AddRange(newShippingMethods);
+        _context.SaveChanges();
+
+        // Потім зберігаємо замовлення
         _context.Orders.AddRange(newOrders);
         _context.SaveChanges();
 
-        Console.WriteLine($"Created {ordersToCreate} orders.");
+        Console.WriteLine($"Created {ordersToCreate} orders with {newShippingMethods.Count} shipping methods.");
 
         // Повертаємо всі замовлення
         return _context.Orders.ToList();
@@ -2175,20 +2203,24 @@ public class DatabaseSeeder
                 }
             }
 
-            // Додаємо 1-2 додаткових Seller працівників
-            int additionalUserCount = new Random().Next(1, 3);
-            var additionalUsers = sellers
-                .OrderBy(u => Guid.NewGuid())
-                .Take(additionalUserCount)
-                .ToList();
-
-            foreach (var user in additionalUsers)
+            // Додаємо додаткових Seller працівників тільки для деяких компаній (60% шансів)
+            if (_random.NextDouble() < 0.6) // 60% компаній матимуть додаткових працівників
             {
-                companyUsers.Add(new CompanyUser(
-                    companyId: company.Id,
-                    userId: user.Id,
-                    isOwner: false
-                ));
+                int additionalUserCount = _random.Next(1, 4); // 1-3 додаткових працівників
+                var availableSellers = sellers
+                    .Where(s => !companyUsers.Any(cu => cu.UserId == s.Id)) // Уникаємо дублювання
+                    .OrderBy(u => Guid.NewGuid())
+                    .Take(additionalUserCount)
+                    .ToList();
+
+                foreach (var user in availableSellers)
+                {
+                    companyUsers.Add(new CompanyUser(
+                        companyId: company.Id,
+                        userId: user.Id,
+                        isOwner: false
+                    ));
+                }
             }
         }
 
