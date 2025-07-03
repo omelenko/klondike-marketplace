@@ -1,619 +1,349 @@
 <template>
   <div class="user-profile">
     <div class="container">
-      <div class="columns">
+      <!-- Breadcrumb navigation -->
+      <div class="breadcrumbs">
+        <span class="fas fa-house"></span> 
+        <span class="separator">/</span> Профіль
+      </div>
+
+      <div class="profile-layout">
         <!-- Sidebar -->
-        <div class="column is-3">
-          <div class="card">
-            <div class="card-content">
-              <div class="has-text-centered mb-4">
-                <figure class="image is-128x128 mx-auto mb-3">
-                  <img
-                    :src="userAvatar"
-                    alt="User avatar"
-                    class="is-rounded"
-                    @error="handleAvatarError">
-                </figure>
-                <h3 class="title is-4">{{ user.username }}</h3>
-                <p class="subtitle is-6">{{ formatRole(user.role) }}</p>
+        <aside class="sidebar">
+          <div class="avatar-section">
+            <div class="avatar-container">
+              <img class="avatar" :src="user.avatar" alt="User avatar" />
+              <button class="avatar-edit">Змінити фото</button>
+            </div>
+            <div class="user-info">
+              <div class="user-name">
+                {{ user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.username || user.email }}
               </div>
-              
-              <div class="menu">
-                <ul class="menu-list">
-                  <li>
-                    <a 
-                      :class="{ 'is-active': activeTab === 'profile' }"
-                      @click="activeTab = 'profile'">
-                      <span class="icon"><i class="fas fa-user"></i></span>
-                      <span>Профіль</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a 
-                      :class="{ 'is-active': activeTab === 'orders' }"
-                      @click="activeTab = 'orders'">
-                      <span class="icon"><i class="fas fa-shopping-bag"></i></span>
-                      <span>Мої замовлення</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a 
-                      :class="{ 'is-active': activeTab === 'wishlist' }"
-                      @click="activeTab = 'wishlist'">
-                      <span class="icon"><i class="fas fa-heart"></i></span>
-                      <span>Список бажань</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a 
-                      :class="{ 'is-active': activeTab === 'settings' }"
-                      @click="activeTab = 'settings'">
-                      <span class="icon"><i class="fas fa-cog"></i></span>
-                      <span>Налаштування</span>
-                    </a>
-                  </li>
-                  <li v-if="isBuyer">
-                    <a 
-                      :class="{ 'is-active': activeTab === 'seller-request' }"
-                      @click="activeTab = 'seller-request'">
-                      <span class="icon"><i class="fas fa-store"></i></span>
-                      <span>Стати продавцем</span>
-                    </a>
-                  </li>
-                  <li v-if="isSeller">
-                    <a 
-                      :class="{ 'is-active': activeTab === 'seller-dashboard' }"
-                      @click="activeTab = 'seller-dashboard'">
-                      <span class="icon"><i class="fas fa-chart-line"></i></span>
-                      <span>Панель продавця</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <div class="user-email">{{ user.email }}</div>
             </div>
           </div>
-        </div>
-        
+          <nav class="sidebar-menu">
+            <ul>
+              <li :class="{active: activeTab === 'account'}" @click="activeTab = 'account'">
+                <span class="icon"><i class="fa-regular fa-user"></i></span> Акаунт
+              </li>
+              <li :class="{active: activeTab === 'orders'}" @click="activeTab = 'orders'">
+                <span class="icon"><i class="fa-regular fa-file-lines"></i></span> Замовлення
+              </li>
+              <li :class="{active: activeTab === 'wishlist'}" @click="activeTab = 'wishlist'">
+                <span class="icon"><i class="fa-regular fa-heart"></i></span> Списки бажань
+              </li>
+              <li :class="{active: activeTab === 'reviews'}" @click="activeTab = 'reviews'">
+                <span class="icon"><i class="fa-regular fa-pen-to-square"></i></span> Відгуки
+              </li>
+              <li :class="{active: activeTab === 'seller'}" @click="activeTab = 'seller'">
+                <span class="icon"><i class="fa-solid fa-globe"></i></span> Кабінет продавця
+              </li>
+              <li :class="{active: activeTab === 'logout'}" @click="logout">
+                <span class="icon"><i class="fa-solid fa-arrow-right-from-bracket"></i></span> Вихід
+              </li>
+            </ul>
+          </nav>
+        </aside>
         <!-- Main Content -->
-        <div class="column is-9">
-          <!-- Profile Tab -->
-          <div v-if="activeTab === 'profile'" class="card">
-            <div class="card-header">
-              <p class="card-header-title">
-                <span class="icon mr-2"><i class="fas fa-user"></i></span>
-                Інформація профілю
-              </p>
+        <main class="main-content">
+          <section v-if="activeTab === 'account'" class="account-section">
+            <h2 class="section-title">Акаунт</h2>
+            <div v-if="isLoading" class="loading-indicator">
+              <div class="spinner"></div>
+              <span>Завантаження профілю...</span>
             </div>
-            <div class="card-content">
-              <div class="content">
-                <div class="field">
-                  <label class="label">Ім'я користувача</label>
-                  <p>{{ user.username }}</p>
+            <form v-else class="account-form">
+              <h3 class="form-section-title">Основна інформація</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Логін (емейл)</label>
+                  <input type="text" v-model="user.email" />
                 </div>
-                
-                <div class="field">
-                  <label class="label">Email</label>
-                  <p>{{ user.email }}</p>
+                <div class="form-group">
+                  <label>Імʼя</label>
+                  <input type="text" v-model="user.firstName" />
                 </div>
-                
-                <div class="field">
-                  <label class="label">Роль</label>
-                  <p>{{ formatRole(user.role) }}</p>
-                </div>
-                
-                <div class="field">
-                  <label class="label">Дата реєстрації</label>
-                  <p>{{ formatDate(user.createdAt) }}</p>
+                <div class="form-group">
+                  <label>Прізвище</label>
+                  <input type="text" v-model="user.lastName" />
                 </div>
               </div>
-            </div>
-          </div>
-          
-          <!-- Orders Tab -->
-          <div v-else-if="activeTab === 'orders'" class="card">
-            <div class="card-header">
-              <p class="card-header-title">
-                <span class="icon mr-2"><i class="fas fa-shopping-bag"></i></span>
-                Мої замовлення
-              </p>
-            </div>
-            <div class="card-content">
-              <div v-if="loading" class="has-text-centered py-6">
-                <span class="icon is-large">
-                  <i class="fas fa-spinner fa-pulse fa-2x"></i>
-                </span>
-                <p class="mt-2">Завантаження замовлень...</p>
-              </div>
-              <div v-else-if="!orders.length" class="has-text-centered py-6">
-                <span class="icon is-large">
-                  <i class="fas fa-shopping-bag fa-2x"></i>
-                </span>
-                <p class="mt-2">У вас ще немає замовлень</p>
-                <router-link to="/products" class="button is-primary mt-4">
-                  Перейти до покупок
-                </router-link>
-              </div>
-              <div v-else>
-                <!-- Orders list will be implemented later -->
-                <p>Список замовлень буде реалізовано пізніше</p>
-              </div>
-            </div>
-          </div>
-          
-          <!-- Wishlist Tab -->
-          <div v-else-if="activeTab === 'wishlist'" class="card">
-            <div class="card-header">
-              <p class="card-header-title">
-                <span class="icon mr-2"><i class="fas fa-heart"></i></span>
-                Список бажань
-              </p>
-            </div>
-            <div class="card-content">
-              <div v-if="loading" class="has-text-centered py-6">
-                <span class="icon is-large">
-                  <i class="fas fa-spinner fa-pulse fa-2x"></i>
-                </span>
-                <p class="mt-2">Завантаження списку бажань...</p>
-              </div>
-              <div v-else-if="!wishlist.length" class="has-text-centered py-6">
-                <span class="icon is-large">
-                  <i class="fas fa-heart fa-2x"></i>
-                </span>
-                <p class="mt-2">Ваш список бажань порожній</p>
-                <router-link to="/products" class="button is-primary mt-4">
-                  Перейти до покупок
-                </router-link>
-              </div>
-              <div v-else>
-                <!-- Wishlist will be implemented later -->
-                <p>Список бажань буде реалізовано пізніше</p>
-              </div>
-            </div>
-          </div>
-          
-          <!-- Settings Tab -->
-          <div v-else-if="activeTab === 'settings'" class="card">
-            <div class="card-header">
-              <p class="card-header-title">
-                <span class="icon mr-2"><i class="fas fa-cog"></i></span>
-                Налаштування
-              </p>
-            </div>
-            <div class="card-content">
-              <!-- Settings form will be implemented later -->
-              <p>Налаштування профілю буде реалізовано пізніше</p>
-            </div>
-          </div>
-          
-          <!-- Seller Request Tab -->
-          <div v-else-if="activeTab === 'seller-request'" class="card">
-            <div class="card-header">
-              <p class="card-header-title">
-                <span class="icon mr-2"><i class="fas fa-store"></i></span>
-                Стати продавцем
-              </p>
-            </div>
-            <div class="card-content">
-              <div v-if="loading" class="has-text-centered py-6">
-                <span class="icon is-large">
-                  <i class="fas fa-spinner fa-pulse fa-2x"></i>
-                </span>
-                <p class="mt-2">Завантаження...</p>
-              </div>
-              <div v-else-if="sellerRequests.length > 0">
-                <div class="notification is-info">
-                  <p>
-                    <span class="icon"><i class="fas fa-info-circle"></i></span>
-                    У вас вже є заявка на отримання статусу продавця.
-                  </p>
+
+              <h3 class="form-section-title">Особисті дані</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Дата народження</label>
+                  <input type="text" v-model="user.birthDate" />
                 </div>
-                
-                <div 
-                  v-for="request in sellerRequests" 
-                  :key="request.id" 
-                  class="box">
-                  <div class="level">
-                    <div class="level-left">
-                      <div class="level-item">
-                        <div>
-                          <p class="heading">Статус</p>
-                          <p class="title is-5">
-                            <span 
-                              class="tag" 
-                              :class="{
-                                'is-warning': request.status === 'pending',
-                                'is-success': request.status === 'approved',
-                                'is-danger': request.status === 'rejected'
-                              }">
-                              {{ formatStatus(request.status) }}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="level-right">
-                      <div class="level-item">
-                        <div>
-                          <p class="heading">Дата подання</p>
-                          <p class="title is-6">{{ formatDate(request.createdAt) }}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div class="content">
-                    <p><strong>Назва магазину:</strong> {{ request.storeName }}</p>
-                    <p><strong>Опис:</strong> {{ request.storeDescription }}</p>
-                    <p><strong>Тип бізнесу:</strong> {{ request.businessType }}</p>
-                    
-                    <div v-if="request.status === 'rejected'" class="notification is-danger is-light mt-4">
-                      <p><strong>Причина відхилення:</strong> {{ request.rejectionReason || 'Не вказано' }}</p>
-                    </div>
-                  </div>
+                <div class="form-group">
+                  <label>Стать</label>
+                  <select v-model="user.gender" class="form-select">
+                    <option value="">Не вказано</option>
+                    <option value="Male">Чоловіча</option>
+                    <option value="Female">Жіноча</option>
+                    <option value="Baguette">Багет</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Мова спілкування</label>
+                  <select v-model="user.language" class="form-select">
+                    <option value="">Не вказано</option>
+                    <option value="Ukrainian">Українська</option>
+                    <option value="English">Англійська</option>
+                    <option value="Russian">Російська</option>
+                  </select>
                 </div>
               </div>
-              <div v-else>
-                <div class="notification is-info">
-                  <p>
-                    <span class="icon"><i class="fas fa-info-circle"></i></span>
-                    Заповніть форму нижче, щоб подати заявку на отримання статусу продавця.
-                  </p>
+
+              <h3 class="form-section-title">Контакти</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Телефон</label>
+                  <input
+                    type="text"
+                    v-model="user.phone"
+                    placeholder="+380XXXXXXXXX"
+                    @input="formatPhone"
+                    maxlength="13"
+                  />
                 </div>
-                
-                <form @submit.prevent="submitSellerRequest">
-                  <!-- Company Information -->
-                  <div class="box">
-                    <h4 class="title is-5">Інформація про компанію</h4>
+                <div class="form-group">
+                </div>
+                <div class="form-group">
+                </div>
+              </div>
 
-                    <div class="columns">
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">Назва компанії*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.companyName"
-                              required
-                              placeholder="Введіть назву вашої компанії">
-                          </div>
-                        </div>
-                      </div>
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">Слаг компанії*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.companySlug"
-                              required
-                              placeholder="company-slug">
-                          </div>
-                          <p class="help">Унікальний ідентифікатор для URL (тільки латинські літери, цифри та дефіси)</p>
-                        </div>
-                      </div>
+              <h3 class="form-section-title">Адреса доставки</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Місто</label>
+                  <input type="text" v-model="user.city" />
+                </div>
+                <div class="form-group">
+                  <label>Адреса поштового відділення</label>
+                  <input type="text" v-model="user.postAddress" />
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="save-btn" @click="saveUserProfile" :disabled="isSaving">
+                  {{ isSaving ? 'Збереження...' : 'Зберегти зміни' }}
+                </button>
+              </div>
+            </form>
+          </section>
+          <section v-else-if="activeTab === 'orders'" class="orders-section">
+            <h2 class="section-title">Замовлення</h2>
+            <div v-if="orders.length > 0" class="orders-list">
+              <div
+                v-for="order in orders"
+                :key="order.id"
+                class="order-card card-hover"
+                tabindex="0"
+                @click="toggleOrder(order.id)"
+              >
+                <div class="order-card-main">
+                  <div>
+                    <div class="order-number">
+                      № {{ order.number }}
+                      <span class="order-date">від {{ order.date }}</span>
                     </div>
-
-                    <div class="field">
-                      <label class="label">Опис компанії*</label>
-                      <div class="control">
-                        <textarea
-                          class="textarea"
-                          v-model="sellerRequestForm.companyDescription"
-                          required
-                          placeholder="Опишіть вашу компанію та товари, які ви плануєте продавати"></textarea>
-                      </div>
-                    </div>
-
-                    <div class="columns">
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">Email для зв'язку*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="email"
-                              v-model="sellerRequestForm.contactEmail"
-                              required
-                              placeholder="contact@company.com">
-                          </div>
-                        </div>
-                      </div>
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">Телефон для зв'язку*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="tel"
-                              v-model="sellerRequestForm.contactPhone"
-                              required
-                              placeholder="+380501234567">
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="field">
-                      <label class="label">URL зображення компанії</label>
-                      <div class="control">
-                        <input
-                          class="input"
-                          type="url"
-                          v-model="sellerRequestForm.companyImageUrl"
-                          placeholder="https://example.com/logo.png">
-                      </div>
-                    </div>
+                    <div class="order-status" :class="order.statusClass">{{ order.statusText }}</div>
                   </div>
-
-                  <!-- Address Information -->
-                  <div class="box">
-                    <h4 class="title is-5">Адреса компанії</h4>
-
-                    <div class="columns">
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">Область*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.addressRegion"
-                              required
-                              placeholder="Київська область">
-                          </div>
-                        </div>
-                      </div>
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">Місто*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.addressCity"
-                              required
-                              placeholder="Київ">
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="columns">
-                      <div class="column is-8">
-                        <div class="field">
-                          <label class="label">Вулиця та номер будинку*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.addressStreet"
-                              required
-                              placeholder="вул. Хрещатик, 1">
-                          </div>
-                        </div>
-                      </div>
-                      <div class="column is-4">
-                        <div class="field">
-                          <label class="label">Поштовий індекс*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.addressPostalCode"
-                              required
-                              placeholder="01001">
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Financial Information -->
-                  <div class="box">
-                    <h4 class="title is-5">Фінансова інформація</h4>
-
-                    <div class="columns">
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">Банківський рахунок*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.bankAccount"
-                              required
-                              placeholder="UA123456789012345678901234567">
-                          </div>
-                        </div>
-                      </div>
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">Назва банку*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.bankName"
-                              required
-                              placeholder="ПриватБанк">
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="columns">
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">МФО банку*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.bankCode"
-                              required
-                              placeholder="305299">
-                          </div>
-                        </div>
-                      </div>
-                      <div class="column is-6">
-                        <div class="field">
-                          <label class="label">Податковий номер*</label>
-                          <div class="control">
-                            <input
-                              class="input"
-                              type="text"
-                              v-model="sellerRequestForm.taxId"
-                              required
-                              placeholder="1234567890">
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="field">
-                      <label class="label">Деталі платежів</label>
-                      <div class="control">
-                        <textarea
-                          class="textarea"
-                          v-model="sellerRequestForm.paymentDetails"
-                          placeholder="Додаткова інформація про платежі"></textarea>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Schedule Information -->
-                  <div class="box">
-                    <h4 class="title is-5">Розклад роботи</h4>
-
-                    <div v-for="(day, index) in sellerRequestForm.daySchedules" :key="index" class="field">
-                      <div class="columns is-vcentered">
-                        <div class="column is-2">
-                          <label class="label">{{ getDayName(day.day) }}</label>
-                        </div>
-                        <div class="column is-2">
-                          <div class="field">
-                            <div class="control">
-                              <label class="checkbox">
-                                <input type="checkbox" v-model="day.isClosed" @change="toggleDaySchedule(index)">
-                                Вихідний
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-                        <div class="column is-3" v-if="!day.isClosed">
-                          <div class="field">
-                            <label class="label is-small">Відкриття</label>
-                            <div class="control">
-                              <input
-                                class="input"
-                                type="time"
-                                v-model="day.openTime">
-                            </div>
-                          </div>
-                        </div>
-                        <div class="column is-3" v-if="!day.isClosed">
-                          <div class="field">
-                            <label class="label is-small">Закриття</label>
-                            <div class="control">
-                              <input
-                                class="input"
-                                type="time"
-                                v-model="day.closeTime">
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Meta Information -->
-                  <div class="box">
-                    <h4 class="title is-5">SEO інформація</h4>
-
-                    <div class="field">
-                      <label class="label">Meta заголовок</label>
-                      <div class="control">
-                        <input
-                          class="input"
-                          type="text"
-                          v-model="sellerRequestForm.metaTitle"
-                          placeholder="SEO заголовок для пошукових систем">
-                      </div>
-                    </div>
-
-                    <div class="field">
-                      <label class="label">Meta опис</label>
-                      <div class="control">
-                        <textarea
-                          class="textarea"
-                          v-model="sellerRequestForm.metaDescription"
-                          placeholder="SEO опис для пошукових систем"></textarea>
-                      </div>
-                    </div>
-
-                    <div class="field">
-                      <label class="label">Meta зображення URL</label>
-                      <div class="control">
-                        <input
-                          class="input"
-                          type="url"
-                          v-model="sellerRequestForm.metaImageUrl"
-                          placeholder="https://example.com/meta-image.png">
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="field mt-5">
-                    <div class="control">
-                      <button 
-                        type="submit" 
-                        class="button is-primary is-fullwidth"
-                        :class="{ 'is-loading': submitting }"
-                        :disabled="submitting">
-                        Подати заявку
-                      </button>
-                    </div>
-                  </div>
-                </form>
+                  <img :src="order.productImg" class="order-img" alt="product" />
+                  <button class="order-expand-btn">
+                    <i :class="expandedOrder === order.id ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
+                  </button>
+                </div>
+                <div v-if="expandedOrder === order.id" class="order-details">
+                  <div><b>Товар:</b> {{ order.productName }}</div>
+                  <div><b>Сума:</b> {{ order.amount }} грн</div>
+                  <div><b>Адреса доставки:</b> {{ order.address }}</div>
+                </div>
               </div>
             </div>
-          </div>
-          
-          <!-- Seller Dashboard Tab -->
-          <div v-else-if="activeTab === 'seller-dashboard'" class="card">
-            <div class="card-header">
-              <p class="card-header-title">
-                <span class="icon mr-2"><i class="fas fa-chart-line"></i></span>
-                Панель продавця
-              </p>
-            </div>
-            <div class="card-content">
-              <div class="notification is-info">
-                <p>
-                  <span class="icon"><i class="fas fa-info-circle"></i></span>
-                  Ви можете керувати своїми товарами та замовленнями в панелі продавця.
-                </p>
+            <div v-else class="empty-section">У вас ще немає замовлень</div>
+          </section>
+          <section v-else-if="activeTab === 'wishlist'" class="wishlist-section">
+            <h2 class="section-title">Списки бажань</h2>
+            <div class="wishlist-header">
+              <div>
+                <div class="wishlist-title"><b>Список</b> (основний)</div>
+                <div class="wishlist-count">Кількість товарів: {{ wishlist.length }}</div>
+                <button class="wishlist-buy-btn">Купити все</button>
               </div>
-              
-              <div class="buttons">
-                <router-link to="/seller/products" class="button is-primary">
-                  <span class="icon"><i class="fas fa-box"></i></span>
-                  <span>Мої товари</span>
-                </router-link>
-                <router-link to="/seller/orders" class="button is-info">
-                  <span class="icon"><i class="fas fa-shopping-bag"></i></span>
-                  <span>Замовлення</span>
-                </router-link>
-                <router-link to="/seller/dashboard" class="button is-success">
-                  <span class="icon"><i class="fas fa-chart-line"></i></span>
-                  <span>Статистика</span>
-                </router-link>
+              <div class="wishlist-header-actions">
+                <button class="wishlist-share-btn" title="Поділитися списком">
+                  <i class="fa-solid fa-share-nodes"></i>
+                </button>
+                <button class="wishlist-more-btn" title="Додаткові дії">
+                  <i class="fa-solid fa-ellipsis-v"></i>
+                </button>
               </div>
             </div>
-          </div>
-        </div>
+            <div v-if="wishlist.length > 0" class="wishlist-list">
+              <div
+                v-for="item in wishlist"
+                :key="item.id"
+                class="wishlist-card card-hover"
+                tabindex="0"
+                @click="openProduct(item)"
+              >
+                <div class="wishlist-card-image">
+                  <img :src="item.image" :alt="item.name" />
+                </div>
+                <div class="wishlist-card-info">
+                  <div class="wishlist-card-name">{{ item.name }}</div>
+                  <div class="wishlist-card-stock" :class="{'in-stock': item.stock > 0, 'out-stock': item.stock === 0}">
+                    <span v-if="item.stock > 0">✓ Є в наявності</span>
+                    <span v-else>Немає в наявності</span>
+                  </div>
+                  <div class="wishlist-card-prices">
+                    <span class="wishlist-card-old-price" v-if="item.oldPrice">{{ item.oldPrice }} ₴</span>
+                    <span class="wishlist-card-discount" v-if="item.discount">-{{ item.discount }}%</span>
+                  </div>
+                  <div class="wishlist-card-price">{{ item.price }} ₴</div>
+                </div>
+                <div class="wishlist-card-actions">
+                  <button class="wishlist-cart-btn" :disabled="item.stock === 0" title="Додати в кошик">
+                    <i class="fa-solid fa-cart-plus"></i>
+                  </button>
+                  <button class="wishlist-remove-btn" title="Видалити зі списку">
+                    <i class="fa-solid fa-heart-circle-xmark"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div v-else class="empty-section">Ваш список бажань порожній</div>
+          </section>
+          <section v-else-if="activeTab === 'reviews'" class="reviews-section">
+            <h2 class="section-title">Відгуки</h2>
+            <div v-if="reviews.length > 0" class="reviews-list">
+              <div
+                v-for="review in reviews"
+                :key="review.id"
+                class="review-card card-hover"
+                tabindex="0"
+                @click="openProductByReview(review)"
+              >
+                <div class="review-card-header">
+                  <img :src="review.productImg" class="review-product-img" alt="product" />
+                  <div class="review-product-info">
+                    <div class="review-product-name">{{ review.productName }}</div>
+                    <div class="review-stars">
+                      <span v-for="n in 5" :key="n">
+                        <i :class="n <= review.stars ? 'fa-solid fa-star star-filled' : 'fa-regular fa-star star-empty'"></i>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="review-text">{{ review.text }}</div>
+              </div>
+            </div>
+            <div v-else class="empty-section">У вас ще немає відгуків</div>
+          </section>
+          <section v-else-if="activeTab === 'seller'" class="seller-section">
+            <h2 class="section-title">Кабінет продавця</h2>
+            <div class="seller-title">Мої товари</div>
+            <div class="seller-count">Кількість товарів: {{ sellerProducts.length }}</div>
+            <div class="seller-products-list">
+              <div
+                v-for="product in sellerProducts"
+                :key="product.id"
+                class="seller-product-card card-hover"
+                tabindex="0"
+                @click="openProduct(product)"
+              >
+                <div class="seller-product-img-wrap">
+                  <img :src="product.image" alt="product" class="seller-product-img" />
+                </div>
+                <div class="seller-product-info">
+                  <div class="seller-product-name">{{ product.name }}</div>
+                  <div class="seller-product-price">{{ product.price }} ₴</div>
+                </div>
+                <button
+                  class="seller-edit-btn"
+                  @click.stop="editProduct(product)"
+                  tabindex="0"
+                >
+                  <i class="fa-regular fa-pen-to-square"></i> Редагувати
+                </button>
+              </div>
+              <!-- Кнопка додати товар -->
+              <div
+                class="seller-add-card card-hover"
+                tabindex="0"
+                @click.stop="activeTab = 'addProduct'"
+              >
+                <div class="seller-add-plus">+</div>
+                <div class="seller-add-text">Додати товар</div>
+              </div>
+            </div>
+          </section>
+          <section v-else-if="activeTab === 'addProduct'" class="add-product-section">
+            <h2 class="section-title">Кабінет продавця / <b>оголошення</b></h2>
+            <form class="add-product-form">
+              <div class="form-group">
+                <label>Вкажіть назву*</label>
+                <input type="text" v-model="newProduct.name" maxlength="70" placeholder="Наприклад, iPhone з гарантією" />
+                <div class="form-helper">Введіть щонайменше 70 символів</div>
+              </div>
+              <div class="form-group">
+                <label>Категорія*</label>
+                <input type="text" v-model="newProduct.category" placeholder="Наприклад, побутова техніка" />
+              </div>
+              <div class="form-group">
+                <label>Фото</label>
+                <div class="add-product-photos">
+                  <div
+                    v-for="(img, idx) in newProduct.images"
+                    :key="idx"
+                    class="add-product-photo"
+                  >
+                    <button
+                      v-if="idx === 0"
+                      class="add-photo-btn-main"
+                      type="button"
+                      @click.prevent="addPhoto(idx)"
+                      :style="{ background: '#ff9800', color: '#fff' }"
+                    >
+                      Додати фото
+                    </button>
+                    <div v-else class="add-photo-placeholder" @click.prevent="addPhoto(idx)">
+                      <i class="fa-solid fa-camera"></i>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-helper">Перше фото буде на обкладинці. Перетягніть, щоб змінити порядок фото</div>
+              </div>
+              <div class="form-group">
+                <label>Опис*</label>
+                <textarea v-model="newProduct.desc" rows="4" placeholder="Подумайте, що би ви хотіли дізнатися з оголошення і додайте це в опис"></textarea>
+                <div class="form-helper">Введіть щонайменше 40 символів</div>
+              </div>
+              <div class="form-group">
+                <label>Автопродовження</label>
+                <input type="checkbox" v-model="newProduct.autoRenew" />
+                <span>Оголошення буде деактивовано через 30 днів</span>
+              </div>
+              <div class="form-group">
+                <label>Місцезнаходження*</label>
+                <input type="text" v-model="newProduct.city" placeholder="Чернівці" />
+              </div>
+              <div class="form-group">
+                <label>Контактна особа*</label>
+                <input type="text" v-model="newProduct.contact" placeholder="Валентин" />
+              </div>
+              <div class="form-actions">
+                <button class="save-btn" type="button" @click="saveProduct">Додати</button>
+                <button class="cancel-btn" type="button" @click="activeTab = 'seller'">Скасувати</button>
+              </div>
+            </form>
+          </section>
+          <section v-else class="empty-section">
+            <div>Тут буде контент вкладки "{{ tabName(activeTab) }}"</div>
+          </section>
+        </main>
       </div>
     </div>
   </div>
@@ -622,315 +352,1247 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue';
 import { useStore } from 'vuex';
-import { isBuyer, isSeller } from '@/services/auth';
-import { sellerRequestService } from '@/services/seller-request.service';
 
-// Store
 const store = useStore();
+const authUser = computed(() => store.getters['auth/user']);
+const isLoggedIn = computed(() => store.getters['auth/isLoggedIn']);
+const activeTab = ref('account');
+const expandedOrder = ref(null);
+const isLoading = ref(false);
+const isSaving = ref(false);
 
-// State
-const user = computed(() => store.getters['auth/user'] || {});
-const activeTab = ref('profile');
-const loading = ref(false);
-const submitting = ref(false);
-const orders = ref([]);
-const wishlist = ref([]);
-const sellerRequests = ref([]);
-const userAvatar = ref('https://via.placeholder.com/128?text=User');
 
-// Form state
-const sellerRequestForm = reactive({
-  // Company Information
-  companyName: '',
-  companySlug: '',
-  companyDescription: '',
-  contactEmail: '',
-  contactPhone: '',
-  companyImageUrl: '',
+const orders = [
+  {
+    id: 1,
+    number: '843183335',
+    date: '1 березня 2025',
+    statusText: 'Виконано',
+    statusClass: 'order-status-done',
+    productName: 'Набір інструментів Bosch',
+    productImg: 'https://content2.rozetka.com.ua/goods/images/big/364049379.jpg',
+    amount: 2499,
+    address: 'Чернівці, Відділення №12, Парковий пр., 2'
+  },
+  {
+    id: 2,
+    number: '834572429',
+    date: '12 грудня 2024',
+    statusText: 'Виконано',
+    statusClass: 'order-status-done',
+    productName: 'Портативний SSD Samsung T7',
+    productImg: 'https://content.rozetka.com.ua/goods/images/big/22196413.jpg',
+    amount: 3499,
+    address: 'Чернівці, Відділення №12, Парковий пр., 2'
+  },
+  {
+    id: 3,
+    number: '813662335',
+    date: '21 травня 2024',
+    statusText: 'Виконано',
+    statusClass: 'order-status-done',
+    productName: 'Кросівки Nike Air Max',
+    productImg: 'https://content1.rozetka.com.ua/goods/images/big/364049380.jpg',
+    amount: 3999,
+    address: 'Чернівці, Відділення №12, Парковий пр., 2'
+  }
+];
 
-  // Address Information
-  addressRegion: '',
-  addressCity: '',
-  addressStreet: '',
-  addressPostalCode: '',
-
-  // Financial Information
-  bankAccount: '',
-  bankName: '',
-  bankCode: '',
-  taxId: '',
-  paymentDetails: '',
-
-  // Schedule Information
-  daySchedules: [
-    { day: 1, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Monday
-    { day: 2, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Tuesday
-    { day: 3, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Wednesday
-    { day: 4, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Thursday
-    { day: 5, openTime: '09:00', closeTime: '18:00', isClosed: false }, // Friday
-    { day: 6, openTime: '10:00', closeTime: '16:00', isClosed: false }, // Saturday
-    { day: 0, openTime: '10:00', closeTime: '16:00', isClosed: true }   // Sunday
-  ],
-
-  // Meta Information
-  metaTitle: '',
-  metaDescription: '',
-  metaImageUrl: '',
-
-  // Additional Information
-  additionalInfo: ''
+// Реактивні дані користувача
+const user = reactive({
+  avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
+  firstName: '',
+  lastName: '',
+  email: '',
+  username: '',
+  birthDate: '',
+  gender: '',
+  language: '',
+  phone: '',
+  city: '',
+  postAddress: ''
 });
 
-// Computed properties
-const isBuyerUser = computed(() => isBuyer());
-const isSellerUser = computed(() => isSeller());
-
-// Methods
-const formatDate = (dateString) => {
-  if (!dateString) return 'Не вказано';
-  
-  return new Intl.DateTimeFormat('uk-UA', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  }).format(new Date(dateString));
-};
-
-const formatRole = (role) => {
-  if (typeof role === 'string') {
-    const roleMap = {
-      'admin': 'Адміністратор',
-      'moderator': 'Модератор',
-      'seller': 'Продавець',
-      'sellerowner': 'Власник магазину',
-      'buyer': 'Покупець'
-    };
-    return roleMap[role.toLowerCase()] || 'Покупець';
-  } else if (typeof role === 'number') {
-    const roleMap = {
-      0: 'Покупець',
-      1: 'Продавець',
-      2: 'Власник магазину',
-      3: 'Модератор',
-      4: 'Адміністратор'
-    };
-    return roleMap[role] || 'Покупець';
-  }
-  return 'Покупець';
-};
-
-const formatStatus = (status) => {
-  const statusMap = {
-    'pending': 'На розгляді',
-    'approved': 'Схвалено',
-    'rejected': 'Відхилено'
-  };
-  return statusMap[status] || 'Невідомо';
-};
-
-const handleAvatarError = (event) => {
-  event.target.src = 'https://via.placeholder.com/128?text=User';
-};
-
-const getDayName = (day) => {
-  const dayNames = {
-    0: 'Неділя',
-    1: 'Понеділок',
-    2: 'Вівторок',
-    3: 'Середа',
-    4: 'Четвер',
-    5: 'П\'ятниця',
-    6: 'Субота'
-  };
-  return dayNames[day] || 'Невідомо';
-};
-
-const toggleDaySchedule = (index) => {
-  if (sellerRequestForm.daySchedules[index].isClosed) {
-    sellerRequestForm.daySchedules[index].openTime = '';
-    sellerRequestForm.daySchedules[index].closeTime = '';
-  } else {
-    sellerRequestForm.daySchedules[index].openTime = '09:00';
-    sellerRequestForm.daySchedules[index].closeTime = '18:00';
-  }
-};
-
-const fetchSellerRequests = async () => {
-  loading.value = true;
+// Функція для завантаження даних користувача
+const loadUserProfile = async () => {
   try {
-    const response = await sellerRequestService.getUserSellerRequests();
-    sellerRequests.value = response.requests || [];
-  } catch (error) {
-    console.error('Error fetching seller requests:', error);
-  } finally {
-    loading.value = false;
-  }
-};
+    isLoading.value = true;
+    const token = localStorage.getItem('token');
 
-const submitSellerRequest = async () => {
-  submitting.value = true;
-  try {
-    // Створюємо об'єкт для відправки на сервер
-    const requestData = {
-      // Company Information
-      companyName: sellerRequestForm.companyName,
-      companySlug: sellerRequestForm.companySlug,
-      companyDescription: sellerRequestForm.companyDescription,
-      contactEmail: sellerRequestForm.contactEmail,
-      contactPhone: sellerRequestForm.contactPhone,
-      companyImageUrl: sellerRequestForm.companyImageUrl || null,
+    if (!token) {
+      console.error('No token found');
+      return;
+    }
 
-      // Address Information
-      addressRegion: sellerRequestForm.addressRegion,
-      addressCity: sellerRequestForm.addressCity,
-      addressStreet: sellerRequestForm.addressStreet,
-      addressPostalCode: sellerRequestForm.addressPostalCode,
-
-      // Financial Information
-      bankAccount: sellerRequestForm.bankAccount,
-      bankName: sellerRequestForm.bankName,
-      bankCode: sellerRequestForm.bankCode,
-      taxId: sellerRequestForm.taxId,
-      paymentDetails: sellerRequestForm.paymentDetails || null,
-
-      // Schedule Information
-      daySchedules: sellerRequestForm.daySchedules.filter(day => !day.isClosed).map(day => ({
-        day: day.day,
-        openTime: day.openTime,
-        closeTime: day.closeTime
-      })),
-
-      // Meta Information
-      metaTitle: sellerRequestForm.metaTitle || null,
-      metaDescription: sellerRequestForm.metaDescription || null,
-      metaImageUrl: sellerRequestForm.metaImageUrl || null,
-
-      // Additional Information
-      additionalInfo: sellerRequestForm.additionalInfo || null
-    };
-
-    // Відправляємо заявку
-    await sellerRequestService.createSellerRequest(requestData);
-
-    // Очищаємо форму
-    Object.keys(sellerRequestForm).forEach(key => {
-      if (key === 'daySchedules') {
-        sellerRequestForm[key] = [
-          { day: 1, openTime: '09:00', closeTime: '18:00', isClosed: false },
-          { day: 2, openTime: '09:00', closeTime: '18:00', isClosed: false },
-          { day: 3, openTime: '09:00', closeTime: '18:00', isClosed: false },
-          { day: 4, openTime: '09:00', closeTime: '18:00', isClosed: false },
-          { day: 5, openTime: '09:00', closeTime: '18:00', isClosed: false },
-          { day: 6, openTime: '10:00', closeTime: '16:00', isClosed: false },
-          { day: 0, openTime: '10:00', closeTime: '16:00', isClosed: true }
-        ];
-      } else {
-        sellerRequestForm[key] = '';
+    const response = await fetch('/api/users/me', {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
       }
     });
 
-    // Оновлюємо список заявок
-    await fetchSellerRequests();
+    if (response.ok) {
+      const responseData = await response.json();
 
-    // Показуємо повідомлення про успіх
-    alert('Заявка успішно подана! Ми розглянемо її найближчим часом.');
+      // Обробляємо різні формати відповіді
+      let userData;
+      if (responseData.success && responseData.data) {
+        // ApiResponse<T> format
+        userData = responseData.data;
+      } else {
+        // Direct format
+        userData = responseData;
+      }
+
+      // Оновлюємо дані користувача
+      Object.assign(user, {
+        firstName: userData.firstName || '',
+        lastName: userData.lastName || '',
+        email: userData.email || '',
+        username: userData.username || '',
+        birthDate: userData.birthday ? new Date(userData.birthday).toLocaleDateString('uk-UA') : '',
+        gender: userData.gender || '',
+        language: userData.language || '',
+        phone: userData.phone || '',
+        // Додаткові поля для адреси (якщо є)
+        city: userData.city || '',
+        postAddress: userData.postAddress || ''
+      });
+    } else {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('Помилка завантаження профілю:', errorData);
+    }
   } catch (error) {
-    console.error('Error submitting seller request:', error);
-    alert('Помилка при поданні заявки. Будь ласка, спробуйте ще раз.');
+    console.error('Помилка завантаження профілю:', error);
   } finally {
-    submitting.value = false;
+    isLoading.value = false;
   }
 };
 
-// Lifecycle hooks
-onMounted(async () => {
-  // Завантажуємо заявки на отримання статусу продавця
-  if (isBuyerUser.value) {
-    await fetchSellerRequests();
+// Функція для валідації даних
+const validateUserData = () => {
+  const errors = [];
+
+  if (user.firstName && user.firstName.length > 50) {
+    errors.push('Ім\'я не має перевищувати 50 символів');
   }
+
+  if (user.lastName && user.lastName.length > 50) {
+    errors.push('Прізвище не має перевищувати 50 символів');
+  }
+
+  if (user.phone && !user.phone.match(/^\+380\d{9}$/)) {
+    errors.push('Телефон має бути у форматі +380XXXXXXXXX');
+  }
+
+  return errors;
+};
+
+// Функція для збереження змін профілю
+const saveUserProfile = async () => {
+  try {
+    // Валідація даних
+    const validationErrors = validateUserData();
+    if (validationErrors.length > 0) {
+      alert('Помилки валідації:\n' + validationErrors.join('\n'));
+      return;
+    }
+
+    isSaving.value = true;
+
+    const updateData = {
+      firstName: user.firstName || null,
+      lastName: user.lastName || null,
+      phone: user.phone || null,
+      gender: user.gender || null,
+      language: user.language || null,
+      birthday: user.birthDate ? new Date(user.birthDate.split('.').reverse().join('-')).toISOString() : null
+    };
+
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+      alert('Помилка автентифікації. Будь ласка, увійдіть знову.');
+      return;
+    }
+
+    const response = await fetch('/api/users/me', {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        ...updateData,
+        id: user.id,
+        username: user.username || null,
+        birthday: updateData.birthday ? new Date(updateData.birthday).toISOString() : null
+      })
+    });
+
+    if (response.ok) {
+      alert('Профіль успішно оновлено!');
+      // Оновлюємо дані в store, якщо потрібно
+      await loadUserProfile();
+    } else {
+      const errorData = await response.json().catch(() => ({}));
+      const errorMessage = errorData.message || errorData.error || 'Невідома помилка';
+      alert('Помилка при збереженні: ' + errorMessage);
+    }
+  } catch (error) {
+    console.error('Помилка збереження профілю:', error);
+    alert('Помилка при збереженні профілю');
+  } finally {
+    isSaving.value = false;
+  }
+};
+
+// Функція для форматування телефону
+const formatPhone = (event) => {
+  let value = event.target.value.replace(/\D/g, ''); // Видаляємо всі нецифрові символи
+
+  if (value.length > 0 && !value.startsWith('380')) {
+    if (value.startsWith('0')) {
+      value = '380' + value.substring(1);
+    } else if (!value.startsWith('38')) {
+      value = '380' + value;
+    }
+  }
+
+  if (value.length > 12) {
+    value = value.substring(0, 12);
+  }
+
+  if (value.length > 0) {
+    value = '+' + value;
+  }
+
+  user.phone = value;
+};
+
+// Завантажуємо дані при монтуванні компонента
+onMounted(() => {
+  // Якщо користувач вже авторизований, використовуємо дані з store
+  if (isLoggedIn.value && authUser.value) {
+    // Заповнюємо базові дані з store
+    Object.assign(user, {
+      email: authUser.value.email || '',
+      username: authUser.value.username || '',
+      // Інші поля завантажимо з API
+    });
+  }
+
+  loadUserProfile();
 });
+
+const wishlist = ref([
+  {
+    id: 1,
+    name: 'Консоль Sony PlayStation 5 Chassis Digital Edition 1TB (0711719577478)',
+    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
+    price: 19506,
+    oldPrice: 20999,
+    discount: 7,
+    stock: 8
+  },
+  {
+    id: 2,
+    name: 'Гриль TEFAL OptiGrill+ Initial GC706D34',
+    image: 'https://content2.rozetka.com.ua/goods/images/big/22196413.jpg',
+    price: 5799,
+    oldPrice: 10499,
+    discount: 50,
+    stock: 5
+  },
+  {
+    id: 3,
+    name: 'Ноутбук ASUS Vivobook 16X K3605ZF-RP766 (90NB11E2-M01140) Cool Silver',
+    image: 'https://content1.rozetka.com.ua/goods/images/big/364049380.jpg',
+    price: 29999,
+    oldPrice: 37999,
+    discount: 21,
+    stock: 2
+  }
+]);
+
+const reviews = ref([
+  {
+    id: 1,
+    productName: 'Кофемолка електрична BITEK 280Вт',
+    productImg: 'https://content2.rozetka.com.ua/goods/images/big/364049379.jpg',
+    stars: 5,
+    text: 'Дуже задоволений покупкою! Працює тихо, меле швидко. Рекомендую.'
+  },
+  {
+    id: 2,
+    productName: 'Джерело безперебійного живлення VIA Energy Mini UPS 3.0 для роутера 36Вт 12000mAh',
+    productImg: 'https://content.rozetka.com.ua/goods/images/big/22196413.jpg',
+    stars: 4,
+    text: 'Гарний пристрій, тримає заряд довго. Єдине — хотілося б менші розміри.'
+  },
+  {
+    id: 3,
+    productName: 'Жіночі снікері British Knights B48-3638-02 39 25.9 см Чорні (8720134206667)',
+    productImg: 'https://content1.rozetka.com.ua/goods/images/big/364049380.jpg',
+    stars: 3,
+    text: 'Зручні, але трохи маломірять. Якість матеріалів хороша.'
+  }
+]);
+
+const sellerProducts = ref([
+  {
+    id: 1,
+    name: 'Пральна машина вузька SAMSUNG WW60A3100BE/UA',
+    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
+    price: 14490
+  },
+  {
+    id: 2,
+    name: 'Пральна машина вузька SAMSUNG WW60A3100BE/UA',
+    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
+    price: 14490
+  },
+  {
+    id: 3,
+    name: 'Пральна машина вузька SAMSUNG WW60A3100BE/UA',
+    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
+    price: 14490
+  },
+  {
+    id: 4,
+    name: 'Пральна машина вузька SAMSUNG WW60A3100BE/UA',
+    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
+    price: 14490
+  }
+]);
+
+const showAddProduct = ref(false);
+
+function tabName(tab) {
+  switch (tab) {
+    case 'account': return 'Акаунт';
+    case 'orders': return 'Замовлення';
+    case 'wishlist': return 'Списки бажань';
+    case 'reviews': return 'Відгуки';
+    case 'seller': return 'Кабінет продавця';
+    case 'logout': return 'Вихід';
+    default: return '';
+  }
+}
+
+function toggleOrder(id) {
+  expandedOrder.value = expandedOrder.value === id ? null : id;
+}
+
+function logout() {
+  // Тут ваша логіка виходу, наприклад:
+  // localStorage.clear();
+  // window.location.href = '/login';
+  // або emit події, якщо потрібно
+}
+
+function openProduct(product) {
+  // Ваша логіка переходу/відкриття товару
+}
+function openProductByReview(review) {
+  // Ваша логіка переходу/відкриття товару з відгуку
+}
+function editProduct(product) {
+  // Ваша логіка редагування товару
+}
+
+const newProduct = ref({
+  name: '',
+  category: '',
+  images: Array(6).fill(null),
+  desc: '',
+  autoRenew: true,
+  city: '',
+  contact: ''
+});
+
+function addPhoto(idx) {
+  // Реалізуйте завантаження фото
+  // newProduct.value.images[idx] = 'url';
+}
+
+function saveProduct() {
+  // Додаємо новий товар до sellerProducts
+  sellerProducts.value.push({
+    id: Date.now(),
+    name: newProduct.value.name,
+    image: newProduct.value.images[0] || 'https://via.placeholder.com/220x180?text=Фото',
+    price: 0 // додайте поле для ціни якщо потрібно
+  });
+  // Очищаємо форму
+  newProduct.value = {
+    name: '',
+    category: '',
+    images: Array(6).fill(null),
+    desc: '',
+    autoRenew: true,
+    city: '',
+    contact: ''
+  };
+  activeTab.value = 'seller';
+}
 </script>
 
 <style scoped>
+.user-profile,
+.container,
+.profile-layout,
+.main-content,
+.sidebar,
+.orders-section,
+.orders-list,
+.order-card,
+.order-card-main,
+.order-details,
+.order-number,
+.order-date,
+.order-status,
+.order-status-done,
+.order-img,
+.order-expand-btn,
+.empty-section,
+.form-group label,
+.form-group input,
+.user-name,
+.user-email,
+.sidebar-menu li,
+.section-title {
+  color: #222 !important;
+}
+
+.separator {
+  margin: 0 8px;
+  color: #ccc;
+}
+
+.order-date {
+  color: #555 !important;
+}
+
+.order-status-done {
+  color: #007aff !important;
+}
+
+.empty-section {
+  color: #888 !important;
+}
+
 .user-profile {
-  padding: 2rem 0;
+  background: #fff;
+  min-height: 100vh;
+  font-family: 'Inter', Arial, sans-serif;
 }
-
-.menu-list a {
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 0;
+}
+.breadcrumbs {
   display: flex;
   align-items: center;
+  gap: 4px;
+  margin-bottom: 24px;
+  font-size: 14px;
+  color: #666;
 }
-
-.menu-list a .icon {
-  margin-right: 0.5rem;
+.profile-layout {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
 }
-
-.menu-list a.is-active {
-  background-color: #ff7700;
+.sidebar {
+  width: 270px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px 24px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: sticky;
+  top: 50px;
+  z-index: 10;
 }
-
-.card {
-  margin-bottom: 1.5rem;
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.1);
-}
-
-.card-header {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-
-.card-header-title {
+.avatar-section {
   display: flex;
   align-items: center;
+  margin-bottom: 32px;
+  position: relative;
+  padding: 20px 24px;
+  background: #fff;
+  border-radius: 16px;
+  height: 120px;
+  overflow: visible;
 }
-
-.py-6 {
-  padding-top: 3rem;
-  padding-bottom: 3rem;
+.avatar-container {
+  position: relative;
+  margin-right: 20px;
+  z-index: 2;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
-
-.mt-2 {
-  margin-top: 0.5rem;
+.avatar-container::before {
+  content: '';
+  position: absolute;
+  top: 43%;
+  left: 63%;
+  transform: translate(-50%, -50%);
+  width: 90px;
+  height: 90px;
+  background: linear-gradient(135deg, #ff9800 0%, #ff5722 100%);
+  border-radius: 50%;
+  filter: blur(4px);
+  opacity: 0.8;
+  z-index: -1;
 }
-
-.mt-4 {
-  margin-top: 1.5rem;
-}
-
-.mt-5 {
-  margin-top: 2rem;
-}
-
-.mr-2 {
-  margin-right: 0.5rem;
-}
-
-.mb-3 {
-  margin-bottom: 1rem;
-}
-
-.mb-4 {
-  margin-bottom: 1.5rem;
-}
-
-.mx-auto {
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.button.is-primary {
-  background-color: #ff7700;
-}
-
-.button.is-primary:hover {
-  background-color: #e66a00;
-}
-
-.image.is-128x128 {
-  width: 128px;
-  height: 128px;
-}
-
-.image.is-128x128 img {
+.avatar {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
   object-fit: cover;
+  display: block;
+  border: 3px solid #ff5722;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.avatar-edit {
+  color: #000000;
+  font-size: 13px;
+  cursor: pointer;
+  margin-top: 12px;
+  z-index: 2;
+  position: relative;
+  text-align: center;
+  font-weight: 500;
+}
+.avatar-edit:hover {
+  text-decoration: underline;
+}
+.user-info {
+  flex: 1;
+  z-index: 2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-left: 10px;
+}
+.user-name {
+  font-weight: 750;
+  font-size: 18px;
+  line-height: 1.2;
+  margin-bottom: 4px;
+  color: #222;
+}
+.user-email {
+  font-size: 14px;
+  color: #000000;
+}
+.sidebar-menu ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 190px;
+}
+.sidebar-menu li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  padding: 12px 0 12px 0;
+  cursor: pointer;
+  color: #222;
+  border-radius: 8px;
+  transition: font-weight 0.15s;
+}
+.sidebar-menu li.active {
+  font-weight: 600;
+}
+.sidebar-menu li:hover {
+  font-weight: 600;
+}
+.sidebar-menu .icon {
+  width: 22px;
+  text-align: center;
+  font-size: 18px;
+}
+.main-content {
+  flex: 1;
+  background: #fff;
+  border-radius: 20px;
+  padding: 0 40px 0px 120px;
+  min-width: 0;
+}
+.section-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 32px;
+}
+.account-form {
+  display: flex;
+  flex-direction: column;
+}
+.form-section-title {
+  font-size: 20px;
+  font-weight: 750;
+  color: #222;
+  margin: 27px 0 10px 0;
+}
+.form-row {
+  display: flex;
+  gap: 24px;
+}
+.form-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.form-group label {
+  font-size: 15px;
+  font-weight: 500;
+  color: #222;
+}
+.form-group input,
+.form-group .form-select {
+  background: #f5f5f5;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 16px;
+  color: #222;
+  outline: none;
+  width: 100%;
+}
+
+.form-group .form-select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 40px;
+}
+.form-group input:disabled {
+  color: #888;
+}
+.form-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 16px;
+}
+.save-btn {
+  background: #007aff;
+  color: #fff;
+  border: none;
+  border-radius: 30px;
+  width: 425px;
+  padding: 10px 36px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 20px;
+  transition: background 0.15s;
+}
+.save-btn:hover:not(:disabled) {
+  background: #005fcc;
+}
+
+.save-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.loading-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px;
+  color: #666;
+  font-size: 16px;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #007aff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.empty-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  color: #888;
+  font-size: 20px;
+}
+.orders-section {
+  width: 100%;
+}
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.order-card {
+  background: #fff;
+  border-radius: 14px;
+  border: 2px solid #e0e0e0;
+  padding: 0;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.order-card-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 28px;
+  cursor: pointer;
+  gap: 18px;
+  color: #222; /* Додаємо темний колір тексту */
+}
+.order-number {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #222; /* Додаємо темний колір тексту */
+}
+.order-date {
+  font-size: 15px;
+  color: #666; /* Трохи темніше */
+  font-weight: 400;
+  margin-left: 10px;
+}
+.order-status {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 0;
+  color: #222; /* Додаємо темний колір тексту */
+}
+.order-status-done {
+  color: #007aff;
+}
+.order-img {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #f3f6fa;
+}
+.order-expand-btn {
+  background: none;
+  border: none;
+  font-size: 22px;
+  color: #007aff;
+  cursor: pointer;
+  margin-left: 12px;
+  transition: color 0.15s;
+}
+.order-expand-btn:hover {
+  color: #007aff;
+}
+.order-details {
+  background: #f8fafc;
+  padding: 18px 28px;
+  font-size: 16px;
+  color: #222; /* Додаємо темний колір тексту */
+  border-top: 1px solid #f0f0f0;
+  display: flex;
+  gap: 32px;
+}
+.wishlist-section {
+  width: 100%;
+}
+.wishlist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  position: relative;
+}
+.wishlist-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  position: absolute;
+  right: 32px;
+  top: 0;
+  height: 100%;
+}
+.wishlist-share-btn,
+.wishlist-more-btn {
+  background: #f5f5f5;
+  border: none;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  color: #222;
+  margin-right: 18px;
+  margin-bottom: 40px;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+.wishlist-share-btn:hover,
+.wishlist-more-btn:hover {
+  background: #b6b6b6;
+}
+.wishlist-more-btn {
+  margin-right: 0;
+}
+
+/* Вертикальні три точки (можна використати FontAwesome fa-ellipsis-v або SVG) */
+.wishlist-more-btn .fa-ellipsis-v {
+  font-size: 28px;
+  transform: rotate(0deg);
+}
+.wishlist-title {
+  font-size: 20px;
+  font-weight: 500;
+}
+.wishlist-count {
+  font-size: 20px;
+  color: #000000;
+  margin-top: 8px;
+  font-weight: 500;
+}
+.wishlist-buy-btn {
+  background: #007aff;
+  color: #fff;
+  border: none;
+  border-radius: 30px;
+  width: 180px;
+  padding: 10px 36px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 20px;
+  transition: background 0.15s;
+}
+.wishlist-buy-btn:hover {
+  background: #005fcc;
+}
+.wishlist-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.wishlist-card {
+  position: relative;
+  background: white;
+  border: solid #ABAAAA 2px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, box-shadow 0.2s;
+  height: 100%;
+}
+.wishlist-card-image {
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.wishlist-card-image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.wishlist-card-info {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+.wishlist-card-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  margin-bottom: 8px;
+  color: #333;
+  display: -webkit-box;
+  line-clamp: 3;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  height: 54px;
+}
+.wishlist-card-stock {
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+.wishlist-card-stock.in-stock {
+  color: #00a046;
+}
+.wishlist-card-stock.out-stock {
+  color: #e53935;
+}
+.wishlist-card-prices {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.wishlist-card-old-price {
+  font-size: 12px;
+  color: #888;
+  text-decoration: line-through;
+  margin-right: 8px;
+}
+.wishlist-card-discount {
+  font-size: 12px;
+  color: white;
+  background: #ff5252;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.wishlist-card-price {
+  font-size: 18px;
+  font-weight: 700;
+  color: #000;
+  margin-bottom: 12px;
+}
+.wishlist-card-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+}
+.wishlist-cart-btn,
+.wishlist-remove-btn {
+  background: none;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.wishlist-cart-btn:disabled {
+  background: #0066cc;
+  color: white;
+  border: none;
+}
+.wishlist-cart-btn:hover:not(:disabled) {
+  background: #0066cc;
+  color: white;
+  border: none;
+}
+.wishlist-remove-btn {
+  background: none;
+  border: 1px solid #ddd;
+  color: #ff5252;
+  border-color: #ff5252;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.wishlist-remove-btn:hover {
+  color: #000000;
+  border-color: #000000;
+}
+.reviews-section {
+  width: 100%;
+}
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.review-card {
+  background: #fff;
+  border-radius: 14px;
+  border: 2px solid #e0e0e0;
+  padding: 18px 24px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.review-card-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.review-product-img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #f3f6fa;
+}
+.review-product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.review-product-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #222;
+}
+.review-stars {
+  font-size: 18px;
+  color: #ffb400;
+}
+.star-filled {
+  color: #ffb400;
+}
+.star-empty {
+  color: #ddd;
+}
+.review-text {
+  font-size: 16px;
+  color: #222;
+  margin-left: 78px;
+  margin-top: -8px;
+}
+.seller-section {
+  width: 100%;
+}
+.seller-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin-bottom: 18px;
+}
+.seller-title {
+  font-size: 20px;
+  font-weight: 600;
+}
+.seller-count {
+  font-size: 20px;
+  color: #000000;
+  margin-top: 8px;
+  font-weight: 500;
+  margin-bottom: 20px;
+}
+.seller-products-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.seller-product-card,
+.seller-add-card {
+  position: relative;
+  background: white;
+  border: solid #ABAAAA 2px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, box-shadow 0.2s;
+  height: 100%;
+}
+.seller-product-card.card-hover:focus,
+.seller-product-card.card-hover:hover,
+.seller-add-card.card-hover:focus,
+.seller-add-card.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+.seller-add-card {
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 2px dashed #bbb;
+  transition: box-shadow 0.18s, border 0.18s;
+}
+.seller-add-plus {
+  font-size: 48px;
+  color: #444;
+}
+.seller-add-text {
+  font-size: 18px;
+  color: #444;
+}
+.seller-edit-btn {
+  margin: 16px auto 0 auto;
+  background: #007aff;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 22px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s;
+}
+.seller-edit-btn:hover,
+.seller-edit-btn:focus {
+  background: #005fcc;
+  outline: none;
+}
+.seller-product-img-wrap {
+  width: 100%;
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: #f8f9fa;
+  border-radius: 12px 12px 0 0;
+}
+.seller-product-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.seller-product-info {
+  padding: 12px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.seller-product-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #222;
+  line-height: 1.3;
+  height: 36px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.seller-product-price {
+  font-size: 16px;
+  font-weight: 700;
+  color: #222;
+  margin-top: auto;
+}
+.add-product-section {
+  margin: 0 auto;
+}
+.add-product-form .form-group {
+  margin-bottom: 18px;
+}
+.add-product-form label {
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 4px;
+  display: block;
+}
+.add-product-form input[type="text"],
+.add-product-form textarea {
+  width: 100%;
+  background: #e8e8e8;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 16px;
+  color: #222;
+  outline: none;
+  margin-bottom: 4px;
+}
+.add-product-form textarea {
+  resize: vertical;
+}
+.add-product-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.add-product-photo {
+  width: 100%;
+  aspect-ratio: 1/1;
+  background: #bdbdbd;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.add-photo-btn-main {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #ff9800;
+  color: #fff;
+}
+.add-photo-placeholder {
+  color: #444;
+  font-size: 28px;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.form-helper {
+  font-size: 12px;
+  color: #888;
+  margin-top: 2px;
+}
+.add-product-form .form-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: flex-start;
+  margin-top: 18px;
+}
+.cancel-btn {
+  background: #eee;
+  color: #222;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 24px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.cancel-btn:hover {
+  background: #ddd;
+}
+.card-hover {
+  transition: border-color 0.18s, transform 0.18s;
+  cursor: pointer;
+}
+
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 </style>

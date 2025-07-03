@@ -64,6 +64,42 @@ public class UpdateUserProfileCommandHandler : IRequestHandler<UpdateUserProfile
             user.UpdateBirthday(request.Birthday.Value);
         }
 
+        // Оновлення телефону
+        if (!string.IsNullOrEmpty(request.Phone))
+        {
+            var phone = new Phone(request.Phone);
+            user.UpdatePhone(phone);
+        }
+        else if (request.Phone == "")
+        {
+            // Якщо передано порожній рядок, очищуємо телефон
+            user.UpdatePhone(null);
+        }
+
+        // Оновлення статі
+        if (request.Gender.HasValue)
+        {
+            user.UpdateGender(request.Gender.Value);
+        }
+
+        // Оновлення мови
+        if (request.Language.HasValue)
+        {
+            user.UpdateLanguage(request.Language.Value);
+        }
+
+        // Оновлення імені
+        if (request.FirstName != null)
+        {
+            user.UpdateFirstName(request.FirstName);
+        }
+
+        // Оновлення прізвища
+        if (request.LastName != null)
+        {
+            user.UpdateLastName(request.LastName);
+        }
+
         await _userRepository.UpdateAsync(user, cancellationToken);
         return true;
     }

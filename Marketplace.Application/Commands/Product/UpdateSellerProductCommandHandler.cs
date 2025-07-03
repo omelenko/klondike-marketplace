@@ -55,6 +55,7 @@ public class UpdateSellerProductCommandHandler : IRequestHandler<UpdateSellerPro
             priceCurrency: request.PriceCurrency != null ? (Currency)Enum.Parse(typeof(Currency), request.PriceCurrency) : null,
             priceAmount: request.PriceAmount,
             stock: request.Stock,
+            sales: request.Sales,
             categoryId: request.CategoryId,
             attributes: request.Attributes,
             metaTitle: request.MetaTitle,

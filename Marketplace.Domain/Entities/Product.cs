@@ -16,6 +16,7 @@ public class Product : IEntity
     private string _description;
     private Money _price;
     private uint _stock;
+    private uint _sales;
     private Guid _categoryId;
     private Meta _meta;
     public Guid Id { get; set; }
@@ -45,6 +46,11 @@ public class Product : IEntity
     {
         get => _stock;
         set => UpdateStock(value);
+    }
+    public uint Sales
+    {
+        get => _sales;
+        set => UpdateSales(value);
     }
     public ProductStatus Status { get; set; }
     public Guid CategoryId
@@ -79,6 +85,7 @@ public class Product : IEntity
         string description,
         Money price,
         uint stock,
+        uint sales,
         Guid categoryId,
         Dictionary<string, string>? attributes,
         Meta meta
@@ -93,6 +100,7 @@ public class Product : IEntity
         Description = description;
         Price = price;
         Stock = stock;
+        Sales = sales;
         CategoryId = categoryId;
         Status = ProductStatus.Pending;
         Attributes = attributes;
@@ -124,6 +132,7 @@ public class Product : IEntity
         Currency? priceCurrency = null,
         decimal? priceAmount = null,
         uint? stock = null,
+        uint? sales = null,
         Guid? categoryId = null,
         ProductStatus? status = null,
         Dictionary<string, string>? attributes = null,
@@ -142,6 +151,7 @@ public class Product : IEntity
                 priceCurrency ?? Price.Currency));
         }
         if (stock != null) UpdateStock((uint)stock);
+        if (sales != null) UpdateSales((uint)sales);
         if (categoryId != null) UpdateCategoryId(categoryId.Value);
         if (status != null) UpdateStatus(status.Value);
         if (attributes != null) UpdateAttributes(attributes);
@@ -184,6 +194,12 @@ public class Product : IEntity
     {
         if (stock == 0) throw new ArgumentException("Кількість має бути більшою за 0.", nameof(stock));
         _stock = stock;
+    }
+
+    public void UpdateSales(uint sales)
+    {
+        // Sales може бути 0 (новий товар без продажів)
+        _sales = sales;
     }
 
     public void UpdateCategoryId(Guid categoryId)

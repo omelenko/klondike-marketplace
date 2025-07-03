@@ -179,7 +179,7 @@ public class DatabaseSeeder
 
             // Встановлюємо додаткові властивості
             adminUser.Update(
-                null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
                 DateTime.UtcNow, null, null, DateTime.UtcNow
             );
             adminUser.Approve(adminUser.Id);
@@ -224,7 +224,7 @@ public class DatabaseSeeder
 
             // Встановлюємо додаткові властивості
             moderatorUser.Update(
-                null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
                 DateTime.UtcNow, null, null, DateTime.UtcNow
             );
             moderatorUser.Approve(moderatorUser.Id);
@@ -1000,6 +1000,7 @@ public class DatabaseSeeder
                         description: f.Commerce.ProductDescription(),
                         price: new Money(f.Random.Decimal(100, 10000), Currency.UAH),
                         stock: (uint)f.Random.Number(1, 100),
+                        sales: (uint)f.Random.Number(0, 50), // Випадкова кількість продажів за останній місяць
                         categoryId: category.Id,
                         attributes: attributes,
                         meta: new Meta(

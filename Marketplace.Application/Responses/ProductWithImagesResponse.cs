@@ -9,6 +9,7 @@ public class ProductWithImagesResponse
     public decimal PriceAmount { get; set; }
     public string PriceCurrency { get; set; }
     public uint Stock { get; set; }
+    public uint Sales { get; set; }
     public string Status { get; set; }
     public Guid CompanyId { get; set; }
     public string CompanyName { get; set; }

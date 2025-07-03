@@ -83,6 +83,11 @@ namespace Marketplace.Infrastructure.Migrations
                     Password = table.Column<string>(type: "text", nullable: false),
                     Birthday = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     Role = table.Column<string>(type: "text", nullable: false),
+                    Phone = table.Column<string>(type: "character varying(13)", maxLength: 13, nullable: true),
+                    Gender = table.Column<string>(type: "text", nullable: true),
+                    Language = table.Column<string>(type: "text", nullable: true),
+                    FirstName = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    LastName = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                     LastSeenAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     EmailConfirmationToken = table.Column<string>(type: "text", nullable: true),
                     PasswordResetToken = table.Column<string>(type: "text", nullable: true),
@@ -100,7 +105,7 @@ namespace Marketplace.Infrastructure.Migrations
                         column: x => x.ApprovedByUserId,
                         principalTable: "Users",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateTable(
@@ -124,7 +129,7 @@ namespace Marketplace.Infrastructure.Migrations
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -165,13 +170,13 @@ namespace Marketplace.Infrastructure.Migrations
                         column: x => x.BuyerId,
                         principalTable: "Users",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_Chats_Users_SellerId",
                         column: x => x.SellerId,
                         principalTable: "Users",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -255,7 +260,7 @@ namespace Marketplace.Infrastructure.Migrations
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -289,6 +294,8 @@ namespace Marketplace.Infrastructure.Migrations
                     Status = table.Column<string>(type: "text", nullable: false),
                     ShippingAddressId = table.Column<Guid>(type: "uuid", nullable: false),
                     ShippingMethodId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Notes = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    PostalCode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
@@ -340,7 +347,7 @@ namespace Marketplace.Infrastructure.Migrations
                         column: x => x.SenderId,
                         principalTable: "Users",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -428,6 +435,7 @@ namespace Marketplace.Infrastructure.Migrations
                     Price_Amount = table.Column<decimal>(type: "numeric", nullable: false),
                     Price_Currency = table.Column<string>(type: "text", nullable: false),
                     Stock = table.Column<long>(type: "bigint", nullable: false),
+                    Sales = table.Column<long>(type: "bigint", nullable: false, defaultValue: 0L),
                     Status = table.Column<string>(type: "text", nullable: false),
                     CategoryId = table.Column<Guid>(type: "uuid", nullable: false),
                     Attributes = table.Column<Dictionary<string, string>>(type: "hstore", nullable: true),

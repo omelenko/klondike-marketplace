@@ -33,12 +33,24 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
             hashedPassword = new Password(hashedPasswordString);
         }
 
+        // Create phone value object if provided
+        Phone? phone = null;
+        if (!string.IsNullOrEmpty(command.Phone))
+        {
+            phone = new Phone(command.Phone);
+        }
+
         item.Update(
             username: command.Username,
             email: command.Email != null ? new Email(command.Email) : null,
             password: hashedPassword,
             role: command.Role,
             birthday: command.Birthday,
+            phone: phone,
+            gender: command.Gender,
+            language: command.Language,
+            firstName: command.FirstName,
+            lastName: command.LastName,
             lastSeenAt: command.LastSeenAt,
             emailConfirmationToken: command.EmailConfirmationToken,
             passwordResetToken: command.PasswordResetToken,

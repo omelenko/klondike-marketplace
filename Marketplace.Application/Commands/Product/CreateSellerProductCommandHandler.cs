@@ -45,6 +45,7 @@ public class CreateSellerProductCommandHandler : IRequestHandler<CreateSellerPro
             request.Description,
             new Money(request.PriceAmount, request.PriceCurrency),
             request.Stock,
+            request.Sales,
             request.CategoryId,
             request.Attributes,
             new Domain.ValueObjects.Meta(

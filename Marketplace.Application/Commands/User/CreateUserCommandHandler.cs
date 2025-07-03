@@ -33,12 +33,24 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Guid>
         var email = new Email(request.Email);
         var password = new Password(hashedPassword);
 
+        // Create phone value object if provided
+        Phone? phone = null;
+        if (!string.IsNullOrEmpty(request.Phone))
+        {
+            phone = new Phone(request.Phone);
+        }
+
         // Create user entity
         var user = new Domain.Entities.User(
             request.Username,
             email,
             password,
-            request.Role);
+            request.Role,
+            phone,
+            request.Gender,
+            request.Language,
+            request.FirstName,
+            request.LastName);
 
         // Save user to database
         await _repository.AddAsync(user, cancellationToken);

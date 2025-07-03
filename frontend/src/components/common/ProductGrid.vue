@@ -19,13 +19,6 @@
       <p>{{ emptyMessage || 'На жаль, товарів у цій категорії поки немає' }}</p>
     </div>
 
-    <!-- Random Products Header -->
-    <div v-if="fetchParams.random && displayProducts.length > 0" class="random-header">
-      <button @click="refreshRandomProducts" class="refresh-random-btn">
-        🎲 Оновити випадкові товари
-      </button>
-    </div>
-
     <!-- Products Grid -->
     <div v-if="displayProducts.length > 0" class="products-grid" :class="gridClass">
       <div
@@ -337,11 +330,7 @@ export default {
       }
     },
 
-    refreshRandomProducts() {
-      if (this.fetchParams.random && this.autoFetch) {
-        this.fetchProducts();
-      }
-    },
+
 
     formatPrice(product) {
       if (!product.priceAmount && !product.price) return 'Ціна не вказана';
@@ -600,31 +589,5 @@ export default {
   }
 }
 
-/* Random Products Header */
-.random-header {
-  margin-bottom: 1.5rem;
-  text-align: center;
-}
 
-.refresh-random-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  padding: 12px 24px;
-  border-radius: 25px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-}
-
-.refresh-random-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-}
-
-.refresh-random-btn:active {
-  transform: translateY(0);
-}
 </style>

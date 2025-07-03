@@ -10,6 +10,19 @@ public enum Role
     Moderator,
     Admin
 }
+
+public enum Gender
+{
+    Male,
+    Female
+}
+
+public enum Language
+{
+    Ukrainian,
+    English,
+    Russian
+}
 public class User : IEntity
 {
     public Guid Id { get; set; }
@@ -18,6 +31,11 @@ public class User : IEntity
     public Password Password { get; set; }
     public DateTime? Birthday { get; set; }
     public Role Role { get; set; }
+    public Phone? Phone { get; set; }
+    public Gender? Gender { get; set; }
+    public Language? Language { get; set; }
+    public string? FirstName { get; set; }
+    public string? LastName { get; set; }
     public DateTime? LastSeenAt { get; set; }
     public string? EmailConfirmationToken { get; set; }
     public string? PasswordResetToken { get; set; }
@@ -34,7 +52,12 @@ public class User : IEntity
         string username,
         Email email,
         Password password,
-        Role role
+        Role role,
+        Phone? phone = null,
+        Gender? gender = null,
+        Language? language = null,
+        string? firstName = null,
+        string? lastName = null
         )
     {
         Id = Guid.NewGuid();
@@ -43,6 +66,11 @@ public class User : IEntity
         Password = password;
         Birthday = null;
         Role = role;
+        Phone = phone;
+        Gender = gender;
+        Language = language;
+        FirstName = firstName;
+        LastName = lastName;
         EmailConfirmed = false;
         IsApproved = false;
         ApprovedByUserId = null;
@@ -54,6 +82,11 @@ public class User : IEntity
             Password? password,
             DateTime? birthday,
             Role? role,
+            Phone? phone,
+            Gender? gender,
+            Language? language,
+            string? firstName,
+            string? lastName,
             DateTime? lastSeenAt,
             string? emailConfirmationToken,
             string? passwordResetToken,
@@ -65,6 +98,11 @@ public class User : IEntity
         if (password != null) UpdatePassword(password);
         if (birthday != null) UpdateBirthday(birthday.Value);
         if (role != null) UpdateRole((Role)role);
+        if (phone != null) UpdatePhone(phone);
+        if (gender != null) UpdateGender(gender.Value);
+        if (language != null) UpdateLanguage(language.Value);
+        if (firstName != null) UpdateFirstName(firstName);
+        if (lastName != null) UpdateLastName(lastName);
         if (lastSeenAt != null) UpdateLastSeenAt(lastSeenAt.Value);
         if (emailConfirmationToken != null) EmailConfirmationToken = emailConfirmationToken;
         if (passwordResetToken != null) PasswordResetToken = passwordResetToken;
@@ -103,6 +141,35 @@ public class User : IEntity
     {
         if (lastSeenAt > DateTime.UtcNow) throw new DomainException("Останній вхід користувача не може бути в майбутньому!");
         LastSeenAt = lastSeenAt;
+    }
+
+    public void UpdatePhone(Phone? phone)
+    {
+        Phone = phone;
+    }
+
+    public void UpdateGender(Gender gender)
+    {
+        Gender = gender;
+    }
+
+    public void UpdateLanguage(Language language)
+    {
+        Language = language;
+    }
+
+    public void UpdateFirstName(string firstName)
+    {
+        if (firstName != null && firstName.Length > 50)
+            throw new ArgumentException("Ім'я не має перевищувати 50 символів.", nameof(firstName));
+        FirstName = firstName;
+    }
+
+    public void UpdateLastName(string lastName)
+    {
+        if (lastName != null && lastName.Length > 50)
+            throw new ArgumentException("Прізвище не має перевищувати 50 символів.", nameof(lastName));
+        LastName = lastName;
     }
 
     public void ConfirmEmail()

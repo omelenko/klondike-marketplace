@@ -88,7 +88,7 @@ const routes = [
   { path: '/register', name: 'Register', component: RegisterPage, meta: { guestOnly: true } },
   { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true } },
   { path: '/cart', name: 'Cart', component: CartPage, meta: {requiresAuth: true} },
-  { path: '/catalog/:value([a-zA-Z-0-9]+)', name: 'Catalog', component: CatalogPage, meta: {requiresAuth: false}},
+  { path: '/catalog/:slug([a-zA-Z-0-9]+)', name: 'Catalog', component: CatalogPage, meta: {requiresAuth: false}},
   { path: '/product/:slug([a-zA-Z-0-9]+)', name: 'Product', component: ProductPage, meta: {requiresAuth: false}},
   { path: '/profile', name: 'Profile', component: UserProfile, meta: { requiresAuth: true }},
   { path: '/user/profile', name: 'UserProfile', component: UserProfile, meta: { requiresAuth: true }},

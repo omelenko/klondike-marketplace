@@ -30,6 +30,27 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasConversion<string>()
             .IsRequired();
 
+        builder.Property(u => u.Phone)
+            .HasConversion(p => p != null ? p.Value : null, p => p != null ? new Phone(p) : null)
+            .HasMaxLength(13) // +380XXYYYYYYY
+            .IsRequired(false);
+
+        builder.Property(u => u.Gender)
+            .HasConversion<string>()
+            .IsRequired(false);
+
+        builder.Property(u => u.Language)
+            .HasConversion<string>()
+            .IsRequired(false);
+
+        builder.Property(u => u.FirstName)
+            .HasMaxLength(50)
+            .IsRequired(false);
+
+        builder.Property(u => u.LastName)
+            .HasMaxLength(50)
+            .IsRequired(false);
+
         builder.Property(u => u.EmailConfirmed)
             .HasDefaultValue(false);
 

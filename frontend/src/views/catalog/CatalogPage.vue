@@ -68,14 +68,7 @@
 
       <!-- Products Grid -->
       <div class="products-grid">
-        <div class="products-header">
-          <button @click="toggleRandomMode" class="random-mode-btn" :class="{ active: randomMode }">
-            🎲 {{ randomMode ? 'Звичайний режим' : 'Випадкові товари' }}
-          </button>
-        </div>
-
         <ProductGrid
-          v-if="!randomMode"
           :products="products"
           :loading="loading"
           :error="error"
@@ -89,25 +82,8 @@
           @product-added-to-cart="handleProductAddedToCart"
           @product-added-to-wishlist="handleProductAddedToWishlist"
         />
-
-        <ProductGrid
-          v-else
-          :fetch-params="{ categorySlug: categorySlug, status: 1, count: 12, random: true }"
-          :grid-columns="4"
-          empty-message="Рандомні товари поки що недоступні"
-          @product-added-to-cart="handleProductAddedToCart"
-          @product-added-to-wishlist="handleProductAddedToWishlist"
-        />
       </div>
     </div>
-
-    <RandomProducts
-      v-if="categorySlug"
-      title="Випадкові товари з цієї категорії"
-      :category-slug="categorySlug"
-      :count="6"
-      :grid-columns="3"
-    />
 
     <section class="recommended-products-section">
       <div class="container">
@@ -169,6 +145,7 @@ export default
       categoryName: '',
       parent: '',
       error: null,
+      loading: false,
       randomMode: false,
     };
   },
@@ -230,6 +207,9 @@ export default
     },
     async fetchProducts(params = {page: 1, pageSize: 1000, status:1}) {
       try {
+        this.loading = true;
+        this.error = null;
+
         const response = await categoryService.getProducts(this.categorySlug, params);
         console.log('Products response:', response);
 
@@ -239,10 +219,11 @@ export default
         // Застосовуємо фільтри
         this.applyFilters();
 
-        this.error = null;
       } catch (error) {
         this.error = 'Failed to load products. Please try again.';
         console.error(error);
+      } finally {
+        this.loading = false;
       }
     },
     async fetchFilters() {
@@ -289,20 +270,37 @@ export default
     },
 
     handleFilterChange(activeFilters) {
+      console.log('=== HANDLE FILTER CHANGE ===');
       console.log('Active filters received:', activeFilters);
+      console.log('Previous activeFilters:', this.activeFilters);
       this.activeFilters = activeFilters;
+      console.log('New activeFilters set to:', this.activeFilters);
       this.currentPage = 1; // Скидаємо на першу сторінку при зміні фільтрів
       this.applyFilters();
     },
 
     applyFilters() {
+      console.log('=== APPLY FILTERS START ===');
+      console.log('allProducts:', this.allProducts.length);
+      console.log('activeFilters:', this.activeFilters);
+      console.log('activeFilters keys:', Object.keys(this.activeFilters));
+
       let filteredProducts = [...this.allProducts];
+      console.log('Initial filteredProducts:', filteredProducts.length);
 
       // Застосовуємо фільтри
       if (Object.keys(this.activeFilters).length > 0) {
+        console.log('Applying filters:', this.activeFilters);
+
         filteredProducts = filteredProducts.filter(product => {
-          return this.matchesFilters(product, this.activeFilters);
+          const matches = this.matchesFilters(product, this.activeFilters);
+          console.log(`Product "${product.name}" matches filters:`, matches);
+          return matches;
         });
+
+        console.log('After filtering:', filteredProducts.length);
+      } else {
+        console.log('No active filters, showing all products');
       }
 
       // Зберігаємо загальну кількість відфільтрованих продуктів
@@ -314,7 +312,9 @@ export default
       const endIndex = startIndex + this.itemsPerPage;
       this.products = filteredProducts.slice(startIndex, endIndex);
 
-      console.log(`Filtered ${this.filteredCount} products, showing ${this.products.length} on page ${this.currentPage}`);
+      console.log(`Final result: ${this.filteredCount} total, showing ${this.products.length} on page ${this.currentPage}`);
+      console.log('Final products array:', this.products.map(p => p.name));
+      console.log('=== APPLY FILTERS END ===');
     },
 
     matchesFilters(product, filters) {

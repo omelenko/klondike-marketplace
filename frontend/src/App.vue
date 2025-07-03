@@ -9,7 +9,7 @@
 
         <div class="logo-container">
           <router-link to="/">
-            <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
+            <img src="/logo.svg" alt="Klondike" class="logo" />
           </router-link>
         </div>
         
@@ -55,7 +55,7 @@
     <footer class="footer" v-if="showFooter">
       <div class="footer-content">
         <div class="footer-logo">
-          <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
+          <img src="/logo.svg" alt="Klondike" class="logo" />
         </div>
 
         <div class="footer-section">
@@ -244,8 +244,25 @@ export default {
   margin-right: 20px;
 }
 
+.logo-container a {
+  outline: none;
+  text-decoration: none;
+}
+
+.logo-container a:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 .logo {
   height: 40px;
+  outline: none;
+  border: none;
+}
+
+.logo:focus {
+  outline: none;
+  box-shadow: none;
 }
 
 .search-container {

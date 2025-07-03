@@ -52,26 +52,6 @@
       </div>
     </section>
 
-    <!-- Random Products from Category -->
-    <section class="random-section">
-      <div class="container">
-        <h2 class="section-title">Випадкові товари з побутової техніки</h2>
-        <ProductGrid
-          :fetch-params="{ categorySlug: 'category-af40cfeb', status: 1, pageSize: 6, random: true }"
-          :grid-columns="3"
-          empty-message="Рандомні товари поки що недоступні"
-        />
-      </div>
-    </section>
-
-    <!-- Random Products from Category -->
-    <RandomProducts
-      title="Випадкові товари з побутової техніки"
-      category-slug="category-af40cfeb"
-      :count="6"
-      :grid-columns="3"
-    />
-
     <!-- Recommended Products -->
     <section class="recommended-section">
       <div class="container">

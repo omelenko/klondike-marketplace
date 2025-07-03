@@ -59,6 +59,10 @@ class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Stock)
             .IsRequired();
 
+        builder.Property(p => p.Sales)
+            .IsRequired()
+            .HasDefaultValue(0);
+
         builder.Property(p => p.Status)
             .HasConversion<string>()
             .IsRequired();

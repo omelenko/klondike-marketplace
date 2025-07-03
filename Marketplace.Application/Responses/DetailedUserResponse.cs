@@ -13,6 +13,11 @@ public class DetailedUserResponse
     public DateTime? Birthday { get; set; }
     public Role Role { get; set; }
     public string RoleString { get; set; }
+    public string? Phone { get; set; }
+    public Gender? Gender { get; set; }
+    public Language? Language { get; set; }
+    public string? FirstName { get; set; }
+    public string? LastName { get; set; }
     public DateTime? LastSeenAt { get; set; }
     public bool EmailConfirmed { get; set; }
     public DateTime? EmailConfirmedAt { get; set; }

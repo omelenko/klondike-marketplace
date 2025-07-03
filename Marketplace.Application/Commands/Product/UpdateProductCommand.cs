@@ -12,6 +12,7 @@ public record UpdateProductCommand(
     Currency? PriceCurrency,
     decimal? PriceAmount,
     uint? Stock,
+    uint? Sales,
     Guid? CategoryId,
     Dictionary<string, string>? Attributes,
     ProductStatus? Status,

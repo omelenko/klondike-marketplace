@@ -12,6 +12,7 @@ public record StoreProductCommand(
     Currency PriceCurrency,
     decimal PriceAmount,
     uint Stock,
+    uint Sales,
     Guid CategoryId,
     ProductStatus Status,
     Dictionary<string, string>? Attributes,

@@ -7,6 +7,11 @@ public record StoreUserCommand(
     string Username,
     string Email,
     string Password,
-    Role Role
+    Role Role,
+    string? Phone = null,
+    Gender? Gender = null,
+    Language? Language = null,
+    string? FirstName = null,
+    string? LastName = null
 ) : IRequest<Guid>;
 

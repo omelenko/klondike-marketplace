@@ -2,7 +2,7 @@
   <div class="register-container">
     <div class="register-form">
       <div class="logo-container">
-        <img src="@/assets/images/logo.svg" alt="Klondike" class="logo" />
+        <img src="/logo.svg" alt="Klondike" class="logo" />
       </div>
 
       <h2 class="register-title">Реєстрація</h2>
