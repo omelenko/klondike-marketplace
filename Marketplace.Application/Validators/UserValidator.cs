@@ -88,6 +88,10 @@ public class StoreUserRequestValidator : AbstractValidator<StoreUserCommand>
         RuleFor(x => x.LastName)
             .MaximumLength(50).WithMessage("Прізвище не має перевищувати 50 символів.")
             .When(x => !string.IsNullOrEmpty(x.LastName));
+
+        RuleFor(x => x.Birthday)
+            .LessThan(DateTime.Now).WithMessage("Дата народження має бути меншою за поточну дату.")
+            .When(x => x.Birthday.HasValue);
     }
 }
 

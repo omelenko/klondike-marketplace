@@ -12,7 +12,6 @@ public record CreateUserCommand(
     Gender? Gender = null,
     Language? Language = null,
     string? FirstName = null,
-    string? LastName = null) : IRequest<Guid>;
-    Role Role = Role.Buyer,
+    string? LastName = null,
     DateTime? Birthday = null,
     Guid? CreatedByUserId = null) : IRequest<Guid>;

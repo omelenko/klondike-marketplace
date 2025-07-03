@@ -12,6 +12,7 @@ public record StoreUserCommand(
     Gender? Gender = null,
     Language? Language = null,
     string? FirstName = null,
-    string? LastName = null
+    string? LastName = null,
+    DateTime? Birthday = null
 ) : IRequest<Guid>;
 
