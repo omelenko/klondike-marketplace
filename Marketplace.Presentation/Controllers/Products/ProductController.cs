@@ -1,6 +1,8 @@
 ﻿using Marketplace.Application.Queries.Product;
 using Marketplace.Application.Queries.ProductImage;
 using Marketplace.Application.Requests.Common;
+using Marketplace.Application.Responses;
+using Marketplace.Presentation.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -96,5 +98,43 @@ public class ProductController : BasicApiController
         var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(response);
+    }
+
+    [HttpGet("top")]
+    public async Task<IActionResult> GetTopProducts(
+        [FromQuery] string? categorySlug = null,
+        [FromQuery] int? limit = 10,
+        [FromQuery] string? orderBy = "Sales",
+        [FromQuery] bool descending = true,
+        [FromQuery] string? status = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetTopProductsQuery(categorySlug, limit, orderBy, descending, status);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(ApiResponse<List<ProductResponse>>.SuccessWithData(response));
+    }
+
+    [HttpGet("recommended")]
+    public async Task<IActionResult> GetRecommendedProducts(
+        [FromQuery] int? limit = 10,
+        [FromQuery] string? status = null,
+        CancellationToken cancellationToken = default)
+    {
+        // Отримуємо ID поточного користувача з токена
+        Guid? userId = null;
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!string.IsNullOrEmpty(userIdClaim) && Guid.TryParse(userIdClaim, out var parsedUserId))
+            {
+                userId = parsedUserId;
+            }
+        }
+
+        var query = new GetRecommendedProductsQuery(userId, limit, status);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return Ok(ApiResponse<List<ProductResponse>>.SuccessWithData(response));
     }
 }

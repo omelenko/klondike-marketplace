@@ -98,6 +98,9 @@ internal class Program
         // Register Reports Services
         builder.Services.AddScoped<Marketplace.Application.Services.MockReportsService>();
 
+        // Реєстрація background service для скидання статистики відвідувань
+        builder.Services.AddHostedService<Marketplace.Presentation.Services.CategoryVisitsResetService>();
+
         // Реєстрація валідаторів презентаційного рівня
         builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
@@ -167,6 +170,9 @@ internal class Program
 
         app.UseAuthentication();
         app.UseAuthorization();
+
+        // Middleware для відстеження відвідувань категорій
+        app.UseMiddleware<Marketplace.Presentation.Middleware.CategoryVisitTrackingMiddleware>();
 
         app.UseEndpoints(endpoints =>
         {

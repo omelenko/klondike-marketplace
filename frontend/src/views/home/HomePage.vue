@@ -30,7 +30,7 @@
       <div class="container">
         <h2 class="section-title">ТОП товари</h2>
         <ProductGrid
-          :fetch-params="{ type: 'top', status: 1, pageSize: 8 }"
+          :fetch-params="{ type: 'top', status: 1, pageSize: 4 }"
           :grid-columns="4"
           empty-message="Топ товари поки що недоступні"
         />
@@ -42,10 +42,10 @@
       <div class="container">
         <div class="section-header">
           <h2 class="section-title">Побутова техніка</h2>
-          <a href="/catalog/category-af40cfeb" class="view-all">Більше товарів з категорії</a>
+          <a href="/catalog/category-460bfd9b" class="view-all">Більше товарів з категорії</a>
         </div>
         <ProductGrid
-          :fetch-params="{ categorySlug: 'category-af40cfeb', status: 1, pageSize: 4 }"
+          :fetch-params="{ categorySlug: 'category-460bfd9b', status: 1, pageSize: 4 }"
           :grid-columns="4"
           empty-message="Побутова техніка поки що недоступна"
         />
@@ -57,7 +57,7 @@
       <div class="container">
         <h2 class="section-title">Рекомендації на основі ваших переглядів</h2>
         <ProductGrid
-          :fetch-params="{ type: 'recommended', status: 1, pageSize: 8 }"
+          :fetch-params="{ type: 'recommended', status: 1, pageSize: 4 }"
           :grid-columns="4"
           empty-message="Рекомендовані товари поки що недоступні"
         />
@@ -71,13 +71,15 @@ import CategoryService from '@/services/category.service';
 import ProductGrid from '@/components/common/ProductGrid.vue';
 import HomeCategories from '@/components/home/HomeCategories.vue';
 import RandomProducts from '@/components/home/RandomProducts.vue';
+import TopProductsGrid from '@/components/products/TopProductsGrid.vue';
 
 export default
 {
   components: {
     ProductGrid,
     HomeCategories,
-    RandomProducts
+    RandomProducts,
+    TopProductsGrid
   },
   data()
   {
@@ -235,7 +237,19 @@ export default
 }
 
 .appliances-section,
-.recommended-section {
+.recommended-section,
+.top-products-section,
+.top-category-products-section {
   margin-bottom: 48px;
+}
+
+.top-products-section {
+  background: #f8f9fa;
+  padding: 40px 0;
+}
+
+.top-category-products-section {
+  background: white;
+  padding: 40px 0;
 }
 </style>

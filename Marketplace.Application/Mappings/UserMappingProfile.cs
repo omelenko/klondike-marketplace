@@ -81,7 +81,10 @@ public class UserMappingProfile : Profile
             .ForMember(dest => dest.EmailConfirmed, opt => opt.MapFrom(src => src.EmailConfirmed))
             .ForMember(dest => dest.EmailConfirmedAt, opt => opt.MapFrom(src => src.EmailConfirmedAt))
             .ForMember(dest => dest.IsApproved, opt => opt.MapFrom(src => src.IsApproved))
-            .ForMember(dest => dest.ApprovedAt, opt => opt.MapFrom(src => src.ApprovedAt));
+            .ForMember(dest => dest.ApprovedAt, opt => opt.MapFrom(src => src.ApprovedAt))
+            .ForMember(dest => dest.TopVisitedCategories, opt => opt.MapFrom(src => src.GetTopVisitedCategories(3)))
+            .ForMember(dest => dest.LastCategoryVisitsReset, opt => opt.MapFrom(src => src.LastCategoryVisitsReset))
+            .ForMember(dest => dest.Addresses, opt => opt.Ignore()); // Will be mapped separately if needed
 
         // Mapping for registration response (User -> RegisterUserDto)
         CreateMap<User, RegisterUserDto>()

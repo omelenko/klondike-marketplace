@@ -8,11 +8,13 @@ namespace Marketplace.Application.Queries.User;
 public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, UserDto>
 {
     private readonly IUserRepository _repository;
+    private readonly IAddressRepository _addressRepository;
     private readonly IMapper _mapper;
 
-    public GetCurrentUserQueryHandler(IUserRepository repository, IMapper mapper)
+    public GetCurrentUserQueryHandler(IUserRepository repository, IAddressRepository addressRepository, IMapper mapper)
     {
         _repository = repository;
+        _addressRepository = addressRepository;
         _mapper = mapper;
     }
 
@@ -22,6 +24,17 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
         if (user == null)
             return null;
 
-        return _mapper.Map<UserDto>(user);
+        var userDto = _mapper.Map<UserDto>(user);
+
+        // Завантажуємо адреси користувача
+        var addresses = await _addressRepository.GetAllAsync(
+            filter: a => a.UserId == request.UserId,
+            orderBy: "CreatedAt",
+            descending: true,
+            cancellationToken: cancellationToken);
+
+        userDto.Addresses = _mapper.Map<List<AddressResponse>>(addresses);
+
+        return userDto;
     }
 }

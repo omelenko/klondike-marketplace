@@ -279,12 +279,14 @@ export default {
           response = await CategoryService.getRandomProducts(params.categorySlug, params);
         } else if (params.categorySlug) {
           response = await CategoryService.getProducts(params.categorySlug, params);
+        } else if (params.type === 'top' && params.categorySlug) {
+          response = await ProductService.getTopProductsByCategory(params);
         } else if (params.type === 'top') {
           response = await ProductService.getTopProducts(params);
         } else if (params.type === 'recommended') {
           response = await ProductService.getRecommendedProducts(params);
         } else {
-          response = await ProductService.getProducts(params);
+          response = await ProductService.getAll(params);
         }
 
         // Handle different response structures

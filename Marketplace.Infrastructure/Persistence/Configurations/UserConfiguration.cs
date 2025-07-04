@@ -79,5 +79,16 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .WithMany()
             .HasForeignKey(u => u.ApprovedByUserId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // Конфігурація для CategoryVisits як JSON
+        builder.Property(u => u.CategoryVisits)
+            .HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<Dictionary<Guid, int>>(v, (System.Text.Json.JsonSerializerOptions)null) ?? new Dictionary<Guid, int>())
+            .HasColumnType("jsonb")
+            .HasDefaultValue(new Dictionary<Guid, int>());
+
+        builder.Property(u => u.LastCategoryVisitsReset)
+            .IsRequired(false);
     }
 }

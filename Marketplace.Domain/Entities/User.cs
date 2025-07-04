@@ -46,6 +46,10 @@ public class User : IEntity
     public Guid? ApprovedByUserId { get; set; }
     public User ApprovedByUser { get; set; }
 
+    // Відстеження відвідувань категорій для рекомендацій
+    public Dictionary<Guid, int> CategoryVisits { get; set; } = new Dictionary<Guid, int>();
+    public DateTime? LastCategoryVisitsReset { get; set; }
+
     public User() { }
 
     public User(
@@ -183,5 +187,69 @@ public class User : IEntity
         IsApproved = true;
         ApprovedAt = DateTime.UtcNow;
         ApprovedByUserId = approvedById;
+    }
+
+    /// <summary>
+    /// Додає відвідування категорії для рекомендацій
+    /// </summary>
+    /// <param name="categoryId">ID категорії</param>
+    public void AddCategoryVisit(Guid categoryId)
+    {
+        // Перевіряємо, чи потрібно скинути статистику (щомісяця)
+        CheckAndResetCategoryVisitsIfNeeded();
+
+        // Додаємо або збільшуємо лічильник відвідувань
+        if (CategoryVisits.ContainsKey(categoryId))
+        {
+            CategoryVisits[categoryId]++;
+        }
+        else
+        {
+            CategoryVisits[categoryId] = 1;
+        }
+    }
+
+    /// <summary>
+    /// Перевіряє та скидає статистику відвідувань категорій, якщо минув місяць
+    /// </summary>
+    public void CheckAndResetCategoryVisitsIfNeeded()
+    {
+        var now = DateTime.UtcNow;
+
+        // Якщо це перший раз або минув місяць з останнього скидання
+        if (!LastCategoryVisitsReset.HasValue ||
+            now.Month != LastCategoryVisitsReset.Value.Month ||
+            now.Year != LastCategoryVisitsReset.Value.Year)
+        {
+            CategoryVisits.Clear();
+            LastCategoryVisitsReset = now;
+        }
+    }
+
+    /// <summary>
+    /// Отримує топ категорій за кількістю відвідувань
+    /// </summary>
+    /// <param name="limit">Максимальна кількість категорій</param>
+    /// <returns>Список ID категорій, відсортованих за кількістю відвідувань</returns>
+    public List<Guid> GetTopVisitedCategories(int limit = 5)
+    {
+        CheckAndResetCategoryVisitsIfNeeded();
+
+        return CategoryVisits
+            .OrderByDescending(kvp => kvp.Value)
+            .Take(limit)
+            .Select(kvp => kvp.Key)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Отримує кількість відвідувань конкретної категорії
+    /// </summary>
+    /// <param name="categoryId">ID категорії</param>
+    /// <returns>Кількість відвідувань</returns>
+    public int GetCategoryVisitCount(Guid categoryId)
+    {
+        CheckAndResetCategoryVisitsIfNeeded();
+        return CategoryVisits.ContainsKey(categoryId) ? CategoryVisits[categoryId] : 0;
     }
 }

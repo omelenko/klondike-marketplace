@@ -82,7 +82,7 @@
                     <option value="">Не вказано</option>
                     <option value="Male">Чоловіча</option>
                     <option value="Female">Жіноча</option>
-                    <option value="Baguette">Багет</option>
+                    <!-- <option value="Baguette">Багет</option> -->
                   </select>
                 </div>
                 <div class="form-group">
@@ -454,10 +454,20 @@ const loadUserProfile = async () => {
         gender: userData.gender || '',
         language: userData.language || '',
         phone: userData.phone || '',
-        // Додаткові поля для адреси (якщо є)
-        city: userData.city || '',
-        postAddress: userData.postAddress || ''
+        // Обробляємо адреси з нового API
+        city: '',
+        postAddress: ''
       });
+
+      // Якщо є адреси, використовуємо першу як основну
+      if (userData.addresses && userData.addresses.length > 0) {
+        const primaryAddress = userData.addresses[0];
+        user.city = primaryAddress.city || '';
+        user.postAddress = primaryAddress.fullAddress || '';
+      }
+
+      console.log('Завантажено профіль користувача:', userData);
+      console.log('Адреси користувача:', userData.addresses);
     } else {
       const errorData = await response.json().catch(() => ({}));
       console.error('Помилка завантаження профілю:', errorData);
