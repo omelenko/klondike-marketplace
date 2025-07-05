@@ -40,7 +40,7 @@
                 <span class="icon"><i class="fa-solid fa-globe"></i></span> Кабінет продавця
               </li>
               <li :class="{active: activeTab === 'logout'}" @click="logout">
-                <span class="icon"><i class="fa-solid fa-arrow-right-from-bracket"></i></span> Вихід
+                <span class="icon logout"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span class="logout">Вихід</span>
               </li>
             </ul>
           </nav>
@@ -79,19 +79,18 @@
                 <div class="form-group">
                   <label>Стать</label>
                   <select v-model="user.gender" class="form-select">
-                    <option value="">Не вказано</option>
-                    <option value="Male">Чоловіча</option>
-                    <option value="Female">Жіноча</option>
-                    <!-- <option value="Baguette">Багет</option> -->
+                    <option value="0">Не вказано</option>
+                    <option value="1">Чоловіча</option>
+                    <option value="2">Жіноча</option>
                   </select>
                 </div>
                 <div class="form-group">
                   <label>Мова спілкування</label>
                   <select v-model="user.language" class="form-select">
-                    <option value="">Не вказано</option>
-                    <option value="Ukrainian">Українська</option>
-                    <option value="English">Англійська</option>
-                    <option value="Russian">Російська</option>
+                    <option value="0">Не вказано</option>
+                    <option value="1">Українська</option>
+                    <option value="2">Англійська</option>
+                    <option value="3">Російська</option>
                   </select>
                 </div>
               </div>
@@ -117,12 +116,22 @@
               <h3 class="form-section-title">Адреса доставки</h3>
               <div class="form-row">
                 <div class="form-group">
-                  <label>Місто</label>
-                  <input type="text" v-model="user.city" />
+                  <label>Регіон/Область</label>
+                  <input type="text" v-model="user.region" placeholder="Наприклад: Київська область" />
                 </div>
                 <div class="form-group">
-                  <label>Адреса поштового відділення</label>
-                  <input type="text" v-model="user.postAddress" />
+                  <label>Місто</label>
+                  <input type="text" v-model="user.city" placeholder="Наприклад: Київ" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Вулиця та номер будинку</label>
+                  <input type="text" v-model="user.street" placeholder="Наприклад: вул. Хрещатик, 1" />
+                </div>
+                <div class="form-group">
+                  <label>Поштовий індекс</label>
+                  <input type="text" v-model="user.postalCode" placeholder="Наприклад: 01001" />
                 </div>
               </div>
               <div class="form-actions">
@@ -134,31 +143,55 @@
           </section>
           <section v-else-if="activeTab === 'orders'" class="orders-section">
             <h2 class="section-title">Замовлення</h2>
-            <div v-if="orders.length > 0" class="orders-list">
+            <div v-if="orders.data && orders.data.length > 0" class="orders-list">
               <div
-                v-for="order in orders"
+                v-for="order in orders.data"
                 :key="order.id"
                 class="order-card card-hover"
                 tabindex="0"
                 @click="toggleOrder(order.id)"
               >
                 <div class="order-card-main">
-                  <div>
+                  <div class="order-info">
                     <div class="order-number">
-                      № {{ order.number }}
-                      <span class="order-date">від {{ order.date }}</span>
+                      № {{ order.id.substring(0, 8) }}...
+                      <span class="order-date">від {{ formatDate(order.createdAt) }}</span>
                     </div>
-                    <div class="order-status" :class="order.statusClass">{{ order.statusText }}</div>
+                    <div class="order-status" :class="getStatusClass(order.status)">
+                      {{ order.statusText || getStatusText(order.status) }}
+                    </div>
+                    <div class="order-payment" v-if="order.paymentStatusText">
+                      Оплата: {{ order.paymentStatusText }}
+                    </div>
                   </div>
-                  <img :src="order.productImg" class="order-img" alt="product" />
+                  <div class="order-summary">
+                    <div class="order-amount">{{ order.totalPriceAmount }} {{ order.totalPriceCurrency || 'UAH' }}</div>
+                    <div class="order-items-count">{{ order.itemsCount }} товар(ів)</div>
+                  </div>
                   <button class="order-expand-btn">
                     <i :class="expandedOrder === order.id ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
                   </button>
                 </div>
                 <div v-if="expandedOrder === order.id" class="order-details">
-                  <div><b>Товар:</b> {{ order.productName }}</div>
-                  <div><b>Сума:</b> {{ order.amount }} грн</div>
-                  <div><b>Адреса доставки:</b> {{ order.address }}</div>
+                  <div class="order-detail-row">
+                    <b>Кількість товарів:</b> {{ order.itemsCount }}
+                  </div>
+                  <div class="order-detail-row">
+                    <b>Загальна сума:</b> {{ order.totalPriceAmount }} {{ order.totalPriceCurrency || 'UAH' }}
+                  </div>
+                  <div class="order-detail-row" v-if="order.shippingAddressLine || order.shippingCity">
+                    <b>Адреса доставки:</b>
+                    {{ [order.shippingAddressLine, order.shippingCity, order.postalCode].filter(Boolean).join(', ') }}
+                  </div>
+                  <div class="order-detail-row" v-if="order.shippingMethodName">
+                    <b>Спосіб доставки:</b> {{ order.shippingMethodName }}
+                  </div>
+                  <div class="order-detail-row" v-if="order.paymentMethodText">
+                    <b>Спосіб оплати:</b> {{ order.paymentMethodText }}
+                  </div>
+                  <div class="order-detail-row" v-if="order.notes">
+                    <b>Примітки:</b> {{ order.notes }}
+                  </div>
                 </div>
               </div>
             </div>
@@ -169,8 +202,8 @@
             <div class="wishlist-header">
               <div>
                 <div class="wishlist-title"><b>Список</b> (основний)</div>
-                <div class="wishlist-count">Кількість товарів: {{ wishlist.length }}</div>
-                <button class="wishlist-buy-btn">Купити все</button>
+                <div class="wishlist-count">Кількість товарів: {{ wishlist.items.length }}</div>
+                <button class="wishlist-buy-btn" v-on:click="addAllToCart">Купити все</button>
               </div>
               <div class="wishlist-header-actions">
                 <button class="wishlist-share-btn" title="Поділитися списком">
@@ -181,38 +214,14 @@
                 </button>
               </div>
             </div>
-            <div v-if="wishlist.length > 0" class="wishlist-list">
-              <div
-                v-for="item in wishlist"
-                :key="item.id"
-                class="wishlist-card card-hover"
-                tabindex="0"
-                @click="openProduct(item)"
-              >
-                <div class="wishlist-card-image">
-                  <img :src="item.image" :alt="item.name" />
-                </div>
-                <div class="wishlist-card-info">
-                  <div class="wishlist-card-name">{{ item.name }}</div>
-                  <div class="wishlist-card-stock" :class="{'in-stock': item.stock > 0, 'out-stock': item.stock === 0}">
-                    <span v-if="item.stock > 0">✓ Є в наявності</span>
-                    <span v-else>Немає в наявності</span>
-                  </div>
-                  <div class="wishlist-card-prices">
-                    <span class="wishlist-card-old-price" v-if="item.oldPrice">{{ item.oldPrice }} ₴</span>
-                    <span class="wishlist-card-discount" v-if="item.discount">-{{ item.discount }}%</span>
-                  </div>
-                  <div class="wishlist-card-price">{{ item.price }} ₴</div>
-                </div>
-                <div class="wishlist-card-actions">
-                  <button class="wishlist-cart-btn" :disabled="item.stock === 0" title="Додати в кошик">
-                    <i class="fa-solid fa-cart-plus"></i>
-                  </button>
-                  <button class="wishlist-remove-btn" title="Видалити зі списку">
-                    <i class="fa-solid fa-heart-circle-xmark"></i>
-                  </button>
-                </div>
-              </div>
+            <div v-if="wishlist.items.length > 0">
+              <ProductGrid
+                :products="wishlist.items"
+                :grid-columns="4"
+                :show-actions="true"
+                :auto-fetch="true"
+                @product-removed-from-wishlist="catchWishlistChange"
+              />
             </div>
             <div v-else class="empty-section">Ваш список бажань порожній</div>
           </section>
@@ -352,6 +361,9 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue';
 import { useStore } from 'vuex';
+import ProductGrid from '../../components/common/ProductGrid.vue';
+import cartService from '../../services/cart.service';
+import router from '../../router';
 
 const store = useStore();
 const authUser = computed(() => store.getters['auth/user']);
@@ -360,43 +372,7 @@ const activeTab = ref('account');
 const expandedOrder = ref(null);
 const isLoading = ref(false);
 const isSaving = ref(false);
-
-
-const orders = [
-  {
-    id: 1,
-    number: '843183335',
-    date: '1 березня 2025',
-    statusText: 'Виконано',
-    statusClass: 'order-status-done',
-    productName: 'Набір інструментів Bosch',
-    productImg: 'https://content2.rozetka.com.ua/goods/images/big/364049379.jpg',
-    amount: 2499,
-    address: 'Чернівці, Відділення №12, Парковий пр., 2'
-  },
-  {
-    id: 2,
-    number: '834572429',
-    date: '12 грудня 2024',
-    statusText: 'Виконано',
-    statusClass: 'order-status-done',
-    productName: 'Портативний SSD Samsung T7',
-    productImg: 'https://content.rozetka.com.ua/goods/images/big/22196413.jpg',
-    amount: 3499,
-    address: 'Чернівці, Відділення №12, Парковий пр., 2'
-  },
-  {
-    id: 3,
-    number: '813662335',
-    date: '21 травня 2024',
-    statusText: 'Виконано',
-    statusClass: 'order-status-done',
-    productName: 'Кросівки Nike Air Max',
-    productImg: 'https://content1.rozetka.com.ua/goods/images/big/364049380.jpg',
-    amount: 3999,
-    address: 'Чернівці, Відділення №12, Парковий пр., 2'
-  }
-];
+const orders = ref({ data: [], total: 0, page: 1, pageSize: 15 });
 
 // Реактивні дані користувача
 const user = reactive({
@@ -409,8 +385,10 @@ const user = reactive({
   gender: '',
   language: '',
   phone: '',
+  region: '',
   city: '',
-  postAddress: ''
+  street: '',
+  postalCode: ''
 });
 
 // Функція для завантаження даних користувача
@@ -451,19 +429,72 @@ const loadUserProfile = async () => {
         email: userData.email || '',
         username: userData.username || '',
         birthDate: userData.birthday ? new Date(userData.birthday).toLocaleDateString('uk-UA') : '',
-        gender: userData.gender || '',
-        language: userData.language || '',
+        gender: userData.gender !== null && userData.gender !== undefined ? userData.gender.toString() : '',
+        language: userData.language !== null && userData.language !== undefined ? userData.language.toString() : '',
         phone: userData.phone || '',
-        // Обробляємо адреси з нового API
+        // Ініціалізуємо поля адреси
+        region: '',
         city: '',
-        postAddress: ''
+        street: '',
+        postalCode: ''
       });
 
-      // Якщо є адреси, використовуємо першу як основну
-      if (userData.addresses && userData.addresses.length > 0) {
+      // Обробляємо адреси користувача
+      if (userData.addresses && Array.isArray(userData.addresses) && userData.addresses.length > 0) {
+        console.log('Знайдено адреси користувача:', userData.addresses);
+
+        // Використовуємо першу адресу (можна додати логіку вибору основної)
         const primaryAddress = userData.addresses[0];
-        user.city = primaryAddress.city || '';
-        user.postAddress = primaryAddress.fullAddress || '';
+
+        if (primaryAddress) {
+          user.region = primaryAddress.region || '';
+          user.city = primaryAddress.city || '';
+          user.street = primaryAddress.street || '';
+          user.postalCode = primaryAddress.postalCode || '';
+
+          console.log('Встановлено адресу:', {
+            region: user.region,
+            city: user.city,
+            street: user.street,
+            postalCode: user.postalCode,
+            originalAddress: primaryAddress
+          });
+        }
+      } else {
+        console.log('Адреси користувача не знайдено або порожні');
+      }
+
+      // Дістаємо список бажаного
+      const wishlistResponse = await fetch('/api/users/me/wishlist', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (wishlistResponse.ok) {
+        const wishlistData = await wishlistResponse.json();
+        wishlist.value = wishlistData.success ? wishlistData.data : wishlistData;
+        console.log('Завантажено список бажаного:', wishlist.value);
+      } else {
+        const errorData = await wishlistResponse.json().catch(() => ({}));
+        console.error('Помилка завантаження списку бажаного:', errorData);
+      }
+
+      const ordersResponse = await fetch('/api/users/me/orders', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (ordersResponse.ok) {
+        const ordersData = await ordersResponse.json();
+        orders.value = ordersData.success ? ordersData.data : ordersData;
+        console.log('Завантажено замовлення:', orders.value);
+      } else {
+        const errorData = await ordersResponse.json().catch(() => ({}));
+        console.error('Помилка завантаження замовлень:', errorData);
       }
 
       console.log('Завантажено профіль користувача:', userData);
@@ -495,7 +526,124 @@ const validateUserData = () => {
     errors.push('Телефон має бути у форматі +380XXXXXXXXX');
   }
 
+  // Валідація адреси (якщо хоча б одне поле заповнено, то всі мають бути заповнені)
+  const hasAnyAddressField = user.region || user.city || user.street || user.postalCode;
+  if (hasAnyAddressField) {
+    if (!user.region || user.region.length > 100) {
+      errors.push('Регіон обов\'язковий і не має перевищувати 100 символів');
+    }
+    if (!user.city || user.city.length > 100) {
+      errors.push('Місто обов\'язкове і не має перевищувати 100 символів');
+    }
+    if (!user.street || user.street.length > 200) {
+      errors.push('Вулиця обов\'язкова і не має перевищувати 200 символів');
+    }
+    if (!user.postalCode || user.postalCode.length < 5 || user.postalCode.length > 20 || !/^[a-zA-Z0-9]+$/.test(user.postalCode)) {
+      errors.push('Поштовий індекс має містити від 5 до 20 символів і складатися тільки з букв та цифр');
+    }
+  }
+
   return errors;
+};
+
+const addAllToCart = async () => {
+  try {
+    for (const item of wishlist.value.items) {
+      await cartService.addToCart(item.productId);
+      router.push('/cart');
+    }
+    alert('Усі товари додано до кошика!');
+  } catch (error) {
+    console.error('Помилка при додаванні до кошика:', error);
+    alert('Помилка при додаванні до кошика');
+  }
+};
+
+// Функція для збереження адреси користувача
+const saveUserAddress = async () => {
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      console.error('No token found');
+      return false;
+    }
+
+    // Перевіряємо, чи є дані адреси для збереження
+    if (!user.region && !user.city && !user.street && !user.postalCode) {
+      console.log('Немає даних адреси для збереження');
+      return true; // Не помилка, просто немає даних
+    }
+
+    // Валідація обов'язкових полів
+    if (!user.region || !user.city || !user.street || !user.postalCode) {
+      console.error('Не всі обов\'язкові поля адреси заповнені');
+      alert('Будь ласка, заповніть всі поля адреси: регіон, місто, вулицю та поштовий індекс');
+      return false;
+    }
+
+    // Спочатку отримуємо існуючі адреси
+    const addressesResponse = await fetch('/api/users/me/addresses', {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    let existingAddresses = [];
+    if (addressesResponse.ok) {
+      const addressesData = await addressesResponse.json();
+      existingAddresses = addressesData.success ? addressesData.data : addressesData;
+    }
+
+    // Підготовляємо дані адреси згідно з нашою ентіті
+    const addressData = {
+      region: user.region.trim(),
+      city: user.city.trim(),
+      street: user.street.trim(),
+      postalCode: user.postalCode.trim()
+    };
+
+    // Якщо є адреси, оновлюємо першу, інакше створюємо нову
+    const firstAddress = existingAddresses.length > 0 ? existingAddresses[0] : null;
+
+    if (firstAddress) {
+      // Оновлюємо існуючу адресу
+      const updateResponse = await fetch(`/api/users/me/addresses/${firstAddress.id}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(addressData)
+      });
+
+      if (!updateResponse.ok) {
+        console.error('Помилка оновлення адреси');
+        return false;
+      }
+    } else {
+      // Створюємо нову адресу
+      const createResponse = await fetch('/api/users/me/addresses', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(addressData)
+      });
+
+      if (!createResponse.ok) {
+        console.error('Помилка створення адреси');
+        return false;
+      }
+    }
+
+    console.log('Адресу успішно збережено');
+    return true;
+  } catch (error) {
+    console.error('Помилка збереження адреси:', error);
+    return false;
+  }
 };
 
 // Функція для збереження змін профілю
@@ -514,9 +662,13 @@ const saveUserProfile = async () => {
       firstName: user.firstName || null,
       lastName: user.lastName || null,
       phone: user.phone || null,
-      gender: user.gender || null,
-      language: user.language || null,
-      birthday: user.birthDate ? new Date(user.birthDate.split('.').reverse().join('-')).toISOString() : null
+      gender: user.gender ? Number(user.gender) : null,
+      language: user.language ? Number(user.language) : null,
+      birthday: user.birthDate ? (() => {
+        // Парсимо дату в форматі dd.mm.yyyy
+        const [day, month, year] = user.birthDate.split('.');
+        return new Date(year, month - 1, day).toISOString();
+      })() : null
     };
 
     const token = localStorage.getItem('token');
@@ -541,7 +693,15 @@ const saveUserProfile = async () => {
     });
 
     if (response.ok) {
-      alert('Профіль успішно оновлено!');
+      // Зберігаємо адресу користувача
+      const addressSaved = await saveUserAddress();
+
+      if (addressSaved) {
+        alert('Профіль та адресу успішно оновлено!');
+      } else {
+        alert('Профіль оновлено, але виникла помилка при збереженні адреси');
+      }
+
       // Оновлюємо дані в store, якщо потрібно
       await loadUserProfile();
     } else {
@@ -556,6 +716,10 @@ const saveUserProfile = async () => {
     isSaving.value = false;
   }
 };
+
+const catchWishlistChange = () => {
+  loadUserProfile();
+}
 
 // Функція для форматування телефону
 const formatPhone = (event) => {
@@ -694,13 +858,53 @@ function toggleOrder(id) {
   expandedOrder.value = expandedOrder.value === id ? null : id;
 }
 
-function logout() {
-  // Тут ваша логіка виходу, наприклад:
-  // localStorage.clear();
-  // window.location.href = '/login';
-  // або emit події, якщо потрібно
+// Функція для форматування дати
+function formatDate(dateString) {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('uk-UA', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
 }
 
+// Функція для отримання тексту статусу
+function getStatusText(status) {
+  const statusMap = {
+    0: 'Очікує підтвердження', // Pending
+    1: 'Підтверджено',        // Confirmed
+    2: 'Обробляється',        // Processing
+    3: 'Відправлено',         // Shipped
+    4: 'Доставлено',          // Delivered
+    5: 'Скасовано',           // Cancelled
+    6: 'Повернено'            // Returned
+  };
+  return statusMap[status] || 'Невідомий статус';
+}
+
+// Функція для отримання CSS класу статусу
+function getStatusClass(status) {
+  const classMap = {
+    0: 'status-pending',      // Pending
+    1: 'status-confirmed',    // Confirmed
+    2: 'status-processing',   // Processing
+    3: 'status-shipped',      // Shipped
+    4: 'status-delivered',    // Delivered
+    5: 'status-cancelled',    // Cancelled
+    6: 'status-returned'      // Returned
+  };
+  return classMap[status] || 'status-unknown';
+}
+
+async function logout() {
+  try {
+    await store.dispatch('auth/logout');
+    router.push('/login');
+  } catch(error) {
+    console.error('Помилка під час спроби виходу: ', error);
+  }
+}
 function openProduct(product) {
   // Ваша логіка переходу/відкриття товару
 }
@@ -933,6 +1137,9 @@ function saveProduct() {
   text-align: center;
   font-size: 18px;
 }
+.logout {
+  color: red;
+}
 .main-content {
   flex: 1;
   background: #fff;
@@ -1078,6 +1285,20 @@ function saveProduct() {
   gap: 18px;
   color: #222; /* Додаємо темний колір тексту */
 }
+
+.order-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
 .order-number {
   font-size: 20px;
   font-weight: 700;
@@ -1098,6 +1319,60 @@ function saveProduct() {
 }
 .order-status-done {
   color: #007aff;
+}
+
+/* Нові стилі для статусів замовлень */
+.status-pending {
+  color: #ff9500;
+}
+
+.status-confirmed {
+  color: #007aff;
+}
+
+.status-processing {
+  color: #5856d6;
+}
+
+.status-shipped {
+  color: #34c759;
+}
+
+.status-delivered {
+  color: #30d158;
+}
+
+.status-cancelled {
+  color: #ff3b30;
+}
+
+.status-returned {
+  color: #ff9500;
+}
+
+.order-payment {
+  font-size: 12px;
+  color: #666;
+}
+
+.order-amount {
+  font-size: 18px;
+  font-weight: bold;
+  color: #2c5aa0;
+}
+
+.order-items-count {
+  font-size: 12px;
+  color: #888;
+}
+
+.order-detail-row {
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.order-detail-row:last-child {
+  border-bottom: none;
 }
 .order-img {
   width: 70px;

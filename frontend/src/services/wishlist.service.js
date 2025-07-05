@@ -27,6 +27,18 @@ class WishlistService {
     }
   }
 
+  async removeFromWishlist(productId)
+  {
+    try 
+    {
+      return await apiClient.delete(`/users/me/wishlist/items/${productId}`, { params: { itemId: productId} });
+    } catch(error)
+    {
+      console.error(`Error removing item:`, error);
+      throw error;
+    }
+  }
+
   // Delete category
   async deleteWishlist(id) {
     try {

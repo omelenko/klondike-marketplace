@@ -13,12 +13,14 @@ public enum Role
 
 public enum Gender
 {
+    None,
     Male,
     Female
 }
 
 public enum Language
 {
+    None,
     Ukrainian,
     English,
     Russian

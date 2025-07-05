@@ -25,22 +25,22 @@
         v-for="product in displayProducts"
         :key="product.id"
         class="product-card"
-        @click="goToProduct(product.slug || product.id)"
+        @click="goToProduct(product.slug || product.productSlug || product.id)"
       >
         <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
         
         <div class="product-image">
           <img 
             :src="product.image || product.mainImage || placeholderImage" 
-            :alt="product.name"
+            :alt="product.name || product.productName || 'Product Image'"
             @error="handleImageError"
           />
         </div>
         
         <div class="product-info">
-          <h3 class="product-name">{{ product.name }}</h3>
+          <h3 class="product-name">{{ product.name || product.productName }}</h3>
           
-          <div class="product-availability" v-if="product.stock > 0 || product.inStock">
+          <div class="product-availability" v-if="product.productStock > 0 || product.stock > 0 || product.inStock">
             <span class="availability-icon">✓</span>
             <span class="availability-text">В наявності</span>
           </div>
@@ -56,18 +56,26 @@
           
           <div class="product-actions" v-if="showActions">
             <button 
-              @click.stop="addToCart(product.id)" 
-              :disabled="!(product.stock > 0 || product.inStock)"
+              @click.stop="addToCart(product.productId || product.id)" 
+              :disabled="!(product.productStock > 0 || product.stock > 0 || product.inStock)"
               class="add-to-cart-btn"
             >
               <i class="fas fa-shopping-cart"></i>
             </button>
             
             <button 
+              v-if="product.productId"
+              @click.stop="removeFromWishlist(product.id)" 
+              class="add-to-wishlist-btn"
+            >
+            <span class="availability-icon">✖</span>
+            </button>
+            <button 
+              v-else
               @click.stop="addToWishlist(product.id)" 
               class="add-to-wishlist-btn"
             >
-              <i class="fas fa-heart"></i>
+            <i class="fas fa-heart"></i>
             </button>
           </div>
         </div>
@@ -246,6 +254,17 @@ export default {
       } catch (error) {
         console.error('Error adding to wishlist:', error);
         this.showToast('Помилка при додаванні до обраних', 'error');
+      }
+    },
+
+    async removeFromWishlist(productId) {
+      try {
+        await wishlistService.removeFromWishlist(productId);
+        this.showToast('Товар видалено з обраних', 'success');
+        this.$emit('product-removed-from-wishlist', productId);
+      } catch (error) {
+        console.error('Error removing from wishlist:', error);
+        this.showToast('Помилка при видаленні з обраних', 'error');
       }
     },
     
