@@ -1,4 +1,4 @@
-﻿﻿using Marketplace.Application.Commands.Rating;
+﻿using Marketplace.Application.Commands.Rating;
 using Marketplace.Application.Queries.Rating;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
@@ -10,7 +10,7 @@ namespace Marketplace.Presentation.Controllers.UserRatings;
 
 [ApiController]
 [Route("api/users/me/ratings")]
-[Authorize(Roles = "Buyer,Seller,SellerOwner")]
+[Authorize(Roles = "Buyer,Seller,SellerOwner,Moderator,Admin")]
 public class UserRatingController : BasicApiController
 {
     private readonly IMediator _mediator;

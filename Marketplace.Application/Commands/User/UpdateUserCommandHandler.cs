@@ -51,6 +51,7 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
             language: command.Language,
             firstName: command.FirstName,
             lastName: command.LastName,
+            avatarUrl: command.AvatarUrl,
             lastSeenAt: command.LastSeenAt,
             emailConfirmationToken: command.EmailConfirmationToken,
             passwordResetToken: command.PasswordResetToken,

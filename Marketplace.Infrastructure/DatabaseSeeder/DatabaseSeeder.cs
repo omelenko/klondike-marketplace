@@ -177,7 +177,7 @@ public class DatabaseSeeder
 
             // Встановлюємо додаткові властивості
             adminUser.Update(
-                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null,
                 DateTime.UtcNow, null, null, DateTime.UtcNow
             );
             adminUser.Approve(adminUser.Id);
@@ -222,7 +222,7 @@ public class DatabaseSeeder
 
             // Встановлюємо додаткові властивості
             moderatorUser.Update(
-                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null,
                 DateTime.UtcNow, null, null, DateTime.UtcNow
             );
             moderatorUser.Approve(moderatorUser.Id);

@@ -12,8 +12,25 @@
         <aside class="sidebar">
           <div class="avatar-section">
             <div class="avatar-container">
-              <img class="avatar" :src="user.avatar" alt="User avatar" />
-              <button class="avatar-edit">Змінити фото</button>
+              <img  :src="user.avatarUrl || user.avatar"
+                    alt="Аватар користувача"
+                    class="avatar"
+                    @error="handleAvatarError"/>
+                    <input
+                      type="file"
+                      ref="avatarInput"
+                      @change="handleAvatarUpload"
+                      accept="image/*"
+                      style="display: none"
+                    />
+                    <button
+                      type="button"
+                      @click="$refs.avatarInput.click()"
+                      class="avatar-edit"
+                    >
+                      <i class="fas fa-camera"></i>
+                      Змінити фото
+                    </button>
             </div>
             <div class="user-info">
               <div class="user-name">
@@ -55,6 +72,7 @@
             </div>
             <form v-else class="account-form">
               <h3 class="form-section-title">Основна інформація</h3>
+
               <div class="form-row">
                 <div class="form-group">
                   <label>Логін (емейл)</label>
@@ -227,65 +245,109 @@
           </section>
           <section v-else-if="activeTab === 'reviews'" class="reviews-section">
             <h2 class="section-title">Відгуки</h2>
-            <div v-if="reviews.length > 0" class="reviews-list">
-              <div
-                v-for="review in reviews"
-                :key="review.id"
-                class="review-card card-hover"
-                tabindex="0"
-                @click="openProductByReview(review)"
-              >
-                <div class="review-card-header">
-                  <img :src="review.productImg" class="review-product-img" alt="product" />
-                  <div class="review-product-info">
-                    <div class="review-product-name">{{ review.productName }}</div>
-                    <div class="review-stars">
-                      <span v-for="n in 5" :key="n">
-                        <i :class="n <= review.stars ? 'fa-solid fa-star star-filled' : 'fa-regular fa-star star-empty'"></i>
+            <ReviewGrid
+              api-endpoint="/api/users/me/ratings"
+              :auto-fetch="true"
+              :show-pagination="true"
+              :page-size="10"
+              empty-message="У вас ще немає відгуків"
+              @review-clicked="openProductByReview"
+            />
+          </section>
+          <section v-else-if="activeTab === 'seller'" class="seller-section">
+            <h2 class="section-title">Кабінет продавця</h2>
+
+            <!-- Для користувачів з роллю Buyer - заявка на продавця -->
+             <!-- 0 - Buyer, 2 - Moderator, 4 - Admin -->
+            <div v-if="authUser?.role === 0 || authUser?.role === 2 || authUser?.role === 4" class="seller-application-notice">
+              <div class="application-content">
+                <div class="application-icon">
+                  <i class="fas fa-store"></i>
+                </div>
+                <div class="application-text">
+                  <h3>Станьте продавцем!</h3>
+                  <p>
+                    Ви можете подати заявку на отримання статусу продавця та почати продавати свої товари на нашій платформі.
+                    Заповніть форму заявки, і наші адміністратори розглянуть її найближчим часом.
+                  </p>
+                </div>
+              </div>
+
+              <div class="application-actions">
+                <router-link to="/seller/application" class="btn btn-primary btn-large">
+                  <i class="fas fa-paper-plane"></i>
+                  Подати заявку на продавця
+                </router-link>
+              </div>
+
+              <!-- Показати існуючі заявки якщо є -->
+              <div v-if="sellerRequests.length > 0" class="existing-requests">
+                <h4>Ваші заявки:</h4>
+                <div class="requests-list">
+                  <div
+                    v-for="request in sellerRequests"
+                    :key="request.id"
+                    class="request-item"
+                  >
+                    <div class="request-info">
+                      <div class="request-company">{{ request.companyRequestData?.companyName || 'Без назви' }}</div>
+                      <div class="request-date">Подано: {{ formatDate(request.createdAt) }}</div>
+                    </div>
+                    <div class="request-status">
+                      <span :class="getRequestStatusClass(request.status)">
+                        {{ getRequestStatusText(request.status) }}
                       </span>
                     </div>
                   </div>
                 </div>
-                <div class="review-text">{{ review.text }}</div>
               </div>
             </div>
-            <div v-else class="empty-section">У вас ще немає відгуків</div>
-          </section>
-          <section v-else-if="activeTab === 'seller'" class="seller-section">
-            <h2 class="section-title">Кабінет продавця</h2>
-            <div class="seller-title">Мої товари</div>
-            <div class="seller-count">Кількість товарів: {{ sellerProducts.length }}</div>
-            <div class="seller-products-list">
-              <div
-                v-for="product in sellerProducts"
-                :key="product.id"
-                class="seller-product-card card-hover"
-                tabindex="0"
-                @click="openProduct(product)"
-              >
-                <div class="seller-product-img-wrap">
-                  <img :src="product.image" alt="product" class="seller-product-img" />
-                </div>
-                <div class="seller-product-info">
-                  <div class="seller-product-name">{{ product.name }}</div>
-                  <div class="seller-product-price">{{ product.price }} ₴</div>
-                </div>
-                <button
-                  class="seller-edit-btn"
-                  @click.stop="editProduct(product)"
+
+            <!-- Для продавців - звичайний кабінет -->
+            <div v-else-if="authUser?.role === 'Seller' || authUser?.role === 'SellerOwner'" class="seller-dashboard">
+              <div class="seller-title">Мої товари</div>
+              <div class="seller-count">Кількість товарів: {{ sellerProducts.length }}</div>
+              <div class="seller-products-list">
+                <div
+                  v-for="product in sellerProducts"
+                  :key="product.id"
+                  class="seller-product-card card-hover"
                   tabindex="0"
+                  @click="openProduct(product)"
                 >
-                  <i class="fa-regular fa-pen-to-square"></i> Редагувати
-                </button>
+                  <div class="seller-product-img-wrap">
+                    <img :src="product.image" alt="product" class="seller-product-img" />
+                  </div>
+                  <div class="seller-product-info">
+                    <div class="seller-product-name">{{ product.name }}</div>
+                    <div class="seller-product-price">{{ product.price }} ₴</div>
+                  </div>
+                  <button
+                    class="seller-edit-btn"
+                    @click.stop="editProduct(product)"
+                    tabindex="0"
+                  >
+                    <i class="fa-regular fa-pen-to-square"></i> Редагувати
+                  </button>
+                </div>
+                <!-- Кнопка додати товар -->
+                <div
+                  class="seller-add-card card-hover"
+                  tabindex="0"
+                  @click.stop="activeTab = 'addProduct'"
+                >
+                  <div class="seller-add-plus">+</div>
+                  <div class="seller-add-text">Додати товар</div>
+                </div>
               </div>
-              <!-- Кнопка додати товар -->
-              <div
-                class="seller-add-card card-hover"
-                tabindex="0"
-                @click.stop="activeTab = 'addProduct'"
-              >
-                <div class="seller-add-plus">+</div>
-                <div class="seller-add-text">Додати товар</div>
+            </div>
+
+            <!-- Для інших ролей - повідомлення про відсутність доступу -->
+            <div v-else class="seller-access-denied">
+              <div class="access-denied-content">
+                <i class="fas fa-lock"></i>
+                <h3>Доступ заборонено</h3>
+                <p>У вас немає прав для доступу до кабінету продавця.</p>
               </div>
             </div>
           </section>
@@ -362,6 +424,7 @@
 import { ref, reactive, onMounted, computed } from 'vue';
 import { useStore } from 'vuex';
 import ProductGrid from '../../components/common/ProductGrid.vue';
+import ReviewGrid from '../../components/common/RatingGrid.vue';
 import cartService from '../../services/cart.service';
 import router from '../../router';
 
@@ -385,6 +448,7 @@ const user = reactive({
   gender: '',
   language: '',
   phone: '',
+  avatarUrl: '',
   region: '',
   city: '',
   street: '',
@@ -432,6 +496,7 @@ const loadUserProfile = async () => {
         gender: userData.gender !== null && userData.gender !== undefined ? userData.gender.toString() : '',
         language: userData.language !== null && userData.language !== undefined ? userData.language.toString() : '',
         phone: userData.phone || '',
+        avatarUrl: userData.avatarUrl || '',
         // Ініціалізуємо поля адреси
         region: '',
         city: '',
@@ -441,7 +506,7 @@ const loadUserProfile = async () => {
 
       // Обробляємо адреси користувача
       if (userData.addresses && Array.isArray(userData.addresses) && userData.addresses.length > 0) {
-        console.log('Знайдено адреси користувача:', userData.addresses);
+        //console.log('Знайдено адреси користувача:', userData.addresses);
 
         // Використовуємо першу адресу (можна додати логіку вибору основної)
         const primaryAddress = userData.addresses[0];
@@ -452,13 +517,13 @@ const loadUserProfile = async () => {
           user.street = primaryAddress.street || '';
           user.postalCode = primaryAddress.postalCode || '';
 
-          console.log('Встановлено адресу:', {
-            region: user.region,
-            city: user.city,
-            street: user.street,
-            postalCode: user.postalCode,
-            originalAddress: primaryAddress
-          });
+          // console.log('Встановлено адресу:', {
+          //   region: user.region,
+          //   city: user.city,
+          //   street: user.street,
+          //   postalCode: user.postalCode,
+          //   originalAddress: primaryAddress
+          // });
         }
       } else {
         console.log('Адреси користувача не знайдено або порожні');
@@ -475,7 +540,7 @@ const loadUserProfile = async () => {
       if (wishlistResponse.ok) {
         const wishlistData = await wishlistResponse.json();
         wishlist.value = wishlistData.success ? wishlistData.data : wishlistData;
-        console.log('Завантажено список бажаного:', wishlist.value);
+        //console.log('Завантажено список бажаного:', wishlist.value);
       } else {
         const errorData = await wishlistResponse.json().catch(() => ({}));
         console.error('Помилка завантаження списку бажаного:', errorData);
@@ -491,14 +556,14 @@ const loadUserProfile = async () => {
       if (ordersResponse.ok) {
         const ordersData = await ordersResponse.json();
         orders.value = ordersData.success ? ordersData.data : ordersData;
-        console.log('Завантажено замовлення:', orders.value);
+        //console.log('Завантажено замовлення:', orders.value);
       } else {
         const errorData = await ordersResponse.json().catch(() => ({}));
         console.error('Помилка завантаження замовлень:', errorData);
       }
 
-      console.log('Завантажено профіль користувача:', userData);
-      console.log('Адреси користувача:', userData.addresses);
+      //console.log('Завантажено профіль користувача:', userData);
+      //console.log('Адреси користувача:', userData.addresses);
     } else {
       const errorData = await response.json().catch(() => ({}));
       console.error('Помилка завантаження профілю:', errorData);
@@ -664,6 +729,7 @@ const saveUserProfile = async () => {
       phone: user.phone || null,
       gender: user.gender ? Number(user.gender) : null,
       language: user.language ? Number(user.language) : null,
+      avatarUrl: user.avatarUrl || null,
       birthday: user.birthDate ? (() => {
         // Парсимо дату в форматі dd.mm.yyyy
         const [day, month, year] = user.birthDate.split('.');
@@ -717,6 +783,69 @@ const saveUserProfile = async () => {
   }
 };
 
+// Функції для роботи з аватаркою
+const handleAvatarError = (event) => {
+  event.target.src = '/default-avatar.png';
+};
+
+const handleAvatarUpload = async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  // Перевірка типу файлу
+  if (!file.type.startsWith('image/')) {
+    alert('Будь ласка, оберіть файл зображення');
+    return;
+  }
+
+  // Перевірка розміру файлу (максимум 5MB)
+  if (file.size > 5 * 1024 * 1024) {
+    alert('Розмір файлу не повинен перевищувати 5MB');
+    return;
+  }
+
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      alert('Помилка автентифікації. Будь ласка, увійдіть знову.');
+      return;
+    }
+
+    // Створюємо FormData для завантаження файлу
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // Завантажуємо файл на сервер
+    const uploadResponse = await fetch('/api/users/me/avatar', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      },
+      body: formData
+    });
+
+    if (uploadResponse.ok) {
+      const uploadData = await uploadResponse.json();
+      const avatarUrl = uploadData.data?.url;
+
+      if (avatarUrl) {
+        // Оновлюємо URL аватарки в локальному стані
+        user.avatarUrl = avatarUrl;
+
+        alert('Аватарку успішно оновлено!');
+      } else {
+        alert('Помилка при отриманні URL завантаженого файлу');
+      }
+    } else {
+      const errorData = await uploadResponse.json().catch(() => ({}));
+      alert('Помилка завантаження файлу: ' + (errorData.message || 'Невідома помилка'));
+    }
+  } catch (error) {
+    console.error('Помилка завантаження аватарки:', error);
+    alert('Помилка завантаження аватарки');
+  }
+};
+
 const catchWishlistChange = () => {
   loadUserProfile();
 }
@@ -756,6 +885,9 @@ onMounted(() => {
     });
   }
 
+  // Завантажуємо заявки продавця для Buyer користувачів
+  loadSellerRequests();
+
   loadUserProfile();
 });
 
@@ -789,29 +921,10 @@ const wishlist = ref([
   }
 ]);
 
-const reviews = ref([
-  {
-    id: 1,
-    productName: 'Кофемолка електрична BITEK 280Вт',
-    productImg: 'https://content2.rozetka.com.ua/goods/images/big/364049379.jpg',
-    stars: 5,
-    text: 'Дуже задоволений покупкою! Працює тихо, меле швидко. Рекомендую.'
-  },
-  {
-    id: 2,
-    productName: 'Джерело безперебійного живлення VIA Energy Mini UPS 3.0 для роутера 36Вт 12000mAh',
-    productImg: 'https://content.rozetka.com.ua/goods/images/big/22196413.jpg',
-    stars: 4,
-    text: 'Гарний пристрій, тримає заряд довго. Єдине — хотілося б менші розміри.'
-  },
-  {
-    id: 3,
-    productName: 'Жіночі снікері British Knights B48-3638-02 39 25.9 см Чорні (8720134206667)',
-    productImg: 'https://content1.rozetka.com.ua/goods/images/big/364049380.jpg',
-    stars: 3,
-    text: 'Зручні, але трохи маломірять. Якість матеріалів хороша.'
-  }
-]);
+// Reviews are now handled by ReviewGrid component
+
+// Seller requests data
+const sellerRequests = ref([]);
 
 const sellerProducts = ref([
   {
@@ -913,6 +1026,46 @@ function openProductByReview(review) {
 }
 function editProduct(product) {
   // Ваша логіка редагування товару
+}
+
+// Seller request methods
+function getRequestStatusClass(status) {
+  const statusClasses = {
+    'Pending': 'status-pending',
+    'Approved': 'status-approved',
+    'Rejected': 'status-rejected'
+  };
+  return statusClasses[status] || 'status-pending';
+}
+
+function getRequestStatusText(status) {
+  const statusTexts = {
+    'Pending': 'На розгляді',
+    'Approved': 'Схвалено',
+    'Rejected': 'Відхилено'
+  };
+  return statusTexts[status] || status;
+}
+
+// function formatDate(dateString) {
+//   return new Date(dateString).toLocaleDateString('uk-UA', {
+//     year: 'numeric',
+//     month: 'long',
+//     day: 'numeric'
+//   });
+// }
+
+// Load seller requests for Buyer users
+async function loadSellerRequests() {
+  if (authUser.value?.role !== 'Buyer') return;
+
+  try {
+    const sellerRequestService = await import('../../services/seller-request.service');
+    const response = await sellerRequestService.default.getUserSellerRequests();
+    sellerRequests.value = response.requests || [];
+  } catch (error) {
+    console.error('Error loading seller requests:', error);
+  }
 }
 
 const newProduct = ref({
@@ -1610,60 +1763,192 @@ function saveProduct() {
 .reviews-section {
   width: 100%;
 }
-.reviews-list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+/* Review styles are now in ReviewGrid component */
+.seller-section {
+  width: 100%;
 }
-.review-card {
-  background: #fff;
-  border-radius: 14px;
-  border: 2px solid #e0e0e0;
-  padding: 18px 24px 18px 24px;
+
+/* Seller Application Notice for Buyers */
+.seller-application-notice {
+  background: #f8f9fa;
+  border: 2px solid #e3f2fd;
+  border-radius: 12px;
+  padding: 32px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.application-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.application-icon {
+  font-size: 3rem;
+  color: #007bff;
+}
+
+.application-text {
+  text-align: left;
+  max-width: 500px;
+}
+
+.application-text h3 {
+  color: #333;
+  margin-bottom: 12px;
+  font-size: 1.5rem;
+}
+
+.application-text p {
+  color: #666;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.application-actions {
+  margin-bottom: 24px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-primary {
+  background: #007bff;
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #0056b3;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+}
+
+.btn-large {
+  padding: 16px 32px;
+  font-size: 1.1rem;
+}
+
+/* Existing Requests */
+.existing-requests {
+  border-top: 2px solid #e9ecef;
+  padding-top: 20px;
+  text-align: left;
+}
+
+.existing-requests h4 {
+  color: #333;
+  margin-bottom: 16px;
+  font-size: 1.2rem;
+}
+
+.requests-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-.review-card-header {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-.review-product-img {
-  width: 60px;
-  height: 60px;
-  object-fit: contain;
+
+.request-item {
+  background: #fff;
+  border: 2px solid #e9ecef;
   border-radius: 8px;
-  background: #f3f6fa;
-}
-.review-product-info {
+  padding: 16px;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  justify-content: space-between;
+  align-items: center;
 }
-.review-product-name {
-  font-size: 16px;
+
+.request-info {
+  flex: 1;
+}
+
+.request-company {
   font-weight: 600;
-  color: #222;
+  color: #333;
+  margin-bottom: 4px;
 }
-.review-stars {
-  font-size: 18px;
-  color: #ffb400;
+
+.request-date {
+  color: #666;
+  font-size: 0.9rem;
 }
-.star-filled {
-  color: #ffb400;
+
+.request-status {
+  font-weight: 600;
 }
-.star-empty {
-  color: #ddd;
+
+.status-pending {
+  color: #ff9800;
 }
-.review-text {
-  font-size: 16px;
-  color: #222;
-  margin-left: 78px;
-  margin-top: -8px;
+
+.status-approved {
+  color: #4caf50;
 }
-.seller-section {
-  width: 100%;
+
+.status-rejected {
+  color: #f44336;
+}
+
+/* Access Denied */
+.seller-access-denied {
+  background: #f8f9fa;
+  border: 2px solid #ffebee;
+  border-radius: 12px;
+  padding: 60px 32px;
+  text-align: center;
+}
+
+.access-denied-content i {
+  font-size: 3rem;
+  color: #f44336;
+  margin-bottom: 20px;
+}
+
+.access-denied-content h3 {
+  color: #333;
+  margin-bottom: 12px;
+  font-size: 1.5rem;
+}
+
+.access-denied-content p {
+  color: #666;
+  margin: 0;
+}
+
+/* Responsive styles for seller application */
+@media (max-width: 768px) {
+  .application-content {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .application-text {
+    text-align: center;
+  }
+
+  .request-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .btn-large {
+    padding: 14px 24px;
+    font-size: 1rem;
+  }
 }
 .seller-subtitle {
   display: flex;

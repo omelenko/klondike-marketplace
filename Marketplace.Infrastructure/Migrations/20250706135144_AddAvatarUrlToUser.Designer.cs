@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Marketplace.Infrastructure.Migrations
 {
     [DbContext(typeof(MarketplaceDbContext))]
-    [Migration("20250704124952_UpdateExistingGenderAndLanguageData")]
-    partial class UpdateExistingGenderAndLanguageData
+    [Migration("20250706135144_AddAvatarUrlToUser")]
+    partial class AddAvatarUrlToUser
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -883,6 +883,10 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.Property<Guid?>("ApprovedByUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<DateTime?>("Birthday")
                         .HasColumnType("timestamp with time zone");

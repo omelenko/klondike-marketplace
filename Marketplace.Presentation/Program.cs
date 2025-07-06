@@ -162,6 +162,9 @@ internal class Program
 
         app.UseRouting();
 
+        // Налаштування статичних файлів для аватарок
+        app.UseStaticFiles();
+
         // Use CORS before authentication
         app.UseCors("VueCorsPolicy");
 

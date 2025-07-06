@@ -12,5 +12,6 @@ public record UpdateUserProfileCommand(
     Gender? Gender,
     Language? Language,
     string? FirstName,
-    string? LastName
+    string? LastName,
+    string? AvatarUrl
 ) : IRequest<bool>;
