@@ -95,7 +95,9 @@ namespace Marketplace.Infrastructure.Migrations
                     EmailConfirmed = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     IsApproved = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     ApprovedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    ApprovedByUserId = table.Column<Guid>(type: "uuid", nullable: true)
+                    ApprovedByUserId = table.Column<Guid>(type: "uuid", nullable: true),
+                    CategoryVisits = table.Column<string>(type: "jsonb", nullable: false, defaultValue: "{}"),
+                    LastCategoryVisitsReset = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {

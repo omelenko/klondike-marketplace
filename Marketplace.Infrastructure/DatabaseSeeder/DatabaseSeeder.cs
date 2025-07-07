@@ -86,6 +86,9 @@ public class DatabaseSeeder
         // 13. PaymentSeeder - Create payments for orders
         CreatePaymentsIfNotExist(orders);
 
+        // 13.1. Update Product._sales based on delivered orders with completed payments
+        UpdateProductSalesBasedOnCompletedOrders(products);
+
         // 14. CartSeeder - Create carts for all users
         var carts = CreateCartsIfNotExist(allUsers, count * 2);
         CreateCartItemsIfNotExist(carts, products, count * 6); // Більше товарів у кошиках
@@ -172,7 +175,12 @@ public class DatabaseSeeder
                 "admin",
                 new Email("admin@marketplace.com"),
                 new Password(hashedPassword),
-                Role.Admin
+                Role.Admin,
+                new Phone("+380501234567"), // Статичний телефон для адміна
+                Gender.Male, // Статичний gender для адміна
+                Language.Ukrainian, // Статична мова для адміна
+                "Admin", // FirstName
+                "User" // LastName
             );
 
             // Встановлюємо додаткові властивості
@@ -270,12 +278,26 @@ public class DatabaseSeeder
 
         // Створюємо Seller користувачів
         var sellerFaker = new Faker<User>()
-            .CustomInstantiator(f => new User(
-                f.Internet.UserName(),
-                new Email(f.Internet.Email()),
-                new Password(hashedPassword),
-                Role.Seller
-            ))
+            .CustomInstantiator(f => {
+                var firstName = f.Name.FirstName();
+                var lastName = f.Name.LastName();
+                var phoneNumber = "+380" + f.Random.Number(100000000, 999999999).ToString();
+                var phone = new Phone(phoneNumber);
+                var gender = f.PickRandom<Gender>();
+                var language = f.PickRandom<Language>();
+
+                return new User(
+                    f.Internet.UserName(firstName, lastName),
+                    new Email(f.Internet.Email(firstName, lastName)),
+                    new Password(hashedPassword),
+                    Role.Seller,
+                    phone,
+                    gender,
+                    language,
+                    firstName,
+                    lastName
+                );
+            })
             .RuleFor(u => u.Id, f => Guid.NewGuid())
             .RuleFor(u => u.EmailConfirmed, f => true)
             .RuleFor(u => u.EmailConfirmedAt, f => DateTime.UtcNow)
@@ -286,12 +308,26 @@ public class DatabaseSeeder
 
         // Створюємо Buyer користувачів
         var buyerFaker = new Faker<User>()
-            .CustomInstantiator(f => new User(
-                f.Internet.UserName(),
-                new Email(f.Internet.Email()),
-                new Password(hashedPassword),
-                Role.Buyer
-            ))
+            .CustomInstantiator(f => {
+                var firstName = f.Name.FirstName();
+                var lastName = f.Name.LastName();
+                var phoneNumber = "+380" + f.Random.Number(100000000, 999999999).ToString();
+                var phone = new Phone(phoneNumber);
+                var gender = f.PickRandom<Gender>();
+                var language = f.PickRandom<Language>();
+
+                return new User(
+                    f.Internet.UserName(firstName, lastName),
+                    new Email(f.Internet.Email(firstName, lastName)),
+                    new Password(hashedPassword),
+                    Role.Buyer,
+                    phone,
+                    gender,
+                    language,
+                    firstName,
+                    lastName
+                );
+            })
             .RuleFor(u => u.Id, f => Guid.NewGuid())
             .RuleFor(u => u.EmailConfirmed, f => true)
             .RuleFor(u => u.EmailConfirmedAt, f => DateTime.UtcNow)
@@ -2448,6 +2484,68 @@ public class DatabaseSeeder
         _context.SaveChanges();
 
         Console.WriteLine($"Created {companyFinances.Count} company finances.");
+    }
+
+    private void UpdateProductSalesBasedOnCompletedOrders(List<Product> products)
+    {
+        Console.WriteLine("Updating product sales based on completed orders...");
+
+        // Отримуємо всі замовлення зі статусом Delivered
+        var deliveredOrders = _context.Orders
+            .Where(o => o.Status == OrderStatus.Delivered)
+            .ToList();
+
+        if (!deliveredOrders.Any())
+        {
+            Console.WriteLine("No delivered orders found. Skipping sales update.");
+            return;
+        }
+
+        // Отримуємо всі платежі для доставлених замовлень зі статусом Completed
+        var completedPayments = _context.Payments
+            .Where(p => deliveredOrders.Select(o => o.Id).Contains(p.OrderId) &&
+                       p.Status == PaymentStatus.Completed)
+            .ToList();
+
+        if (!completedPayments.Any())
+        {
+            Console.WriteLine("No completed payments for delivered orders found. Skipping sales update.");
+            return;
+        }
+
+        // Отримуємо OrderItems для замовлень з завершеними платежами
+        var completedOrderIds = completedPayments.Select(p => p.OrderId).ToList();
+        var orderItems = _context.OrderItems
+            .Where(oi => completedOrderIds.Contains(oi.OrderId))
+            .ToList();
+
+        // Групуємо OrderItems за ProductId та підраховуємо загальну кількість продажів
+        var productSales = orderItems
+            .GroupBy(oi => oi.ProductId)
+            .ToDictionary(g => g.Key, g => g.Sum(oi => oi.Quantity));
+
+        var updatedProductsCount = 0;
+
+        // Оновлюємо поле Sales для кожного продукту
+        foreach (var product in products)
+        {
+            if (productSales.TryGetValue(product.Id, out var salesCount))
+            {
+                var currentSales = product.Sales;
+                product.UpdateSales((uint)salesCount);
+
+                if (currentSales != salesCount)
+                {
+                    updatedProductsCount++;
+                    Console.WriteLine($"Product {product.Name}: Updated sales from {currentSales} to {salesCount}");
+                }
+            }
+        }
+
+        // Зберігаємо зміни
+        _context.SaveChanges();
+
+        Console.WriteLine($"Updated sales for {updatedProductsCount} products based on {completedPayments.Count} completed payments for delivered orders.");
     }
 
 

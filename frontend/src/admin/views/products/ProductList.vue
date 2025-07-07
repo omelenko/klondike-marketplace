@@ -68,6 +68,7 @@
                   <th>Category</th>
                   <th>Price</th>
                   <th>Stock</th>
+                  <th>Sales</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -97,6 +98,11 @@
                       class="tag"
                       :class="getStockClass(product.stock || 0)">
                       {{ product.stock || 0 }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="tag is-success">
+                      {{ product.sales || 0 }}
                     </span>
                   </td>
                   <td>

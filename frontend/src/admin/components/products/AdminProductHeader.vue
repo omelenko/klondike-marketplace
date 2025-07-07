@@ -480,7 +480,7 @@ const getStockClass = (stock) => {
     align-items: stretch;
     gap: var(--admin-space-sm);
   }
-  
+
   .admin-status-item {
     justify-content: space-between;
   }

@@ -177,12 +177,33 @@
                 </div>
                 <div class="column is-6">
                   <div class="info-group">
+                    <h3 class="info-label">Status</h3>
+                    <p class="info-value">
+                      <status-badge :status="product.status" type="product" />
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="columns">
+                <div class="column is-6">
+                  <div class="info-group">
                     <h3 class="info-label">Stock</h3>
                     <p class="info-value">
-                      <span 
-                        class="tag" 
+                      <span
+                        class="tag"
                         :class="getStockClass(product.stock)">
                         {{ product.stock }}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="info-group">
+                    <h3 class="info-label">Sales</h3>
+                    <p class="info-value">
+                      <span class="tag is-success">
+                        {{ product.sales || 0 }} sold
                       </span>
                     </p>
                   </div>
@@ -750,6 +771,58 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Product section styles */
+.product-section {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 2px solid #dee2e6;
+  padding-bottom: 0.5rem;
+}
+
+.section-title i {
+  color: #007bff;
+}
+
+/* Enhanced info-group styles */
+.info-group {
+  margin-bottom: 1rem;
+}
+
+.info-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6c757d;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+}
+
+.info-value {
+  font-size: 1rem;
+  color: #212529;
+  font-weight: 500;
+}
+
+/* Sales tag enhancement */
+.tag.is-success {
+  background-color: #28a745;
+  color: white;
+  font-weight: 600;
 }
 
 .modal-close:before {

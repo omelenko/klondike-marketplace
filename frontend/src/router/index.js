@@ -135,6 +135,11 @@ const routes = [
         component: AdminProductCreate
       },
       {
+        path: 'products/:id',
+        name: 'AdminProductDetail',
+        component: AdminProductView
+      },
+      {
         path: 'products/:id/view',
         name: 'AdminProductView',
         component: AdminProductView

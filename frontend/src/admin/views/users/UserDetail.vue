@@ -96,9 +96,6 @@
                     <span class="admin-badge" :class="user.emailConfirmed ? 'admin-badge-success' : 'admin-badge-warning'">
                       {{ user.emailConfirmed ? 'Confirmed' : 'Not Confirmed' }}
                     </span>
-                    <span v-if="user.emailConfirmedAt" class="admin-detail-timestamp">
-                      {{ formatDate(user.emailConfirmedAt) }}
-                    </span>
                   </div>
                 </div>
 
@@ -108,22 +105,73 @@
                     <span class="admin-badge" :class="user.isApproved ? 'admin-badge-success' : 'admin-badge-warning'">
                       {{ user.isApproved ? 'Approved' : 'Not Approved' }}
                     </span>
-                    <span v-if="user.approvedAt" class="admin-detail-timestamp">
-                      {{ formatDate(user.approvedAt) }}
-                    </span>
                   </div>
                 </div>
               </div>
 
-              <div class="admin-detail-row" v-if="user.birthday">
-                <div class="admin-detail-item">
-                  <label class="admin-detail-label">Birthday</label>
-                  <div class="admin-detail-value">{{ formatDate(user.birthday) }}</div>
+              <!-- Personal Information Section -->
+              <div class="admin-detail-section">
+                <h4 class="admin-detail-section-title">
+                  <i class="fas fa-user"></i>
+                  Personal Information
+                </h4>
+                <div class="admin-detail-grid">
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">First Name</label>
+                    <div class="admin-detail-value">{{ user.firstName || 'Not specified' }}</div>
+                  </div>
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Last Name</label>
+                    <div class="admin-detail-value">{{ user.lastName || 'Not specified' }}</div>
+                  </div>
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Gender</label>
+                    <div class="admin-detail-value">
+                      <span class="admin-badge admin-badge-info">
+                        {{ getGenderDisplayName(user.gender) }}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="admin-detail-item" v-if="user.birthday">
+                    <label class="admin-detail-label">Birthday</label>
+                    <div class="admin-detail-value">{{ formatDate(user.birthday) }}</div>
+                  </div>
                 </div>
+              </div>
 
-                <div class="admin-detail-item">
-                  <label class="admin-detail-label">Registered</label>
-                  <div class="admin-detail-value">{{ formatDate(user.createdAt || user.emailConfirmedAt) }}</div>
+              <!-- Contact Information Section -->
+              <div class="admin-detail-section">
+                <h4 class="admin-detail-section-title">
+                  <i class="fas fa-address-book"></i>
+                  Contact Information
+                </h4>
+                <div class="admin-detail-grid">
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Phone</label>
+                    <div class="admin-detail-value">{{ user.phone || 'Not specified' }}</div>
+                  </div>
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Language</label>
+                    <div class="admin-detail-value">
+                      <span class="admin-badge admin-badge-secondary">
+                        {{ getLanguageDisplayName(user.language) }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- System Information Section -->
+              <div class="admin-detail-section">
+                <h4 class="admin-detail-section-title">
+                  <i class="fas fa-cog"></i>
+                  System Information
+                </h4>
+                <div class="admin-detail-grid">
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Registered</label>
+                    <div class="admin-detail-value">{{ formatDate(user.createdAt || user.emailConfirmedAt) }}</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -345,6 +393,27 @@ const getRoleDisplayName = (role) => {
   // Convert role from backend format (number) to display name
   const roleKey = getRoleKey(role);
   return ROLE_DISPLAY_NAMES[roleKey] || role;
+};
+
+const getGenderDisplayName = (gender) => {
+  const genderMap = {
+    0: 'Male',
+    1: 'Female',
+    null: 'Not specified',
+    undefined: 'Not specified'
+  };
+  return genderMap[gender] || 'Not specified';
+};
+
+const getLanguageDisplayName = (language) => {
+  const languageMap = {
+    0: 'Ukrainian',
+    1: 'English',
+    2: 'Russian',
+    null: 'Not specified',
+    undefined: 'Not specified'
+  };
+  return languageMap[language] || 'Not specified';
 };
 
 const formatDate = (dateString) => {
@@ -683,6 +752,73 @@ onMounted(() => {
   .admin-pagination {
     flex-direction: column;
     gap: var(--admin-space-sm);
+  }
+}
+
+/* New section-based layout styles */
+.admin-detail-section {
+  margin-bottom: var(--admin-space-xl);
+  background: var(--admin-white);
+  border: 1px solid var(--admin-gray-200);
+  border-radius: var(--admin-radius-lg);
+  overflow: hidden;
+}
+
+.admin-detail-section-title {
+  background: var(--admin-gray-50);
+  padding: var(--admin-space-md) var(--admin-space-lg);
+  margin: 0;
+  font-size: var(--admin-text-base);
+  font-weight: var(--admin-font-semibold);
+  color: var(--admin-gray-700);
+  border-bottom: 1px solid var(--admin-gray-200);
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+}
+
+.admin-detail-section-title i {
+  color: var(--admin-primary-500);
+}
+
+.admin-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--admin-space-lg);
+  padding: var(--admin-space-lg);
+}
+
+.admin-detail-grid .admin-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-xs);
+}
+
+.admin-detail-grid .admin-detail-label {
+  font-size: var(--admin-text-sm);
+  font-weight: var(--admin-font-medium);
+  color: var(--admin-gray-600);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.admin-detail-grid .admin-detail-value {
+  font-size: var(--admin-text-base);
+  color: var(--admin-gray-900);
+  font-weight: var(--admin-font-medium);
+}
+
+/* Responsive adjustments for new layout */
+@media (max-width: 768px) {
+  .admin-detail-grid {
+    grid-template-columns: 1fr;
+    gap: var(--admin-space-md);
+    padding: var(--admin-space-md);
+  }
+
+  .admin-detail-section-title {
+    padding: var(--admin-space-sm) var(--admin-space-md);
+    font-size: var(--admin-text-sm);
   }
 }
 </style>

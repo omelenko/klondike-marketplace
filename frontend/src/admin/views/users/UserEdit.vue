@@ -123,6 +123,84 @@
                   <div v-if="errors.birthday" class="admin-form-error">{{ errors.birthday }}</div>
                 </div>
               </div>
+
+              <!-- Personal Information -->
+              <div class="admin-form-row">
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    First Name
+                  </label>
+                  <input
+                    class="admin-form-input"
+                    type="text"
+                    placeholder="Enter first name"
+                    v-model="form.firstName"
+                    :class="{ 'admin-form-input-error': errors.firstName }">
+                  <div v-if="errors.firstName" class="admin-form-error">{{ errors.firstName }}</div>
+                </div>
+
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    Last Name
+                  </label>
+                  <input
+                    class="admin-form-input"
+                    type="text"
+                    placeholder="Enter last name"
+                    v-model="form.lastName"
+                    :class="{ 'admin-form-input-error': errors.lastName }">
+                  <div v-if="errors.lastName" class="admin-form-error">{{ errors.lastName }}</div>
+                </div>
+              </div>
+
+              <div class="admin-form-row">
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    Phone
+                  </label>
+                  <input
+                    class="admin-form-input"
+                    type="tel"
+                    placeholder="+380XXXXXXXXX"
+                    v-model="form.phone"
+                    :class="{ 'admin-form-input-error': errors.phone }">
+                  <div class="admin-form-hint">Format: +380XXXXXXXXX</div>
+                  <div v-if="errors.phone" class="admin-form-error">{{ errors.phone }}</div>
+                </div>
+
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    Gender
+                  </label>
+                  <select
+                    class="admin-form-select"
+                    v-model="form.gender"
+                    :class="{ 'admin-form-input-error': errors.gender }">
+                    <option value="">Select gender</option>
+                    <option value="0">Male</option>
+                    <option value="1">Female</option>
+                  </select>
+                  <div v-if="errors.gender" class="admin-form-error">{{ errors.gender }}</div>
+                </div>
+              </div>
+
+              <div class="admin-form-row">
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    Language
+                  </label>
+                  <select
+                    class="admin-form-select"
+                    v-model="form.language"
+                    :class="{ 'admin-form-input-error': errors.language }">
+                    <option value="">Select language</option>
+                    <option value="0">Ukrainian</option>
+                    <option value="1">English</option>
+                    <option value="2">Russian</option>
+                  </select>
+                  <div v-if="errors.language" class="admin-form-error">{{ errors.language }}</div>
+                </div>
+              </div>
             </div>
 
             <!-- Password Section -->
@@ -198,7 +276,12 @@ const form = reactive({
   username: '',
   password: '',
   role: '',
-  birthday: ''
+  birthday: '',
+  firstName: '',
+  lastName: '',
+  phone: '',
+  gender: '',
+  language: ''
 });
 
 // Form errors
@@ -207,7 +290,12 @@ const errors = reactive({
   username: '',
   password: '',
   role: '',
-  birthday: ''
+  birthday: '',
+  firstName: '',
+  lastName: '',
+  phone: '',
+  gender: '',
+  language: ''
 });
 
 // Computed
@@ -294,6 +382,11 @@ const loadUser = async () => {
     }
 
     form.birthday = user.birthday ? user.birthday.split('T')[0] : '';
+    form.firstName = user.firstName || '';
+    form.lastName = user.lastName || '';
+    form.phone = user.phone || '';
+    form.gender = user.gender !== null && user.gender !== undefined ? user.gender.toString() : '';
+    form.language = user.language !== null && user.language !== undefined ? user.language.toString() : '';
     form.password = ''; // Always empty for editing
   } catch (err) {
     console.error('Error loading user:', err);
@@ -328,6 +421,24 @@ const saveUser = async () => {
       // Convert date string to ISO format for backend
       userData.birthday = new Date(userData.birthday).toISOString();
     }
+
+    // Convert gender and language to numbers or remove if empty
+    if (userData.gender === '') {
+      delete userData.gender;
+    } else {
+      userData.gender = parseInt(userData.gender);
+    }
+
+    if (userData.language === '') {
+      delete userData.language;
+    } else {
+      userData.language = parseInt(userData.language);
+    }
+
+    // Remove empty fields
+    if (!userData.firstName) delete userData.firstName;
+    if (!userData.lastName) delete userData.lastName;
+    if (!userData.phone) delete userData.phone;
 
     let result;
     if (isEditMode.value) {

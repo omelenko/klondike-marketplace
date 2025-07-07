@@ -42,19 +42,19 @@
       <!-- Pricing Information -->
       <div class="admin-info-section">
         <h4 class="admin-info-section-title">Pricing & Inventory</h4>
-        <div class="admin-info-grid">
+        <div class="admin-info-grid admin-info-grid--four-columns">
           <div class="admin-info-item">
             <span class="admin-info-label">Price</span>
             <span class="admin-info-value admin-info-value--price">
               {{ formatPrice(product?.priceAmount, product?.priceCurrency) }}
             </span>
           </div>
-          
+
           <div class="admin-info-item">
             <span class="admin-info-label">Currency</span>
             <span class="admin-info-value">{{ product?.priceCurrency || 'UAH' }}</span>
           </div>
-          
+
           <div class="admin-info-item">
             <span class="admin-info-label">Stock Quantity</span>
             <span class="admin-info-value" :class="getStockClass(product?.stock)">
@@ -62,6 +62,14 @@
               <span v-if="product?.stock !== undefined" class="admin-stock-status">
                 ({{ getStockStatus(product.stock) }})
               </span>
+            </span>
+          </div>
+
+          <div class="admin-info-item">
+            <span class="admin-info-label">Sales</span>
+            <span class="admin-info-value admin-info-value--sales">
+              {{ product?.sales ?? 0 }} sold
+              <i class="fas fa-chart-line admin-sales-icon"></i>
             </span>
           </div>
         </div>
@@ -396,6 +404,19 @@ const getStockStatus = (stock) => {
   color: var(--admin-success);
 }
 
+.admin-info-value--sales {
+  color: var(--admin-primary);
+  font-weight: var(--admin-font-bold);
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-xs);
+}
+
+.admin-sales-icon {
+  color: var(--admin-success);
+  font-size: var(--admin-text-sm);
+}
+
 .admin-info-value--warning {
   color: var(--admin-warning);
 }
@@ -476,6 +497,10 @@ const getStockStatus = (stock) => {
 @media (min-width: 1024px) {
   .admin-info-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .admin-info-grid--four-columns {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 
