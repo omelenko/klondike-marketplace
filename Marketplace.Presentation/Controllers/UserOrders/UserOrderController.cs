@@ -1,4 +1,4 @@
-﻿﻿using Marketplace.Application.Commands.Order;
+﻿using Marketplace.Application.Commands.Order;
 using Marketplace.Application.Queries.Order;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
@@ -10,7 +10,7 @@ namespace Marketplace.Presentation.Controllers.UserOrders;
 
 [ApiController]
 [Route("api/users/me/orders")]
-[Authorize(Roles = "Buyer,Seller,SellerOwner")]
+[Authorize(Roles = "Buyer,Seller,SellerOwner,Moderator,Admin")]
 public class UserOrderController : BasicApiController
 {
     private readonly IMediator _mediator;

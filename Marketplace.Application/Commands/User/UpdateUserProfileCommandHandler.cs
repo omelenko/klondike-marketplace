@@ -100,6 +100,12 @@ public class UpdateUserProfileCommandHandler : IRequestHandler<UpdateUserProfile
             user.UpdateLastName(request.LastName);
         }
 
+        // Оновлення аватарки
+        if (request.AvatarUrl != null)
+        {
+            user.UpdateAvatarUrl(request.AvatarUrl);
+        }
+
         await _userRepository.UpdateAsync(user, cancellationToken);
         return true;
     }

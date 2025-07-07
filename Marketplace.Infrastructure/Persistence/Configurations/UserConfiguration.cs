@@ -51,6 +51,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(50)
             .IsRequired(false);
 
+        builder.Property(u => u.AvatarUrl)
+            .HasMaxLength(500)
+            .IsRequired(false);
+
         builder.Property(u => u.EmailConfirmed)
             .HasDefaultValue(false);
 

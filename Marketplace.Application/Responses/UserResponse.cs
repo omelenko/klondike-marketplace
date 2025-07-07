@@ -15,6 +15,7 @@ public class UserResponse
     public Language? Language { get; set; }
     public string? FirstName { get; set; }
     public string? LastName { get; set; }
+    public string? AvatarUrl { get; set; }
     public DateTime LastSeenAt { get; set; }
     public string EmailConfirmationToken { get; set; }
     public string PasswordResetToken { get; set; }
@@ -23,7 +24,7 @@ public class UserResponse
     public DateTime? ApprovedAt { get; set; }
     public Guid? ApprovedByUserId { get; set; }
     public UserResponse() { }
-    public UserResponse(Guid id, string username, string email, string password, DateTime birthday, Role role, string? phone, Gender? gender, Language? language, string? firstName, string? lastName, DateTime lastSeenAt, string emailConfirmationToken, string passwordResetToken, DateTime emailConfirmedAt, bool isApproved, DateTime approvedAt, Guid approvedByUserId)
+    public UserResponse(Guid id, string username, string email, string password, DateTime birthday, Role role, string? phone, Gender? gender, Language? language, string? firstName, string? lastName, string? avatarUrl, DateTime lastSeenAt, string emailConfirmationToken, string passwordResetToken, DateTime emailConfirmedAt, bool isApproved, DateTime approvedAt, Guid approvedByUserId)
     {
         Id = id;
         Username = username;
@@ -36,6 +37,7 @@ public class UserResponse
         Language = language;
         FirstName = firstName;
         LastName = lastName;
+        AvatarUrl = avatarUrl;
         LastSeenAt = lastSeenAt;
         EmailConfirmationToken = emailConfirmationToken;
         PasswordResetToken = passwordResetToken;

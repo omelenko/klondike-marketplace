@@ -35,6 +35,39 @@ class ReviewService {
   getCategoryReviews(categorySlug, params = {}) {
     return apiClient.get(`/categories/${categorySlug}/reviews`, { params });
   }
+
+  // Get user reviews
+  async getUserReviews(params = {}) {
+    try {
+      const response = await apiClient.get('/users/me/reviews', { params });
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching user reviews:', error);
+      throw error;
+    }
+  }
+
+  // Get product review stats
+  async getProductReviewStats(productId) {
+    try {
+      const response = await apiClient.get(`/products/${productId}/reviews/stats`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching product review stats:', error);
+      throw error;
+    }
+  }
+
+  // Check if user can review product
+  async canUserReview(productId) {
+    try {
+      const response = await apiClient.get(`/products/${productId}/can-review`);
+      return response.data;
+    } catch (error) {
+      console.error('Error checking if user can review:', error);
+      throw error;
+    }
+  }
 }
 
 export default new ReviewService();

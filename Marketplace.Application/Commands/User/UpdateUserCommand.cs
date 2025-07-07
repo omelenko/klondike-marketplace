@@ -15,6 +15,7 @@ public record UpdateUserCommand(
     Language? Language,
     string? FirstName,
     string? LastName,
+    string? AvatarUrl,
     DateTime? LastSeenAt,
     string? EmailConfirmationToken,
     string? PasswordResetToken,

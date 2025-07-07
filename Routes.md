@@ -102,6 +102,7 @@
 - GET /api/users/me/seller-requests/{id}          - Отримати конкретний запит [Buyer, Seller, SellerOwner]
 
 ## Відгуки та рейтинги
+- GET /api/users/me/reviews                       - Отримати відгуки користувача [Buyer, Seller, SellerOwner]
 - POST /api/users/me/reviews                      - Створити відгук для продукту [Buyer, Seller, SellerOwner]
 - PUT /api/users/me/reviews/{id}                  - Оновити відгук [Buyer, Seller, SellerOwner]
 - DELETE /api/users/me/reviews/{id}               - Видалити відгук [Buyer, Seller, SellerOwner]

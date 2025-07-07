@@ -881,6 +881,10 @@ namespace Marketplace.Infrastructure.Migrations
                     b.Property<Guid?>("ApprovedByUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTime?>("Birthday")
                         .HasColumnType("timestamp with time zone");
 

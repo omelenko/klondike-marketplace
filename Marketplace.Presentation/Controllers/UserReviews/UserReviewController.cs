@@ -1,4 +1,4 @@
-﻿﻿using Marketplace.Application.Commands.Review;
+﻿using Marketplace.Application.Commands.Review;
 using Marketplace.Application.Queries.Review;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
@@ -10,7 +10,7 @@ namespace Marketplace.Presentation.Controllers.UserReviews;
 
 [ApiController]
 [Route("api/users/me/reviews")]
-[Authorize(Roles = "Buyer,Seller,SellerOwner")]
+[Authorize(Roles = "Buyer,Seller,SellerOwner,Moderator,Admin")]
 public class UserReviewController : BasicApiController
 {
     private readonly IMediator _mediator;

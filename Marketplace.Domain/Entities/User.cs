@@ -13,12 +13,14 @@ public enum Role
 
 public enum Gender
 {
+    None,
     Male,
     Female
 }
 
 public enum Language
 {
+    None,
     Ukrainian,
     English,
     Russian
@@ -36,6 +38,7 @@ public class User : IEntity
     public Language? Language { get; set; }
     public string? FirstName { get; set; }
     public string? LastName { get; set; }
+    public string? AvatarUrl { get; set; }
     public DateTime? LastSeenAt { get; set; }
     public string? EmailConfirmationToken { get; set; }
     public string? PasswordResetToken { get; set; }
@@ -91,6 +94,7 @@ public class User : IEntity
             Language? language,
             string? firstName,
             string? lastName,
+            string? avatarUrl,
             DateTime? lastSeenAt,
             string? emailConfirmationToken,
             string? passwordResetToken,
@@ -107,6 +111,7 @@ public class User : IEntity
         if (language != null) UpdateLanguage(language.Value);
         if (firstName != null) UpdateFirstName(firstName);
         if (lastName != null) UpdateLastName(lastName);
+        if (avatarUrl != null) UpdateAvatarUrl(avatarUrl);
         if (lastSeenAt != null) UpdateLastSeenAt(lastSeenAt.Value);
         if (emailConfirmationToken != null) EmailConfirmationToken = emailConfirmationToken;
         if (passwordResetToken != null) PasswordResetToken = passwordResetToken;
@@ -251,5 +256,10 @@ public class User : IEntity
     {
         CheckAndResetCategoryVisitsIfNeeded();
         return CategoryVisits.ContainsKey(categoryId) ? CategoryVisits[categoryId] : 0;
+    }
+
+    public void UpdateAvatarUrl(string? avatarUrl)
+    {
+        AvatarUrl = avatarUrl;
     }
 }
