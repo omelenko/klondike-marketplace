@@ -61,10 +61,87 @@
       <div class="admin-company-layout">
         
         <!-- Company Information Card -->
-        <CompanyInfoCard 
-          :company="company" 
-          class="admin-company-section" 
+        <CompanyInfoCard
+          :company="company"
+          class="admin-company-section"
         />
+
+        <!-- Company Images Card -->
+        <div class="admin-card admin-company-section">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-images admin-card-icon"></i>
+              Company Images
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-images-grid">
+              <!-- Company Logo -->
+              <div class="admin-image-section">
+                <h4 class="admin-image-title">Company Logo</h4>
+                <div class="admin-image-wrapper">
+                  <div
+                    class="admin-company-logo-large"
+                    :class="{ 'has-image': company.imageUrl }"
+                    @click="openImageViewer(company.imageUrl, company.name + ' - Logo')"
+                  >
+                    <img
+                      v-if="company.imageUrl"
+                      :src="company.imageUrl"
+                      :alt="`${company.name} logo`"
+                      class="logo-image-large clickable"
+                      @error="handleImageError"
+                      title="Click to view full size"
+                    />
+                    <i v-else class="fas fa-building logo-placeholder-large"></i>
+                  </div>
+                  <div class="admin-image-info">
+                    <p class="admin-image-status">
+                      {{ company.imageUrl ? 'Logo uploaded' : 'No logo' }}
+                    </p>
+                    <button
+                      v-if="company.imageUrl"
+                      class="admin-btn admin-btn-sm admin-btn-secondary"
+                      @click="openImageViewer(company.imageUrl, company.name + ' - Logo')"
+                    >
+                      <i class="fas fa-eye me-1"></i>
+                      View Full Size
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Meta Image -->
+              <div class="admin-image-section" v-if="company.metaImage">
+                <h4 class="admin-image-title">Meta Image (SEO)</h4>
+                <div class="admin-image-wrapper">
+                  <div
+                    class="admin-meta-image-large"
+                    @click="openImageViewer(company.metaImage, company.name + ' - Meta Image')"
+                  >
+                    <img
+                      :src="company.metaImage"
+                      :alt="`${company.name} meta image`"
+                      class="meta-image-large clickable"
+                      @error="handleMetaImageError"
+                      title="Click to view full size"
+                    />
+                  </div>
+                  <div class="admin-image-info">
+                    <p class="admin-image-status">Meta image for SEO</p>
+                    <button
+                      class="admin-btn admin-btn-sm admin-btn-secondary"
+                      @click="openImageViewer(company.metaImage, company.name + ' - Meta Image')"
+                    >
+                      <i class="fas fa-eye me-1"></i>
+                      View Full Size
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- Finance Information Card -->
         <CompanyFinanceCard 
@@ -202,6 +279,39 @@
       </div>
     </div>
 
+    <!-- Image Viewer Modal -->
+    <div
+      v-if="showImageModal"
+      class="modal fade show d-block"
+      @click="closeImageViewer"
+    >
+      <div class="modal-dialog modal-lg" @click.stop>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-image me-2"></i>
+              {{ imageModalTitle }}
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              @click="closeImageViewer"
+            ></button>
+          </div>
+          <div class="modal-body text-center">
+            <div class="image-viewer">
+              <img
+                :src="imageModalUrl"
+                :alt="imageModalTitle"
+                class="img-fluid rounded"
+                style="max-height: 500px;"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
 
@@ -226,6 +336,11 @@ const error = ref(null);
 const actionLoading = ref(false);
 const showRejectModal = ref(false);
 const rejectionReason = ref('');
+
+// Image viewer state
+const showImageModal = ref(false);
+const imageModalUrl = ref('');
+const imageModalTitle = ref('');
 
 // Methods
 const fetchCompany = async () => {
@@ -287,6 +402,35 @@ const suspendCompany = async () => {
   } finally {
     actionLoading.value = false;
   }
+};
+
+// Image viewer methods
+const openImageViewer = (imageUrl, title) => {
+  if (imageUrl) {
+    imageModalUrl.value = imageUrl;
+    imageModalTitle.value = title;
+    showImageModal.value = true;
+  }
+};
+
+const closeImageViewer = () => {
+  showImageModal.value = false;
+  imageModalUrl.value = '';
+  imageModalTitle.value = '';
+};
+
+const handleImageError = (event) => {
+  // Hide broken image and show placeholder
+  event.target.style.display = 'none';
+  const placeholder = event.target.nextElementSibling;
+  if (placeholder) {
+    placeholder.style.display = 'block';
+  }
+};
+
+const handleMetaImageError = (event) => {
+  // Hide broken image
+  event.target.style.display = 'none';
 };
 
 const formatDateTime = (dateString) => {
@@ -379,6 +523,129 @@ onMounted(() => {
   .admin-company-section:nth-child(5),
   .admin-company-section:nth-child(6) {
     grid-column: 1 / 4;
+  }
+}
+
+/* Company Images Styles */
+.admin-images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+}
+
+.admin-image-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-image-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  margin: 0;
+}
+
+.admin-image-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.admin-company-logo-large,
+.admin-meta-image-large {
+  width: 120px;
+  height: 120px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  border: 2px solid #dee2e6;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.admin-company-logo-large:hover,
+.admin-meta-image-large:hover {
+  border-color: #007bff;
+  transform: scale(1.02);
+}
+
+.admin-company-logo-large.has-image {
+  border-color: #28a745;
+}
+
+.logo-image-large,
+.meta-image-large {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.logo-image-large.clickable,
+.meta-image-large.clickable {
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.logo-image-large.clickable:hover,
+.meta-image-large.clickable:hover {
+  transform: scale(1.05);
+  opacity: 0.9;
+}
+
+.logo-placeholder-large {
+  color: #6c757d;
+  font-size: 48px;
+}
+
+.admin-company-logo-large.has-image .logo-placeholder-large {
+  display: none;
+}
+
+.admin-image-info {
+  flex: 1;
+}
+
+.admin-image-status {
+  margin: 0 0 0.5rem;
+  color: var(--admin-text-muted);
+  font-size: 0.875rem;
+}
+
+/* Modal styles */
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.image-viewer {
+  padding: 1rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .admin-images-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-image-wrapper {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .admin-company-logo-large,
+  .admin-meta-image-large {
+    width: 100px;
+    height: 100px;
+  }
+
+  .logo-placeholder-large {
+    font-size: 32px;
   }
 }
 </style>

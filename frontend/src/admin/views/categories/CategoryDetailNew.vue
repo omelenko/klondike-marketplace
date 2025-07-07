@@ -121,8 +121,10 @@
                   v-if="category.image"
                   :src="category.image"
                   :alt="category.name"
-                  class="category-image"
-                  @error="handleImageError">
+                  class="category-image clickable"
+                  @click="openImageViewer(category.image, category.name + ' - Category Image')"
+                  @error="handleImageError"
+                  title="Click to view full size">
                 <div v-else class="no-image">
                   <i class="fas fa-image"></i>
                   <p>No Images</p>
@@ -151,11 +153,13 @@
               <div class="info-item" v-if="category.metaImage">
                 <label class="info-label">Meta Image</label>
                 <div class="meta-image-wrapper">
-                  <img 
-                    :src="category.metaImage" 
-                    :alt="category.name + ' meta image'" 
-                    class="meta-image"
-                    @error="handleMetaImageError">
+                  <img
+                    :src="category.metaImage"
+                    :alt="category.name + ' meta image'"
+                    class="meta-image clickable"
+                    @click="openImageViewer(category.metaImage, category.name + ' - Meta Image')"
+                    @error="handleMetaImageError"
+                    title="Click to view full size">
                 </div>
               </div>
             </div>
@@ -328,6 +332,39 @@
         </div>
       </div>
     </div>
+
+    <!-- Image Viewer Modal -->
+    <div
+      v-if="showImageModal"
+      class="modal fade show d-block"
+      @click="closeImageViewer"
+    >
+      <div class="modal-dialog modal-lg" @click.stop>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-image me-2"></i>
+              {{ imageModalTitle }}
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              @click="closeImageViewer"
+            ></button>
+          </div>
+          <div class="modal-body text-center">
+            <div class="image-viewer">
+              <img
+                :src="imageModalUrl"
+                :alt="imageModalTitle"
+                class="img-fluid rounded"
+                style="max-height: 500px;"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -354,6 +391,11 @@ const showDeleteDialog = ref(false);
 const showBulkUpdateModal = ref(false);
 const selectedTargetCategory = ref('');
 const bulkUpdateLoading = ref(false);
+
+// Image viewer state
+const showImageModal = ref(false);
+const imageModalUrl = ref('');
+const imageModalTitle = ref('');
 
 // Computed properties
 const parentCategoryName = computed(() => {
@@ -479,6 +521,19 @@ const handleImageError = (event) => {
 
 const handleMetaImageError = (event) => {
   event.target.style.display = 'none';
+};
+
+// Image viewer methods
+const openImageViewer = (imageUrl, title) => {
+  imageModalUrl.value = imageUrl;
+  imageModalTitle.value = title;
+  showImageModal.value = true;
+};
+
+const closeImageViewer = () => {
+  showImageModal.value = false;
+  imageModalUrl.value = '';
+  imageModalTitle.value = '';
 };
 
 const handleProductImageError = (event) => {
@@ -1511,5 +1566,27 @@ onMounted(() => {
   .product-sku {
     font-size: 0.75rem;
   }
+}
+
+/* Clickable images */
+.category-image.clickable,
+.meta-image.clickable {
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.category-image.clickable:hover,
+.meta-image.clickable:hover {
+  transform: scale(1.05);
+  opacity: 0.9;
+}
+
+/* Modal styles */
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.image-viewer {
+  padding: 1rem;
 }
 </style>

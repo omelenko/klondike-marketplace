@@ -255,6 +255,11 @@ const routes = [
         component: AdminRatings
       },
       {
+        path: 'ratings/:id',
+        name: 'AdminRatingDetail',
+        component: () => import('../admin/views/ratings/RatingDetail.vue')
+      },
+      {
         path: 'chats',
         name: 'AdminChats',
         component: AdminChats
@@ -268,6 +273,21 @@ const routes = [
         path: 'addresses',
         name: 'AdminAddresses',
         component: AdminAddresses
+      },
+      {
+        path: 'addresses/create',
+        name: 'AdminAddressCreate',
+        component: () => import('../admin/views/addresses/AddressCreate.vue')
+      },
+      {
+        path: 'addresses/:id',
+        name: 'AdminAddressDetail',
+        component: () => import('../admin/views/addresses/AddressDetail.vue')
+      },
+      {
+        path: 'addresses/:id/edit',
+        name: 'AdminAddressEdit',
+        component: () => import('../admin/views/addresses/AddressEdit.vue')
       },
       {
         path: 'test',

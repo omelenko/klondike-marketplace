@@ -56,6 +56,43 @@
         </div>
         <div class="admin-card-content">
           <div class="admin-user-detail-grid">
+            <!-- Avatar Section -->
+            <div class="admin-detail-section admin-avatar-section">
+              <h4 class="admin-detail-section-title">
+                <i class="fas fa-user-circle me-2"></i>
+                User Avatar
+              </h4>
+              <div class="admin-avatar-display">
+                <div
+                  class="admin-user-avatar-large"
+                  :class="{ 'has-image': user.avatarUrl }"
+                  @click="openAvatarViewer"
+                >
+                  <img
+                    v-if="user.avatarUrl"
+                    :src="user.avatarUrl"
+                    :alt="`${user.username} avatar`"
+                    class="avatar-image-large"
+                    @error="handleAvatarError"
+                  />
+                  <i v-else class="fas fa-user avatar-placeholder-large"></i>
+                </div>
+                <div class="admin-avatar-info">
+                  <p class="admin-avatar-status">
+                    {{ user.avatarUrl ? 'Avatar uploaded' : 'No avatar' }}
+                  </p>
+                  <button
+                    v-if="user.avatarUrl"
+                    class="admin-btn admin-btn-sm admin-btn-secondary"
+                    @click="openAvatarViewer"
+                  >
+                    <i class="fas fa-eye me-1"></i>
+                    View Full Size
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div class="admin-detail-section">
               <h4 class="admin-detail-section-title">Basic Information</h4>
               
@@ -264,6 +301,43 @@
         </div>
       </div>
     </div>
+
+    <!-- Avatar Viewer Modal -->
+    <div
+      v-if="showAvatarModal"
+      class="modal fade show d-block"
+      @click="closeAvatarViewer"
+    >
+      <div class="modal-dialog modal-lg" @click.stop>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-user me-2"></i>
+              {{ user?.username }} - Avatar
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              @click="closeAvatarViewer"
+            ></button>
+          </div>
+          <div class="modal-body text-center">
+            <div v-if="user?.avatarUrl" class="avatar-viewer">
+              <img
+                :src="user.avatarUrl"
+                :alt="`${user.username} avatar`"
+                class="img-fluid rounded"
+                style="max-height: 500px;"
+              />
+              <div class="mt-3">
+                <h6>{{ user.username }}</h6>
+                <small class="text-muted">{{ user.email }}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -289,6 +363,9 @@ const ordersPagination = ref({
   total: 0,
   totalPages: 1
 });
+
+// Avatar viewer state
+const showAvatarModal = ref(false);
 
 // Computed
 const userId = computed(() => route.params.id);
@@ -373,6 +450,26 @@ const loadOrders = async (page = 1) => {
 
 const goBack = () => {
   router.push('/admin/users');
+};
+
+// Avatar methods
+const openAvatarViewer = () => {
+  if (user.value?.avatarUrl) {
+    showAvatarModal.value = true;
+  }
+};
+
+const closeAvatarViewer = () => {
+  showAvatarModal.value = false;
+};
+
+const handleAvatarError = (event) => {
+  // Hide broken image and show placeholder
+  event.target.style.display = 'none';
+  const placeholder = event.target.nextElementSibling;
+  if (placeholder) {
+    placeholder.style.display = 'block';
+  }
 };
 
 const getRoleClass = (role) => {
@@ -820,5 +917,92 @@ onMounted(() => {
     padding: var(--admin-space-sm) var(--admin-space-md);
     font-size: var(--admin-text-sm);
   }
+
+  .admin-avatar-display {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .admin-user-avatar-large {
+    width: 80px;
+    height: 80px;
+  }
+
+  .avatar-placeholder-large {
+    font-size: 32px;
+  }
+}
+
+/* Avatar styles */
+.admin-avatar-section {
+  border-bottom: 1px solid var(--admin-border-light);
+  padding-bottom: var(--admin-space-lg);
+  margin-bottom: var(--admin-space-lg);
+}
+
+.admin-avatar-display {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-lg);
+}
+
+.admin-user-avatar-large {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  border: 3px solid #dee2e6;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.admin-user-avatar-large:hover {
+  border-color: #007bff;
+  transform: scale(1.02);
+}
+
+.admin-user-avatar-large.has-image {
+  border-color: #28a745;
+}
+
+.avatar-image-large {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.avatar-placeholder-large {
+  color: #6c757d;
+  font-size: 48px;
+}
+
+.admin-user-avatar-large.has-image .avatar-placeholder-large {
+  display: none;
+}
+
+.admin-avatar-info {
+  flex: 1;
+}
+
+.admin-avatar-status {
+  margin: 0 0 var(--admin-space-sm);
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-sm);
+}
+
+/* Modal styles */
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.avatar-viewer {
+  padding: 1rem;
 }
 </style>

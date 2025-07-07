@@ -226,15 +226,18 @@
             description="Upload a meta image for SEO and social media sharing"
             variant="card"
           >
-            <MetaImageManager
+            <EntityMetaImageManager
               ref="metaImageManager"
-              :product-id="productId"
-              :meta-image="formData.metaImage"
-              :is-create="false"
-              @meta-image-updated="handleMetaImageUpdated"
+              entity-type="product"
+              :entity-id="productId"
+              :current-image="formData.metaImage"
+              :social-preview-title="formData.name || 'Product Name'"
+              :social-preview-description="formData.metaDescription || formData.description || 'Product Description'"
+              :social-preview-url="`https://marketplace.com/products/${formData.slug || productId}`"
+              :local-mode="isCreate"
               @meta-image-uploaded="handleMetaImageUploaded"
-              @meta-image-deleted="handleMetaImageDeleted"
-              @pending-meta-image-changed="handlePendingMetaImageChanged"
+              @meta-image-removed="handleMetaImageDeleted"
+              @meta-image-changed="handlePendingMetaImageChanged"
             />
           </AdminFormSection>
 
@@ -300,7 +303,7 @@ import EnhancedCompanySelector from './EnhancedCompanySelector.vue';
 import EnhancedCategorySelector from './EnhancedCategorySelector.vue';
 import EnhancedProductAttributesEditor from './EnhancedProductAttributesEditor.vue';
 import ProductImagesManager from './ProductImagesManager.vue';
-import MetaImageManager from './MetaImageManager.vue';
+import EntityMetaImageManager from '../common/EntityMetaImageManager.vue';
 import { productsService } from '../../services/products.js';
 
 // Props
@@ -689,9 +692,9 @@ const handleSubmit = async () => {
           await productImagesManager.value.uploadPendingImages(productId);
         }
 
-        // Upload pending meta image through MetaImageManager
-        if (metaImageManager.value && metaImageManager.value.uploadPendingImage) {
-          await metaImageManager.value.uploadPendingImage();
+        // Upload pending meta image through EntityMetaImageManager
+        if (metaImageManager.value && metaImageManager.value.uploadPendingFile) {
+          await metaImageManager.value.uploadPendingFile();
         }
       }
 
@@ -709,9 +712,9 @@ const handleSubmit = async () => {
         await productImagesManager.value.uploadPendingImages(currentProductId.value);
       }
 
-      // Upload pending meta image through MetaImageManager
-      if (metaImageManager.value && metaImageManager.value.uploadPendingImage) {
-        await metaImageManager.value.uploadPendingImage();
+      // Upload pending meta image through EntityMetaImageManager
+      if (metaImageManager.value && metaImageManager.value.uploadPendingFile) {
+        await metaImageManager.value.uploadPendingFile();
       }
 
       originalData.value = { ...formData.value };
@@ -815,28 +818,29 @@ const handlePendingImagesChanged = (pendingImages) => {
 };
 
 // Meta image management methods
-const handleMetaImageUpdated = async () => {
-  // Reload product data to get updated meta image
-  await loadProduct();
-};
-
-const handleMetaImageUploaded = (metaImageUrl) => {
-  console.log('Meta image uploaded:', metaImageUrl);
+const handleMetaImageUploaded = (data) => {
+  console.log('Meta image uploaded:', data);
   // Update the formData with the new meta image URL
-  formData.value.metaImage = metaImageUrl;
+  formData.value.metaImage = data.fileUrl;
+  // Reload product data to get updated meta image
+  loadProduct();
 };
-
-
 
 const handleMetaImageDeleted = () => {
   console.log('Meta image deleted');
   // Clear the meta image from formData
   formData.value.metaImage = null;
+  // Reload product data
+  loadProduct();
 };
 
-const handlePendingMetaImageChanged = (pendingMetaImage) => {
-  console.log('Pending meta image changed:', pendingMetaImage);
-  // MetaImageManager handles the pending image internally
+const handlePendingMetaImageChanged = (change) => {
+  console.log('Pending meta image changed:', change);
+  // Store pending change for later upload
+  if (change) {
+    // In create mode, we'll upload this after product creation
+    console.log('Meta image will be uploaded after product creation');
+  }
 };
 
 // Helper methods for SEO character counts

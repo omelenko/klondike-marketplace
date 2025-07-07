@@ -203,6 +203,32 @@
               </div>
             </div>
 
+            <!-- Avatar Section -->
+            <div class="admin-form-section">
+              <h4 class="admin-form-section-title">
+                <i class="fas fa-user-circle me-2"></i>
+                User Avatar
+              </h4>
+              <div class="admin-form-row">
+                <div class="admin-form-group admin-form-group-full">
+                  <EntityImageManager
+                    entity-type="user"
+                    :entity-id="form.id"
+                    :current-image="form.avatarUrl"
+                    image-alt="User Avatar"
+                    :local-mode="!isEditMode"
+                    @image-uploaded="handleAvatarUploaded"
+                    @image-removed="handleAvatarRemoved"
+                    @image-changed="handleAvatarChanged"
+                    ref="avatarManager"
+                  />
+                  <div class="admin-form-hint">
+                    Upload a profile picture for this user. Recommended size: 200x200 pixels.
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Password Section -->
             <div class="admin-form-section">
               <h4 class="admin-form-section-title">Password</h4>
@@ -251,6 +277,15 @@
           </form>
         </div>
       </div>
+
+      <!-- Upload Progress -->
+      <div v-if="pendingUploads.length > 0" class="mt-3">
+        <UploadProgress
+          :uploads="pendingUploads"
+          @retry-upload="retryUpload"
+          @cancel-upload="cancelUpload"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -259,6 +294,9 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { usersService } from '@/admin/services/users';
+import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
+import UploadProgress from '@/admin/components/common/UploadProgress.vue';
+import imageService from '@/services/image.service';
 
 const route = useRoute();
 const router = useRouter();
@@ -281,8 +319,14 @@ const form = reactive({
   lastName: '',
   phone: '',
   gender: '',
-  language: ''
+  language: '',
+  avatarUrl: null
 });
+
+// Avatar management
+const pendingUploads = ref([]);
+const pendingAvatarChange = ref(null);
+const originalForm = ref({});
 
 // Form errors
 const errors = reactive({
@@ -440,11 +484,25 @@ const saveUser = async () => {
     if (!userData.lastName) delete userData.lastName;
     if (!userData.phone) delete userData.phone;
 
+    // Remove avatarUrl from userData as it will be handled separately
+    delete userData.avatarUrl;
+
     let result;
     if (isEditMode.value) {
       result = await usersService.updateUser(userId.value, userData);
+      // Upload pending avatar if exists
+      if (pendingAvatarChange.value) {
+        await uploadPendingAvatar();
+      }
     } else {
       result = await usersService.createUser(userData);
+      // Set the new user ID and upload avatar if exists
+      if (result && result.id) {
+        form.id = result.id;
+        if (pendingAvatarChange.value) {
+          await uploadPendingAvatar();
+        }
+      }
     }
 
     // Redirect to user detail page if created, or back to list
@@ -480,6 +538,8 @@ const goBack = () => {
 
 const resetForm = () => {
   clearErrors();
+  pendingAvatarChange.value = null;
+  pendingUploads.value = [];
 
   if (isEditMode.value) {
     // Reload user data
@@ -492,6 +552,102 @@ const resetForm = () => {
     form.password = '';
     form.role = '';
     form.birthday = '';
+    form.firstName = '';
+    form.lastName = '';
+    form.phone = '';
+    form.gender = '';
+    form.language = '';
+    form.avatarUrl = null;
+  }
+};
+
+// Avatar methods
+const handleAvatarUploaded = (data) => {
+  form.avatarUrl = data.fileUrl;
+  pendingAvatarChange.value = null;
+  console.log('Avatar uploaded:', data);
+};
+
+const handleAvatarRemoved = async () => {
+  if (isEditMode.value && form.avatarUrl) {
+    // Remove avatar from server immediately in edit mode
+    try {
+      await imageService.deleteImage(form.id); // This might need adjustment based on your API
+      form.avatarUrl = null;
+      console.log('Avatar removed from server');
+    } catch (error) {
+      console.error('Error removing avatar:', error);
+    }
+  } else {
+    form.avatarUrl = null;
+    pendingAvatarChange.value = null;
+  }
+};
+
+const handleAvatarChanged = (change) => {
+  pendingAvatarChange.value = change;
+  console.log('Avatar changed (local):', change);
+};
+
+const uploadPendingAvatar = async () => {
+  if (!pendingAvatarChange.value || !form.id) return;
+
+  const uploadId = Date.now().toString();
+  const upload = {
+    id: uploadId,
+    filename: pendingAvatarChange.value.file.name,
+    size: pendingAvatarChange.value.file.size,
+    type: pendingAvatarChange.value.file.type,
+    status: 'uploading',
+    progress: 0,
+    retryable: true
+  };
+
+  pendingUploads.value.push(upload);
+
+  try {
+    const response = await imageService.uploadImage(
+      'user',
+      form.id,
+      pendingAvatarChange.value.file,
+      (progress) => {
+        upload.progress = progress;
+      }
+    );
+
+    upload.status = 'completed';
+    form.avatarUrl = response.data.fileUrl;
+    pendingAvatarChange.value = null;
+
+    console.log('Avatar uploaded successfully:', response.data);
+
+  } catch (error) {
+    upload.status = 'error';
+    upload.error = error.message;
+    console.error('Error uploading avatar:', error);
+    throw error;
+  }
+};
+
+const retryUpload = async (uploadId) => {
+  const upload = pendingUploads.value.find(u => u.id === uploadId);
+  if (upload && pendingAvatarChange.value) {
+    upload.status = 'uploading';
+    upload.progress = 0;
+    upload.error = null;
+
+    try {
+      await uploadPendingAvatar();
+    } catch (error) {
+      // Error already handled in uploadPendingAvatar
+    }
+  }
+};
+
+const cancelUpload = (uploadId) => {
+  const index = pendingUploads.value.findIndex(u => u.id === uploadId);
+  if (index !== -1) {
+    pendingUploads.value.splice(index, 1);
   }
 };
 
@@ -522,6 +678,8 @@ onMounted(() => {
 .admin-form-section-title {
   font-size: var(--admin-text-lg);
   font-weight: var(--admin-font-semibold);
+  display: flex;
+  align-items: center;
   color: var(--admin-gray-900);
   margin: 0;
 }
@@ -594,6 +752,10 @@ onMounted(() => {
   gap: var(--admin-space-md);
   padding-top: var(--admin-space-lg);
   border-top: 1px solid var(--admin-border-light);
+}
+
+.admin-form-group-full {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 768px) {

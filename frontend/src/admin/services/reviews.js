@@ -23,7 +23,11 @@ export const reviewsService = {
 
   async updateReview(id, data) {
     try {
-      const response = await api.put(`/api/admin/reviews/${id}`, data);
+      // Ensure the data structure matches ModeratorUpdateReviewCommand
+      const payload = {
+        comment: data.comment
+      };
+      const response = await api.put(`/api/admin/reviews/${id}`, payload);
       return response.data;
     } catch (error) {
       console.error('Error updating review:', error);
@@ -43,7 +47,11 @@ export const reviewsService = {
 
   async bulkDeleteReviews(ids) {
     try {
-      const response = await api.post('/api/admin/reviews/bulk-delete', { ids });
+      // Ensure the data structure matches ModeratorBulkDeleteReviewsCommand
+      const payload = {
+        reviewIds: ids
+      };
+      const response = await api.post('/api/admin/reviews/bulk-delete', payload);
       return response.data;
     } catch (error) {
       console.error('Error bulk deleting reviews:', error);

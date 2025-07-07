@@ -440,13 +440,13 @@ const populateForm = (data) => {
     addressStreet: data.addressStreet || '',
     addressPostalCode: data.addressPostalCode || '',
     imageUrl: data.imageUrl || '',
-    metaImageUrl: data.metaImageUrl || '',
+    metaImageUrl: data.metaImage || data.metaImageUrl || '',
     isFeatured: data.isFeatured || false
   });
 
   // Store original image URLs
   originalImageUrl.value = data.imageUrl || '';
-  originalMetaImageUrl.value = data.metaImageUrl || '';
+  originalMetaImageUrl.value = data.metaImage || data.metaImageUrl || '';
 
   // Finance data
   if (data.finance) {
@@ -479,8 +479,21 @@ const handleImageUploaded = (data) => {
   }
 };
 
-const handleImageRemoved = () => {
-  pendingImageFile.value = null;
+const handleImageRemoved = async (data) => {
+  try {
+    if (data && data.imageUrl && !data.imageUrl.startsWith('data:')) {
+      // Видаляємо зображення з сервера
+      await deleteCompanyImage(route.params.id, data.imageUrl);
+    }
+
+    // Очищуємо локальні дані
+    pendingImageFile.value = null;
+    form.company.imageUrl = '';
+    originalImageUrl.value = '';
+  } catch (err) {
+    console.error('Failed to remove image:', err);
+    error.value = 'Failed to remove image: ' + (err.message || 'Unknown error');
+  }
 };
 
 const handleMetaImageUploaded = (data) => {
@@ -489,8 +502,21 @@ const handleMetaImageUploaded = (data) => {
   }
 };
 
-const handleMetaImageRemoved = () => {
-  pendingMetaImageFile.value = null;
+const handleMetaImageRemoved = async (data) => {
+  try {
+    if (data && data.imageUrl && !data.imageUrl.startsWith('data:')) {
+      // Видаляємо мета-зображення з сервера
+      await deleteCompanyMetaImage(route.params.id);
+    }
+
+    // Очищуємо локальні дані
+    pendingMetaImageFile.value = null;
+    form.company.metaImageUrl = '';
+    originalMetaImageUrl.value = '';
+  } catch (err) {
+    console.error('Failed to remove meta image:', err);
+    error.value = 'Failed to remove meta image: ' + (err.message || 'Unknown error');
+  }
 };
 
 const uploadImage = async (companyId) => {
@@ -537,6 +563,18 @@ const uploadMetaImage = async (companyId) => {
   });
 };
 
+// Delete company image
+const deleteCompanyImage = async (companyId, imageUrl) => {
+  // Отримуємо ID зображення з URL або використовуємо API для видалення за URL
+  // Для простоти використаємо API, який видаляє зображення компанії
+  await api.delete(`/api/admin/companies/${companyId}/images/current`);
+};
+
+// Delete company meta image
+const deleteCompanyMetaImage = async (companyId) => {
+  await api.delete(`/api/admin/companies/${companyId}/meta-image`);
+};
+
 // Helper function to sanitize filenames (copied from ProductImageManager)
 const sanitizeFileName = (fileName) => {
   const sanitized = fileName
@@ -574,9 +612,21 @@ const saveCompany = async () => {
       companyData.metaImageUrl = originalMetaImageUrl.value;
     }
 
+    // Convert empty strings to null for proper validation
+    if (companyData.imageUrl === '') {
+      companyData.imageUrl = null;
+    }
+
+    if (companyData.metaImageUrl === '') {
+      companyData.metaImageUrl = null;
+    }
+
     // First update company data
     const updateData = {
-      company: companyData,
+      company: {
+        ...companyData,
+        metaImageUrl: companyData.metaImageUrl // Переконуємося, що поле передається
+      },
       finance: form.finance
     };
 

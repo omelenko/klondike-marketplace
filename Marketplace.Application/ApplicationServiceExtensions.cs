@@ -20,6 +20,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IUserRoleService, UserRoleService>();
         services.AddScoped<ICategoryHierarchyService, CategoryHierarchyService>();
+        services.AddScoped<ILoggingService, LoggingService>();
 
         // Reports services
         services.AddScoped<IReportService, ReportService>();

@@ -16,6 +16,7 @@ public class MarketplaceDbContext : DbContext
     public DbSet<CompanyUser> CompanyUsers { get; set; }
     public DbSet<Coupon> Coupons { get; set; }
     public DbSet<Favorite> Favorites { get; set; }
+    public DbSet<Log> Logs { get; set; }
     public DbSet<Message> Messages { get; set; }
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<Order> Orders { get; set; }
@@ -28,6 +29,7 @@ public class MarketplaceDbContext : DbContext
     public DbSet<Rating> Ratings { get; set; }
     public DbSet<Review> Reviews { get; set; }
     public DbSet<SellerRequest> SellerRequests { get; set; }
+    public DbSet<Setting> Settings { get; set; }
     public DbSet<ShippingMethod> ShippingMethods { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<Wishlist> Wishlists { get; set; }

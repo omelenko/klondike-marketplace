@@ -41,11 +41,14 @@ public class UpdateDetailedCompanyCommandHandler : IRequestHandler<UpdateDetaile
                 description: request.Company.Description,
                 contactEmail: new Email(request.Company.ContactEmail),
                 contactPhone: new Phone(request.Company.ContactPhone),
-                image: new Url(request.Company.ImageUrl),
+                image: !string.IsNullOrEmpty(request.Company.ImageUrl) ? new Url(request.Company.ImageUrl) : null,
                 addressRegion: request.Company.AddressRegion,
                 addressCity: request.Company.AddressCity,
                 addressStreet: request.Company.AddressStreet,
-                addressPostalCode: request.Company.AddressPostalCode
+                addressPostalCode: request.Company.AddressPostalCode,
+                metaTitle: request.Company.MetaTitle,
+                metaDescription: request.Company.MetaDescription,
+                metaImage: !string.IsNullOrEmpty(request.Company.MetaImageUrl) ? new Url(request.Company.MetaImageUrl) : null
             );
 
             company.IsFeatured = request.Company.IsFeatured;

@@ -149,9 +149,17 @@
             </div>
             <div class="card-content">
               <div class="buttons is-fullwidth">
-                <button 
+                <button
+                  class="button is-primary is-fullwidth"
+                  @click="showEditModal = true"
+                  :disabled="actionLoading">
+                  <span class="icon"><i class="fas fa-edit"></i></span>
+                  <span>Edit Comment</span>
+                </button>
+                <button
                   class="button is-danger is-fullwidth"
-                  @click="showDeleteModal = true">
+                  @click="showDeleteModal = true"
+                  :disabled="actionLoading">
                   <span class="icon"><i class="fas fa-trash"></i></span>
                   <span>Delete Review</span>
                 </button>
@@ -179,6 +187,42 @@
       </div>
     </div>
 
+    <!-- Edit Comment Modal -->
+    <div class="modal" :class="{ 'is-active': showEditModal }">
+      <div class="modal-background" @click="closeEditModal"></div>
+      <div class="modal-card">
+        <header class="modal-card-head">
+          <p class="modal-card-title">Edit Review Comment</p>
+          <button class="delete" @click="closeEditModal"></button>
+        </header>
+        <section class="modal-card-body">
+          <div class="field">
+            <label class="label">Comment</label>
+            <div class="control">
+              <textarea
+                class="textarea"
+                v-model="editedComment"
+                placeholder="Enter review comment..."
+                rows="4"
+                maxlength="1000">
+              </textarea>
+            </div>
+            <p class="help">{{ editedComment.length }}/1000 characters</p>
+          </div>
+        </section>
+        <footer class="modal-card-foot">
+          <button
+            class="button is-primary"
+            @click="updateReview"
+            :class="{ 'is-loading': actionLoading }"
+            :disabled="!editedComment.trim() || editedComment.length > 1000">
+            Save Changes
+          </button>
+          <button class="button" @click="closeEditModal">Cancel</button>
+        </footer>
+      </div>
+    </div>
+
     <!-- Delete Modal -->
     <div class="modal" :class="{ 'is-active': showDeleteModal }">
       <div class="modal-background" @click="showDeleteModal = false"></div>
@@ -191,8 +235,8 @@
           <p>Are you sure you want to delete this review? This action cannot be undone.</p>
         </section>
         <footer class="modal-card-foot">
-          <button 
-            class="button is-danger" 
+          <button
+            class="button is-danger"
             @click="deleteReview"
             :class="{ 'is-loading': actionLoading }">
             Delete Review
@@ -205,7 +249,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { reviewsService } from '@/admin/services/reviews';
 
@@ -218,6 +262,8 @@ const loading = ref(false);
 const error = ref(null);
 const actionLoading = ref(false);
 const showDeleteModal = ref(false);
+const showEditModal = ref(false);
+const editedComment = ref('');
 
 // Methods
 const fetchReview = async () => {
@@ -234,6 +280,20 @@ const fetchReview = async () => {
   }
 };
 
+const updateReview = async () => {
+  actionLoading.value = true;
+  try {
+    await reviewsService.updateReview(review.value.id, { comment: editedComment.value });
+    // Refresh review data
+    await fetchReview();
+    closeEditModal();
+  } catch (err) {
+    error.value = err.message || 'Failed to update review';
+  } finally {
+    actionLoading.value = false;
+  }
+};
+
 const deleteReview = async () => {
   actionLoading.value = true;
   try {
@@ -247,6 +307,11 @@ const deleteReview = async () => {
   }
 };
 
+const closeEditModal = () => {
+  showEditModal.value = false;
+  editedComment.value = review.value.comment || '';
+};
+
 // Utility methods
 const formatDateTime = (dateString) => {
   return new Date(dateString).toLocaleString();
@@ -256,6 +321,13 @@ const formatDateTime = (dateString) => {
 onMounted(() => {
   fetchReview();
 });
+
+// Watch for review changes to update editedComment
+watch(() => review.value.comment, (newComment) => {
+  if (newComment && !showEditModal.value) {
+    editedComment.value = newComment;
+  }
+}, { immediate: true });
 </script>
 
 <style scoped>
