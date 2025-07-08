@@ -210,6 +210,7 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue';
 import api from '@/services/api';
+import imageService from '@/services/image.service';
 
 // Props
 const props = defineProps({
@@ -339,9 +340,10 @@ const setAsMain = async (imageId) => {
   if (!props.productId) return;
 
   try {
-    const response = await api.patch(`/api/admin/products/${props.productId}/images/${imageId}/main`);
+    // Use the new universal image service
+    const response = await imageService.setMainImage('product', props.productId, imageId);
 
-    if (response.data && response.data.success) {
+    if (response && response.success) {
       emit('main-image-changed', imageId);
       emit('images-updated');
     }
@@ -374,9 +376,10 @@ const deleteImage = async () => {
   isDeleting.value = true;
 
   try {
-    const response = await api.delete(`/api/admin/products/${props.productId}/images/${imageToDelete.value.id}`);
-    
-    if (response.status === 204 || (response.data && response.data.success)) {
+    // Use the new universal image service
+    const response = await imageService.deleteImage(imageToDelete.value.id);
+
+    if (response && response.success) {
       emit('image-deleted', imageToDelete.value.id);
       emit('images-updated');
       showDeleteModal.value = false;
@@ -433,29 +436,20 @@ const uploadPendingImages = async (productId) => {
     for (const pendingImage of pendingImages.value) {
       if (!pendingImage.file) continue;
 
-      const formData = new FormData();
+      // Use the new universal image service
+      const response = await imageService.uploadImage(
+        'product',
+        productId,
+        pendingImage.file,
+        (progress) => {
+          // Update individual image progress if needed
+          console.log(`Upload progress for ${pendingImage.file.name}: ${progress}%`);
+        }
+      );
 
-      // Sanitize filename
-      const sanitizedFileName = pendingImage.file.name
-        .replace(/[^a-zA-Z0-9.-]/g, '_')
-        .replace(/_{2,}/g, '_');
-
-      const fileWithSanitizedName = new File([pendingImage.file], sanitizedFileName, {
-        type: pendingImage.file.type
-      });
-
-      formData.append('file', fileWithSanitizedName);
-
-      const response = await api.post(`/api/admin/products/${productId}/images/single`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-        timeout: 30000
-      });
-
-      if (pendingImage.isMain && response.data && response.data.success && response.data.data) {
-        const uploadedImageId = response.data.data;
-        await setAsMain(uploadedImageId);
+      // If this should be the main image, set it as main
+      if (pendingImage.isMain && response.data && response.data.id) {
+        await setAsMain(response.data.id);
       }
 
       uploadProgress.value.current++;

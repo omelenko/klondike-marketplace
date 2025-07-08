@@ -169,31 +169,37 @@
             <!-- Category Image -->
             <div class="form-field">
               <label class="form-label">Category Image</label>
-              <CategoryImageManager
+              <EntityImageManager
                 ref="categoryImageManager"
-                :category-id="category.id"
+                entity-type="category"
+                :entity-id="category.id"
                 :current-image="form.image"
-                :is-create="false"
-                @image-updated="handleImageUpdated"
+                image-alt="Category Image"
+                :local-mode="false"
                 @image-uploaded="handleImageUploaded"
-                @image-deleted="handleImageDeleted"
-                @pending-image-changed="handlePendingImageChanged"
+                @image-removed="handleImageDeleted"
+                @image-changed="handlePendingImageChanged"
               />
+              <p class="form-help">Upload an image to represent this category. Recommended size: 300x300 pixels.</p>
             </div>
 
             <!-- Meta Image -->
             <div class="form-field">
               <label class="form-label">Meta Image (SEO)</label>
-              <MetaImageManager
+              <EntityMetaImageManager
                 ref="metaImageManager"
-                :category-id="category.id"
-                :meta-image="form.metaImage"
-                :is-create="false"
-                @meta-image-updated="handleMetaImageUpdated"
+                entity-type="category"
+                :entity-id="category.id"
+                :current-image="form.metaImage"
+                :social-preview-title="form.name || 'Category Name'"
+                :social-preview-description="form.description || 'Category Description'"
+                :social-preview-url="`https://marketplace.com/categories/${form.slug || category.id}`"
+                :local-mode="false"
                 @meta-image-uploaded="handleMetaImageUploaded"
-                @meta-image-deleted="handleMetaImageDeleted"
-                @pending-meta-image-changed="handlePendingMetaImageChanged"
+                @meta-image-removed="handleMetaImageDeleted"
+                @meta-image-changed="handlePendingMetaImageChanged"
               />
+              <p class="form-help">Upload a meta image for SEO and social media sharing.</p>
             </div>
           </div>
         </div>
@@ -270,6 +276,15 @@
             Cancel
           </router-link>
         </div>
+
+        <!-- Upload Progress -->
+        <div v-if="pendingUploads.length > 0" class="mt-3">
+          <UploadProgress
+            :uploads="pendingUploads"
+            @retry-upload="retryUpload"
+            @cancel-upload="cancelUpload"
+          />
+        </div>
       </form>
     </div>
   </div>
@@ -280,8 +295,10 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { categoriesService } from '@/admin/services/categories';
 import EnhancedCategorySelector from '@/admin/components/products/EnhancedCategorySelector.vue';
-import CategoryImageManager from '@/admin/components/categories/CategoryImageManager.vue';
-import MetaImageManager from '@/admin/components/categories/MetaImageManager.vue';
+import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
+import EntityMetaImageManager from '@/admin/components/common/EntityMetaImageManager.vue';
+import UploadProgress from '@/admin/components/common/UploadProgress.vue';
+import imageService from '@/services/image.service';
 
 // Router
 const route = useRoute();
@@ -297,6 +314,11 @@ const category = ref(null);
 // Component refs
 const categoryImageManager = ref(null);
 const metaImageManager = ref(null);
+
+// Upload management
+const pendingUploads = ref([]);
+const pendingImageChange = ref(null);
+const pendingMetaImageChange = ref(null);
 
 // Form data
 const form = reactive({
@@ -360,36 +382,63 @@ const handleParentCategoryChange = (parentId) => {
 };
 
 // Image handlers
-const handleImageUpdated = () => {
-  // Image updated successfully
-};
-
-const handleImageUploaded = (imageData) => {
-  form.image = imageData.url || imageData.imageUrl;
+const handleImageUploaded = (data) => {
+  form.image = data.fileUrl;
+  pendingImageChange.value = null;
+  console.log('Category image uploaded:', data);
 };
 
 const handleImageDeleted = () => {
   form.image = '';
+  pendingImageChange.value = null;
+  console.log('Category image deleted');
 };
 
-const handlePendingImageChanged = (pendingImage) => {
-  // Handle pending image change
+const handlePendingImageChanged = (change) => {
+  pendingImageChange.value = change;
+  console.log('Category image changed (local):', change);
 };
 
-const handleMetaImageUpdated = () => {
-  // Meta image updated successfully
-};
-
-const handleMetaImageUploaded = (imageData) => {
-  form.metaImage = imageData.url || imageData.imageUrl;
+const handleMetaImageUploaded = (data) => {
+  form.metaImage = data.fileUrl;
+  pendingMetaImageChange.value = null;
+  console.log('Category meta image uploaded:', data);
 };
 
 const handleMetaImageDeleted = () => {
   form.metaImage = '';
+  pendingMetaImageChange.value = null;
+  console.log('Category meta image deleted');
 };
 
-const handlePendingMetaImageChanged = (pendingImage) => {
-  // Handle pending meta image change
+const handlePendingMetaImageChanged = (change) => {
+  pendingMetaImageChange.value = change;
+  console.log('Category meta image changed (local):', change);
+};
+
+// Upload progress methods
+const retryUpload = async (uploadId) => {
+  const upload = pendingUploads.value.find(u => u.id === uploadId);
+  if (upload) {
+    upload.status = 'uploading';
+    upload.progress = 0;
+    upload.error = null;
+
+    try {
+      // Retry logic would go here
+      console.log('Retrying upload:', uploadId);
+    } catch (error) {
+      upload.status = 'error';
+      upload.error = error.message;
+    }
+  }
+};
+
+const cancelUpload = (uploadId) => {
+  const index = pendingUploads.value.findIndex(u => u.id === uploadId);
+  if (index !== -1) {
+    pendingUploads.value.splice(index, 1);
+  }
 };
 
 const submitForm = async () => {

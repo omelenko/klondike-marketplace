@@ -11,7 +11,7 @@
           <div class="buttons">
             <button
               class="button is-primary"
-              @click="showCreateModal = true"
+              @click="createAddress"
             >
               <span class="icon">
                 <i class="fas fa-plus"></i>
@@ -122,8 +122,17 @@
                 <td>
                   <div class="buttons">
                     <button
+                      class="button is-small is-primary"
+                      @click="viewAddress(address.id)"
+                      :disabled="actionLoading">
+                      <span class="icon">
+                        <i class="fas fa-eye"></i>
+                      </span>
+                      <span>View</span>
+                    </button>
+                    <button
                       class="button is-small is-info"
-                      @click="editAddress(address)"
+                      @click="editAddress(address.id)"
                       :disabled="actionLoading">
                       <span class="icon">
                         <i class="fas fa-edit"></i>
@@ -181,10 +190,13 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue';
+import { useRouter } from 'vue-router';
 import { addressesService } from '@/admin/services/addresses';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import AddressForm from '@/admin/components/common/AddressForm.vue';
+
+const router = useRouter();
 
 // Utility function for debouncing
 const debounce = (func, wait) => {
@@ -321,9 +333,16 @@ const toggleSelectAll = () => {
   }
 };
 
-const editAddress = (address) => {
-  editingAddress.value = address;
-  showEditModal.value = true;
+const createAddress = () => {
+  router.push({ name: 'AdminAddressCreate' });
+};
+
+const viewAddress = (id) => {
+  router.push({ name: 'AdminAddressDetail', params: { id } });
+};
+
+const editAddress = (id) => {
+  router.push({ name: 'AdminAddressEdit', params: { id } });
 };
 
 const closeModal = () => {

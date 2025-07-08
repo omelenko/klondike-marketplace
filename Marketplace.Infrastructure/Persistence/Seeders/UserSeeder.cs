@@ -52,13 +52,27 @@ public class UserSeeder
                 var username = faker.Internet.UserName(firstName, lastName);
                 var email = faker.Internet.Email(firstName, lastName);
 
-                var user = new User
+                // Генеруємо випадковий телефон у форматі +380XXXXXXXXX
+                var phoneNumber = "+380" + faker.Random.Number(100000000, 999999999).ToString();
+                var phone = new Phone(phoneNumber);
+
+                // Випадково вибираємо Gender та Language
+                var gender = faker.PickRandom<Gender>();
+                var language = faker.PickRandom<Language>();
+
+                var user = new User(
+                    username,
+                    new Email(email),
+                    new Password("Password123!"),
+                    Role.Buyer,
+                    phone,
+                    gender,
+                    language,
+                    firstName,
+                    lastName
+                )
                 {
                     Id = Guid.NewGuid(),
-                    Username = username,
-                    Email = new Email(email),
-                    Password = new Password("Password123!"),
-                    Role = Role.Buyer,
                     EmailConfirmedAt = DateTime.UtcNow,
                     IsApproved = true,
                     ApprovedAt = DateTime.UtcNow,
@@ -101,13 +115,19 @@ public class UserSeeder
             }
 
             // Create default admin user
-            adminUser = new User
+            adminUser = new User(
+                "admin",
+                new Email("admin@marketplace.com"),
+                new Password("Admin123!"),
+                Role.Admin,
+                new Phone("+380501234567"), // Статичний телефон для адміна
+                Gender.Male, // Статичний gender для адміна
+                Language.Ukrainian, // Статична мова для адміна
+                "Admin", // FirstName
+                "User" // LastName
+            )
             {
                 Id = Guid.NewGuid(),
-                Username = "admin",
-                Email = new Email("admin@marketplace.com"),
-                Password = new Password("Admin123!"),
-                Role = Role.Admin,
                 EmailConfirmedAt = DateTime.UtcNow,
                 IsApproved = true,
                 ApprovedAt = DateTime.UtcNow,

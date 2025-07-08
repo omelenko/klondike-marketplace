@@ -275,5 +275,39 @@ export const settingsService = {
         ]
       };
     }
+  },
+
+  async testEmailSettings(settings) {
+    try {
+      const response = await api.post('/api/admin/settings/email/test', settings);
+      return response.data;
+    } catch (error) {
+      console.error('Error testing email settings:', error);
+      throw new Error(error.response?.data?.message || 'Failed to test email settings');
+    }
+  },
+
+  async getApiSettings() {
+    try {
+      const response = await api.get('/api/admin/settings/api');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching API settings:', error);
+      // Return mock data if API fails
+      return {
+        api_rate_limit: '60',
+        webhooks_enabled: 'false'
+      };
+    }
+  },
+
+  async updateApiSettings(settings) {
+    try {
+      const response = await api.put('/api/admin/settings/api', settings);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating API settings:', error);
+      throw new Error(error.response?.data?.message || 'Failed to update API settings');
+    }
   }
 };

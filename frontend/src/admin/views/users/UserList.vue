@@ -101,6 +101,7 @@
           <table class="admin-table">
             <thead class="admin-table-header">
               <tr>
+                <th class="admin-table-th">Avatar</th>
                 <th class="admin-table-th">Username</th>
                 <th class="admin-table-th">Email</th>
                 <th class="admin-table-th">Role</th>
@@ -112,10 +113,25 @@
             <tbody class="admin-table-body">
               <tr v-for="user in users" :key="user.id" class="admin-table-row">
                 <td class="admin-table-td">
-                  <div class="admin-user-info">
-                    <div class="admin-user-avatar">
-                      <i class="fas fa-user"></i>
+                  <div class="admin-user-avatar-cell">
+                    <div
+                      class="admin-user-avatar"
+                      :class="{ 'has-image': user.avatarUrl }"
+                      @click="openAvatarViewer(user)"
+                    >
+                      <img
+                        v-if="user.avatarUrl"
+                        :src="user.avatarUrl"
+                        :alt="`${user.username} avatar`"
+                        class="avatar-image"
+                        @error="handleAvatarError"
+                      />
+                      <i v-else class="fas fa-user avatar-placeholder"></i>
                     </div>
+                  </div>
+                </td>
+                <td class="admin-table-td">
+                  <div class="admin-user-info">
                     <div class="admin-user-details">
                       <div class="admin-user-name">{{ user.username }}</div>
                       <div class="admin-user-id">ID: {{ user.id.substring(0, 8) }}...</div>
@@ -182,6 +198,48 @@
     </div>
 
 
+    <!-- Avatar Viewer Modal -->
+    <div
+      v-if="showAvatarModal"
+      class="modal fade show d-block"
+      @click="closeAvatarViewer"
+    >
+      <div class="modal-dialog modal-lg" @click.stop>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-user me-2"></i>
+              {{ selectedUser?.username }} - Avatar
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              @click="closeAvatarViewer"
+            ></button>
+          </div>
+          <div class="modal-body text-center">
+            <div v-if="selectedUser?.avatarUrl" class="avatar-viewer">
+              <img
+                :src="selectedUser.avatarUrl"
+                :alt="`${selectedUser.username} avatar`"
+                class="img-fluid rounded"
+                style="max-height: 400px;"
+              />
+              <div class="mt-3">
+                <small class="text-muted">
+                  User: {{ selectedUser.username }} ({{ selectedUser.email }})
+                </small>
+              </div>
+            </div>
+            <div v-else class="no-avatar-message">
+              <i class="fas fa-user-circle fa-5x text-muted mb-3"></i>
+              <p class="text-muted">This user doesn't have an avatar</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Delete Confirmation Modal -->
     <confirm-dialog
       :is-open="showDeleteModal"
@@ -241,6 +299,10 @@ const {
 // Delete state
 const showDeleteModal = ref(false);
 const userToDelete = ref(null);
+
+// Avatar viewer state
+const showAvatarModal = ref(false);
+const selectedUser = ref(null);
 
 // Filter options for SearchAndFilters component
 const filterOptions = computed(() => [
@@ -339,6 +401,26 @@ const formatDate = (dateString) => {
   }).format(new Date(dateString));
 };
 
+// Avatar methods
+const openAvatarViewer = (user) => {
+  selectedUser.value = user;
+  showAvatarModal.value = true;
+};
+
+const closeAvatarViewer = () => {
+  showAvatarModal.value = false;
+  selectedUser.value = null;
+};
+
+const handleAvatarError = (event) => {
+  // Hide broken image and show placeholder
+  event.target.style.display = 'none';
+  const placeholder = event.target.nextElementSibling;
+  if (placeholder) {
+    placeholder.style.display = 'block';
+  }
+};
+
 // Сортування користувачів за роллю виконується в usersService
 
 
@@ -390,5 +472,74 @@ const deleteUser = async () => {
   font-size: 10px;
   padding: 2px 6px;
   line-height: 1.2;
+}
+
+/* Avatar styles */
+.admin-user-avatar-cell {
+  padding: 8px;
+}
+
+.admin-user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  border: 2px solid #dee2e6;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.admin-user-avatar:hover {
+  border-color: #007bff;
+  transform: scale(1.05);
+}
+
+.admin-user-avatar.has-image {
+  border-color: #28a745;
+}
+
+.avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.avatar-placeholder {
+  color: #6c757d;
+  font-size: 18px;
+}
+
+.admin-user-avatar.has-image .avatar-placeholder {
+  display: none;
+}
+
+/* Modal styles */
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.avatar-viewer {
+  padding: 1rem;
+}
+
+.no-avatar-message {
+  padding: 2rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .admin-user-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .avatar-placeholder {
+    font-size: 14px;
+  }
 }
 </style>

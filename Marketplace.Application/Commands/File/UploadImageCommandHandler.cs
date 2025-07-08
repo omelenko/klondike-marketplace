@@ -1,6 +1,5 @@
-﻿using Marketplace.Application.Responses;
+﻿using Marketplace.Domain.Services;
 using Marketplace.Domain.Repositories;
-using Marketplace.Domain.Services;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;

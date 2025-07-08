@@ -154,7 +154,7 @@ public class AdminCompanyController : BasicApiController
     }
 
     [HttpPost("{id}/images")]
-    public async Task<IActionResult> UploadImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
+    public async Task<IActionResult> UploadImage([FromRoute] Guid id, IFormFile file, CancellationToken cancellationToken)
     {
         // Перевіряємо, чи продукт існує
         var companyQuery = new GetCompanyQuery(id);
@@ -166,7 +166,7 @@ public class AdminCompanyController : BasicApiController
         }
 
         // Створюємо команду для завантаження зображення
-        var command = new UploadImageCommand("company", id, image);
+        var command = new UploadImageCommand("company", id, file);
         var result = await _mediator.Send(command, cancellationToken);
 
         return result != null
@@ -193,8 +193,27 @@ public class AdminCompanyController : BasicApiController
         return result ? NoContent() : NotFound(ApiResponse.Failure("Зображення не знайдено."));
     }
 
+    [HttpDelete("{companyId}/images/current")]
+    public async Task<IActionResult> DeleteCurrentImage([FromRoute] Guid companyId, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи компанія існує
+        var companyQuery = new GetCompanyQuery(companyId);
+        var company = await _mediator.Send(companyQuery, cancellationToken);
+
+        if (company == null)
+        {
+            return NotFound(ApiResponse.Failure("Компанію не знайдено."));
+        }
+
+        // Видаляємо поточне зображення компанії (очищуємо поле Image)
+        var command = new DeleteCompanyImageCommand(companyId);
+        var result = await _mediator.Send(command, cancellationToken);
+
+        return result ? NoContent() : BadRequest(ApiResponse.Failure("Не вдалося видалити зображення."));
+    }
+
     [HttpPost("{id}/meta-image")]
-    public async Task<IActionResult> UploadMetaImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
+    public async Task<IActionResult> UploadMetaImage([FromRoute] Guid id, IFormFile file, CancellationToken cancellationToken)
     {
         // Перевіряємо, чи команія існує
         var companyQuery = new GetCompanyQuery(id);
@@ -207,11 +226,11 @@ public class AdminCompanyController : BasicApiController
 
         // Зчитуємо файл у масив байтів
         using var memoryStream = new MemoryStream();
-        await image.CopyToAsync(memoryStream, cancellationToken);
+        await file.CopyToAsync(memoryStream, cancellationToken);
         var imageBytes = memoryStream.ToArray();
 
         // Створюємо команду для завантаження зображення
-        var command = new UploadMetaImageCommand("company", id, image);
+        var command = new UploadMetaImageCommand("company", id, file);
         //var command = new UploadCompanyMetaImageCommand(id, imageBytes, image.FileName, image.ContentType);
         var result = await _mediator.Send(command, cancellationToken);
 

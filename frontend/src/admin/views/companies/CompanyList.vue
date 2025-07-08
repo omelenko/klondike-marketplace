@@ -57,6 +57,7 @@
         <table class="admin-table">
           <thead class="admin-table-header">
             <tr>
+              <th class="admin-table-th">Logo</th>
               <th class="admin-table-th">Name</th>
               <th class="admin-table-th">Contact</th>
               <th class="admin-table-th">Location</th>
@@ -66,13 +67,23 @@
           </thead>
           <tbody class="admin-table-body">
             <tr v-for="company in items" :key="company.id" class="admin-table-row">
-              <td class="admin-table-td">
-                <div class="admin-company-info">
+              <td class="admin-table-td admin-logo-cell">
+                <div class="admin-company-logo-wrapper">
                   <img
                     v-if="company.imageUrl"
                     :src="company.imageUrl"
-                    :alt="company.name"
-                    class="admin-company-logo">
+                    :alt="company.name + ' logo'"
+                    class="admin-company-logo clickable"
+                    @click="openImageViewer(company)"
+                    @error="handleImageError"
+                    title="Click to view full size">
+                  <div v-else class="admin-logo-placeholder">
+                    <i class="fas fa-building"></i>
+                  </div>
+                </div>
+              </td>
+              <td class="admin-table-td">
+                <div class="admin-company-info">
                   <div class="admin-company-details">
                     <h4 class="admin-company-name">{{ company.name }}</h4>
                     <p class="admin-company-slug">{{ company.slug }}</p>
@@ -139,6 +150,47 @@
         />
       </div>
     </div>
+
+    <!-- Logo Viewer Modal -->
+    <div
+      v-if="showImageModal"
+      class="modal fade show d-block"
+      @click="closeImageViewer"
+    >
+      <div class="modal-dialog modal-lg" @click.stop>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-building me-2"></i>
+              {{ selectedCompany?.name }} - Company Logo
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              @click="closeImageViewer"
+            ></button>
+          </div>
+          <div class="modal-body text-center">
+            <div v-if="selectedCompany?.imageUrl" class="company-logo-viewer">
+              <img
+                :src="selectedCompany.imageUrl"
+                :alt="`${selectedCompany.name} logo`"
+                class="img-fluid rounded"
+                style="max-height: 500px;"
+              />
+              <div class="mt-3">
+                <h6>{{ selectedCompany.name }}</h6>
+                <small class="text-muted">{{ selectedCompany.contactEmail || 'No email' }}</small>
+              </div>
+            </div>
+            <div v-else class="no-logo-message">
+              <i class="fas fa-building fa-3x text-muted mb-3"></i>
+              <p>No logo available for this company</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 </template>
 
 <script setup>
@@ -150,6 +202,10 @@ import Pagination from '@/admin/components/common/Pagination.vue';
 
 // Action loading state
 const actionLoading = ref(false);
+
+// Image viewer state
+const showImageModal = ref(false);
+const selectedCompany = ref(null);
 
 // Filter configuration
 const filterFields = [
@@ -254,6 +310,26 @@ const deleteCompany = async (id) => {
 };
 
 // Utility methods (removed unused methods)
+
+// Image viewer methods
+const openImageViewer = (company) => {
+  selectedCompany.value = company;
+  showImageModal.value = true;
+};
+
+const closeImageViewer = () => {
+  showImageModal.value = false;
+  selectedCompany.value = null;
+};
+
+const handleImageError = (event) => {
+  // Hide broken image and show placeholder
+  event.target.style.display = 'none';
+  const placeholder = event.target.nextElementSibling;
+  if (placeholder) {
+    placeholder.style.display = 'block';
+  }
+};
 
 // Lifecycle
 onMounted(() => {
@@ -388,5 +464,75 @@ onMounted(() => {
 
 .button.is-primary:hover {
   background-color: #e66a00;
+}
+
+/* Logo styles */
+.admin-logo-cell {
+  padding: 8px;
+  width: 80px;
+}
+
+.admin-company-logo-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--admin-border-light);
+  background: #f8f9fa;
+}
+
+.admin-company-logo.clickable {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.admin-company-logo.clickable:hover {
+  transform: scale(1.05);
+  opacity: 0.9;
+}
+
+.admin-logo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #6c757d;
+  font-size: 24px;
+}
+
+/* Modal styles */
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.company-logo-viewer {
+  padding: 1rem;
+}
+
+.no-logo-message {
+  padding: 2rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .admin-logo-cell {
+    width: 60px;
+  }
+
+  .admin-company-logo-wrapper {
+    width: 40px;
+    height: 40px;
+  }
+
+  .admin-logo-placeholder {
+    font-size: 16px;
+  }
 }
 </style>

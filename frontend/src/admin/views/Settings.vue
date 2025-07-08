@@ -39,17 +39,31 @@
         <div class="field">
           <label class="label">Site Name</label>
           <div class="control">
-            <input class="input" type="text" v-model="settings.general.siteName">
+            <input class="input" type="text" v-model="settings.general.site_name">
           </div>
         </div>
-        
+
         <div class="field">
           <label class="label">Site Description</label>
           <div class="control">
-            <textarea class="textarea" v-model="settings.general.siteDescription"></textarea>
+            <textarea class="textarea" v-model="settings.general.site_description"></textarea>
           </div>
         </div>
-        
+
+        <div class="field">
+          <label class="label">Site Email</label>
+          <div class="control">
+            <input class="input" type="email" v-model="settings.general.site_email">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">Site Phone</label>
+          <div class="control">
+            <input class="input" type="text" v-model="settings.general.site_phone">
+          </div>
+        </div>
+
         <div class="field">
           <label class="label">Currency</label>
           <div class="control">
@@ -59,31 +73,39 @@
                 <option value="EUR">Euro (EUR)</option>
                 <option value="GBP">British Pound (GBP)</option>
                 <option value="JPY">Japanese Yen (JPY)</option>
+                <option value="UAH">Ukrainian Hryvnia (UAH)</option>
                 <option value="CAD">Canadian Dollar (CAD)</option>
               </select>
             </div>
           </div>
         </div>
-        
+
         <div class="field">
-          <label class="label">Default Language</label>
+          <label class="label">Currency Symbol</label>
+          <div class="control">
+            <input class="input" type="text" v-model="settings.general.currency_symbol">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">Timezone</label>
           <div class="control">
             <div class="select is-fullwidth">
-              <select v-model="settings.general.language">
-                <option value="en">English</option>
-                <option value="es">Spanish</option>
-                <option value="fr">French</option>
-                <option value="de">German</option>
-                <option value="ja">Japanese</option>
+              <select v-model="settings.general.timezone">
+                <option value="Europe/Kiev">Europe/Kiev</option>
+                <option value="Europe/London">Europe/London</option>
+                <option value="America/New_York">America/New_York</option>
+                <option value="America/Los_Angeles">America/Los_Angeles</option>
+                <option value="Asia/Tokyo">Asia/Tokyo</option>
               </select>
             </div>
           </div>
         </div>
-        
+
         <div class="field">
           <div class="control">
             <label class="checkbox">
-              <input type="checkbox" v-model="settings.general.maintenanceMode">
+              <input type="checkbox" v-model="maintenanceMode">
               Enable Maintenance Mode
             </label>
           </div>
@@ -97,45 +119,27 @@
         <h2 class="subtitle">Payment Settings</h2>
         
         <div class="field">
-          <label class="label">Payment Methods</label>
           <div class="control">
             <label class="checkbox">
-              <input type="checkbox" v-model="settings.payment.methods.creditCard">
-              Credit Card
-            </label>
-          </div>
-          <div class="control">
-            <label class="checkbox">
-              <input type="checkbox" v-model="settings.payment.methods.paypal">
-              PayPal
-            </label>
-          </div>
-          <div class="control">
-            <label class="checkbox">
-              <input type="checkbox" v-model="settings.payment.methods.bankTransfer">
-              Bank Transfer
+              <input type="checkbox" v-model="stripeEnabled">
+              Enable Stripe
             </label>
           </div>
         </div>
-        
+
         <div class="field">
-          <label class="label">Stripe API Key</label>
           <div class="control">
-            <input class="input" type="text" v-model="settings.payment.stripeApiKey">
+            <label class="checkbox">
+              <input type="checkbox" v-model="paypalEnabled">
+              Enable PayPal
+            </label>
           </div>
         </div>
-        
-        <div class="field">
-          <label class="label">PayPal Client ID</label>
-          <div class="control">
-            <input class="input" type="text" v-model="settings.payment.paypalClientId">
-          </div>
-        </div>
-        
+
         <div class="field">
           <label class="label">Commission Rate (%)</label>
           <div class="control">
-            <input class="input" type="number" v-model="settings.payment.commissionRate">
+            <input class="input" type="number" v-model="settings.payment.commission_rate" step="0.01">
           </div>
         </div>
       </div>
@@ -147,45 +151,23 @@
         <h2 class="subtitle">Shipping Settings</h2>
         
         <div class="field">
-          <label class="label">Shipping Methods</label>
-          <div class="control">
-            <label class="checkbox">
-              <input type="checkbox" v-model="settings.shipping.methods.standard">
-              Standard Shipping
-            </label>
-          </div>
-          <div class="control">
-            <label class="checkbox">
-              <input type="checkbox" v-model="settings.shipping.methods.express">
-              Express Shipping
-            </label>
-          </div>
-          <div class="control">
-            <label class="checkbox">
-              <input type="checkbox" v-model="settings.shipping.methods.freeShipping">
-              Free Shipping
-            </label>
-          </div>
-        </div>
-        
-        <div class="field">
           <label class="label">Free Shipping Minimum Order Amount</label>
           <div class="control">
-            <input class="input" type="number" v-model="settings.shipping.freeShippingMinimum">
+            <input class="input" type="number" v-model="settings.shipping.free_shipping_minimum" step="0.01">
           </div>
         </div>
-        
+
         <div class="field">
           <label class="label">Standard Shipping Rate</label>
           <div class="control">
-            <input class="input" type="number" v-model="settings.shipping.standardRate">
+            <input class="input" type="number" v-model="settings.shipping.standard_shipping_rate" step="0.01">
           </div>
         </div>
-        
+
         <div class="field">
           <label class="label">Express Shipping Rate</label>
           <div class="control">
-            <input class="input" type="number" v-model="settings.shipping.expressRate">
+            <input class="input" type="number" v-model="settings.shipping.express_shipping_rate" step="0.01">
           </div>
         </div>
       </div>
@@ -197,44 +179,37 @@
         <h2 class="subtitle">Email Settings</h2>
         
         <div class="field">
-          <label class="label">SMTP Server</label>
+          <label class="label">SMTP Host</label>
           <div class="control">
-            <input class="input" type="text" v-model="settings.email.smtpServer">
+            <input class="input" type="text" v-model="settings.email.smtp_host">
           </div>
         </div>
-        
+
         <div class="field">
           <label class="label">SMTP Port</label>
           <div class="control">
-            <input class="input" type="number" v-model="settings.email.smtpPort">
+            <input class="input" type="number" v-model="settings.email.smtp_port">
           </div>
         </div>
-        
+
         <div class="field">
           <label class="label">SMTP Username</label>
           <div class="control">
-            <input class="input" type="text" v-model="settings.email.smtpUsername">
+            <input class="input" type="text" v-model="settings.email.smtp_username">
           </div>
         </div>
-        
-        <div class="field">
-          <label class="label">SMTP Password</label>
-          <div class="control">
-            <input class="input" type="password" v-model="settings.email.smtpPassword">
-          </div>
-        </div>
-        
+
         <div class="field">
           <label class="label">From Email</label>
           <div class="control">
-            <input class="input" type="email" v-model="settings.email.fromEmail">
+            <input class="input" type="email" v-model="settings.email.from_email">
           </div>
         </div>
-        
+
         <div class="field">
           <label class="label">From Name</label>
           <div class="control">
-            <input class="input" type="text" v-model="settings.email.fromName">
+            <input class="input" type="text" v-model="settings.email.from_name">
           </div>
         </div>
       </div>
@@ -264,23 +239,16 @@
         <div class="field">
           <label class="label">API Rate Limit (requests per minute)</label>
           <div class="control">
-            <input class="input" type="number" v-model="settings.api.rateLimit">
+            <input class="input" type="number" v-model="settings.api.api_rate_limit">
           </div>
         </div>
-        
+
         <div class="field">
           <div class="control">
             <label class="checkbox">
-              <input type="checkbox" v-model="settings.api.enableWebhooks">
+              <input type="checkbox" v-model="webhooksEnabled">
               Enable Webhooks
             </label>
-          </div>
-        </div>
-        
-        <div class="field" v-if="settings.api.enableWebhooks">
-          <label class="label">Webhook URL</label>
-          <div class="control">
-            <input class="input" type="text" v-model="settings.api.webhookUrl">
           </div>
         </div>
       </div>
@@ -325,27 +293,48 @@ const settings = ref({
   payment: {},
   shipping: {},
   email: {},
-  system: {}
+  api: {}
+});
+
+// Computed properties for boolean settings
+const maintenanceMode = computed({
+  get: () => settings.value.general.maintenance_mode === 'true',
+  set: (value) => settings.value.general.maintenance_mode = value.toString()
+});
+
+const stripeEnabled = computed({
+  get: () => settings.value.payment.stripe_enabled === 'true',
+  set: (value) => settings.value.payment.stripe_enabled = value.toString()
+});
+
+const paypalEnabled = computed({
+  get: () => settings.value.payment.paypal_enabled === 'true',
+  set: (value) => settings.value.payment.paypal_enabled = value.toString()
+});
+
+const webhooksEnabled = computed({
+  get: () => settings.value.api.webhooks_enabled === 'true',
+  set: (value) => settings.value.api.webhooks_enabled = value.toString()
 });
 
 // Methods
 const loadSettings = async () => {
   loading.value = true;
   try {
-    const [general, payment, shipping, email, system] = await Promise.all([
+    const [general, payment, shipping, email, api] = await Promise.all([
       settingsService.getGeneralSettings(),
       settingsService.getPaymentSettings(),
       settingsService.getShippingSettings(),
       settingsService.getEmailSettings(),
-      settingsService.getSystemInfo()
+      settingsService.getApiSettings()
     ]);
 
     settings.value = {
-      general: general.data || general,
-      payment: payment.data || payment,
-      shipping: shipping.data || shipping,
-      email: email.data || email,
-      system: system.data || system
+      general: general.data || {},
+      payment: payment.data || {},
+      shipping: shipping.data || {},
+      email: email.data || {},
+      api: api.data || {}
     };
   } catch (error) {
     console.error('Error loading settings:', error);
@@ -373,6 +362,9 @@ const saveSettings = async () => {
         break;
       case 'email':
         result = await settingsService.updateEmailSettings(settings.value.email);
+        break;
+      case 'api':
+        result = await settingsService.updateApiSettings(settings.value.api);
         break;
       default:
         throw new Error('Unknown settings tab');

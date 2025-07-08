@@ -154,11 +154,25 @@ const handleFileSelect = (event) => {
   event.target.value = '';
 };
 
-const removeImage = () => {
-  emit('update:modelValue', '');
-  emit('image-removed');
-  pendingFile.value = null;
-  error.value = null;
+const removeImage = async () => {
+  try {
+    uploading.value = true;
+    error.value = null;
+
+    // Emit removal event with current image URL for deletion
+    emit('image-removed', {
+      imageUrl: props.modelValue,
+      imageType: props.imageType
+    });
+
+    // Clear the display
+    emit('update:modelValue', '');
+    pendingFile.value = null;
+  } catch (err) {
+    error.value = err.message || 'Failed to remove image';
+  } finally {
+    uploading.value = false;
+  }
 };
 
 const handleImageError = (event) => {

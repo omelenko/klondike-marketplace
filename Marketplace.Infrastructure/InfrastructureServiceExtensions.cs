@@ -1,8 +1,10 @@
-﻿using Marketplace.Domain.Repositories;
+﻿
+using Marketplace.Domain.Repositories;
 using Marketplace.Domain.Services;
 using Marketplace.Infrastructure.Persistence;
 using Marketplace.Infrastructure.Persistence.Implementation;
 using Marketplace.Infrastructure.Persistence.Repositories;
+using Marketplace.Infrastructure.Repositories;
 using Marketplace.Infrastructure.Services;
 using Marketplace.Infrastructure.Services.Auth;
 using Marketplace.Infrastructure.Services.Interfaces;
@@ -50,6 +52,7 @@ public static class InfrastructureServiceExtensions
         });
         services.AddScoped<IFileService, LocalFileService>();
         services.AddScoped<IFileStorageService, FileStorageService>();
+        services.AddScoped<IImageService, ImageService>();
 
         //TODO: зареєструвати всі репозиторії, придумати кастомні методи для репозиторіїв (при потребі)
 
@@ -66,6 +69,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<ICompanyUserRepository, CompanyUserRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<IFavoriteRepository, FavoriteRepository>();
+        services.AddScoped<ILogRepository, LogRepository>();
         services.AddScoped<IMessageRepository, MessageRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IOrderCouponRepository, OrderCouponRepository>();
@@ -78,6 +82,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IRatingRepository, RatingRepository>();
         services.AddScoped<IReviewRepository, ReviewRepository>();
         services.AddScoped<ISellerRequestRepository, SellerRequestRepository>();
+        services.AddScoped<ISettingRepository, SettingRepository>();
         services.AddScoped<IShippingMethodRepository, ShippingMethodRepository>();
         services.AddScoped<IWishlistItemRepository, WishlistItemRepository>();
         services.AddScoped<IWishlistRepository, WishlistRepository>();

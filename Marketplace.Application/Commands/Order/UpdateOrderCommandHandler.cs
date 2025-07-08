@@ -14,6 +14,8 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Upd
     private readonly INotificationRepository? _notificationRepository;
     private readonly IOrderRepository _repository;
     private readonly IPaymentRepository _paymentRepository;
+    private readonly IProductRepository _productRepository;
+    private readonly IOrderItemRepository _orderItemRepository;
     private readonly IMapper _mapper;
     private readonly IEmailService? _emailService;
     private readonly IUserRepository _userRepository;
@@ -21,6 +23,8 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Upd
     public UpdateOrderCommandHandler(
         IOrderRepository repository,
         IPaymentRepository paymentRepository,
+        IProductRepository productRepository,
+        IOrderItemRepository orderItemRepository,
         IMapper mapper,
         IUserRepository userRepository,
         INotificationRepository? notificationRepository = null,
@@ -28,6 +32,8 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Upd
     {
         _repository = repository;
         _paymentRepository = paymentRepository;
+        _productRepository = productRepository;
+        _orderItemRepository = orderItemRepository;
         _mapper = mapper;
         _userRepository = userRepository;
         _notificationRepository = notificationRepository;
@@ -119,6 +125,9 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Upd
 
             await _repository.UpdateAsync(item, cancellationToken);
 
+            // Update product sales if order is delivered and payment is completed
+            await UpdateProductSalesIfNeeded(item, cancellationToken);
+
             return new UpdateOrderResponse
             {
                 Success = true,
@@ -185,6 +194,69 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Upd
                 </div>
             </body>
             </html>";
+    }
+
+    private async Task UpdateProductSalesIfNeeded(Domain.Entities.Order order, CancellationToken cancellationToken)
+    {
+        // Check if order is delivered
+        if (order.Status != OrderStatus.Delivered)
+            return;
+
+        // Check if payment is completed
+        var payment = await _paymentRepository.GetByOrderIdAsync(order.Id, cancellationToken);
+        if (payment == null || payment.Status != PaymentStatus.Completed)
+            return;
+
+        // Get order items for this order
+        var orderItems = await _orderItemRepository.GetAllAsync(
+            filter: oi => oi.OrderId == order.Id,
+            cancellationToken: cancellationToken);
+
+        if (!orderItems.Any())
+            return;
+
+        // Update sales for each product in the order
+        foreach (var orderItem in orderItems)
+        {
+            var product = await _productRepository.GetByIdAsync(orderItem.ProductId, cancellationToken);
+            if (product != null)
+            {
+                // Calculate total sales for this product from all completed orders
+                var allCompletedOrderItems = await GetCompletedOrderItemsForProduct(product.Id, cancellationToken);
+                var totalSales = allCompletedOrderItems.Sum(oi => oi.Quantity);
+
+                // Update product sales
+                product.UpdateSales((uint)totalSales);
+                await _productRepository.UpdateAsync(product, cancellationToken);
+            }
+        }
+    }
+
+    private async Task<List<Domain.Entities.OrderItem>> GetCompletedOrderItemsForProduct(Guid productId, CancellationToken cancellationToken)
+    {
+        // Get all order items for this product
+        var allOrderItems = await _orderItemRepository.GetAllAsync(
+            filter: oi => oi.ProductId == productId,
+            cancellationToken: cancellationToken,
+            includes: oi => oi.Order);
+
+        var completedOrderItems = new List<Domain.Entities.OrderItem>();
+
+        foreach (var orderItem in allOrderItems)
+        {
+            // Check if order is delivered
+            if (orderItem.Order?.Status == OrderStatus.Delivered)
+            {
+                // Check if payment is completed
+                var payment = await _paymentRepository.GetByOrderIdAsync(orderItem.Order.Id, cancellationToken);
+                if (payment?.Status == PaymentStatus.Completed)
+                {
+                    completedOrderItems.Add(orderItem);
+                }
+            }
+        }
+
+        return completedOrderItems;
     }
 }
 

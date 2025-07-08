@@ -82,9 +82,9 @@
                 <label class="admin-form-label">
                   Company Name *
                 </label>
-                <input 
-                  type="text" 
-                  v-model="form.company.name"
+                <input
+                  type="text"
+                  v-model="form.name"
                   class="admin-form-control"
                   placeholder="Enter company name"
                   required
@@ -95,9 +95,9 @@
                 <label class="admin-form-label">
                   Contact Email *
                 </label>
-                <input 
-                  type="email" 
-                  v-model="form.company.contactEmail"
+                <input
+                  type="email"
+                  v-model="form.contactEmail"
                   class="admin-form-control"
                   placeholder="contact@company.com"
                   required
@@ -108,9 +108,9 @@
                 <label class="admin-form-label">
                   Contact Phone
                 </label>
-                <input 
-                  type="tel" 
-                  v-model="form.company.contactPhone"
+                <input
+                  type="tel"
+                  v-model="form.contactPhone"
                   class="admin-form-control"
                   placeholder="+380 XX XXX XXXX"
                 />
@@ -122,7 +122,7 @@
                 </label>
                 <input 
                   type="url" 
-                  v-model="form.company.imageUrl"
+                  v-model="form.imageUrl"
                   class="admin-form-control"
                   placeholder="https://example.com/image.jpg"
                 />
@@ -133,7 +133,7 @@
                   Description
                 </label>
                 <textarea 
-                  v-model="form.company.description"
+                  v-model="form.description"
                   class="admin-form-control"
                   rows="4"
                   placeholder="Describe the company..."
@@ -148,7 +148,7 @@
                   <input 
                     type="checkbox" 
                     id="featured"
-                    v-model="form.company.isFeatured"
+                    v-model="form.isFeatured"
                     class="admin-checkbox"
                   />
                   <label for="featured" class="admin-checkbox-label">
@@ -177,7 +177,7 @@
                 </label>
                 <input 
                   type="text" 
-                  v-model="form.company.addressRegion"
+                  v-model="form.addressRegion"
                   class="admin-form-control"
                   placeholder="e.g., Kyiv Oblast"
                 />
@@ -189,7 +189,7 @@
                 </label>
                 <input 
                   type="text" 
-                  v-model="form.company.addressCity"
+                  v-model="form.addressCity"
                   class="admin-form-control"
                   placeholder="e.g., Kyiv"
                 />
@@ -201,7 +201,7 @@
                 </label>
                 <input 
                   type="text" 
-                  v-model="form.company.addressPostalCode"
+                  v-model="form.addressPostalCode"
                   class="admin-form-control"
                   placeholder="e.g., 01001"
                 />
@@ -213,7 +213,7 @@
                 </label>
                 <input 
                   type="text" 
-                  v-model="form.company.addressStreet"
+                  v-model="form.addressStreet"
                   class="admin-form-control"
                   placeholder="e.g., 123 Main Street, Building A"
                 />
@@ -296,6 +296,66 @@
           </div>
         </div>
 
+        <!-- Images Section -->
+        <div class="admin-card admin-form-section">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-images admin-card-icon"></i>
+              Company Images
+            </h3>
+            <p class="admin-card-subtitle">
+              Manage company logo and meta image for SEO
+            </p>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-form-grid">
+              <!-- Company Logo -->
+              <div class="admin-form-group admin-form-group-full">
+                <label class="admin-form-label">
+                  Company Logo
+                </label>
+                <EntityImageManager
+                  ref="companyImageManager"
+                  entity-type="company"
+                  :entity-id="company.id"
+                  :current-image="form.imageUrl"
+                  image-alt="Company Logo"
+                  :local-mode="false"
+                  @image-uploaded="handleImageUploaded"
+                  @image-removed="handleImageDeleted"
+                  @image-changed="handlePendingImageChanged"
+                />
+                <p class="admin-form-help">
+                  Upload a logo for this company. Recommended size: 200x200 pixels.
+                </p>
+              </div>
+
+              <!-- Meta Image -->
+              <div class="admin-form-group admin-form-group-full">
+                <label class="admin-form-label">
+                  Meta Image (SEO)
+                </label>
+                <EntityMetaImageManager
+                  ref="metaImageManager"
+                  entity-type="company"
+                  :entity-id="company.id"
+                  :current-image="form.metaImage"
+                  :social-preview-title="form.name || 'Company Name'"
+                  :social-preview-description="form.description || 'Company Description'"
+                  :social-preview-url="`https://marketplace.com/companies/${form.slug || company.id}`"
+                  :local-mode="false"
+                  @meta-image-uploaded="handleMetaImageUploaded"
+                  @meta-image-removed="handleMetaImageDeleted"
+                  @meta-image-changed="handlePendingMetaImageChanged"
+                />
+                <p class="admin-form-help">
+                  Upload a meta image for SEO and social media sharing.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Form Actions -->
         <div class="admin-form-actions">
           <router-link 
@@ -324,6 +384,15 @@
         </div>
 
       </form>
+
+      <!-- Upload Progress -->
+      <div v-if="pendingUploads.length > 0" class="mt-3">
+        <UploadProgress
+          :uploads="pendingUploads"
+          @retry-upload="retryUpload"
+          @cancel-upload="cancelUpload"
+        />
+      </div>
     </div>
 
   </div>
@@ -333,6 +402,10 @@
 import { ref, reactive, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { companiesService } from '@/admin/services/companies';
+import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
+import EntityMetaImageManager from '@/admin/components/common/EntityMetaImageManager.vue';
+import UploadProgress from '@/admin/components/common/UploadProgress.vue';
+import imageService from '@/services/image.service';
 
 const route = useRoute();
 const router = useRouter();
@@ -343,20 +416,29 @@ const loading = ref(false);
 const saving = ref(false);
 const error = ref(null);
 
+// Component refs
+const companyImageManager = ref(null);
+const metaImageManager = ref(null);
+
+// Upload management
+const pendingUploads = ref([]);
+const pendingImageChange = ref(null);
+const pendingMetaImageChange = ref(null);
+
 // Form data
 const form = reactive({
-  company: {
-    name: '',
-    description: '',
-    contactEmail: '',
-    contactPhone: '',
-    addressRegion: '',
-    addressCity: '',
-    addressStreet: '',
-    addressPostalCode: '',
-    imageUrl: '',
-    isFeatured: false
-  },
+  name: '',
+  slug: '',
+  description: '',
+  contactEmail: '',
+  contactPhone: '',
+  addressRegion: '',
+  addressCity: '',
+  addressStreet: '',
+  addressPostalCode: '',
+  imageUrl: '',
+  metaImage: '',
+  isFeatured: false,
   finance: {
     bankName: '',
     bankAccount: '',
@@ -395,8 +477,9 @@ const fetchCompany = async () => {
 
 const populateForm = (data) => {
   // Company data
-  Object.assign(form.company, {
+  Object.assign(form, {
     name: data.name || '',
+    slug: data.slug || '',
     description: data.description || '',
     contactEmail: data.contactEmail || '',
     contactPhone: data.contactPhone || '',
@@ -405,6 +488,7 @@ const populateForm = (data) => {
     addressStreet: data.addressStreet || '',
     addressPostalCode: data.addressPostalCode || '',
     imageUrl: data.imageUrl || '',
+    metaImage: data.metaImage || '',
     isFeatured: data.isFeatured || false
   });
 
@@ -426,8 +510,69 @@ const storeOriginalData = (data) => {
 };
 
 const resetForm = () => {
-  Object.assign(form.company, originalData.company);
-  Object.assign(form.finance, originalData.finance);
+  Object.assign(form, originalData);
+  pendingImageChange.value = null;
+  pendingMetaImageChange.value = null;
+  pendingUploads.value = [];
+};
+
+// Image handlers
+const handleImageUploaded = (data) => {
+  form.imageUrl = data.fileUrl;
+  pendingImageChange.value = null;
+  console.log('Company logo uploaded:', data);
+};
+
+const handleImageDeleted = () => {
+  form.imageUrl = '';
+  pendingImageChange.value = null;
+  console.log('Company logo deleted');
+};
+
+const handlePendingImageChanged = (change) => {
+  pendingImageChange.value = change;
+  console.log('Company logo changed (local):', change);
+};
+
+const handleMetaImageUploaded = (data) => {
+  form.metaImage = data.fileUrl;
+  pendingMetaImageChange.value = null;
+  console.log('Company meta image uploaded:', data);
+};
+
+const handleMetaImageDeleted = () => {
+  form.metaImage = '';
+  pendingMetaImageChange.value = null;
+  console.log('Company meta image deleted');
+};
+
+const handlePendingMetaImageChanged = (change) => {
+  pendingMetaImageChange.value = change;
+  console.log('Company meta image changed (local):', change);
+};
+
+// Upload progress methods
+const retryUpload = async (uploadId) => {
+  const upload = pendingUploads.value.find(u => u.id === uploadId);
+  if (upload) {
+    upload.status = 'uploading';
+    upload.progress = 0;
+    upload.error = null;
+
+    try {
+      console.log('Retrying upload:', uploadId);
+    } catch (error) {
+      upload.status = 'error';
+      upload.error = error.message;
+    }
+  }
+};
+
+const cancelUpload = (uploadId) => {
+  const index = pendingUploads.value.findIndex(u => u.id === uploadId);
+  if (index !== -1) {
+    pendingUploads.value.splice(index, 1);
+  }
 };
 
 const saveCompany = async () => {
@@ -436,12 +581,23 @@ const saveCompany = async () => {
 
   try {
     const updateData = {
-      company: form.company,
+      name: form.name,
+      slug: form.slug,
+      description: form.description,
+      contactEmail: form.contactEmail,
+      contactPhone: form.contactPhone,
+      addressRegion: form.addressRegion,
+      addressCity: form.addressCity,
+      addressStreet: form.addressStreet,
+      addressPostalCode: form.addressPostalCode,
+      imageUrl: form.imageUrl,
+      metaImage: form.metaImage,
+      isFeatured: form.isFeatured,
       finance: form.finance
     };
 
     await companiesService.updateDetailedCompany(route.params.id, updateData);
-    
+
     // Redirect to company detail page
     router.push(`/admin/companies/${route.params.id}`);
   } catch (err) {

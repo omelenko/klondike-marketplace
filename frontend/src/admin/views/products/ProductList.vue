@@ -68,6 +68,7 @@
                   <th>Category</th>
                   <th>Price</th>
                   <th>Stock</th>
+                  <th>Sales</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -78,12 +79,19 @@
                   v-if="product && product.id"
                   :key="`product-${product.id}`">
                   <td class="image-cell">
-                    <figure class="image is-48x48">
+                    <figure
+                      class="image is-48x48 product-image-preview"
+                      @click="openImageViewer(product)"
+                      :title="hasImages(product) ? 'Click to view images' : 'No images'"
+                    >
                       <img
                         :src="getImageSrc(product)"
                         :alt="product.name || 'Product Image'"
                         @error="handleImageError($event, product)"
                         loading="lazy">
+                      <div v-if="hasMultipleImages(product)" class="image-count-badge">
+                        {{ getImageCount(product) }}
+                      </div>
                     </figure>
                   </td>
                   <td>
@@ -97,6 +105,11 @@
                       class="tag"
                       :class="getStockClass(product.stock || 0)">
                       {{ product.stock || 0 }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="tag is-success">
+                      {{ product.sales || 0 }}
                     </span>
                   </td>
                   <td>
@@ -593,9 +606,23 @@ const getStockClass = (stock) => {
 
 // Get image source with fallback
 const getImageSrc = (product) => {
+  // Check for main image in ProductImages array
+  if (product.productImages && product.productImages.length > 0) {
+    const mainImage = product.productImages.find(img => img.isMain);
+    if (mainImage && mainImage.image) {
+      return mainImage.image;
+    }
+    // If no main image, use first available image
+    if (product.productImages[0] && product.productImages[0].image) {
+      return product.productImages[0].image;
+    }
+  }
+
+  // Fallback to legacy image field
   if (product.image && product.image.trim() !== '') {
     return product.image;
   }
+
   // Return a data URL for a simple gray placeholder
   return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBmaWxsPSIjRjVGNUY1Ii8+CjxwYXRoIGQ9Ik0yNCAzNkMzMC42Mjc0IDM2IDM2IDMwLjYyNzQgMzYgMjRDMzYgMTcuMzcyNiAzMC42Mjc0IDEyIDI0IDEyQzE3LjM3MjYgMTIgMTIgMTcuMzcyNiAxMiAyNEMxMiAzMC42Mjc0IDE3LjM3MjYgMzYgMjQgMzZaIiBzdHJva2U9IiNEMUQxRDEiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIvPgo8cGF0aCBkPSJNMjQgMjhWMjAiIHN0cm9rZT0iI0QxRDFEMSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHA+YXRoIGQ9Ik0yMCAyNEwyOCAyNCIgc3Ryb2tlPSIjRDFEMUQxIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K';
 };

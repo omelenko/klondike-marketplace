@@ -96,9 +96,25 @@
                   </label>
                 </td>
                 <td>
-                  <strong>{{ rating.productName || 'Unknown Product' }}</strong>
+                  <router-link
+                    v-if="rating.productId"
+                    :to="{ name: 'AdminProductDetail', params: { id: rating.productId } }"
+                    class="has-text-link"
+                  >
+                    <strong>{{ rating.productName || 'Unknown Product' }}</strong>
+                  </router-link>
+                  <strong v-else class="has-text-grey">{{ rating.productName || 'Unknown Product' }}</strong>
                 </td>
-                <td>{{ rating.userName || 'Unknown User' }}</td>
+                <td>
+                  <router-link
+                    v-if="rating.userId"
+                    :to="{ name: 'AdminUserDetail', params: { id: rating.userId } }"
+                    class="has-text-link"
+                  >
+                    {{ rating.userName || 'Unknown User' }}
+                  </router-link>
+                  <span v-else class="has-text-grey">{{ rating.userName || 'Unknown User' }}</span>
+                </td>
                 <td>
                   <div class="stars">
                     <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= rating.service }">
@@ -135,6 +151,15 @@
                 <td>
                   <div class="buttons">
                     <button
+                      class="button is-small is-info"
+                      @click="viewRating(rating.id)"
+                      :disabled="actionLoading">
+                      <span class="icon">
+                        <i class="fas fa-eye"></i>
+                      </span>
+                      <span>View</span>
+                    </button>
+                    <button
                       class="button is-small is-danger"
                       @click="deleteRating(rating.id)"
                       :disabled="actionLoading">
@@ -164,10 +189,13 @@
 
 <script setup>
 import { ref, computed } from 'vue';
+import { useRouter } from 'vue-router';
 import { ratingsService } from '@/admin/services/ratings';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import { useAdminSearch } from '@/composables/useAdminSearch';
+
+const router = useRouter();
 
 // Filter configuration
 const filterFields = [
@@ -328,6 +356,10 @@ const bulkDelete = async () => {
   } finally {
     actionLoading.value = false;
   }
+};
+
+const viewRating = (id) => {
+  router.push({ name: 'AdminRatingDetail', params: { id } });
 };
 
 // Utility methods

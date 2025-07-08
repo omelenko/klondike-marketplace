@@ -160,8 +160,10 @@
                       v-if="category.image"
                       :src="category.image"
                       :alt="category.name"
-                      class="category-image"
-                      @error="handleImageError">
+                      class="category-image clickable"
+                      @click="openImageViewer(category)"
+                      @error="handleImageError"
+                      title="Click to view full size">
                     <i v-else class="fas fa-folder category-placeholder"></i>
                   </div>
                   <div class="category-info">
@@ -220,8 +222,10 @@
                         v-if="category.image"
                         :src="category.image"
                         :alt="category.name"
-                        class="hierarchy-image"
-                        @error="handleImageError">
+                        class="hierarchy-image clickable"
+                        @click="openImageViewer(category)"
+                        @error="handleImageError"
+                        title="Click to view full size">
                       <i v-else class="fas fa-folder hierarchy-placeholder"></i>
                     </div>
                     <div class="hierarchy-info">
@@ -299,6 +303,47 @@
       cancel-text="Cancel"
       @confirm="deleteCategory"
       @cancel="cancelDelete" />
+
+    <!-- Image Viewer Modal -->
+    <div
+      v-if="showImageModal"
+      class="modal fade show d-block"
+      @click="closeImageViewer"
+    >
+      <div class="modal-dialog modal-lg" @click.stop>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-folder me-2"></i>
+              {{ selectedCategory?.name }} - Category Image
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              @click="closeImageViewer"
+            ></button>
+          </div>
+          <div class="modal-body text-center">
+            <div v-if="selectedCategory?.image" class="category-image-viewer">
+              <img
+                :src="selectedCategory.image"
+                :alt="`${selectedCategory.name} category image`"
+                class="img-fluid rounded"
+                style="max-height: 500px;"
+              />
+              <div class="mt-3">
+                <h6>{{ selectedCategory.name }}</h6>
+                <small class="text-muted">{{ selectedCategory.description || 'No description' }}</small>
+              </div>
+            </div>
+            <div v-else class="no-image-message">
+              <i class="fas fa-folder fa-3x text-muted mb-3"></i>
+              <p>No image available for this category</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </error-boundary>
 </template>
 
@@ -325,6 +370,10 @@ const showDeleteModal = ref(false);
 const categoryToDelete = ref(null);
 const searchTimeout = ref(null);
 const viewMode = ref('grid');
+
+// Image viewer state
+const showImageModal = ref(false);
+const selectedCategory = ref(null);
 
 // Filters
 const filters = reactive({
@@ -410,6 +459,17 @@ const getProductCount = (categoryId) => {
 // Handle image error
 const handleImageError = (event) => {
   event.target.src = 'https://via.placeholder.com/48?text=No+Image';
+};
+
+// Image viewer methods
+const openImageViewer = (category) => {
+  selectedCategory.value = category;
+  showImageModal.value = true;
+};
+
+const closeImageViewer = () => {
+  showImageModal.value = false;
+  selectedCategory.value = null;
 };
 
 
@@ -791,6 +851,32 @@ onUnmounted(() => {
 
 .expand-btn i {
   margin-right: 0.5rem;
+}
+
+/* Clickable images */
+.category-image.clickable,
+.hierarchy-image.clickable {
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.category-image.clickable:hover,
+.hierarchy-image.clickable:hover {
+  transform: scale(1.05);
+  opacity: 0.9;
+}
+
+/* Modal styles */
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.category-image-viewer {
+  padding: 1rem;
+}
+
+.no-image-message {
+  padding: 2rem;
 }
 
 /* Responsive */

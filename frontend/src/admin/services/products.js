@@ -185,7 +185,15 @@ export const productsService = {
   async getProductById(id) {
     try {
       const response = await api.get(`/api/admin/products/${id}`);
-      return response.data;
+
+      // Handle different response formats
+      if (response.data && response.data.data) {
+        return response.data.data; // Unwrap the data from ApiResponse format
+      } else if (response.data) {
+        return response.data; // Direct response format
+      }
+
+      throw new Error('Invalid response format');
     } catch (error) {
       console.error(`Error fetching product ${id}:`, error);
       throw error;
@@ -195,7 +203,15 @@ export const productsService = {
   async getProductByIdWithImages(id) {
     try {
       const response = await api.get(`/api/admin/products/${id}/with-images`);
-      return response.data;
+
+      // Handle different response formats
+      if (response.data && response.data.data) {
+        return response.data.data; // Unwrap the data from ApiResponse format
+      } else if (response.data) {
+        return response.data; // Direct response format
+      }
+
+      throw new Error('Invalid response format');
     } catch (error) {
       console.error(`Error fetching product with images ${id}:`, error);
       throw error;

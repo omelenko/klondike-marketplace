@@ -56,6 +56,43 @@
         </div>
         <div class="admin-card-content">
           <div class="admin-user-detail-grid">
+            <!-- Avatar Section -->
+            <div class="admin-detail-section admin-avatar-section">
+              <h4 class="admin-detail-section-title">
+                <i class="fas fa-user-circle me-2"></i>
+                User Avatar
+              </h4>
+              <div class="admin-avatar-display">
+                <div
+                  class="admin-user-avatar-large"
+                  :class="{ 'has-image': user.avatarUrl }"
+                  @click="openAvatarViewer"
+                >
+                  <img
+                    v-if="user.avatarUrl"
+                    :src="user.avatarUrl"
+                    :alt="`${user.username} avatar`"
+                    class="avatar-image-large"
+                    @error="handleAvatarError"
+                  />
+                  <i v-else class="fas fa-user avatar-placeholder-large"></i>
+                </div>
+                <div class="admin-avatar-info">
+                  <p class="admin-avatar-status">
+                    {{ user.avatarUrl ? 'Avatar uploaded' : 'No avatar' }}
+                  </p>
+                  <button
+                    v-if="user.avatarUrl"
+                    class="admin-btn admin-btn-sm admin-btn-secondary"
+                    @click="openAvatarViewer"
+                  >
+                    <i class="fas fa-eye me-1"></i>
+                    View Full Size
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div class="admin-detail-section">
               <h4 class="admin-detail-section-title">Basic Information</h4>
               
@@ -96,9 +133,6 @@
                     <span class="admin-badge" :class="user.emailConfirmed ? 'admin-badge-success' : 'admin-badge-warning'">
                       {{ user.emailConfirmed ? 'Confirmed' : 'Not Confirmed' }}
                     </span>
-                    <span v-if="user.emailConfirmedAt" class="admin-detail-timestamp">
-                      {{ formatDate(user.emailConfirmedAt) }}
-                    </span>
                   </div>
                 </div>
 
@@ -108,22 +142,73 @@
                     <span class="admin-badge" :class="user.isApproved ? 'admin-badge-success' : 'admin-badge-warning'">
                       {{ user.isApproved ? 'Approved' : 'Not Approved' }}
                     </span>
-                    <span v-if="user.approvedAt" class="admin-detail-timestamp">
-                      {{ formatDate(user.approvedAt) }}
-                    </span>
                   </div>
                 </div>
               </div>
 
-              <div class="admin-detail-row" v-if="user.birthday">
-                <div class="admin-detail-item">
-                  <label class="admin-detail-label">Birthday</label>
-                  <div class="admin-detail-value">{{ formatDate(user.birthday) }}</div>
+              <!-- Personal Information Section -->
+              <div class="admin-detail-section">
+                <h4 class="admin-detail-section-title">
+                  <i class="fas fa-user"></i>
+                  Personal Information
+                </h4>
+                <div class="admin-detail-grid">
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">First Name</label>
+                    <div class="admin-detail-value">{{ user.firstName || 'Not specified' }}</div>
+                  </div>
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Last Name</label>
+                    <div class="admin-detail-value">{{ user.lastName || 'Not specified' }}</div>
+                  </div>
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Gender</label>
+                    <div class="admin-detail-value">
+                      <span class="admin-badge admin-badge-info">
+                        {{ getGenderDisplayName(user.gender) }}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="admin-detail-item" v-if="user.birthday">
+                    <label class="admin-detail-label">Birthday</label>
+                    <div class="admin-detail-value">{{ formatDate(user.birthday) }}</div>
+                  </div>
                 </div>
+              </div>
 
-                <div class="admin-detail-item">
-                  <label class="admin-detail-label">Registered</label>
-                  <div class="admin-detail-value">{{ formatDate(user.createdAt || user.emailConfirmedAt) }}</div>
+              <!-- Contact Information Section -->
+              <div class="admin-detail-section">
+                <h4 class="admin-detail-section-title">
+                  <i class="fas fa-address-book"></i>
+                  Contact Information
+                </h4>
+                <div class="admin-detail-grid">
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Phone</label>
+                    <div class="admin-detail-value">{{ user.phone || 'Not specified' }}</div>
+                  </div>
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Language</label>
+                    <div class="admin-detail-value">
+                      <span class="admin-badge admin-badge-secondary">
+                        {{ getLanguageDisplayName(user.language) }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- System Information Section -->
+              <div class="admin-detail-section">
+                <h4 class="admin-detail-section-title">
+                  <i class="fas fa-cog"></i>
+                  System Information
+                </h4>
+                <div class="admin-detail-grid">
+                  <div class="admin-detail-item">
+                    <label class="admin-detail-label">Registered</label>
+                    <div class="admin-detail-value">{{ formatDate(user.createdAt || user.emailConfirmedAt) }}</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -216,6 +301,43 @@
         </div>
       </div>
     </div>
+
+    <!-- Avatar Viewer Modal -->
+    <div
+      v-if="showAvatarModal"
+      class="modal fade show d-block"
+      @click="closeAvatarViewer"
+    >
+      <div class="modal-dialog modal-lg" @click.stop>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-user me-2"></i>
+              {{ user?.username }} - Avatar
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              @click="closeAvatarViewer"
+            ></button>
+          </div>
+          <div class="modal-body text-center">
+            <div v-if="user?.avatarUrl" class="avatar-viewer">
+              <img
+                :src="user.avatarUrl"
+                :alt="`${user.username} avatar`"
+                class="img-fluid rounded"
+                style="max-height: 500px;"
+              />
+              <div class="mt-3">
+                <h6>{{ user.username }}</h6>
+                <small class="text-muted">{{ user.email }}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -241,6 +363,9 @@ const ordersPagination = ref({
   total: 0,
   totalPages: 1
 });
+
+// Avatar viewer state
+const showAvatarModal = ref(false);
 
 // Computed
 const userId = computed(() => route.params.id);
@@ -327,6 +452,26 @@ const goBack = () => {
   router.push('/admin/users');
 };
 
+// Avatar methods
+const openAvatarViewer = () => {
+  if (user.value?.avatarUrl) {
+    showAvatarModal.value = true;
+  }
+};
+
+const closeAvatarViewer = () => {
+  showAvatarModal.value = false;
+};
+
+const handleAvatarError = (event) => {
+  // Hide broken image and show placeholder
+  event.target.style.display = 'none';
+  const placeholder = event.target.nextElementSibling;
+  if (placeholder) {
+    placeholder.style.display = 'block';
+  }
+};
+
 const getRoleClass = (role) => {
   // Convert role from backend format (number) to role key
   const roleKey = getRoleKey(role);
@@ -345,6 +490,27 @@ const getRoleDisplayName = (role) => {
   // Convert role from backend format (number) to display name
   const roleKey = getRoleKey(role);
   return ROLE_DISPLAY_NAMES[roleKey] || role;
+};
+
+const getGenderDisplayName = (gender) => {
+  const genderMap = {
+    0: 'Male',
+    1: 'Female',
+    null: 'Not specified',
+    undefined: 'Not specified'
+  };
+  return genderMap[gender] || 'Not specified';
+};
+
+const getLanguageDisplayName = (language) => {
+  const languageMap = {
+    0: 'Ukrainian',
+    1: 'English',
+    2: 'Russian',
+    null: 'Not specified',
+    undefined: 'Not specified'
+  };
+  return languageMap[language] || 'Not specified';
 };
 
 const formatDate = (dateString) => {
@@ -684,5 +850,159 @@ onMounted(() => {
     flex-direction: column;
     gap: var(--admin-space-sm);
   }
+}
+
+/* New section-based layout styles */
+.admin-detail-section {
+  margin-bottom: var(--admin-space-xl);
+  background: var(--admin-white);
+  border: 1px solid var(--admin-gray-200);
+  border-radius: var(--admin-radius-lg);
+  overflow: hidden;
+}
+
+.admin-detail-section-title {
+  background: var(--admin-gray-50);
+  padding: var(--admin-space-md) var(--admin-space-lg);
+  margin: 0;
+  font-size: var(--admin-text-base);
+  font-weight: var(--admin-font-semibold);
+  color: var(--admin-gray-700);
+  border-bottom: 1px solid var(--admin-gray-200);
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+}
+
+.admin-detail-section-title i {
+  color: var(--admin-primary-500);
+}
+
+.admin-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--admin-space-lg);
+  padding: var(--admin-space-lg);
+}
+
+.admin-detail-grid .admin-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-xs);
+}
+
+.admin-detail-grid .admin-detail-label {
+  font-size: var(--admin-text-sm);
+  font-weight: var(--admin-font-medium);
+  color: var(--admin-gray-600);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.admin-detail-grid .admin-detail-value {
+  font-size: var(--admin-text-base);
+  color: var(--admin-gray-900);
+  font-weight: var(--admin-font-medium);
+}
+
+/* Responsive adjustments for new layout */
+@media (max-width: 768px) {
+  .admin-detail-grid {
+    grid-template-columns: 1fr;
+    gap: var(--admin-space-md);
+    padding: var(--admin-space-md);
+  }
+
+  .admin-detail-section-title {
+    padding: var(--admin-space-sm) var(--admin-space-md);
+    font-size: var(--admin-text-sm);
+  }
+
+  .admin-avatar-display {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .admin-user-avatar-large {
+    width: 80px;
+    height: 80px;
+  }
+
+  .avatar-placeholder-large {
+    font-size: 32px;
+  }
+}
+
+/* Avatar styles */
+.admin-avatar-section {
+  border-bottom: 1px solid var(--admin-border-light);
+  padding-bottom: var(--admin-space-lg);
+  margin-bottom: var(--admin-space-lg);
+}
+
+.admin-avatar-display {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-lg);
+}
+
+.admin-user-avatar-large {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  border: 3px solid #dee2e6;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.admin-user-avatar-large:hover {
+  border-color: #007bff;
+  transform: scale(1.02);
+}
+
+.admin-user-avatar-large.has-image {
+  border-color: #28a745;
+}
+
+.avatar-image-large {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.avatar-placeholder-large {
+  color: #6c757d;
+  font-size: 48px;
+}
+
+.admin-user-avatar-large.has-image .avatar-placeholder-large {
+  display: none;
+}
+
+.admin-avatar-info {
+  flex: 1;
+}
+
+.admin-avatar-status {
+  margin: 0 0 var(--admin-space-sm);
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-sm);
+}
+
+/* Modal styles */
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.avatar-viewer {
+  padding: 1rem;
 }
 </style>

@@ -33,6 +33,9 @@ public class CompanyUpdateData
     public string? AddressStreet { get; set; }
     public string? AddressPostalCode { get; set; }
     public string? ImageUrl { get; set; }
+    public string? MetaImageUrl { get; set; }
+    public string? MetaTitle { get; set; }
+    public string? MetaDescription { get; set; }
     public bool IsFeatured { get; set; }
 }
 
