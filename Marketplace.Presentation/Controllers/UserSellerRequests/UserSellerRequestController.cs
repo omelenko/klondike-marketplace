@@ -10,7 +10,7 @@ namespace Marketplace.Presentation.Controllers.UserSellerRequests;
 
 [ApiController]
 [Route("api/users/me/seller-requests")]
-[Authorize(Roles = "Buyer,Seller,SellerOwner")]
+[Authorize(Roles = "Buyer,Seller,SellerOwner,Moderator,Admin")]
 public class UserSellerRequestController : BasicApiController
 {
     private readonly IMediator _mediator;
@@ -58,7 +58,7 @@ public class UserSellerRequestController : BasicApiController
     }
 
     [HttpPost]
-    [Authorize(Roles = "Buyer")]
+    [Authorize(Roles = "Buyer,Moderator,Admin")]
     public async Task<IActionResult> Create([FromBody] CreateUserSellerRequestCommand command, CancellationToken cancellationToken)
     {
         var userId = GetCurrentUserId().Value;

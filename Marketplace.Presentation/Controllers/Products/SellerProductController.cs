@@ -59,10 +59,10 @@ public class SellerProductController : BasicApiController
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateProductCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateSellerProductCommand command, CancellationToken cancellationToken)
     {
         var userId = GetCurrentUserId();
-        var commandWithId = command with { Id = id, SellerId = userId.Value };
+        var commandWithId = command with { ProductId = id, SellerId = userId.Value };
         var result = await _mediator.Send(commandWithId, cancellationToken);
 
         return result

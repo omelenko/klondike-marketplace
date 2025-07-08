@@ -20,12 +20,26 @@
     </div>
 
     <!-- Products Grid -->
-    <div v-if="displayProducts.length > 0" class="products-grid" :class="gridClass">
+    <div v-if="displayProducts.length > 0 || showAddCard" class="products-grid" :class="gridClass">
+      <!-- Add Product Card (for seller mode) -->
+      <div
+        v-if="showAddCard"
+        class="product-card add-product-card"
+        @click="$emit('add-product')"
+      >
+        <div class="add-product-content">
+          <div class="add-product-icon">+</div>
+          <div class="add-product-text">Додати товар</div>
+        </div>
+      </div>
+
+      <!-- Product Cards -->
       <div
         v-for="product in displayProducts"
         :key="product.id"
         class="product-card"
-        @click="goToProduct(product.slug || product.productSlug || product.id)"
+        :class="{ 'seller-product-card': sellerMode }"
+        @click="handleProductClick(product)"
       >
         <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
         
@@ -39,13 +53,19 @@
         
         <div class="product-info">
           <h3 class="product-name">{{ product.name || product.productName }}</h3>
-          
-          <div class="product-availability" v-if="product.productStock > 0 || product.stock > 0 || product.inStock">
+
+          <!-- Seller Mode: Product Status -->
+          <div v-if="sellerMode && product.status" class="product-status" :class="'status-' + (product.status || 'pending').toLowerCase()">
+            {{ getProductStatusText(product.status) }}
+          </div>
+
+          <!-- Regular Mode: Availability -->
+          <div v-else-if="!sellerMode && (product.productStock > 0 || product.stock > 0 || product.inStock)" class="product-availability">
             <span class="availability-icon">✓</span>
             <span class="availability-text">В наявності</span>
           </div>
-          
-          <div class="product-unavailability" v-else>
+
+          <div v-else-if="!sellerMode" class="product-unavailability">
             <span class="availability-icon">✖</span>
             <span class="availability-text">Немає в наявності</span>
           </div>
@@ -54,30 +74,42 @@
             <span class="price">{{ formatPrice(product) }}</span>
           </div>
           
-          <div class="product-actions" v-if="showActions">
-            <button 
-              @click.stop="addToCart(product.productId || product.id)" 
+          <!-- Regular Mode: Cart/Wishlist Actions -->
+          <div v-if="showActions && !sellerMode" class="product-actions">
+            <button
+              @click.stop="addToCart(product.productId || product.id)"
               :disabled="!(product.productStock > 0 || product.stock > 0 || product.inStock)"
               class="add-to-cart-btn"
             >
               <i class="fas fa-shopping-cart"></i>
             </button>
-            
-            <button 
+
+            <button
               v-if="product.productId"
-              @click.stop="removeFromWishlist(product.id)" 
+              @click.stop="removeFromWishlist(product.id)"
               class="add-to-wishlist-btn"
             >
             <span class="availability-icon">✖</span>
             </button>
-            <button 
+            <button
               v-else
-              @click.stop="addToWishlist(product.id)" 
+              @click.stop="addToWishlist(product.id)"
               class="add-to-wishlist-btn"
             >
             <i class="fas fa-heart"></i>
             </button>
           </div>
+
+          <!-- Seller Mode: Edit Button -->
+          <button
+            v-if="sellerMode"
+            @click.stop="$emit('edit-product', product)"
+            class="seller-edit-btn"
+            title="Редагувати товар"
+          >
+            <i class="fas fa-edit"></i>
+            Редагувати
+          </button>
         </div>
       </div>
     </div>
@@ -165,6 +197,21 @@ export default {
     autoFetch: {
       type: Boolean,
       default: true
+    },
+    // Seller mode
+    sellerMode: {
+      type: Boolean,
+      default: false
+    },
+    // Show add product card
+    showAddCard: {
+      type: Boolean,
+      default: false
+    },
+    // Custom click handler for seller mode
+    onProductClick: {
+      type: Function,
+      default: null
     }
   },
   data() {
@@ -235,6 +282,32 @@ export default {
   },
 
   methods: {
+    // Handle product click based on mode
+    handleProductClick(product) {
+      if (this.onProductClick) {
+        // Use custom click handler if provided
+        this.onProductClick(product);
+      } else if (this.sellerMode) {
+        // In seller mode, only open approved products
+        if (product.status !== "Approved") return;
+        this.goToProduct(product.slug || product.productSlug || product.id);
+      } else {
+        // Regular mode
+        this.goToProduct(product.slug || product.productSlug || product.id);
+      }
+    },
+
+    // Get product status text for seller mode
+    getProductStatusText(status) {
+      const statusTexts = {
+        'Pending': 'На розгляді',
+        'Approved': 'Схвалено',
+        'Rejected': 'Відхилено',
+        'Draft': 'Чернетка'
+      };
+      return statusTexts[status] || status || 'На розгляді';
+    },
+
     async addToCart(productId) {
       try {
         await cartService.addToCart(productId);
@@ -608,6 +681,124 @@ export default {
   .product-actions {
     flex-direction: column;
   }
+}
+
+/* ===== SELLER MODE STYLES ===== */
+
+/* Add Product Card */
+.add-product-card {
+  border: 2px dashed #bbb !important;
+  background: #fafafa !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.add-product-card:hover {
+  border-color: #007bff !important;
+  background: #f0f8ff !important;
+  transform: translateY(-2px) !important;
+}
+
+.add-product-content {
+  text-align: center;
+  color: #666;
+}
+
+.add-product-icon {
+  font-size: 48px;
+  margin-bottom: 8px;
+  transition: color 0.2s;
+}
+
+.add-product-card:hover .add-product-icon {
+  color: #007bff;
+}
+
+.add-product-text {
+  font-size: 16px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.add-product-card:hover .add-product-text {
+  color: #007bff;
+}
+
+/* Product Status Badge */
+.product-status {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.status-pending {
+  background: rgba(255, 152, 0, 0.1);
+  color: #ff9800;
+  border: 1px solid rgba(255, 152, 0, 0.3);
+}
+
+.status-approved {
+  background: rgba(76, 175, 80, 0.1);
+  color: #4caf50;
+  border: 1px solid rgba(76, 175, 80, 0.3);
+}
+
+.status-rejected {
+  background: rgba(244, 67, 54, 0.1);
+  color: #f44336;
+  border: 1px solid rgba(244, 67, 54, 0.3);
+}
+
+.status-draft {
+  background: rgba(158, 158, 158, 0.1);
+  color: #9e9e9e;
+  border: 1px solid rgba(158, 158, 158, 0.3);
+}
+
+/* Seller Edit Button */
+.seller-edit-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(0, 123, 255, 0.9);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.seller-edit-btn:hover,
+.seller-edit-btn:focus {
+  background: rgba(0, 95, 204, 0.95);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  outline: none;
+}
+
+/* Seller Product Card Adjustments */
+.seller-product-card {
+  position: relative;
+}
+
+.seller-product-card .product-price {
+  margin-top: auto;
 }
 
 

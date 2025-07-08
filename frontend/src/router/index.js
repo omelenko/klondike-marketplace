@@ -56,6 +56,9 @@ const AdminOrderEditNew = () => import('../admin/views/orders/OrderEditNew.vue')
 const AdminSellerRequests = () => import('../admin/views/seller-requests/SellerRequestList.vue');
 const AdminSellerRequestDetail = () => import('../admin/views/seller-requests/SellerRequestDetail.vue');
 
+// Seller Application
+const SellerApplication = () => import('../views/seller/SellerApplication.vue');
+
 // Admin Companies
 const AdminCompanies = () => import('../admin/views/companies/CompanyList.vue');
 const AdminCompanyDetail = () => import('../admin/views/companies/CompanyDetail.vue');
@@ -93,6 +96,7 @@ const routes = [
   { path: '/products/top', name: 'TopProducts', component: () => import('../views/products/TopProductsPage.vue'), meta: {requiresAuth: false}},
   { path: '/profile', name: 'Profile', component: UserProfile, meta: { requiresAuth: true }},
   { path: '/user/profile', name: 'UserProfile', component: UserProfile, meta: { requiresAuth: true }},
+  { path: '/seller/application', name: 'SellerApplication', component: SellerApplication, meta: { requiresAuth: true }},
   // Admin routes
   {
     path: '/admin',

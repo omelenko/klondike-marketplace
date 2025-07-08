@@ -258,8 +258,9 @@
             <h2 class="section-title">Кабінет продавця</h2>
 
             <!-- Для користувачів з роллю Buyer - заявка на продавця -->
-             <!-- 0 - Buyer, 2 - Moderator, 4 - Admin -->
-            <div v-if="authUser?.role === 0 || authUser?.role === 2 || authUser?.role === 4" class="seller-application-notice">
+            <!-- Для Moderator/Admin - заявка + можливість перейти в режим продавця -->
+            <!-- 0 - Buyer, 2 - Moderator, 4 - Admin -->
+            <div v-if="((authUser?.role === 0 || authUser?.role === 2 || authUser?.role === 4) || (authUser?.role === 'Buyer' || authUser?.role === 'Moderator' || authUser?.role === 'Admin')) && !showSellerInterface" class="seller-application-notice">
               <div class="application-content">
                 <div class="application-icon">
                   <i class="fas fa-store"></i>
@@ -280,22 +281,34 @@
                 </router-link>
               </div>
 
+              <!-- Додаткова кнопка для Moderator та Admin -->
+              <!-- 2 - Moderator, 4 - Admin або 'Moderator', 'Admin' -->
+              <div v-if="((authUser?.role === 2 || authUser?.role === 4) || (authUser?.role === 'Moderator' || authUser?.role === 'Admin')) && !showSellerInterface" class="moderator-admin-section">
+                <h4>Додаткові можливості</h4>
+                <div class="moderator-admin-actions">
+                  <button @click="switchToSellerMode" class="btn btn-secondary btn-large">
+                    <i class="fas fa-user-tie"></i>
+                    Перейти в режим продавця
+                  </button>
+                </div>
+              </div>
+
               <!-- Показати існуючі заявки якщо є -->
               <div v-if="sellerRequests.length > 0" class="existing-requests">
                 <h4>Ваші заявки:</h4>
                 <div class="requests-list">
                   <div
                     v-for="request in sellerRequests"
-                    :key="request.id"
+                    :key="request?.id || request"
                     class="request-item"
                   >
                     <div class="request-info">
-                      <div class="request-company">{{ request.companyRequestData?.companyName || 'Без назви' }}</div>
-                      <div class="request-date">Подано: {{ formatDate(request.createdAt) }}</div>
+                      <div class="request-company">{{ request?.companyRequestData?.companyName || 'Без назви' }}</div>
+                      <div class="request-date">Подано: {{ request?.createdAt ? formatDate(request.createdAt) : 'Невідомо' }}</div>
                     </div>
                     <div class="request-status">
-                      <span :class="getRequestStatusClass(request.status)">
-                        {{ getRequestStatusText(request.status) }}
+                      <span :class="getRequestStatusClass(request?.status)">
+                        {{ getRequestStatusText(request?.status) }}
                       </span>
                     </div>
                   </div>
@@ -304,41 +317,41 @@
             </div>
 
             <!-- Для продавців - звичайний кабінет -->
-            <div v-else-if="authUser?.role === 'Seller' || authUser?.role === 'SellerOwner'" class="seller-dashboard">
+            <!-- Також для Moderator/Admin в режимі продавця -->
+            <!-- 1 - Seller, 3 - SellerOwner, 2 - Moderator, 4 - Admin -->
+            <div v-else-if="authUser?.role === 1 || authUser?.role === 3 || authUser?.role === 'Seller' || authUser?.role === 'SellerOwner' || (((authUser?.role === 2 || authUser?.role === 4) || (authUser?.role === 'Moderator' || authUser?.role === 'Admin')) && showSellerInterface)" class="seller-dashboard">
               <div class="seller-title">Мої товари</div>
-              <div class="seller-count">Кількість товарів: {{ sellerProducts.length }}</div>
-              <div class="seller-products-list">
-                <div
-                  v-for="product in sellerProducts"
-                  :key="product.id"
-                  class="seller-product-card card-hover"
-                  tabindex="0"
-                  @click="openProduct(product)"
-                >
-                  <div class="seller-product-img-wrap">
-                    <img :src="product.image" alt="product" class="seller-product-img" />
-                  </div>
-                  <div class="seller-product-info">
-                    <div class="seller-product-name">{{ product.name }}</div>
-                    <div class="seller-product-price">{{ product.price }} ₴</div>
-                  </div>
-                  <button
-                    class="seller-edit-btn"
-                    @click.stop="editProduct(product)"
-                    tabindex="0"
-                  >
-                    <i class="fa-regular fa-pen-to-square"></i> Редагувати
-                  </button>
-                </div>
-                <!-- Кнопка додати товар -->
-                <div
-                  class="seller-add-card card-hover"
-                  tabindex="0"
-                  @click.stop="activeTab = 'addProduct'"
-                >
-                  <div class="seller-add-plus">+</div>
-                  <div class="seller-add-text">Додати товар</div>
-                </div>
+              <div class="seller-count">Кількість товарів: {{ sellerProductsCount }}</div>
+
+              <!-- ProductGrid для товарів продавця -->
+              <ProductGrid
+                :products="sellerProducts"
+                :loading="sellerProductsLoading"
+                :error="sellerProductsError"
+                :current-page="sellerProductsPagination.page"
+                :total-items="sellerProductsPagination.total"
+                :page-size="sellerProductsPagination.limit"
+                :show-pagination="true"
+                :show-actions="false"
+                :seller-mode="true"
+                :show-add-card="true"
+                :grid-columns="4"
+                :auto-fetch="false"
+                :empty-message="'У вас поки немає товарів. Додайте свій перший товар, щоб почати продавати.'"
+                :on-product-click="openProduct"
+                @page-changed="onPageChanged"
+                @add-product="addNewProduct"
+                @edit-product="editProduct"
+              />
+
+
+
+              <!-- Кнопка повернення для Moderator/Admin -->
+              <div v-if="(authUser?.role === 2 || authUser?.role === 4) && showSellerInterface" class="return-to-application">
+                <button @click="returnToApplication" class="btn btn-outline btn-large">
+                  <i class="fas fa-arrow-left"></i>
+                  Повернутися до заявки
+                </button>
               </div>
             </div>
 
@@ -352,16 +365,62 @@
             </div>
           </section>
           <section v-else-if="activeTab === 'addProduct'" class="add-product-section">
-            <h2 class="section-title">Кабінет продавця / <b>оголошення</b></h2>
+            <div class="section-header">
+              <h2 class="section-title">
+                Кабінет продавця /
+                <b>{{ isEditMode ? 'редагування товару' : 'оголошення' }}</b>
+              </h2>
+              <button v-if="isEditMode" class="back-btn" @click="cancelProductForm">
+                <i class="fas fa-arrow-left"></i>
+                Назад до списку
+              </button>
+            </div>
             <form class="add-product-form">
               <div class="form-group">
                 <label>Вкажіть назву*</label>
                 <input type="text" v-model="newProduct.name" maxlength="70" placeholder="Наприклад, iPhone з гарантією" />
-                <div class="form-helper">Введіть щонайменше 70 символів</div>
+                <div class="form-helper">Введіть щонайменше 10 символів</div>
               </div>
               <div class="form-group">
                 <label>Категорія*</label>
-                <input type="text" v-model="newProduct.category" placeholder="Наприклад, побутова техніка" />
+                <select v-model="newProduct.categoryId" required @change="hasSubCategories">
+                  <option value="">Оберіть категорію</option>
+                  <option v-for="category in categories" :key="category?.id || category" :value="category?.id">
+                    {{ category?.name || category }}
+                  </option>
+                </select>
+                <label v-if="showSubCategories">Підкатегорія</label>
+                <select v-if="showSubCategories && subCategories.length > 0" v-model="newProduct.subCategoryId" @change="hasSubSubCategories">
+                  <option value="">Оберіть підкатегорію</option>
+                  <option v-for="subCategory in subCategories" :key="subCategory?.id || subCategory" :value="subCategory?.id">
+                    {{ subCategory?.name || subCategory }}
+                  </option>
+                </select>
+                <label v-if="showSubSubCategories">Підпідкатегорія</label>
+                <select v-if="showSubSubCategories && subSubCategories.length > 0" v-model="newProduct.subSubCategoryId">
+                  <option value="">Оберіть підпідкатегорію</option>
+                  <option v-for="subSubCategory in subSubCategories" :key="subSubCategory?.id || subSubCategory" :value="subSubCategory?.id">
+                    {{ subSubCategory?.name || subSubCategory }}
+                  </option>
+                </select>
+                <div class="form-helper">Якщо не вибрати підкатегорію можуть бути проблеми з відобреження товару в пошуку</div>
+              </div>
+
+              <div class="form-group">
+                <label>Ціна*</label>
+                <div class="price-input-group">
+                  <input type="number" v-model="newProduct.price" min="0" step="0.01" placeholder="0.00" required />
+                  <select v-model="newProduct.currency">
+                    <option value="UAH">₴ UAH</option>
+                    <option value="USD">$ USD</option>
+                    <option value="EUR">€ EUR</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Кількість на складі*</label>
+                <input type="number" v-model="newProduct.stock" min="0" placeholder="1" required />
               </div>
               <div class="form-group">
                 <label>Фото</label>
@@ -406,8 +465,13 @@
                 <input type="text" v-model="newProduct.contact" placeholder="Валентин" />
               </div>
               <div class="form-actions">
-                <button class="save-btn" type="button" @click="saveProduct">Додати</button>
-                <button class="cancel-btn" type="button" @click="activeTab = 'seller'">Скасувати</button>
+                <button class="save-btn" type="button" @click="isEditMode ? updateProduct() : saveProduct()" :disabled="productSaving">
+                  <i v-if="productSaving" class="fas fa-spinner fa-spin"></i>
+                  {{ productSaving ? 'Збереження...' : (isEditMode ? 'Оновити' : 'Додати') }}
+                </button>
+                <button class="cancel-btn" type="button" @click="cancelProductForm" :disabled="productSaving">
+                  Скасувати
+                </button>
               </div>
             </form>
           </section>
@@ -421,8 +485,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, computed } from 'vue';
 import { useStore } from 'vuex';
+import categoryService from '../../services/category.service';
+import sellerProductService from '../../services/seller-product.service';
+import sellerRequestService from '../../services/seller-request.service';
 import ProductGrid from '../../components/common/ProductGrid.vue';
 import ReviewGrid from '../../components/common/RatingGrid.vue';
 import cartService from '../../services/cart.service';
@@ -432,12 +499,18 @@ const store = useStore();
 const authUser = computed(() => store.getters['auth/user']);
 const isLoggedIn = computed(() => store.getters['auth/isLoggedIn']);
 const activeTab = ref('account');
+const subCategories = ref([]);
+const showSubCategories = ref(false);
+const subCategoriesLoading = ref(false);
+const subSubCategories = ref([]);
+const showSubSubCategories = ref(false);
+const subSubCategoriesLoading = ref(false);
 const expandedOrder = ref(null);
 const isLoading = ref(false);
 const isSaving = ref(false);
 const orders = ref({ data: [], total: 0, page: 1, pageSize: 15 });
-
-// Реактивні дані користувача
+const sellerRequests = ref([]);
+const showSellerInterface = ref(false);
 const user = reactive({
   avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
   firstName: '',
@@ -454,7 +527,165 @@ const user = reactive({
   street: '',
   postalCode: ''
 });
+const wishlist = ref([
+  {
+    id: 1,
+    name: 'Консоль Sony PlayStation 5 Chassis Digital Edition 1TB (0711719577478)',
+    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
+    price: 19506,
+    oldPrice: 20999,
+    discount: 7,
+    stock: 8
+  },
+  {
+    id: 2,
+    name: 'Гриль TEFAL OptiGrill+ Initial GC706D34',
+    image: 'https://content2.rozetka.com.ua/goods/images/big/22196413.jpg',
+    price: 5799,
+    oldPrice: 10499,
+    discount: 50,
+    stock: 5
+  },
+  {
+    id: 3,
+    name: 'Ноутбук ASUS Vivobook 16X K3605ZF-RP766 (90NB11E2-M01140) Cool Silver',
+    image: 'https://content1.rozetka.com.ua/goods/images/big/364049380.jpg',
+    price: 29999,
+    oldPrice: 37999,
+    discount: 21,
+    stock: 2
+  }
+]);
+const sellerProducts = ref([]);
+const sellerProductsCount = ref(0);
+const sellerProductsLoading = ref(false);
+const sellerProductsError = ref(null);
+const sellerProductsPagination = ref({
+  total: 0,
+  page: 1,
+  limit: 7,
+  totalPages: 1
+});
+const newProduct = ref({
+  name: '',
+  categoryId: '',
+  subCategoryId: '',
+  subSubCategoryId: '',
+  price: 0,
+  currency: 'UAH',
+  stock: 1,
+  images: Array(6).fill(null),
+  desc: '',
+  autoRenew: true,
+  city: '',
+  contact: ''
+});
 
+// Стан для редагування товару
+const editingProduct = ref(null);
+const isEditMode = ref(false);
+
+const categories = ref([]);
+const categoriesLoading = ref(false);
+const productSaving = ref(false);
+
+const showAddProduct = ref(false);
+
+// Computed для видимих сторінок пагінації
+const visiblePages = computed(() => {
+  const current = sellerProductsPagination.value.page;
+  const total = sellerProductsPagination.value.totalPages;
+  const pages = [];
+
+  if (total <= 7) {
+    // Показуємо всі сторінки якщо їх мало
+    for (let i = 1; i <= total; i++) {
+      pages.push(i);
+    }
+  } else {
+    // Показуємо сторінки навколо поточної
+    if (current <= 4) {
+      for (let i = 1; i <= 5; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    } else if (current >= total - 3) {
+      pages.push(1);
+      pages.push('...');
+      for (let i = total - 4; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      pages.push('...');
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    }
+  }
+
+  return pages;
+});
+
+// Функції для пагінації
+async function changePage(page) {
+  if (page < 1 || page > sellerProductsPagination.value.totalPages || page === sellerProductsPagination.value.page) {
+    return;
+  }
+
+  sellerProductsPagination.value.page = page;
+  await loadSellerProducts();
+}
+
+async function changePageSize() {
+  sellerProductsPagination.value.page = 1; // Скидаємо на першу сторінку
+  await loadSellerProducts();
+}
+
+// Обробка зміни сторінки від ProductGrid
+async function onPageChanged(page) {
+  console.log('Page changed to:', page);
+  console.log('Current pagination before:', sellerProductsPagination.value);
+  sellerProductsPagination.value.page = page;
+  await loadSellerProducts();
+  console.log('Current pagination after:', sellerProductsPagination.value);
+}
+
+// Обробка зміни розміру сторінки
+async function onPageSizeChanged(newPageSize) {
+  sellerProductsPagination.value.limit = newPageSize;
+  sellerProductsPagination.value.page = 1; // Скидаємо на першу сторінку
+  await loadSellerProducts();
+}
+
+// Завантажуємо дані при монтуванні компонента
+onMounted(() => {
+  // Змінюємо фон body на білий для цієї сторінки
+  document.body.style.backgroundColor = '#fff';
+
+  // Якщо користувач вже авторизований, використовуємо дані з store
+  if (isLoggedIn.value && authUser.value) {
+    // Заповнюємо базові дані з store
+    Object.assign(user, {
+      email: authUser.value.email || '',
+      username: authUser.value.username || '',
+      // Інші поля завантажимо з API
+    });
+  }
+
+  // Завантажуємо заявки продавця для Buyer користувачів
+  loadSellerRequests();
+
+  // Завантажуємо товари продавця
+  loadSellerProducts();
+
+  // Завантажуємо категорії для форми додавання товару
+  loadCategories();
+
+  loadUserProfile();
+});
+
+// Відновлюємо оригінальний фон при виході зі сторінки
+onUnmounted(() => {
+  document.body.style.backgroundColor = '#f8f9fa';
+});
 // Функція для завантаження даних користувача
 const loadUserProfile = async () => {
   try {
@@ -873,88 +1104,6 @@ const formatPhone = (event) => {
   user.phone = value;
 };
 
-// Завантажуємо дані при монтуванні компонента
-onMounted(() => {
-  // Якщо користувач вже авторизований, використовуємо дані з store
-  if (isLoggedIn.value && authUser.value) {
-    // Заповнюємо базові дані з store
-    Object.assign(user, {
-      email: authUser.value.email || '',
-      username: authUser.value.username || '',
-      // Інші поля завантажимо з API
-    });
-  }
-
-  // Завантажуємо заявки продавця для Buyer користувачів
-  loadSellerRequests();
-
-  loadUserProfile();
-});
-
-const wishlist = ref([
-  {
-    id: 1,
-    name: 'Консоль Sony PlayStation 5 Chassis Digital Edition 1TB (0711719577478)',
-    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
-    price: 19506,
-    oldPrice: 20999,
-    discount: 7,
-    stock: 8
-  },
-  {
-    id: 2,
-    name: 'Гриль TEFAL OptiGrill+ Initial GC706D34',
-    image: 'https://content2.rozetka.com.ua/goods/images/big/22196413.jpg',
-    price: 5799,
-    oldPrice: 10499,
-    discount: 50,
-    stock: 5
-  },
-  {
-    id: 3,
-    name: 'Ноутбук ASUS Vivobook 16X K3605ZF-RP766 (90NB11E2-M01140) Cool Silver',
-    image: 'https://content1.rozetka.com.ua/goods/images/big/364049380.jpg',
-    price: 29999,
-    oldPrice: 37999,
-    discount: 21,
-    stock: 2
-  }
-]);
-
-// Reviews are now handled by ReviewGrid component
-
-// Seller requests data
-const sellerRequests = ref([]);
-
-const sellerProducts = ref([
-  {
-    id: 1,
-    name: 'Пральна машина вузька SAMSUNG WW60A3100BE/UA',
-    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
-    price: 14490
-  },
-  {
-    id: 2,
-    name: 'Пральна машина вузька SAMSUNG WW60A3100BE/UA',
-    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
-    price: 14490
-  },
-  {
-    id: 3,
-    name: 'Пральна машина вузька SAMSUNG WW60A3100BE/UA',
-    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
-    price: 14490
-  },
-  {
-    id: 4,
-    name: 'Пральна машина вузька SAMSUNG WW60A3100BE/UA',
-    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
-    price: 14490
-  }
-]);
-
-const showAddProduct = ref(false);
-
 function tabName(tab) {
   switch (tab) {
     case 'account': return 'Акаунт';
@@ -1009,7 +1158,6 @@ function getStatusClass(status) {
   };
   return classMap[status] || 'status-unknown';
 }
-
 async function logout() {
   try {
     await store.dispatch('auth/logout');
@@ -1019,13 +1167,48 @@ async function logout() {
   }
 }
 function openProduct(product) {
-  // Ваша логіка переходу/відкриття товару
+  if(product.status != "Approved") return;
+  router.push(`/product/${product.slug}`);
 }
 function openProductByReview(review) {
   // Ваша логіка переходу/відкриття товару з відгуку
 }
 function editProduct(product) {
-  // Ваша логіка редагування товару
+  console.log('Editing product:', product);
+
+  // Зберігаємо оригінальний товар для редагування
+  editingProduct.value = { ...product };
+  isEditMode.value = true;
+
+  // Заповнюємо форму даними товару
+  newProduct.value = {
+    name: product.name || '',
+    categoryId: product.categoryId || '',
+    subCategoryId: '',
+    subSubCategoryId: '',
+    price: product.priceAmount || 0,
+    currency: product.priceCurrency || 'UAH',
+    stock: product.stock || 1,
+    images: Array(6).fill(null), // TODO: завантажити існуючі зображення
+    desc: product.description || '',
+    autoRenew: true,
+    city: product.attributes?.city || '',
+    contact: product.attributes?.contact || ''
+  };
+
+  // Переключаємося на вкладку додавання товару (яка тепер буде редагуванням)
+  activeTab.value = 'addProduct';
+}
+
+// Функція для додавання нового товару
+function addNewProduct() {
+  // Скидаємо режим редагування та форму
+  resetProductForm();
+  isEditMode.value = false;
+  editingProduct.value = null;
+
+  // Переключаємося на вкладку додавання товару
+  activeTab.value = 'addProduct';
 }
 
 // Seller request methods
@@ -1037,7 +1220,6 @@ function getRequestStatusClass(status) {
   };
   return statusClasses[status] || 'status-pending';
 }
-
 function getRequestStatusText(status) {
   const statusTexts = {
     'Pending': 'На розгляді',
@@ -1046,66 +1228,537 @@ function getRequestStatusText(status) {
   };
   return statusTexts[status] || status;
 }
-
-// function formatDate(dateString) {
-//   return new Date(dateString).toLocaleDateString('uk-UA', {
-//     year: 'numeric',
-//     month: 'long',
-//     day: 'numeric'
-//   });
-// }
+function getProductStatusText(status) {
+  const statusTexts = {
+    'Pending': 'На розгляді',
+    'Approved': 'Схвалено',
+    'Rejected': 'Відхилено',
+    'Draft': 'Чернетка'
+  };
+  return statusTexts[status] || status || 'На розгляді';
+}
 
 // Load seller requests for Buyer users
 async function loadSellerRequests() {
   if (authUser.value?.role !== 'Buyer') return;
 
   try {
-    const sellerRequestService = await import('../../services/seller-request.service');
-    const response = await sellerRequestService.default.getUserSellerRequests();
-    sellerRequests.value = response.requests || [];
+    const response = await sellerRequestService.getUserSellerRequests();
+    sellerRequests.value = (response.requests || []).filter(request => request && request.id);
   } catch (error) {
     console.error('Error loading seller requests:', error);
   }
 }
 
-const newProduct = ref({
-  name: '',
-  category: '',
-  images: Array(6).fill(null),
-  desc: '',
-  autoRenew: true,
-  city: '',
-  contact: ''
-});
+// Switch to seller mode for Moderator/Admin users
+function switchToSellerMode() {
+  // Показуємо інтерфейс продавця замість заявки
+  showSellerInterface.value = true;
+  // Завантажуємо товари продавця після переключення
+  loadSellerProducts();
+}
+
+// Return to application view for Moderator/Admin users
+function returnToApplication() {
+  // Повертаємося до інтерфейсу заявки
+  showSellerInterface.value = false;
+}
+
+// Load seller products from database
+async function loadSellerProducts() {
+  // Перевіряємо, чи користувач має права на перегляд товарів продавця
+  const userRole = authUser.value?.role;
+  const canViewProducts = userRole === 1 || userRole === 3 || userRole === 'Seller' || userRole === 'SellerOwner' ||
+                         ((userRole === 2 || userRole === 4 || userRole === 'Moderator' || userRole === 'Admin') && showSellerInterface.value);
+
+  if (!canViewProducts) {
+    sellerProducts.value = [];
+    return;
+  }
+
+  sellerProductsLoading.value = true;
+  sellerProductsError.value = null;
+
+  try {
+    console.log('Loading seller products with params:', {
+      page: sellerProductsPagination.value.page,
+      pageSize: sellerProductsPagination.value.limit
+    });
+
+    const response = await sellerProductService.getSellerProducts({
+      page: sellerProductsPagination.value.page,
+      pageSize: sellerProductsPagination.value.limit
+    });
+    console.log('Seller products response:', response);
+    sellerProducts.value = (response.products || []).filter(product => product && product.id);
+    sellerProductsCount.value = response.pagination.total;
+    console.log('Filtered seller products:', sellerProducts.value);
+    // Оновлюємо пагінацію, але зберігаємо наш limit
+    const currentLimit = sellerProductsPagination.value.limit;
+    const total = response.pagination?.total || 0;
+    const calculatedTotalPages = Math.ceil(total / currentLimit);
+
+    sellerProductsPagination.value = {
+      total: total,
+      page: response.pagination?.page || 1,
+      limit: currentLimit, // Зберігаємо наш limit
+      totalPages: calculatedTotalPages
+    };
+
+    console.log('API pagination response:', response.pagination);
+    console.log('Our pagination data:', sellerProductsPagination.value);
+    console.log('Calculated totalPages:', calculatedTotalPages, 'from total:', total, 'and limit:', currentLimit);
+  } catch (error) {
+    console.error('Error loading seller products:', error);
+    sellerProducts.value = [];
+
+    // Встановлюємо повідомлення про помилку
+    if (error.response?.status === 403) {
+      sellerProductsError.value = 'У вас немає прав для перегляду товарів продавця';
+    } else {
+      sellerProductsError.value = 'Помилка завантаження товарів. Спробуйте ще раз.';
+    }
+  } finally {
+    sellerProductsLoading.value = false;
+  }
+}
+
+// Load categories for product form
+async function loadCategories() {
+  categoriesLoading.value = true;
+
+  try {
+    const response = await categoryService.getAllRootCategories();
+    console.log("categories",response);
+    const categoriesData = response.data.data || response.data || [];
+    categories.value = (Array.isArray(categoriesData) ? categoriesData : []).filter(category => category && category.id);
+  } catch (error) {
+    console.error('Error loading categories:', error);
+    categories.value = [];
+  } finally {
+    categoriesLoading.value = false;
+  }
+}
 
 function addPhoto(idx) {
   // Реалізуйте завантаження фото
   // newProduct.value.images[idx] = 'url';
 }
 
-function saveProduct() {
-  // Додаємо новий товар до sellerProducts
-  sellerProducts.value.push({
-    id: Date.now(),
-    name: newProduct.value.name,
-    image: newProduct.value.images[0] || 'https://via.placeholder.com/220x180?text=Фото',
-    price: 0 // додайте поле для ціни якщо потрібно
-  });
-  // Очищаємо форму
+// Функція для скасування форми (додавання/редагування)
+function cancelProductForm() {
+  resetProductForm();
+  isEditMode.value = false;
+  editingProduct.value = null;
+  activeTab.value = 'seller';
+}
+
+// Функція для оновлення товару
+async function updateProduct() {
+  console.log('Updating product:', editingProduct.value.id);
+  console.log('Product CompanyId:', editingProduct.value.companyId);
+  console.log('Full product data:', editingProduct.value);
+
+  // Перевіряємо аутентифікацію та ролі
+  const token = localStorage.getItem('token');
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+  console.log('Current user:', user);
+  console.log('Auth token exists:', !!token);
+
+  if (!token) {
+    alert('Ви не авторизовані. Будь ласка, увійдіть в систему.');
+    return;
+  }
+
+  if (!user.role || (!user.role == 1 && !user.role == 2)) {
+    alert('У вас немає прав продавця для редагування товарів.');
+    return;
+  }
+
+  // Перевіряємо, чи користувач має компанію
+  try {
+    const companyData = await sellerProductService.getSellerCompany();
+    console.log('Current user company:', companyData);
+    console.log('User company ID:', companyData.id);
+
+    if (!companyData || !companyData.id) {
+      alert('У вас немає компанії. Спочатку створіть компанію в налаштуваннях продавця.');
+      return;
+    }
+  } catch (companyError) {
+    console.error('Error getting company data:', companyError);
+    alert('Помилка при отриманні даних компанії. Можливо, у вас немає компанії.');
+    return;
+  }
+
+  // Використовуємо ту ж валідацію, що й для створення
+  if (!newProduct.value.name || newProduct.value.name.length < 10) {
+    console.log('Validation failed: name', newProduct.value.name);
+    alert('Назва товару повинна містити щонайменше 10 символів');
+    return;
+  }
+
+  if (!newProduct.value.desc || newProduct.value.desc.length < 20) {
+    console.log('Validation failed: description', newProduct.value.desc);
+    alert('Опис товару повинен містити щонайменше 20 символів');
+    return;
+  }
+
+  if (!newProduct.value.categoryId) {
+    console.log('Validation failed: categoryId', newProduct.value.categoryId);
+    alert('Оберіть категорію товару');
+    return;
+  }
+
+  if (!newProduct.value.price || newProduct.value.price <= 0) {
+    console.log('Validation failed: price', newProduct.value.price);
+    alert('Вкажіть коректну ціну товару');
+    return;
+  }
+
+  if (!newProduct.value.stock || newProduct.value.stock <= 0) {
+    console.log('Validation failed: stock', newProduct.value.stock);
+    alert('Вкажіть коректну кількість товару на складі');
+    return;
+  }
+
+  // if (!newProduct.value.city || newProduct.value.city.trim() === '') {
+  //   console.log('Validation failed: city', newProduct.value.city);
+  //   alert('Вкажіть місто');
+  //   return;
+  // }
+
+  // if (!newProduct.value.contact || newProduct.value.contact.trim() === '') {
+  //   console.log('Validation failed: contact', newProduct.value.contact);
+  //   alert('Вкажіть контактну особу');
+  //   return;
+  // }
+
+  console.log('All validations passed for update');
+
+  productSaving.value = true;
+
+  try {
+    // Генеруємо slug з назви товару (з підтримкою кирилиці)
+    const slug = newProduct.value.name
+      .toLowerCase()
+      .replace(/[^a-z0-9а-яё\s-]/g, '') // Додаємо підтримку кирилиці
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .trim();
+
+    console.log('Generated slug for update:', slug);
+
+    // Підготовка даних для API (UpdateSellerProductCommand format)
+    const productData = {
+      name: newProduct.value.name,
+      slug: slug,
+      description: newProduct.value.desc,
+      priceCurrency: newProduct.value.currency, // string для UpdateSellerProductCommand
+      priceAmount: parseFloat(newProduct.value.price),
+      stock: parseInt(newProduct.value.stock),
+      sales: editingProduct.value.sales || 0, // Зберігаємо існуючі продажі
+      categoryId: newProduct.value.categoryId,
+      // status НЕ підтримується в UpdateSellerProductCommand
+      attributes: {
+        city: newProduct.value.city || 'Не вказано',
+        contact: newProduct.value.contact || 'Не вказано'
+      },
+      metaTitle: newProduct.value.name,
+      metaDescription: newProduct.value.desc.substring(0, 160),
+      metaImage: null // null замість порожнього рядка
+      // companyId і SellerId встановлюються backend'ом
+    };
+
+    // Логування даних перед відправкою
+    console.log('Product data to update:', productData);
+
+    // Викликаємо API для оновлення товару
+    const result = await sellerProductService.updateProduct(editingProduct.value.id, productData);
+    console.log('Update result:', result);
+
+    if (result) {
+      alert('Товар успішно оновлено!');
+
+      // Скидаємо форму та режим редагування
+      resetProductForm();
+      isEditMode.value = false;
+      editingProduct.value = null;
+
+      // Повертаємося до списку товарів та оновлюємо його
+      activeTab.value = 'seller';
+      await loadSellerProducts();
+    } else {
+      alert('Помилка при оновленні товару');
+    }
+  } catch (error) {
+    console.error('Error updating product:', error);
+    alert('Помилка при оновленні товару: ' + (error.message || 'Невідома помилка'));
+  } finally {
+    productSaving.value = false;
+  }
+}
+async function saveProduct() {
+  console.log('Current newProduct data:', newProduct.value);
+
+  // Валідація форми
+  if (!newProduct.value.name || newProduct.value.name.length < 10) {
+    console.log('Validation failed: name', newProduct.value.name);
+    alert('Назва товару повинна містити щонайменше 10 символів');
+    return;
+  }
+
+  if (!newProduct.value.categoryId) {
+    console.log('Validation failed: categoryId', newProduct.value.categoryId);
+    alert('Оберіть категорію товару');
+    return;
+  }
+
+  if (!newProduct.value.desc || newProduct.value.desc.length < 40) {
+    console.log('Validation failed: desc', newProduct.value.desc);
+    alert('Опис товару повинен містити щонайменше 40 символів');
+    return;
+  }
+
+  if (!newProduct.value.price || newProduct.value.price <= 0) {
+    console.log('Validation failed: price', newProduct.value.price);
+    alert('Вкажіть коректну ціну товару');
+    return;
+  }
+
+  if (!newProduct.value.stock || newProduct.value.stock <= 0) {
+    console.log('Validation failed: stock', newProduct.value.stock);
+    alert('Вкажіть коректну кількість товару на складі');
+    return;
+  }
+
+  // if (!newProduct.value.city || newProduct.value.city.trim() === '') {
+  //   console.log('Validation failed: city', newProduct.value.city);
+  //   alert('Вкажіть місто');
+  //   return;
+  // }
+
+  // if (!newProduct.value.contact || newProduct.value.contact.trim() === '') {
+  //   console.log('Validation failed: contact', newProduct.value.contact);
+  //   alert('Вкажіть контактну особу');
+  //   return;
+  // }
+
+  console.log('All validations passed');
+  console.log('Current authUser:', authUser.value);
+  console.log('Seller ID will be:', authUser.value?.id || authUser.value?.userId || null);
+
+  productSaving.value = true;
+
+  try {
+    // Генеруємо slug з назви товару (з підтримкою кирилиці)
+    const slug = newProduct.value.name
+      .toLowerCase()
+      .replace(/[^a-z0-9а-яё\s-]/g, '') // Додаємо підтримку кирилиці
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .trim();
+
+    console.log('Generated slug:', slug);
+
+    console.log('Current authUser:', authUser.value);
+
+    // Підготовка даних для API
+    const productData = {
+      // companyId видалено - backend сам визначить його через sellerId
+      name: newProduct.value.name,
+      slug: slug,
+      description: newProduct.value.desc,
+      priceCurrency: newProduct.value.currency,
+      priceAmount: parseFloat(newProduct.value.price),
+      stock: parseInt(newProduct.value.stock),
+      sales: 0,
+      categoryId: newProduct.value.categoryId,
+      status: 0, // Статус "На розгляді"
+      attributes: {
+        // city: newProduct.value.city || 'Не вказано',
+        // contact: newProduct.value.contact || 'Не вказано'//,
+        //autoRenew: newProduct.value.autoRenew.toString()
+      },
+      metaTitle: newProduct.value.name,
+      metaDescription: newProduct.value.desc.substring(0, 160),
+      metaImage: '',
+      sellerId: authUser.value?.id || authUser.value?.userId || null
+    };
+
+    // Логування даних перед відправкою
+    console.log('Product data to send:', productData);
+
+    // Відправляємо запит на створення товару
+    const result = await sellerProductService.createProduct(productData);
+    console.log('Product creation result:', result);
+
+    // Показуємо повідомлення про успіх
+    alert('Товар успішно створено! Він буде доступний після модерації.');
+
+    // Очищаємо форму
+    resetProductForm();
+
+    // Повертаємося до списку товарів
+    activeTab.value = 'seller';
+
+    // Перезавантажуємо список товарів
+    await loadSellerProducts();
+
+  } catch (error) {
+    console.error('Error creating product:', error);
+    console.error('Error response:', error.response);
+    console.error('Error response data:', error.response?.data);
+    console.error('Error response status:', error.response?.status);
+
+    let errorMessage = 'Помилка при створенні товару. Спробуйте ще раз.';
+
+    if (error.response?.data?.message) {
+      errorMessage = error.response.data.message;
+    } else if (error.response?.data?.errors) {
+      // Якщо є детальні помилки валідації
+      const errors = error.response.data.errors;
+      const errorList = Object.keys(errors).map(key => `${key}: ${errors[key].join(', ')}`);
+      errorMessage = `Помилки валідації:\n${errorList.join('\n')}`;
+    } else if (error.response?.status === 403) {
+      errorMessage = 'У вас немає прав для створення товарів. Переконайтеся, що ви маєте роль продавця.';
+    } else if (error.response?.status === 400) {
+      errorMessage = 'Некоректні дані товару. Перевірте заповнення форми.';
+    } else if (error.response?.status === 422) {
+      errorMessage = 'Помилка валідації даних. Перевірте правильність заповнення всіх полів.';
+    }
+
+    alert(errorMessage);
+  } finally {
+    productSaving.value = false;
+  }
+}
+function resetProductForm() {
   newProduct.value = {
     name: '',
-    category: '',
+    categoryId: '',
+    subCategoryId: '',
+    subSubCategoryId: '',
+    price: 0,
+    currency: 'UAH',
+    stock: 1,
     images: Array(6).fill(null),
     desc: '',
     autoRenew: true,
     city: '',
     contact: ''
   };
-  activeTab.value = 'seller';
+
+  // Скидаємо стан підкатегорій
+  showSubCategories.value = false;
+  showSubSubCategories.value = false;
+  subCategories.value = [];
+  subSubCategories.value = [];
+
+  // Скидаємо режим редагування
+  isEditMode.value = false;
+  editingProduct.value = null;
+}
+
+function hasSubCategories(event) {
+  if(event.target.value === "") {
+    showSubCategories.value = false;
+  }
+  else {
+    loadSubCategories(event.target.value);
+  }
+}
+
+function hasSubSubCategories(event) {
+  if(event.target.value === "") {
+    showSubSubCategories.value = false;
+  }
+  else {
+    loadSubSubCategories(event.target.value);
+  }
+}
+
+async function loadSubCategories(categoryId) {
+  if (!categoryId) {
+    showSubCategories.value = false;
+    subCategories.value = [];
+    return;
+  }
+
+  showSubCategories.value = true;
+  subCategoriesLoading.value = true;
+
+  try {
+    // Знаходимо категорію в існуючому списку
+    const selectedCategory = categories.value.find(cat => cat.id === categoryId);
+    if (!selectedCategory || !selectedCategory.slug) {
+      console.warn('Category not found or missing slug:', categoryId);
+      subCategories.value = [];
+      showSubCategories.value = false;
+      return;
+    }
+
+    const response = await categoryService.getSubCategories(selectedCategory.slug);
+    console.log("subcategories response:", response);
+    const categoriesData = response.data?.data || response.data || [];
+    subCategories.value = (Array.isArray(categoriesData) ? categoriesData : []).filter(category => category && category.id);
+  } catch (error) {
+    console.error('Error loading subcategories:', error);
+    categories.value = [];
+    showSubCategories.value = false;
+  } finally {
+    subCategoriesLoading.value = false;
+  }
+}
+
+async function loadSubSubCategories(categoryId) {
+  if (!categoryId) {
+    showSubSubCategories.value = false;
+    subSubCategories.value = [];
+    return;
+  }
+
+  showSubSubCategories.value = true;
+  subSubCategoriesLoading.value = true;
+
+  try {
+    // Знаходимо підкатегорію в існуючому списку
+    const selectedSubCategory = subCategories.value.find(subCat => subCat.id === categoryId);
+    if (!selectedSubCategory || !selectedSubCategory.slug) {
+      console.warn('Subcategory not found or missing slug:', categoryId);
+      subSubCategories.value = [];
+      showSubSubCategories.value = false;
+      return;
+    }
+
+    const response = await categoryService.getSubCategories(selectedSubCategory.slug);
+    console.log("sub-subcategories response:", response);
+    const categoriesData = response.data?.data || response.data || [];
+    subSubCategories.value = (Array.isArray(categoriesData) ? categoriesData : []).filter(category => category && category.id);
+  } catch (error) {
+    console.error('Error loading sub-subcategories:', error);
+    categories.value = [];
+    showSubSubCategories.value = false;
+  } finally {
+    subSubCategoriesLoading.value = false;
+  }
 }
 </script>
 
 <style scoped>
+/* Глобальне перевизначення фону для цієї сторінки */
+:global(body) {
+  background-color: #fff !important;
+}
+
+:global(html) {
+  background-color: #fff !important;
+}
+
+:global(#app) {
+  background-color: #fff !important;
+}
 .user-profile,
 .container,
 .profile-layout,
@@ -1150,14 +1803,20 @@ function saveProduct() {
 }
 
 .user-profile {
-  background: #fff;
+  background: #fff !important;
   min-height: 100vh;
   font-family: 'Inter', Arial, sans-serif;
+}
+
+/* Перевизначаємо глобальний сірий фон body для цієї сторінки */
+body:has(.user-profile) {
+  background-color: #fff !important;
 }
 .container {
   max-width: 1100px;
   margin: 0 auto;
   padding: 40px 0;
+  background: #fff;
 }
 .breadcrumbs {
   display: flex;
@@ -1171,6 +1830,7 @@ function saveProduct() {
   display: flex;
   gap: 40px;
   align-items: flex-start;
+  background: #fff;
 }
 .sidebar {
   width: 270px;
@@ -1796,6 +2456,11 @@ function saveProduct() {
   max-width: 500px;
 }
 
+.application-text-center {
+  text-align: center;
+  max-width: 500px;
+}
+
 .application-text h3 {
   color: #333;
   margin-bottom: 12px;
@@ -1841,6 +2506,209 @@ function saveProduct() {
   padding: 16px 32px;
   font-size: 1.1rem;
 }
+
+.btn-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #545b62;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+}
+
+.btn-outline {
+  background: transparent;
+  color: #007bff;
+  border: 2px solid #007bff;
+}
+
+.btn-outline:hover {
+  background: #007bff;
+  color: white;
+}
+
+/* Moderator/Admin Section */
+.moderator-admin-section {
+  border-top: 2px solid #e9ecef;
+  padding-top: 24px;
+  margin-top: 24px;
+}
+
+.moderator-admin-section h4 {
+  color: #333;
+  margin-bottom: 16px;
+  font-size: 1.2rem;
+}
+
+.moderator-admin-actions {
+  text-align: center;
+}
+
+.return-to-application {
+  text-align: center;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 2px solid #e9ecef;
+}
+
+/* Seller Products Loading */
+.seller-loading {
+  text-align: center;
+  padding: 40px 20px;
+  color: #666;
+  font-size: 1.1rem;
+}
+
+.seller-loading i {
+  margin-right: 8px;
+  color: #007bff;
+}
+
+/* No Products Message */
+.no-products-message {
+  text-align: center;
+  padding: 60px 20px;
+  color: #666;
+  grid-column: 1 / -1;
+}
+
+.no-products-message i {
+  font-size: 4rem;
+  color: #ddd;
+  margin-bottom: 20px;
+}
+
+.no-products-message h3 {
+  color: #333;
+  margin-bottom: 12px;
+  font-size: 1.5rem;
+}
+
+.no-products-message p {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+/* Product Status - Badge style like ProductGrid */
+.seller-product-status {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 8px;
+}
+
+.status-pending {
+  background: rgba(255, 152, 0, 0.1);
+  color: #ff9800;
+  border: 1px solid rgba(255, 152, 0, 0.3);
+}
+
+.status-approved {
+  background: rgba(76, 175, 80, 0.1);
+  color: #4caf50;
+  border: 1px solid rgba(76, 175, 80, 0.3);
+}
+
+.status-rejected {
+  background: rgba(244, 67, 54, 0.1);
+  color: #f44336;
+  border: 1px solid rgba(244, 67, 54, 0.3);
+}
+
+.status-draft {
+  background: rgba(158, 158, 158, 0.1);
+  color: #9e9e9e;
+  border: 1px solid rgba(158, 158, 158, 0.3);
+}
+
+/* Product Form Styles */
+.price-input-group {
+  display: flex;
+  gap: 8px;
+}
+
+.price-input-group input {
+  flex: 1;
+}
+
+.price-input-group select {
+  width: 100px;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: white;
+}
+
+.form-group select {
+  width: 50%;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: white;
+  font-size: 1rem;
+}
+
+.form-group select:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.save-btn:disabled,
+.cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.save-btn i {
+  margin-right: 8px;
+}
+
+/* Responsive Styles for Seller Products - 4 columns layout */
+@media (max-width: 1200px) {
+  .seller-products-list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .seller-products-list {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+  }
+
+  .seller-product-img-wrap {
+    height: 120px;
+  }
+
+  .seller-product-name {
+    font-size: 14px;
+    height: 36px;
+  }
+
+  .seller-product-price {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .seller-products-list {
+    grid-template-columns: 1fr;
+  }
+
+  .seller-product-card {
+    padding: 12px;
+  }
+}
+
+/* Pagination now handled by ProductGrid component */
 
 /* Existing Requests */
 .existing-requests {
@@ -1967,47 +2835,43 @@ function saveProduct() {
   font-weight: 500;
   margin-bottom: 20px;
 }
-.seller-products-list {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-.seller-product-card,
-.seller-add-card {
-  position: relative;
-  background: white;
-  border: solid #ABAAAA 2px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  padding: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.2s, box-shadow 0.2s;
-  height: 100%;
-}
-.seller-product-card.card-hover:focus,
-.seller-product-card.card-hover:hover,
-.seller-add-card.card-hover:focus,
-.seller-add-card.card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
+/* Seller products now use ProductGrid - keeping only essential overrides */
+/* Add Product Card - Enhanced styling */
 .seller-add-card {
   align-items: center;
   justify-content: center;
   margin: 0;
   border: 2px dashed #bbb;
-  transition: box-shadow 0.18s, border 0.18s;
+  transition: all 0.2s ease;
+  background: #fafafa;
 }
+
+.seller-add-card:hover {
+  border-color: #007bff;
+  background: #f0f8ff;
+  transform: translateY(-2px);
+}
+
 .seller-add-plus {
   font-size: 48px;
-  color: #444;
+  color: #666;
+  margin-bottom: 8px;
+  transition: color 0.2s;
 }
+
+.seller-add-card:hover .seller-add-plus {
+  color: #007bff;
+}
+
 .seller-add-text {
-  font-size: 18px;
-  color: #444;
+  font-size: 16px;
+  color: #666;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.seller-add-card:hover .seller-add-text {
+  color: #007bff;
 }
 .seller-edit-btn {
   margin: 16px auto 0 auto;
@@ -2029,47 +2893,83 @@ function saveProduct() {
   background: #005fcc;
   outline: none;
 }
+/* Seller Product Image - Same as ProductGrid */
 .seller-product-img-wrap {
   width: 100%;
-  height: 180px;
+  height: 160px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  margin-bottom: 16px;
   background: #f8f9fa;
-  border-radius: 12px 12px 0 0;
+  border-radius: 4px;
+  overflow: hidden;
 }
+
 .seller-product-img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
 }
+/* Seller Product Info - Same as ProductGrid */
 .seller-product-info {
-  padding: 12px 16px;
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
+
 .seller-product-name {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
-  color: #222;
-  line-height: 1.3;
-  height: 36px;
+  color: #333;
+  line-height: 1.4;
+  height: 44px;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
+  margin-bottom: 8px;
 }
+
 .seller-product-price {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  color: #222;
+  color: #333;
   margin-top: auto;
 }
 .add-product-section {
   margin: 0 auto;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.back-btn:hover {
+  background: #5a6268;
+}
+
+.back-btn i {
+  font-size: 12px;
 }
 .add-product-form .form-group {
   margin-bottom: 18px;
@@ -2164,5 +3064,24 @@ function saveProduct() {
 .card-hover:hover {
   transform: translateY(-4px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+</style>
+
+<!-- Глобальні стилі без scoped для перевизначення фону -->
+<style>
+body {
+  background-color: #fff !important;
+}
+
+html {
+  background-color: #fff !important;
+}
+
+#app {
+  background-color: #fff !important;
+}
+
+.user-profile * {
+  background-color: inherit;
 }
 </style>

@@ -22,22 +22,41 @@ public class UpdateSellerProductCommandHandler : IRequestHandler<UpdateSellerPro
 
     public async Task<bool> Handle(UpdateSellerProductCommand request, CancellationToken cancellationToken)
     {
+        Console.WriteLine($"UpdateSellerProductCommand: ProductId={request.ProductId}, SellerId={request.SellerId}");
+
         // Отримуємо компанії, до яких належить продавець
         var companyUsers = await _companyUserRepository.GetAllAsync(
             filter: cu => cu.UserId == request.SellerId,
             cancellationToken: cancellationToken
         );
 
+        Console.WriteLine($"Found {companyUsers.Count()} company associations for user {request.SellerId}");
+
         if (!companyUsers.Any())
+        {
+            Console.WriteLine("User has no company associations - returning false");
             return false;
+        }
 
         // Отримуємо ID компаній продавця
         var companyIds = companyUsers.Select(cu => cu.CompanyId).ToList();
+        Console.WriteLine($"User company IDs: {string.Join(", ", companyIds)}");
 
         // Отримуємо продукт
         var product = await _productRepository.GetByIdAsync(request.ProductId, cancellationToken);
-        if (product == null || !companyIds.Contains(product.CompanyId))
+        if (product == null)
+        {
+            Console.WriteLine($"Product {request.ProductId} not found");
             return false;
+        }
+
+        Console.WriteLine($"Product CompanyId: {product.CompanyId}");
+
+        if (!companyIds.Contains(product.CompanyId))
+        {
+            Console.WriteLine($"Product company {product.CompanyId} not in user companies {string.Join(", ", companyIds)}");
+            return false;
+        }
 
         // Перевіряємо, чи існує категорія, якщо вона вказана
         if (request.CategoryId.HasValue)
