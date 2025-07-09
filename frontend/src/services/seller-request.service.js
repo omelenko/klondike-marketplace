@@ -12,12 +12,12 @@ class SellerRequestService {
 
       if (response.data && response.data.success && response.data.data) {
         return {
-          requests: response.data.data.items || [],
+          requests: response.data.data.data || [],
           pagination: {
-            total: response.data.data.totalItems || 0,
+            total: response.data.data.total || 0,
             page: response.data.data.currentPage || 1,
-            limit: response.data.data.pageSize || 10,
-            totalPages: response.data.data.totalPages || 1
+            limit: response.data.data.perPage || 10,
+            totalPages: response.data.data.lastPage || 1
           }
         };
       }
@@ -93,12 +93,12 @@ class SellerRequestService {
 
       if (response.data && response.data.success && response.data.data) {
         return {
-          requests: response.data.data.items || [],
+          requests: response.data.data.data || [],
           pagination: {
-            total: response.data.data.totalItems || 0,
+            total: response.data.data.total || 0,
             page: response.data.data.currentPage || 1,
-            limit: response.data.data.pageSize || 15,
-            totalPages: response.data.data.totalPages || 1
+            limit: response.data.data.perPage || 15,
+            totalPages: response.data.data.lastPage || 1
           }
         };
       }

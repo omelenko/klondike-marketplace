@@ -94,7 +94,6 @@ const routes = [
   { path: '/catalog/:slug([a-zA-Z-0-9]+)', name: 'Catalog', component: CatalogPage, meta: {requiresAuth: false}},
   { path: '/product/:slug([a-zA-Z-0-9]+)', name: 'Product', component: ProductPage, meta: {requiresAuth: false}},
   { path: '/products/top', name: 'TopProducts', component: () => import('../views/products/TopProductsPage.vue'), meta: {requiresAuth: false}},
-  { path: '/profile', name: 'Profile', component: UserProfile, meta: { requiresAuth: true }},
   { path: '/user/profile', name: 'UserProfile', component: UserProfile, meta: { requiresAuth: true }},
   { path: '/seller/application', name: 'SellerApplication', component: SellerApplication, meta: { requiresAuth: true }},
   // Admin routes
@@ -137,11 +136,6 @@ const routes = [
         path: 'products/create',
         name: 'AdminProductCreate',
         component: AdminProductCreate
-      },
-      {
-        path: 'products/:id',
-        name: 'AdminProductDetail',
-        component: AdminProductView
       },
       {
         path: 'products/:id/view',
@@ -259,11 +253,6 @@ const routes = [
         component: AdminRatings
       },
       {
-        path: 'ratings/:id',
-        name: 'AdminRatingDetail',
-        component: () => import('../admin/views/ratings/RatingDetail.vue')
-      },
-      {
         path: 'chats',
         name: 'AdminChats',
         component: AdminChats
@@ -277,21 +266,6 @@ const routes = [
         path: 'addresses',
         name: 'AdminAddresses',
         component: AdminAddresses
-      },
-      {
-        path: 'addresses/create',
-        name: 'AdminAddressCreate',
-        component: () => import('../admin/views/addresses/AddressCreate.vue')
-      },
-      {
-        path: 'addresses/:id',
-        name: 'AdminAddressDetail',
-        component: () => import('../admin/views/addresses/AddressDetail.vue')
-      },
-      {
-        path: 'addresses/:id/edit',
-        name: 'AdminAddressEdit',
-        component: () => import('../admin/views/addresses/AddressEdit.vue')
       },
       {
         path: 'test',

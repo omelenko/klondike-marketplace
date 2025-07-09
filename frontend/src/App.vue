@@ -25,7 +25,7 @@
         </div>
 
         <div class="header-actions">
-          <router-link to="/wishlist" class="header-action-btn">
+          <router-link to="/user/profile?tab=wishlist" class="header-action-btn">
             <i class="far fa-heart"></i>
           </router-link>
 

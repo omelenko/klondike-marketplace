@@ -10,7 +10,7 @@ class ImageService {
 
   /**
    * Завантаження зображення для сутності
-   * @param {string} entityType - Тип сутності (user, product, category, company)
+   * @param {string} entityType - Тип сутності (user, product, category, company, seller-request)
    * @param {string} entityId - ID сутності
    * @param {File} file - Файл зображення
    * @param {Function} onProgress - Callback для відстеження прогресу
@@ -35,6 +35,17 @@ class ImageService {
     };
 
     try {
+      // Спеціальний endpoint для seller-request
+      if (entityType === 'seller-request') {
+        const response = await apiClient.post(
+          `/api/users/me/seller-requests/${entityId}/images/logo`,
+          formData,
+          config
+        );
+        return response.data;
+      }
+
+      // Стандартний endpoint для інших типів
       const response = await apiClient.post(
         `${this.baseURL}/images/${entityType}/${entityId}`,
         formData,
@@ -48,7 +59,7 @@ class ImageService {
 
   /**
    * Завантаження мета-зображення для сутності
-   * @param {string} entityType - Тип сутності (product, category, company)
+   * @param {string} entityType - Тип сутності (product, category, company, seller-request)
    * @param {string} entityId - ID сутності
    * @param {File} file - Файл зображення
    * @param {Function} onProgress - Callback для відстеження прогресу
@@ -73,6 +84,17 @@ class ImageService {
     };
 
     try {
+      // Спеціальний endpoint для seller-request
+      if (entityType === 'seller-request') {
+        const response = await apiClient.post(
+          `/api/users/me/seller-requests/${entityId}/images/meta`,
+          formData,
+          config
+        );
+        return response.data;
+      }
+
+      // Стандартний endpoint для інших типів
       const response = await apiClient.post(
         `${this.baseURL}/meta-images/${entityType}/${entityId}`,
         formData,

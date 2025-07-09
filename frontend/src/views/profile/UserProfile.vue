@@ -176,14 +176,17 @@
                       <span class="order-date">від {{ formatDate(order.createdAt) }}</span>
                     </div>
                     <div class="order-status" :class="getStatusClass(order.status)">
-                      {{ order.statusText || getStatusText(order.status) }}
+                      {{ getStatusText(order.status) || order.statusText}}
                     </div>
                     <div class="order-payment" v-if="order.paymentStatusText">
-                      Оплата: {{ order.paymentStatusText }}
+                      <span class="payment-label">Оплата:</span>
+                      <span class="payment-status" :class="getPaymentStatusClass(order.paymentStatus)">
+                        {{ getPaymentStatusText(order.paymentStatus) || order.paymentStatusText }}
+                      </span>
                     </div>
                   </div>
                   <div class="order-summary">
-                    <div class="order-amount">{{ order.totalPriceAmount }} {{ order.totalPriceCurrency || 'UAH' }}</div>
+                    <div class="order-amount">{{ Math.round(order.totalPriceAmount) }} {{ order.totalPriceCurrency || 'UAH' }}</div>
                     <div class="order-items-count">{{ order.itemsCount }} товар(ів)</div>
                   </div>
                   <button class="order-expand-btn">
@@ -195,7 +198,7 @@
                     <b>Кількість товарів:</b> {{ order.itemsCount }}
                   </div>
                   <div class="order-detail-row">
-                    <b>Загальна сума:</b> {{ order.totalPriceAmount }} {{ order.totalPriceCurrency || 'UAH' }}
+                    <b>Загальна сума:</b> {{ Math.round(order.totalPriceAmount) }} {{ order.totalPriceCurrency || 'UAH' }}
                   </div>
                   <div class="order-detail-row" v-if="order.shippingAddressLine || order.shippingCity">
                     <b>Адреса доставки:</b>
@@ -220,7 +223,7 @@
             <div class="wishlist-header">
               <div>
                 <div class="wishlist-title"><b>Список</b> (основний)</div>
-                <div class="wishlist-count">Кількість товарів: {{ wishlist.items.length }}</div>
+                <div class="wishlist-count">Кількість товарів: {{ wishlist.items?.length || 0 }}</div>
                 <button class="wishlist-buy-btn" v-on:click="addAllToCart">Купити все</button>
               </div>
               <div class="wishlist-header-actions">
@@ -232,7 +235,7 @@
                 </button>
               </div>
             </div>
-            <div v-if="wishlist.items.length > 0">
+            <div v-if="wishlist.items && wishlist.items.length > 0">
               <ProductGrid
                 :products="wishlist.items"
                 :grid-columns="4"
@@ -294,7 +297,7 @@
               </div>
 
               <!-- Показати існуючі заявки якщо є -->
-              <div v-if="sellerRequests.length > 0" class="existing-requests">
+              <div v-if="sellerRequests && sellerRequests.length > 0" class="existing-requests">
                 <h4>Ваші заявки:</h4>
                 <div class="requests-list">
                   <div
@@ -390,7 +393,7 @@
                   </option>
                 </select>
                 <label v-if="showSubCategories">Підкатегорія</label>
-                <select v-if="showSubCategories && subCategories.length > 0" v-model="newProduct.subCategoryId" @change="hasSubSubCategories">
+                <select v-if="showSubCategories && subCategories && subCategories.length > 0" v-model="newProduct.subCategoryId" @change="hasSubSubCategories">
                   <option value="">Оберіть підкатегорію</option>
                   <option v-for="subCategory in subCategories" :key="subCategory?.id || subCategory" :value="subCategory?.id">
                     {{ subCategory?.name || subCategory }}
@@ -487,6 +490,7 @@
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, computed } from 'vue';
 import { useStore } from 'vuex';
+import { useRoute } from 'vue-router';
 import categoryService from '../../services/category.service';
 import sellerProductService from '../../services/seller-product.service';
 import sellerRequestService from '../../services/seller-request.service';
@@ -496,6 +500,7 @@ import cartService from '../../services/cart.service';
 import router from '../../router';
 
 const store = useStore();
+const route = useRoute();
 const authUser = computed(() => store.getters['auth/user']);
 const isLoggedIn = computed(() => store.getters['auth/isLoggedIn']);
 const activeTab = ref('account');
@@ -527,35 +532,37 @@ const user = reactive({
   street: '',
   postalCode: ''
 });
-const wishlist = ref([
-  {
-    id: 1,
-    name: 'Консоль Sony PlayStation 5 Chassis Digital Edition 1TB (0711719577478)',
-    image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
-    price: 19506,
-    oldPrice: 20999,
-    discount: 7,
-    stock: 8
-  },
-  {
-    id: 2,
-    name: 'Гриль TEFAL OptiGrill+ Initial GC706D34',
-    image: 'https://content2.rozetka.com.ua/goods/images/big/22196413.jpg',
-    price: 5799,
-    oldPrice: 10499,
-    discount: 50,
-    stock: 5
-  },
-  {
-    id: 3,
-    name: 'Ноутбук ASUS Vivobook 16X K3605ZF-RP766 (90NB11E2-M01140) Cool Silver',
-    image: 'https://content1.rozetka.com.ua/goods/images/big/364049380.jpg',
-    price: 29999,
-    oldPrice: 37999,
-    discount: 21,
-    stock: 2
-  }
-]);
+const wishlist = ref({
+  items: [
+    {
+      id: 1,
+      name: 'Консоль Sony PlayStation 5 Chassis Digital Edition 1TB (0711719577478)',
+      image: 'https://content.rozetka.com.ua/goods/images/big/364049379.jpg',
+      price: 19506,
+      oldPrice: 20999,
+      discount: 7,
+      stock: 8
+    },
+    {
+      id: 2,
+      name: 'Гриль TEFAL OptiGrill+ Initial GC706D34',
+      image: 'https://content2.rozetka.com.ua/goods/images/big/22196413.jpg',
+      price: 5799,
+      oldPrice: 10499,
+      discount: 50,
+      stock: 5
+    },
+    {
+      id: 3,
+      name: 'Ноутбук ASUS Vivobook 16X K3605ZF-RP766 (90NB11E2-M01140) Cool Silver',
+      image: 'https://content1.rozetka.com.ua/goods/images/big/364049380.jpg',
+      price: 29999,
+      oldPrice: 37999,
+      discount: 21,
+      stock: 2
+    }
+  ]
+});
 const sellerProducts = ref([]);
 const sellerProductsCount = ref(0);
 const sellerProductsLoading = ref(false);
@@ -659,6 +666,14 @@ async function onPageSizeChanged(newPageSize) {
 onMounted(() => {
   // Змінюємо фон body на білий для цієї сторінки
   document.body.style.backgroundColor = '#fff';
+
+  // Перевіряємо query параметр tab для переходу на потрібну вкладку
+  if (route.query.tab) {
+    const validTabs = ['account', 'orders', 'wishlist', 'reviews', 'seller'];
+    if (validTabs.includes(route.query.tab)) {
+      activeTab.value = route.query.tab;
+    }
+  }
 
   // Якщо користувач вже авторизований, використовуємо дані з store
   if (isLoggedIn.value && authUser.value) {
@@ -1046,7 +1061,7 @@ const handleAvatarUpload = async (event) => {
     const formData = new FormData();
     formData.append('file', file);
 
-    // Завантажуємо файл на сервер
+    // Завантажуємо файл на сервер через оновлений endpoint
     const uploadResponse = await fetch('/api/users/me/avatar', {
       method: 'POST',
       headers: {
@@ -1062,7 +1077,6 @@ const handleAvatarUpload = async (event) => {
       if (avatarUrl) {
         // Оновлюємо URL аватарки в локальному стані
         user.avatarUrl = avatarUrl;
-
         alert('Аватарку успішно оновлено!');
       } else {
         alert('Помилка при отриманні URL завантаженого файлу');
@@ -1158,6 +1172,30 @@ function getStatusClass(status) {
   };
   return classMap[status] || 'status-unknown';
 }
+
+// Функція для отримання CSS класу статусу оплати
+function getPaymentStatusClass(status) {
+  const classMap = {
+    0: 'payment-pending',     // Очікує оплати
+    1: 'payment-paid',        // Оплачено
+    2: 'payment-failed',      // Помилка оплати
+    3: 'payment-refunded',    // Повернено
+    4: 'payment-cancelled'    // Скасовано
+  };
+  return classMap[status] || 'payment-unknown';
+}
+
+function getPaymentStatusText(status) {
+  const classMap = {
+    0: 'Очікує оплати',     // Очікує оплати
+    1: 'Оплачено',        // Оплачено
+    2: 'Помилка оплати',  // Помилка оплати
+    3: 'Повернено',       // Повернено
+    4: 'Скасовано'        // Скасовано
+  };
+  return classMap[status] || 'Невідомий статус';
+}
+
 async function logout() {
   try {
     await store.dispatch('auth/logout');
@@ -1214,17 +1252,17 @@ function addNewProduct() {
 // Seller request methods
 function getRequestStatusClass(status) {
   const statusClasses = {
-    'Pending': 'status-pending',
-    'Approved': 'status-approved',
-    'Rejected': 'status-rejected'
+    0: 'status-pending',
+    1: 'status-approved',
+    2: 'status-rejected'
   };
   return statusClasses[status] || 'status-pending';
 }
 function getRequestStatusText(status) {
   const statusTexts = {
-    'Pending': 'На розгляді',
-    'Approved': 'Схвалено',
-    'Rejected': 'Відхилено'
+    0: 'На розгляді',
+    1: 'Схвалено',
+    2: 'Відхилено'
   };
   return statusTexts[status] || status;
 }
@@ -1240,11 +1278,15 @@ function getProductStatusText(status) {
 
 // Load seller requests for Buyer users
 async function loadSellerRequests() {
-  if (authUser.value?.role !== 'Buyer') return;
+  if (authUser.value?.role !== 0) return;
 
   try {
+    console.log('Loading seller requests...');
     const response = await sellerRequestService.getUserSellerRequests();
+    console.log('Seller requests response:', response);
+    console.log('Requests array:', response.requests);
     sellerRequests.value = (response.requests || []).filter(request => request && request.id);
+    console.log('Filtered requests:', sellerRequests.value);
   } catch (error) {
     console.error('Error loading seller requests:', error);
   }
@@ -1771,9 +1813,9 @@ async function loadSubSubCategories(categoryId) {
 .order-details,
 .order-number,
 .order-date,
-.order-status,
 .order-status-done,
 .order-img,
+.order-status,
 .order-expand-btn,
 .empty-section,
 .form-group label,
@@ -2125,47 +2167,324 @@ body:has(.user-profile) {
   margin-left: 10px;
 }
 .order-status {
-  font-size: 16px;
-  font-weight: 600;
   margin-bottom: 0;
-  color: #222; /* Додаємо темний колір тексту */
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: fit-content;
 }
 .order-status-done {
   color: #007aff;
 }
 
-/* Нові стилі для статусів замовлень */
+/* Нові стилі для статусів замовлень у вигляді бейджів */
 .status-pending {
+  background: rgba(255, 149, 0, 0.1);
   color: #ff9500;
+  border: 1px solid rgba(255, 149, 0, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .status-confirmed {
+  background: rgba(0, 122, 255, 0.1);
   color: #007aff;
+  border: 1px solid rgba(0, 122, 255, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .status-processing {
+  background: rgba(88, 86, 214, 0.1);
   color: #5856d6;
+  border: 1px solid rgba(88, 86, 214, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .status-shipped {
+  background: rgba(52, 199, 89, 0.1);
   color: #34c759;
+  border: 1px solid rgba(52, 199, 89, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .status-delivered {
+  background: rgba(48, 209, 88, 0.1);
   color: #30d158;
+  border: 1px solid rgba(48, 209, 88, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .status-cancelled {
+  background: rgba(255, 59, 48, 0.1);
   color: #ff3b30;
+  border: 1px solid rgba(255, 59, 48, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .status-returned {
+  background: rgba(255, 149, 0, 0.1);
   color: #ff9500;
+  border: 1px solid rgba(255, 149, 0, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Додаткові статуси замовлень */
+.status-created {
+  background: rgba(108, 117, 125, 0.1);
+  color: #6c757d;
+  border: 1px solid rgba(108, 117, 125, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.status-paid {
+  background: rgba(40, 167, 69, 0.1);
+  color: #28a745;
+  border: 1px solid rgba(40, 167, 69, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.status-refunded {
+  background: rgba(255, 193, 7, 0.1);
+  color: #ffc107;
+  border: 1px solid rgba(255, 193, 7, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.status-unknown {
+  background: rgba(108, 117, 125, 0.1);
+  color: #6c757d;
+  border: 1px solid rgba(108, 117, 125, 0.3);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Hover ефекти для статусів замовлень */
+.status-pending:hover {
+  background: rgba(255, 149, 0, 0.15);
+  border-color: rgba(255, 149, 0, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(255, 149, 0, 0.2);
+}
+
+.status-confirmed:hover {
+  background: rgba(0, 122, 255, 0.15);
+  border-color: rgba(0, 122, 255, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.2);
+}
+
+.status-processing:hover {
+  background: rgba(88, 86, 214, 0.15);
+  border-color: rgba(88, 86, 214, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(88, 86, 214, 0.2);
+}
+
+.status-shipped:hover {
+  background: rgba(52, 199, 89, 0.15);
+  border-color: rgba(52, 199, 89, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(52, 199, 89, 0.2);
+}
+
+.status-delivered:hover {
+  background: rgba(48, 209, 88, 0.15);
+  border-color: rgba(48, 209, 88, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(48, 209, 88, 0.2);
+}
+
+.status-cancelled:hover {
+  background: rgba(255, 59, 48, 0.15);
+  border-color: rgba(255, 59, 48, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(255, 59, 48, 0.2);
+}
+
+.status-returned:hover {
+  background: rgba(255, 149, 0, 0.15);
+  border-color: rgba(255, 149, 0, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(255, 149, 0, 0.2);
+}
+
+/* Загальні стилі для всіх статусів */
+.order-status [class*="status-"] {
+  transition: all 0.2s ease;
+  cursor: default;
 }
 
 .order-payment {
   font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.payment-label {
   color: #666;
+  font-weight: 500;
+}
+
+/* Стилі для статусів оплати */
+.payment-pending {
+  background: rgba(255, 193, 7, 0.1);
+  color: #ffc107;
+  border: 1px solid rgba(255, 193, 7, 0.3);
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.payment-paid {
+  background: rgba(40, 167, 69, 0.1);
+  color: #28a745;
+  border: 1px solid rgba(40, 167, 69, 0.3);
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.payment-failed {
+  background: rgba(220, 53, 69, 0.1);
+  color: #dc3545;
+  border: 1px solid rgba(220, 53, 69, 0.3);
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.payment-refunded {
+  background: rgba(255, 193, 7, 0.1);
+  color: #ffc107;
+  border: 1px solid rgba(255, 193, 7, 0.3);
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.payment-cancelled {
+  background: rgba(108, 117, 125, 0.1);
+  color: #6c757d;
+  border: 1px solid rgba(108, 117, 125, 0.3);
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.payment-unknown {
+  background: rgba(108, 117, 125, 0.1);
+  color: #6c757d;
+  border: 1px solid rgba(108, 117, 125, 0.3);
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .order-amount {
@@ -2607,24 +2926,52 @@ body:has(.user-profile) {
   background: rgba(255, 152, 0, 0.1);
   color: #ff9800;
   border: 1px solid rgba(255, 152, 0, 0.3);
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
 }
 
 .status-approved {
   background: rgba(76, 175, 80, 0.1);
   color: #4caf50;
   border: 1px solid rgba(76, 175, 80, 0.3);
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
 }
 
 .status-rejected {
   background: rgba(244, 67, 54, 0.1);
   color: #f44336;
   border: 1px solid rgba(244, 67, 54, 0.3);
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
 }
 
 .status-draft {
   background: rgba(158, 158, 158, 0.1);
   color: #9e9e9e;
   border: 1px solid rgba(158, 158, 158, 0.3);
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: inline-block;
 }
 
 /* Product Form Styles */
@@ -2732,11 +3079,19 @@ body:has(.user-profile) {
 .request-item {
   background: #fff;
   border: 2px solid #e9ecef;
-  border-radius: 8px;
-  padding: 16px;
+  border-radius: 12px;
+  padding: 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.request-item:hover {
+  border-color: #007bff;
+  box-shadow: 0 4px 16px rgba(0, 123, 255, 0.1);
+  transform: translateY(-2px);
 }
 
 .request-info {
@@ -2746,29 +3101,30 @@ body:has(.user-profile) {
 .request-company {
   font-weight: 600;
   color: #333;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  font-size: 1.1rem;
 }
 
 .request-date {
   color: #666;
   font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.request-date::before {
+  content: "📅";
+  font-size: 0.8rem;
 }
 
 .request-status {
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.status-pending {
-  color: #ff9800;
-}
 
-.status-approved {
-  color: #4caf50;
-}
-
-.status-rejected {
-  color: #f44336;
-}
 
 /* Access Denied */
 .seller-access-denied {

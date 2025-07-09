@@ -38,7 +38,7 @@
             </h2>
             
             <div class="form-grid">
-              <div class="form-group">
+              <div class="form-group full-width">
                 <label for="companyName" class="form-label">Назва компанії *</label>
                 <input
                   id="companyName"
@@ -50,7 +50,7 @@
                 />
               </div>
 
-              <div class="form-group">
+              <!-- <div class="form-group">
                 <label for="companySlug" class="form-label">URL компанії *</label>
                 <input
                   id="companySlug"
@@ -62,7 +62,7 @@
                   @input="generateSlug"
                 />
                 <small class="form-hint">Буде використовуватися в URL: /companies/{{ form.companySlug }}</small>
-              </div>
+              </div> -->
 
               <div class="form-group full-width">
                 <label for="companyDescription" class="form-label">Опис компанії *</label>
@@ -74,6 +74,86 @@
                   required
                   placeholder="Розкажіть про вашу компанію, її діяльність та цілі"
                 ></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="companyLogo" class="form-label">Логотип компанії</label>
+                <div class="file-upload-container">
+                  <input
+                    ref="companyLogoInput"
+                    id="companyLogo"
+                    type="file"
+                    accept="image/*"
+                    @change="handleLogoUpload"
+                    class="file-input"
+                  />
+                  <button
+                    type="button"
+                    @click="$refs.companyLogoInput.click()"
+                    class="file-upload-btn"
+                  >
+                    <i class="fas fa-upload"></i>
+                    {{ form.companyLogoFile ? 'Змінити логотип' : 'Вибрати логотип' }}
+                  </button>
+                  <span v-if="form.companyLogoFile" class="file-name">
+                    {{ form.companyLogoFile.name }}
+                  </span>
+                </div>
+                <small class="form-hint">Завантажте зображення логотипу компанії (JPG, PNG, макс. 5MB)</small>
+              </div>
+
+              <div class="form-group">
+                <label for="metaTitle" class="form-label">Meta Title *</label>
+                <input
+                  id="metaTitle"
+                  v-model="form.metaTitle"
+                  type="text"
+                  class="form-input"
+                  :required="form.isCompanyRepresentative"
+                  maxlength="100"
+                  placeholder="SEO заголовок для сторінки компанії"
+                />
+                <small class="form-hint">Максимум 100 символів</small>
+              </div>
+
+              <div class="form-group">
+                <label for="metaDescription" class="form-label">Meta Description *</label>
+                <textarea
+                  id="metaDescription"
+                  v-model="form.metaDescription"
+                  class="form-textarea"
+                  rows="3"
+                  :required="form.isCompanyRepresentative"
+                  maxlength="200"
+                  placeholder="SEO опис для сторінки компанії"
+                ></textarea>
+                <small class="form-hint">Максимум 200 символів</small>
+              </div>
+
+              <div class="form-group">
+                <label for="metaImage" class="form-label">Meta зображення</label>
+                <div class="file-upload-container">
+                  <input
+                    ref="metaImageInput"
+                    id="metaImage"
+                    type="file"
+                    accept="image/*"
+                    @change="handleMetaImageUpload"
+                    class="file-input"
+                  />
+                  <button
+                    type="button"
+                    @click="$refs.metaImageInput.click()"
+                    class="file-upload-btn"
+                  >
+                    <i class="fas fa-upload"></i>
+                    {{ form.metaImageFile ? 'Змінити зображення' : 'Вибрати зображення' }}
+                  </button>
+                  <span v-if="form.metaImageFile" class="file-name">
+                    {{ form.metaImageFile.name }}
+                  </span>
+                </div>
+                <small class="form-hint">Завантажте зображення для соціальних мереж (JPG, PNG, макс. 5MB)</small>
               </div>
 
               <div class="form-group">
@@ -215,6 +295,64 @@
                   placeholder="1234567890"
                 />
               </div>
+
+              <div class="form-group full-width">
+                <label for="paymentDetails" class="form-label">Деталі оплати</label>
+                <textarea
+                  id="paymentDetails"
+                  v-model="form.paymentDetails"
+                  class="form-textarea"
+                  rows="3"
+                  maxlength="500"
+                  placeholder="Додаткові деталі для оплати, умови, тощо"
+                ></textarea>
+                <small class="form-hint">Максимум 500 символів</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Work Schedule (показується тільки якщо чекбокс активний) -->
+          <div v-if="form.isCompanyRepresentative" class="form-section">
+            <h2 class="section-title">
+              <i class="fas fa-clock"></i>
+              Розклад роботи
+            </h2>
+
+            <div class="schedule-container">
+              <div v-for="(day, index) in workSchedule" :key="day.day" class="schedule-day">
+                <div class="day-header">
+                  <h4>{{ getDayName(day.day) }}</h4>
+                  <label class="checkbox-group">
+                    <input
+                      v-model="day.isClosed"
+                      type="checkbox"
+                      class="form-checkbox"
+                    />
+                    <span class="checkbox-label">Вихідний</span>
+                  </label>
+                </div>
+
+                <div v-if="!day.isClosed" class="time-inputs">
+                  <div class="time-group">
+                    <label :for="`openTime-${index}`" class="time-label">Відкриття:</label>
+                    <input
+                      :id="`openTime-${index}`"
+                      v-model="day.openTime"
+                      type="time"
+                      class="time-input"
+                    />
+                  </div>
+                  <div class="time-group">
+                    <label :for="`closeTime-${index}`" class="time-label">Закриття:</label>
+                    <input
+                      :id="`closeTime-${index}`"
+                      v-model="day.closeTime"
+                      type="time"
+                      class="time-input"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -252,9 +390,10 @@
 </template>
 
 <script>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, watch } from 'vue';
 import { useToast } from '@/composables/useToast';
 import sellerRequestService from '@/services/seller-request.service';
+import imageService from '@/services/image.service';
 
 export default {
   name: 'SellerApplication',
@@ -279,8 +418,75 @@ export default {
       bankName: '',
       bankCode: '',
       taxId: '',
-      additionalInfo: ''
+      additionalInfo: '',
+      // Нові поля відповідно до StoreSellerRequestCommand
+      isCompanyRepresentative: false,
+      companyImageUrl: '',
+      metaTitle: '',
+      metaDescription: '',
+      metaImageUrl: '',
+      paymentDetails: '',
+      // Файли для завантаження
+      companyLogoFile: null,
+      metaImageFile: null
     });
+
+    // Розклад роботи
+    const workSchedule = ref([
+      { day: 'Monday', openTime: '09:00', closeTime: '18:00', isClosed: false },
+      { day: 'Tuesday', openTime: '09:00', closeTime: '18:00', isClosed: false },
+      { day: 'Wednesday', openTime: '09:00', closeTime: '18:00', isClosed: false },
+      { day: 'Thursday', openTime: '09:00', closeTime: '18:00', isClosed: false },
+      { day: 'Friday', openTime: '09:00', closeTime: '18:00', isClosed: false },
+      { day: 'Saturday', openTime: '10:00', closeTime: '16:00', isClosed: false },
+      { day: 'Sunday', openTime: '00:00', closeTime: '00:00', isClosed: true }
+    ]);
+
+    const getDayName = (day) => {
+      const dayNames = {
+        'Monday': 'Понеділок',
+        'Tuesday': 'Вівторок',
+        'Wednesday': 'Середа',
+        'Thursday': 'Четвер',
+        'Friday': "П'ятниця",
+        'Saturday': 'Субота',
+        'Sunday': 'Неділя'
+      };
+      return dayNames[day] || day;
+    };
+
+    // Функції для обробки завантаження файлів
+    const handleLogoUpload = (event) => {
+      const file = event.target.files[0];
+      if (file) {
+        // Валідація файлу
+        if (!file.type.startsWith('image/')) {
+          showToast('Будь ласка, виберіть файл зображення', 'error');
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) { // 5MB
+          showToast('Розмір файлу не повинен перевищувати 5MB', 'error');
+          return;
+        }
+        form.companyLogoFile = file;
+      }
+    };
+
+    const handleMetaImageUpload = (event) => {
+      const file = event.target.files[0];
+      if (file) {
+        // Валідація файлу
+        if (!file.type.startsWith('image/')) {
+          showToast('Будь ласка, виберіть файл зображення', 'error');
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) { // 5MB
+          showToast('Розмір файлу не повинен перевищувати 5MB', 'error');
+          return;
+        }
+        form.metaImageFile = file;
+      }
+    };
 
     const generateSlug = () => {
       if (form.companyName && !form.companySlug) {
@@ -290,6 +496,14 @@ export default {
           .replace(/\s+/g, '-')
           .replace(/-+/g, '-')
           .trim();
+      }
+
+      // Автозаповнення meta полів
+      if (form.companyName && !form.metaTitle) {
+        form.metaTitle = form.companyName;
+      }
+      if (form.companyDescription && !form.metaDescription) {
+        form.metaDescription = form.companyDescription.substring(0, 200);
       }
     };
 
@@ -335,35 +549,73 @@ export default {
 
     const submitApplication = async () => {
       submitting.value = true;
-      
+
       try {
+        // Підготовка розкладу роботи
+        const daySchedules = workSchedule.value.map(day => ({
+          day: day.day,
+          openTime: day.isClosed ? '00:00:00' : `${day.openTime}:00`,
+          closeTime: day.isClosed ? '00:00:00' : `${day.closeTime}:00`,
+          isClosed: day.isClosed
+        }));
+
+        // Спочатку створюємо заявку без зображень
         const applicationData = {
           companyName: form.companyName,
           companySlug: form.companySlug,
           companyDescription: form.companyDescription,
-          companyImageUrl: '', // Можна додати завантаження зображення пізніше
+          companyImageUrl: '', // Буде оновлено після завантаження
           contactEmail: form.contactEmail,
           contactPhone: form.contactPhone,
           addressRegion: form.addressRegion,
           addressCity: form.addressCity,
           addressStreet: form.addressStreet,
           addressPostalCode: form.addressPostalCode,
-          metaTitle: form.companyName,
-          metaDescription: form.companyDescription,
-          metaImageUrl: '',
+          metaTitle: form.metaTitle || form.companyName,
+          metaDescription: form.metaDescription || form.companyDescription,
+          metaImageUrl: '', // Буде оновлено після завантаження
           bankAccount: form.bankAccount,
           bankName: form.bankName,
           bankCode: form.bankCode,
           taxId: form.taxId,
-          paymentDetails: `${form.bankName} - ${form.bankAccount}`,
-          daySchedules: [], // Можна додати розклад роботи пізніше
-          additionalInfo: form.additionalInfo
+          paymentDetails: form.paymentDetails || `${form.bankName} - ${form.bankAccount}`,
+          daySchedules: daySchedules,
+          additionalInfo: form.additionalInfo +
+            (form.isCompanyRepresentative ?
+              '\n\nТип заявки: Представник компанії'
+              : '\n\nТип заявки: Індивідуальний підприємець/фізична особа')
         };
 
-        await sellerRequestService.createSellerRequest(applicationData);
-        
+        // Створюємо заявку
+        const response = await sellerRequestService.createSellerRequest(applicationData);
+        const requestId = response.id;
+
+        // Завантажуємо файли, якщо вони є
+        if (form.companyLogoFile || form.metaImageFile) {
+          showToast('Завантажуємо зображення...', 'info');
+
+          try {
+            if (form.companyLogoFile) {
+              // Завантажуємо логотип компанії в тимчасову папку
+              const logoResponse = await imageService.uploadImage('seller-request', requestId, form.companyLogoFile);
+              console.log('Logo uploaded:', logoResponse);
+            }
+
+            if (form.metaImageFile) {
+              // Завантажуємо meta зображення в тимчасову папку
+              const metaResponse = await imageService.uploadMetaImage('seller-request', requestId, form.metaImageFile);
+              console.log('Meta image uploaded:', metaResponse);
+            }
+
+            showToast('Зображення успішно завантажено!', 'success');
+          } catch (error) {
+            console.error('Error uploading files:', error);
+            showToast('Помилка завантаження зображень. Заявка створена, але зображення не завантажено.', 'warning');
+          }
+        }
+
         showToast('Заявку успішно подано! Очікуйте на розгляд адміністратором.', 'success');
-        
+
         // Перевіряємо наявність нової заявки
         await checkExistingRequest();
         showForm.value = false;
@@ -380,12 +632,30 @@ export default {
       checkExistingRequest();
     });
 
+    // Автозаповнення meta полів при зміні назви або опису
+    watch(() => form.companyName, (newName) => {
+      if (newName && !form.metaTitle) {
+        form.metaTitle = newName;
+      }
+      generateSlug();
+    });
+
+    watch(() => form.companyDescription, (newDescription) => {
+      if (newDescription && !form.metaDescription) {
+        form.metaDescription = newDescription.substring(0, 200);
+      }
+    });
+
     return {
       existingRequest,
       showForm,
       submitting,
       form,
+      workSchedule,
       generateSlug,
+      getDayName,
+      handleLogoUpload,
+      handleMetaImageUpload,
       getStatusClass,
       getStatusText,
       formatDate,
@@ -630,5 +900,111 @@ export default {
   .container {
     padding: 0 15px;
   }
+}
+
+/* Стилі для розкладу роботи */
+.schedule-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.schedule-day {
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 16px;
+  background: #f8f9fa;
+}
+
+.day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.day-header h4 {
+  margin: 0;
+  color: #333;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.time-inputs {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.time-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.time-label {
+  font-size: 14px;
+  color: #666;
+  font-weight: 500;
+}
+
+.time-input {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+  background: white;
+}
+
+.time-input:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+/* Стилі для завантаження файлів */
+.file-upload-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.file-input {
+  display: none;
+}
+
+.file-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #f8f9fa;
+  border: 2px dashed #dee2e6;
+  border-radius: 6px;
+  color: #495057;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.file-upload-btn:hover {
+  background: #e9ecef;
+  border-color: #007bff;
+  color: #007bff;
+}
+
+.file-upload-btn i {
+  font-size: 16px;
+}
+
+.file-name {
+  font-size: 14px;
+  color: #28a745;
+  font-weight: 500;
+  padding: 4px 8px;
+  background: #d4edda;
+  border-radius: 4px;
+  border: 1px solid #c3e6cb;
 }
 </style>
