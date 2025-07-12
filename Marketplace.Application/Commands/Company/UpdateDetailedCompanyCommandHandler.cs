@@ -3,7 +3,10 @@ using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.Repositories;
 using Marketplace.Domain.ValueObjects;
+using Marketplace.Infrastructure.Persistence;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Marketplace.Application.Commands.Company;
 
@@ -13,17 +16,23 @@ public class UpdateDetailedCompanyCommandHandler : IRequestHandler<UpdateDetaile
     private readonly ICompanyFinanceRepository _companyFinanceRepository;
     private readonly ICompanyScheduleRepository _companyScheduleRepository;
     private readonly IMapper _mapper;
+    private readonly ILogger<UpdateDetailedCompanyCommandHandler> _logger;
+    private readonly MarketplaceDbContext _context;
 
     public UpdateDetailedCompanyCommandHandler(
         ICompanyRepository companyRepository,
         ICompanyFinanceRepository companyFinanceRepository,
         ICompanyScheduleRepository companyScheduleRepository,
-        IMapper mapper)
+        IMapper mapper,
+        ILogger<UpdateDetailedCompanyCommandHandler> logger,
+        MarketplaceDbContext context)
     {
         _companyRepository = companyRepository;
         _companyFinanceRepository = companyFinanceRepository;
         _companyScheduleRepository = companyScheduleRepository;
         _mapper = mapper;
+        _logger = logger;
+        _context = context;
     }
 
     public async Task<DetailedCompanyResponse> Handle(UpdateDetailedCompanyCommand request, CancellationToken cancellationToken)
@@ -36,24 +45,43 @@ public class UpdateDetailedCompanyCommandHandler : IRequestHandler<UpdateDetaile
         // Оновлюємо основну інформацію про компанію
         if (request.Company != null)
         {
-            company.Update(
-                name: request.Company.Name,
-                description: request.Company.Description,
-                contactEmail: new Email(request.Company.ContactEmail),
-                contactPhone: new Phone(request.Company.ContactPhone),
-                image: !string.IsNullOrEmpty(request.Company.ImageUrl) ? new Url(request.Company.ImageUrl) : null,
-                addressRegion: request.Company.AddressRegion,
-                addressCity: request.Company.AddressCity,
-                addressStreet: request.Company.AddressStreet,
-                addressPostalCode: request.Company.AddressPostalCode,
-                metaTitle: request.Company.MetaTitle,
-                metaDescription: request.Company.MetaDescription,
-                metaImage: !string.IsNullOrEmpty(request.Company.MetaImageUrl) ? new Url(request.Company.MetaImageUrl) : null
-            );
+            // Оновлюємо основні поля
+            company.UpdateName(request.Company.Name);
+            company.UpdateDescription(request.Company.Description);
+            company.UpdateContactEmail(new Email(request.Company.ContactEmail));
+            company.UpdateContactPhone(new Phone(request.Company.ContactPhone));
+
+            // Оновлюємо зображення (завжди, навіть якщо null - для видалення)
+            var newImageUrl = !string.IsNullOrEmpty(request.Company.ImageUrl) ? new Url(request.Company.ImageUrl) : null;
+            _logger.LogInformation($"[DEBUG] Updating company image: '{request.Company.ImageUrl}' -> {(newImageUrl?.Value ?? "NULL")}");
+            company.UpdateImage(newImageUrl);
+
+            // Оновлюємо адресу
+            company.UpdateAddress(new AddressVO(
+                request.Company.AddressRegion,
+                request.Company.AddressCity,
+                request.Company.AddressStreet,
+                request.Company.AddressPostalCode));
+
+            // Завжди оновлюємо мета-інформацію (включаючи випадки видалення мета-зображення)
+            var newMetaImageUrl = !string.IsNullOrEmpty(request.Company.MetaImageUrl) ? new Url(request.Company.MetaImageUrl) : null;
+            _logger.LogInformation($"[DEBUG] Updating company meta image: '{request.Company.MetaImageUrl}' -> {(newMetaImageUrl?.Value ?? "NULL")}");
+
+            company.UpdateMeta(new Domain.ValueObjects.Meta(
+                request.Company.MetaTitle ?? company.Meta.Title,
+                request.Company.MetaDescription ?? company.Meta.Description,
+                newMetaImageUrl));
 
             company.IsFeatured = request.Company.IsFeatured;
 
+            _logger.LogInformation($"[DEBUG] Before save - Company image: {(company.Image?.Value ?? "NULL")}, Meta image: {(company.Meta.Image?.Value ?? "NULL")}");
+
+            // Явно позначаємо entity як змінене для EF
+            _context.Entry(company).State = EntityState.Modified;
+            _logger.LogInformation($"[DEBUG] Marked Company entity as modified");
+
             await _companyRepository.UpdateAsync(company, cancellationToken);
+            _logger.LogInformation($"[DEBUG] After save - Company updated successfully");
         }
 
         // Оновлюємо фінансову інформацію

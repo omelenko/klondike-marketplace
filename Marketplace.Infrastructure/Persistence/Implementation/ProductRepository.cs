@@ -198,7 +198,8 @@ public class ProductRepository : Repository<Product>, IProductRepository
         IQueryable<Product> query = _dbSet
             .Include(p => p.Company)
             .Include(p => p.Category)
-                .ThenInclude(c => c.Parent);
+                .ThenInclude(c => c.Parent)
+            .Include(p => p.Images); // Додаємо включення зображень
 
         // Застосовуємо фільтр
         if (filter != null)

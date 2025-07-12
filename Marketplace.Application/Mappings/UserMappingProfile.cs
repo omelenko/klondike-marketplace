@@ -38,6 +38,11 @@ public class UserMappingProfile : Profile
             .ForMember(dest => dest.Username, opt => opt.MapFrom(src => src.Username))
             .ForMember(dest => dest.Password, opt => opt.MapFrom(src => new Password(src.Password)))
             .ForMember(dest => dest.Role, opt => opt.MapFrom(src => Role.Buyer)) // Default role for new registrations
+            .ForMember(dest => dest.Phone, opt => opt.MapFrom(src => (Phone?)null)) // Default to null for registration
+            .ForMember(dest => dest.Gender, opt => opt.MapFrom(src => (Gender?)null)) // Default to null for registration
+            .ForMember(dest => dest.Language, opt => opt.MapFrom(src => (Language?)null)) // Default to null for registration
+            .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => (string?)null)) // Default to null for registration
+            .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => (string?)null)) // Default to null for registration
             .ForMember(dest => dest.LastSeenAt, opt => opt.MapFrom(src => (DateTime?)null))
             .ForMember(dest => dest.EmailConfirmationToken, opt => opt.MapFrom(src => string.Empty))
             .ForMember(dest => dest.PasswordResetToken, opt => opt.MapFrom(src => string.Empty))
@@ -57,6 +62,7 @@ public class UserMappingProfile : Profile
             .ForMember(dest => dest.Language, opt => opt.MapFrom(src => src.Language))
             .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.FirstName))
             .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.LastName))
+            .ForMember(dest => dest.AvatarUrl, opt => opt.MapFrom(src => src.AvatarUrl))
             .ForMember(dest => dest.AvatarUrl, opt => opt.MapFrom(src => src.AvatarUrl))
             .ForMember(dest => dest.LastSeenAt, opt => opt.MapFrom(src => src.LastSeenAt))
             .ForMember(dest => dest.EmailConfirmationToken, opt => opt.MapFrom(src => src.EmailConfirmationToken))
@@ -113,6 +119,12 @@ public class UserMappingProfile : Profile
             .ForMember(dest => dest.Username, opt => opt.MapFrom(src => src.Username))
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
             .ForMember(dest => dest.Role, opt => opt.MapFrom(src => src.Role))
+            .ForMember(dest => dest.Phone, opt => opt.MapFrom(src => src.Phone))
+            .ForMember(dest => dest.Gender, opt => opt.MapFrom(src => src.Gender))
+            .ForMember(dest => dest.Language, opt => opt.MapFrom(src => src.Language))
+            .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.FirstName))
+            .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.LastName))
+            .ForMember(dest => dest.AvatarUrl, opt => opt.MapFrom(src => src.AvatarUrl))
             .ForMember(dest => dest.Birthday, opt => opt.MapFrom(src => src.Birthday))
             .ForMember(dest => dest.LastSeenAt, opt => opt.MapFrom(src => src.LastSeenAt))
             .ForMember(dest => dest.EmailConfirmed, opt => opt.MapFrom(src => src.EmailConfirmedAt != default(DateTime)))

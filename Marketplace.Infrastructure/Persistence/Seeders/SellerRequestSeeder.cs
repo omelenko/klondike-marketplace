@@ -136,7 +136,7 @@ public class SellerRequestSeeder
             name: companyName,
             slug: slug,
             description: faker.Lorem.Paragraph(3),
-            imageUrl: faker.Image.PicsumUrl(800, 600),
+            imageUrl: null, // Не встановлюємо для тестування функціональності завантаження
             contactEmail: faker.Internet.Email(),
             contactPhone: faker.Phone.PhoneNumber("+380#########"),
             addressRegion: faker.Address.State(),
@@ -145,7 +145,7 @@ public class SellerRequestSeeder
             addressPostalCode: faker.Address.ZipCode(),
             metaTitle: $"{companyName} - Найкращі товари",
             metaDescription: $"Широкий вибір товарів від {companyName}",
-            metaImageUrl: faker.Image.PicsumUrl(1200, 630)
+            metaImageUrl: null // Не встановлюємо для тестування функціональності завантаження
         );
     }
 

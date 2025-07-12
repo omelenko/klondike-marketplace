@@ -606,7 +606,16 @@ const getStockClass = (stock) => {
 
 // Get image source with fallback
 const getImageSrc = (product) => {
-  // Check for main image in ProductImages array
+  // Check for images array (new structure)
+  if (product.images && product.images.length > 0) {
+    // Images are already sorted by order from the API
+    const firstImage = product.images[0];
+    if (firstImage && firstImage.image) {
+      return firstImage.image;
+    }
+  }
+
+  // Check for main image in ProductImages array (legacy structure)
   if (product.productImages && product.productImages.length > 0) {
     const mainImage = product.productImages.find(img => img.isMain);
     if (mainImage && mainImage.image) {
@@ -625,6 +634,12 @@ const getImageSrc = (product) => {
 
   // Return a data URL for a simple gray placeholder
   return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBmaWxsPSIjRjVGNUY1Ii8+CjxwYXRoIGQ9Ik0yNCAzNkMzMC42Mjc0IDM2IDM2IDMwLjYyNzQgMzYgMjRDMzYgMTcuMzcyNiAzMC42Mjc0IDEyIDI0IDEyQzE3LjM3MjYgMTIgMTIgMTcuMzcyNiAxMiAyNEMxMiAzMC42Mjc0IDE3LjM3MjYgMzYgMjQgMzZaIiBzdHJva2U9IiNEMUQxRDEiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIvPgo8cGF0aCBkPSJNMjQgMjhWMjAiIHN0cm9rZT0iI0QxRDFEMSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHA+YXRoIGQ9Ik0yMCAyNEwyOCAyNCIgc3Ryb2tlPSIjRDFEMUQxIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K';
+};
+
+const hasImages = (product) => {
+  return (product.images && product.images.length > 0) ||
+         (product.productImages && product.productImages.length > 0) ||
+         (product.image && product.image.trim() !== '');
 };
 
 // Handle image error

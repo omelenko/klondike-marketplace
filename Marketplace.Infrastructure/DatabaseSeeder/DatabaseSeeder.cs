@@ -707,7 +707,7 @@ public class DatabaseSeeder
                 name: companyData.Name,
                 slug: new Slug(slugValue),
                 description: companyData.Description,
-                image: new Url("https://example.com/placeholder-company.jpg"), // Placeholder image
+                image: null, // Не встановлюємо для тестування функціональності завантаження
                 contactEmail: new Email(companyData.ContactEmail),
                 contactPhone: new Phone(companyData.ContactPhone),
                 address: new AddressVO(
@@ -788,13 +788,14 @@ public class DatabaseSeeder
                     name: name,
                     slug: slug,
                     description: f.Lorem.Paragraph(),
-                    image: new Url($"https://example.com/images/companies/{slug.Value}.jpg"),
+                    image: null, // Не встановлюємо зображення для тестування функціональності завантаження
                     contactEmail: new Email(f.Internet.Email(name)),
                     contactPhone: new Phone("+380" + f.Random.Number(10, 99).ToString() + f.Random.Number(1000000, 9999999).ToString()),
                     address: addressVO,
                     meta: new Meta(
                         title: $"{name} - Офіційний магазин",
                         description: $"Купуйте товари від {name} за найкращими цінами"
+                        // Не встановлюємо metaImage для тестування функціональності завантаження
                     )
                 );
             });
@@ -2002,7 +2003,7 @@ public class DatabaseSeeder
                 name: companyName,
                 slug: slugValue,
                 description: faker.Lorem.Paragraph(),
-                imageUrl: "https://example.com/placeholder-company.jpg", // Placeholder
+                imageUrl: null, // Не встановлюємо для тестування функціональності завантаження
                 contactEmail: faker.Internet.Email(),
                 contactPhone: "+380" + faker.Random.Number(10, 99) + faker.Random.Number(1000000, 9999999),
                 addressRegion: faker.Address.State(),
@@ -2011,7 +2012,7 @@ public class DatabaseSeeder
                 addressPostalCode: faker.Address.ZipCode("#####"),
                 metaTitle: companyName + " - Офіційний магазин",
                 metaDescription: faker.Lorem.Sentence(),
-                metaImageUrl: "https://example.com/placeholder-meta.jpg" // Placeholder
+                metaImageUrl: null // Не встановлюємо для тестування функціональності завантаження
             );
 
             var financeRequestData = new FinanceRequestData(

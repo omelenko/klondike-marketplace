@@ -21,6 +21,7 @@ public class ProductResponse
     public string MetaImage { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+    public List<ProductImageResponse> Images { get; set; } = new List<ProductImageResponse>();
     public ProductResponse() { }
     public ProductResponse(
         Guid id,
@@ -40,7 +41,8 @@ public class ProductResponse
         string metaDescription,
         string metaImage,
         DateTime createdAt,
-        DateTime? updatedAt = null)
+        DateTime? updatedAt = null,
+        List<ProductImageResponse> images = null)
     {
         Id = id;
         CompanyId = companyId;
@@ -60,5 +62,6 @@ public class ProductResponse
         MetaImage = metaImage;
         CreatedAt = createdAt;
         UpdatedAt = updatedAt;
+        Images = images ?? new List<ProductImageResponse>();
     }
 }

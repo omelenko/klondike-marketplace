@@ -110,12 +110,12 @@
           </div>
 
           <!-- Meta Image Section -->
-          <div v-if="product.metaImage" class="card mt-4">
+          <div class="card mt-4">
             <div class="card-header">
               <p class="card-header-title">Meta Image (SEO)</p>
             </div>
             <div class="card-content">
-              <div class="meta-image-container">
+              <div v-if="product.metaImage" class="meta-image-container">
                 <div class="meta-image-wrapper">
                   <img
                     :src="product.metaImage"
@@ -136,6 +136,15 @@
                 </div>
                 <p class="meta-image-description">
                   This image is used for SEO and social media sharing.
+                </p>
+              </div>
+              <div v-else class="no-meta-image">
+                <div class="no-meta-image-icon">
+                  <i class="fas fa-image"></i>
+                </div>
+                <p class="no-meta-image-text">No Meta Image</p>
+                <p class="no-meta-image-description">
+                  No meta image has been set for this product. A meta image helps with SEO and social media sharing.
                 </p>
               </div>
             </div>
@@ -713,6 +722,31 @@ onMounted(() => {
   margin-top: 0.5rem;
   font-size: 0.875rem;
   color: #6b7280;
+}
+
+.no-meta-image {
+  text-align: center;
+  padding: 2rem;
+  color: #6b7280;
+}
+
+.no-meta-image-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  color: #d1d5db;
+}
+
+.no-meta-image-text {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #374151;
+}
+
+.no-meta-image-description {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0;
 }
 
 .admin-btn {

@@ -85,10 +85,12 @@ public class UploadImageCommandHandler : IRequestHandler<UploadImageCommand, Fil
         if (company == null)
             throw new InvalidOperationException($"Компанію з ID {companyId} не знайдено.");
 
-        // Оновлюємо 
-        company.UpdateImage(imageUrl);
+        // Оновлюємо зображення компанії з правильним типом Url
+        company.UpdateImage(new Domain.ValueObjects.Url(imageUrl));
 
         // Зберігаємо зміни
         await _companyRepository.UpdateAsync(company, cancellationToken);
+
+        _logger.LogInformation($"Зображення компанії {companyId} успішно оновлено в БД: {imageUrl}");
     }
 }

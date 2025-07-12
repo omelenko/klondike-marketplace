@@ -44,7 +44,8 @@ namespace Marketplace.Application.Mappings
                 .ForMember(dest => dest.MetaImage, opt => opt.MapFrom(src => src.Meta.Image != null ? src.Meta.Image.Value : null))
                 .ForMember(dest => dest.MetaDescription, opt => opt.MapFrom(src => src.Meta.Description))
                 .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
-                .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => src.UpdatedAt));
+                .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => src.UpdatedAt))
+                .ForMember(dest => dest.Images, opt => opt.MapFrom(src => src.Images.OrderBy(i => i.Order).ThenBy(i => i.CreatedAt)));
 
             // Мапінг для оновлення продукту (UpdateProductCommand -> Product)
             //CreateMap<UpdateProductCommand, Product>()

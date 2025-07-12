@@ -168,36 +168,30 @@
           <div class="form-card-content">
             <!-- Category Image -->
             <div class="form-field">
-              <label class="form-label">Category Image</label>
-              <EntityImageManager
-                ref="categoryImageManager"
-                entity-type="category"
+              <CategoryImageUploader
+                ref="imageUploader"
+                label="Category Image"
+                upload-text="Upload Category Image"
+                :current-image-url="form.image"
                 :entity-id="category.id"
-                :current-image="form.image"
-                image-alt="Category Image"
-                :local-mode="false"
-                @image-uploaded="handleImageUploaded"
-                @image-removed="handleImageDeleted"
-                @image-changed="handlePendingImageChanged"
+                image-type="logo"
+                @image-changed="handleImageChanged"
               />
               <p class="form-help">Upload an image to represent this category. Recommended size: 300x300 pixels.</p>
             </div>
 
             <!-- Meta Image -->
             <div class="form-field">
-              <label class="form-label">Meta Image (SEO)</label>
-              <EntityMetaImageManager
-                ref="metaImageManager"
-                entity-type="category"
+              <CategoryImageUploader
+                ref="metaUploader"
+                label="Meta Image (SEO)"
+                upload-text="Upload Meta Image"
+                :current-image-url="form.metaImage"
                 :entity-id="category.id"
-                :current-image="form.metaImage"
-                :social-preview-title="form.name || 'Category Name'"
-                :social-preview-description="form.description || 'Category Description'"
-                :social-preview-url="`https://marketplace.com/categories/${form.slug || category.id}`"
-                :local-mode="false"
-                @meta-image-uploaded="handleMetaImageUploaded"
-                @meta-image-removed="handleMetaImageDeleted"
-                @meta-image-changed="handlePendingMetaImageChanged"
+                image-type="meta"
+                :social-title="form.name || 'Category Name'"
+                :social-description="form.description || 'Category Description'"
+                @image-changed="handleMetaChanged"
               />
               <p class="form-help">Upload a meta image for SEO and social media sharing.</p>
             </div>
@@ -295,8 +289,7 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { categoriesService } from '@/admin/services/categories';
 import EnhancedCategorySelector from '@/admin/components/products/EnhancedCategorySelector.vue';
-import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
-import EntityMetaImageManager from '@/admin/components/common/EntityMetaImageManager.vue';
+import CategoryImageUploader from '@/admin/components/category/CategoryImageUploader.vue';
 import UploadProgress from '@/admin/components/common/UploadProgress.vue';
 import imageService from '@/services/image.service';
 
@@ -312,8 +305,8 @@ const success = ref('');
 const category = ref(null);
 
 // Component refs
-const categoryImageManager = ref(null);
-const metaImageManager = ref(null);
+const imageUploader = ref(null);
+const metaUploader = ref(null);
 
 // Upload management
 const pendingUploads = ref([]);
@@ -382,38 +375,14 @@ const handleParentCategoryChange = (parentId) => {
 };
 
 // Image handlers
-const handleImageUploaded = (data) => {
-  form.image = data.fileUrl;
-  pendingImageChange.value = null;
-  console.log('Category image uploaded:', data);
-};
-
-const handleImageDeleted = () => {
-  form.image = '';
-  pendingImageChange.value = null;
-  console.log('Category image deleted');
-};
-
-const handlePendingImageChanged = (change) => {
+const handleImageChanged = (change) => {
   pendingImageChange.value = change;
-  console.log('Category image changed (local):', change);
+  console.log('Category image changed:', change);
 };
 
-const handleMetaImageUploaded = (data) => {
-  form.metaImage = data.fileUrl;
-  pendingMetaImageChange.value = null;
-  console.log('Category meta image uploaded:', data);
-};
-
-const handleMetaImageDeleted = () => {
-  form.metaImage = '';
-  pendingMetaImageChange.value = null;
-  console.log('Category meta image deleted');
-};
-
-const handlePendingMetaImageChanged = (change) => {
+const handleMetaChanged = (change) => {
   pendingMetaImageChange.value = change;
-  console.log('Category meta image changed (local):', change);
+  console.log('Category meta image changed:', change);
 };
 
 // Upload progress methods
@@ -447,35 +416,84 @@ const submitForm = async () => {
   success.value = '';
 
   try {
+    console.log('Cleaning up blob URLs before processing...');
+
+    // Clean up any blob URLs in form data
+    if (form.image && form.image.startsWith('blob:')) {
+      console.log('Removing blob URL from image:', form.image);
+      form.image = null;
+    }
+    if (form.metaImage && form.metaImage.startsWith('blob:')) {
+      console.log('Removing blob URL from metaImage:', form.metaImage);
+      form.metaImage = null;
+    }
+
+    console.log('Processing pending image operations...');
+
+    // Process pending image operations
+    const imageResults = {};
+
+    if (imageUploader.value && imageUploader.value.hasChanges()) {
+      console.log('Processing main image changes...');
+      const result = await imageUploader.value.processChanges();
+      if (result.success) {
+        imageResults.image = result.url;
+        console.log('Main image processed successfully:', result.url);
+      } else {
+        throw new Error(`Image upload failed: ${result.error}`);
+      }
+    } else {
+      imageResults.image = form.image;
+    }
+
+    if (metaUploader.value && metaUploader.value.hasChanges()) {
+      console.log('Processing meta image changes...');
+      const result = await metaUploader.value.processChanges();
+      if (result.success) {
+        imageResults.metaImage = result.url;
+        console.log('Meta image processed successfully:', result.url);
+      } else {
+        throw new Error(`Meta image upload failed: ${result.error}`);
+      }
+    } else {
+      imageResults.metaImage = form.metaImage;
+    }
+
+    console.log('Image operations completed:', imageResults);
+
     // Prepare form data
     const formData = {
       name: form.name,
       slug: form.slug,
       description: form.description,
       parentId: form.parentId || null,
-      image: form.image || null,
-      metaImage: form.metaImage || null,
+      image: imageResults.image || null,
+      metaImage: imageResults.metaImage || null,
       metaTitle: form.metaTitle,
       metaDescription: form.metaDescription,
       displayOrder: form.displayOrder
     };
 
+    console.log('Sending formData to backend:', formData);
+    console.log('image in formData:', formData.image);
+    console.log('metaImage in formData:', formData.metaImage);
+
     // Update category
-    await categoriesService.updateCategory(categoryId.value, formData);
-
-    // Upload pending images if any
-    if (categoryImageManager.value && categoryImageManager.value.uploadPendingImages) {
-      await categoryImageManager.value.uploadPendingImages(categoryId.value);
-    }
-
-    if (metaImageManager.value && metaImageManager.value.uploadPendingImage) {
-      await metaImageManager.value.uploadPendingImage();
-    }
+    const result = await categoriesService.updateCategory(categoryId.value, formData);
+    console.log('updateCategory result:', result);
 
     success.value = 'Category updated successfully!';
 
     // Refresh category data
     await fetchCategory(categoryId.value);
+
+    // Reset image uploaders
+    if (imageUploader.value) {
+      imageUploader.value.reset();
+    }
+    if (metaUploader.value) {
+      metaUploader.value.reset();
+    }
 
   } catch (err) {
     console.error('Error updating category:', err);

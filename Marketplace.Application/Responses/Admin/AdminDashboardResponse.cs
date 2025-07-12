@@ -15,7 +15,15 @@ public class AdminDashboardStatsResponse
     public int Users { get; set; }
     public int Orders { get; set; }
     public decimal Revenue { get; set; }
+    public decimal SiteProfit { get; set; }
     public int Categories { get; set; }
+
+    // Trend percentages (comparing previous month to month before that)
+    public decimal UsersTrend { get; set; }
+    public decimal OrdersTrend { get; set; }
+    public decimal ProductsTrend { get; set; }
+    public decimal RevenueTrend { get; set; }
+    public decimal SiteProfitTrend { get; set; }
 }
 
 public class AdminSalesDataItem

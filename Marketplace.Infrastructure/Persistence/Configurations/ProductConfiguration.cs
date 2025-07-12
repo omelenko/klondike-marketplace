@@ -92,7 +92,8 @@ class ProductConfiguration : IEntityTypeConfiguration<Product>
             {
                 mi.Property(i => i.Value)
                     .HasColumnName("MetaImage")
-                    .HasMaxLength(255);
+                    .HasMaxLength(255)
+                    .IsRequired(false);
             });
         });
 

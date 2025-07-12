@@ -2,6 +2,7 @@
 using Marketplace.Domain.Repositories;
 using Marketplace.Domain.ValueObjects;
 using MediatR;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Marketplace.Application.Commands.Company;
@@ -11,15 +12,19 @@ namespace Marketplace.Application.Commands.Company;
 /// </summary>
 public class UploadCompanyImageCommandHandler : IRequestHandler<UploadCompanyImageCommand, FileUploadResult>
 {
+    private readonly string _baseUrl;
     private readonly ICompanyRepository _companyRepository;
     private readonly IFileService _fileService;
     private readonly ILogger<UploadCompanyImageCommandHandler> _logger;
 
     public UploadCompanyImageCommandHandler(
+        IConfiguration configuration,
         ICompanyRepository companyRepository,
         IFileService fileService,
         ILogger<UploadCompanyImageCommandHandler> logger)
     {
+        _baseUrl = configuration["Frontend:BaseUrl"]
+            ?? throw new ArgumentNullException("Frontend:BaseUrl is not configured.");
         _companyRepository = companyRepository;
         _fileService = fileService;
         _logger = logger;
@@ -42,8 +47,11 @@ public class UploadCompanyImageCommandHandler : IRequestHandler<UploadCompanyIma
             $"companies/{request.CompanyId}",
             cancellationToken);
 
+        // Формуємо повний URL для зображення
+        var fullImageUrl = fileUrl.StartsWith("http") ? fileUrl : $"{_baseUrl}/uploads/{fileUrl}";
+
         // Оновлюємо зображення компанії
-        company.UpdateImage(new Url(fileUrl));
+        company.UpdateImage(new Url(fullImageUrl));
 
         // Зберігаємо зміни
         await _companyRepository.UpdateAsync(company, cancellationToken);
@@ -51,7 +59,7 @@ public class UploadCompanyImageCommandHandler : IRequestHandler<UploadCompanyIma
         // Повертаємо результат
         return new FileUploadResult
         {
-            FileUrl = fileUrl,
+            FileUrl = fullImageUrl,
             FileName = request.File.FileName,
             ContentType = request.File.ContentType,
             Size = request.File.Length

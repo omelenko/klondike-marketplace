@@ -192,70 +192,17 @@
             <!-- Image Upload -->
             <div class="field">
               <label class="label">Category Image</label>
-              
-              <!-- Current Image Preview -->
-              <div v-if="form.imageUrl" class="mb-3">
-                <figure class="image is-128x128">
-                  <img :src="form.imageUrl" :alt="form.name" class="is-rounded">
-                </figure>
-                <button 
-                  type="button" 
-                  class="button is-small is-danger mt-2" 
-                  @click="removeImage">
-                  <span class="icon">
-                    <i class="fas fa-trash"></i>
-                  </span>
-                  <span>Remove Image</span>
-                </button>
-              </div>
-              
-              <!-- Upload Options -->
-              <div class="tabs is-small">
-                <ul>
-                  <li :class="{ 'is-active': uploadMethod === 'file' }">
-                    <a @click="uploadMethod = 'file'">Upload File</a>
-                  </li>
-                  <li :class="{ 'is-active': uploadMethod === 'url' }">
-                    <a @click="uploadMethod = 'url'">Image URL</a>
-                  </li>
-                </ul>
-              </div>
-              
-              <!-- File Upload -->
-              <div v-if="uploadMethod === 'file'" class="field">
-                <div class="file has-name is-fullwidth">
-                  <label class="file-label">
-                    <input 
-                      class="file-input" 
-                      type="file" 
-                      accept="image/*"
-                      @change="handleFileUpload"
-                      ref="fileInput">
-                    <span class="file-cta">
-                      <span class="icon">
-                        <i class="fas fa-upload"></i>
-                      </span>
-                      <span class="file-label">Choose image...</span>
-                    </span>
-                    <span class="file-name" v-if="selectedFile">
-                      {{ selectedFile.name }}
-                    </span>
-                  </label>
-                </div>
-                <p class="help">Supported formats: JPG, PNG, GIF. Max size: 5MB</p>
-              </div>
-              
-              <!-- URL Input -->
-              <div v-if="uploadMethod === 'url'" class="field">
-                <div class="control">
-                  <input 
-                    class="input" 
-                    type="url" 
-                    placeholder="https://example.com/image.jpg" 
-                    v-model="form.imageUrl">
-                </div>
-                <p class="help">Enter a direct link to an image</p>
-              </div>
+              <EntityImageManager
+                entity-type="category"
+                :entity-id="category.id"
+                :current-image="form.imageUrl"
+                image-alt="Category Image"
+                :local-mode="false"
+                @image-uploaded="handleImageUploaded"
+                @image-removed="handleImageRemoved"
+                @image-changed="handleImageChanged"
+                ref="imageManager"
+              />
             </div>
 
             <!-- Display Order -->
@@ -350,6 +297,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { categoriesService } from '@/admin/services/categories';
+import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
 
 // Router
 const route = useRoute();
@@ -375,10 +323,8 @@ const form = reactive({
   metaDescription: ''
 });
 
-// Upload state
-const uploadMethod = ref('file');
-const selectedFile = ref(null);
-const fileInput = ref(null);
+// Image handling
+const imageManager = ref(null);
 
 // Parent category dropdown state
 const isParentDropdownOpen = ref(false);
@@ -469,39 +415,22 @@ const slugify = (text) => {
     .replace(/-+$/, '');         // Trim - from end of text
 };
 
-// Handle file upload
-const handleFileUpload = (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-  
-  // Validate file type
-  if (!file.type.startsWith('image/')) {
-    error.value = 'Please select an image file';
-    return;
-  }
-  
-  // Validate file size (5MB max)
-  if (file.size > 5 * 1024 * 1024) {
-    error.value = 'File size must be less than 5MB';
-    return;
-  }
-  
-  selectedFile.value = file;
-  
-  // Create preview URL
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    form.imageUrl = e.target.result;
-  };
-  reader.readAsDataURL(file);
+// Handle image events
+const handleImageUploaded = (data) => {
+  console.log('Image uploaded:', data);
+  form.imageUrl = data.imageUrl || data.url;
 };
 
-// Remove image
-const removeImage = () => {
+const handleImageRemoved = () => {
+  console.log('Image removed');
   form.imageUrl = '';
-  selectedFile.value = null;
-  if (fileInput.value) {
-    fileInput.value.value = '';
+};
+
+const handleImageChanged = (data) => {
+  if (data && data.isLocal) {
+    form.imageUrl = data.previewUrl;
+  } else if (!data) {
+    form.imageUrl = '';
   }
 };
 

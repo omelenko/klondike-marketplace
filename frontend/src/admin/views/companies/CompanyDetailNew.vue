@@ -77,34 +77,47 @@
           <div class="admin-card-content">
             <div class="admin-images-grid">
               <!-- Company Logo -->
-              <div class="admin-image-section">
-                <h4 class="admin-image-title">Company Logo</h4>
-                <div class="admin-image-wrapper">
-                  <div
-                    class="admin-company-logo-large"
-                    :class="{ 'has-image': company.imageUrl }"
-                    @click="openImageViewer(company.imageUrl, company.name + ' - Logo')"
-                  >
-                    <img
-                      v-if="company.imageUrl"
-                      :src="company.imageUrl"
-                      :alt="`${company.name} logo`"
-                      class="logo-image-large clickable"
-                      @error="handleImageError"
-                      title="Click to view full size"
-                    />
-                    <i v-else class="fas fa-building logo-placeholder-large"></i>
+              <div class="company-logo-section">
+                <div class="section-header">
+                  <h4 class="section-title">
+                    <i class="fas fa-image me-2"></i>
+                    Company Logo
+                  </h4>
+                </div>
+                <div class="logo-display-card">
+                  <div class="logo-container">
+                    <div
+                      class="logo-wrapper"
+                      :class="{ 'has-logo': company.imageUrl }"
+                      @click="company.imageUrl ? openImageViewer(company.imageUrl, company.name + ' - Logo') : null"
+                    >
+                      <img
+                        v-if="company.imageUrl"
+                        :src="company.imageUrl"
+                        :alt="`${company.name} logo`"
+                        class="company-logo-image"
+                        @error="handleImageError"
+                        title="Click to view full size"
+                      />
+                      <div v-else class="logo-placeholder">
+                        <i class="fas fa-building"></i>
+                        <span class="placeholder-text">No Logo</span>
+                      </div>
+                    </div>
                   </div>
-                  <div class="admin-image-info">
-                    <p class="admin-image-status">
-                      {{ company.imageUrl ? 'Logo uploaded' : 'No logo' }}
-                    </p>
+                  <div class="logo-info">
+                    <div class="logo-status">
+                      <span class="status-badge" :class="company.imageUrl ? 'status-success' : 'status-empty'">
+                        <i class="fas" :class="company.imageUrl ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
+                        {{ company.imageUrl ? 'Logo Available' : 'No Logo Set' }}
+                      </span>
+                    </div>
                     <button
                       v-if="company.imageUrl"
-                      class="admin-btn admin-btn-sm admin-btn-secondary"
+                      class="view-logo-btn"
                       @click="openImageViewer(company.imageUrl, company.name + ' - Logo')"
                     >
-                      <i class="fas fa-eye me-1"></i>
+                      <i class="fas fa-expand-alt me-2"></i>
                       View Full Size
                     </button>
                   </div>
@@ -112,28 +125,51 @@
               </div>
 
               <!-- Meta Image -->
-              <div class="admin-image-section" v-if="company.metaImage">
-                <h4 class="admin-image-title">Meta Image (SEO)</h4>
-                <div class="admin-image-wrapper">
-                  <div
-                    class="admin-meta-image-large"
-                    @click="openImageViewer(company.metaImage, company.name + ' - Meta Image')"
-                  >
-                    <img
-                      :src="company.metaImage"
-                      :alt="`${company.name} meta image`"
-                      class="meta-image-large clickable"
-                      @error="handleMetaImageError"
-                      title="Click to view full size"
-                    />
+              <div class="company-meta-section">
+                <div class="section-header">
+                  <h4 class="section-title">
+                    <i class="fas fa-share-alt me-2"></i>
+                    Meta Image (SEO)
+                  </h4>
+                </div>
+                <div class="meta-display-card">
+                  <div class="meta-container">
+                    <div
+                      class="meta-wrapper"
+                      :class="{ 'has-meta': company.metaImage }"
+                      @click="company.metaImage ? openImageViewer(company.metaImage, company.name + ' - Meta Image') : null"
+                    >
+                      <img
+                        v-if="company.metaImage"
+                        :src="company.metaImage"
+                        :alt="`${company.name} meta image`"
+                        class="company-meta-image"
+                        @error="handleMetaImageError"
+                        title="Click to view full size"
+                      />
+                      <div v-else class="meta-placeholder">
+                        <i class="fas fa-image"></i>
+                        <span class="placeholder-text">No Meta Image</span>
+                        <small class="placeholder-description">Used for social media sharing</small>
+                      </div>
+                    </div>
                   </div>
-                  <div class="admin-image-info">
-                    <p class="admin-image-status">Meta image for SEO</p>
+                  <div class="meta-info">
+                    <div class="meta-status">
+                      <span class="status-badge" :class="company.metaImage ? 'status-success' : 'status-empty'">
+                        <i class="fas" :class="company.metaImage ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
+                        {{ company.metaImage ? 'Meta Image Available' : 'No Meta Image Set' }}
+                      </span>
+                    </div>
+                    <p class="meta-description">
+                      {{ company.metaImage ? 'This image is used for SEO and social media sharing.' : 'A meta image helps improve social media sharing and SEO.' }}
+                    </p>
                     <button
-                      class="admin-btn admin-btn-sm admin-btn-secondary"
+                      v-if="company.metaImage"
+                      class="view-meta-btn"
                       @click="openImageViewer(company.metaImage, company.name + ' - Meta Image')"
                     >
-                      <i class="fas fa-eye me-1"></i>
+                      <i class="fas fa-expand-alt me-2"></i>
                       View Full Size
                     </button>
                   </div>
@@ -578,43 +614,180 @@ onMounted(() => {
   border-color: #28a745;
 }
 
-.logo-image-large,
-.meta-image-large {
+/* Enhanced Company Logo Styles */
+.company-logo-section,
+.company-meta-section {
+  margin-bottom: 2rem;
+}
+
+.section-header {
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  color: #2c3e50;
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.section-title i {
+  color: #3498db;
+}
+
+.logo-display-card,
+.meta-display-card {
+  background: #ffffff;
+  border: 1px solid #e9ecef;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.2s ease;
+}
+
+.logo-display-card:hover,
+.meta-display-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.logo-container,
+.meta-container {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.logo-wrapper,
+.meta-wrapper {
+  width: 120px;
+  height: 120px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid #e9ecef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.logo-wrapper.has-logo,
+.meta-wrapper.has-meta {
+  border-color: #28a745;
+  cursor: pointer;
+}
+
+.logo-wrapper.has-logo:hover,
+.meta-wrapper.has-meta:hover {
+  transform: scale(1.02);
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.2);
+}
+
+.company-logo-image,
+.company-meta-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 6px;
+  transition: transform 0.3s ease;
 }
 
-.logo-image-large.clickable,
-.meta-image-large.clickable {
-  cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.logo-image-large.clickable:hover,
-.meta-image-large.clickable:hover {
+.logo-wrapper.has-logo:hover .company-logo-image,
+.meta-wrapper.has-meta:hover .company-meta-image {
   transform: scale(1.05);
-  opacity: 0.9;
 }
 
-.logo-placeholder-large {
+.logo-placeholder,
+.meta-placeholder {
+  text-align: center;
   color: #6c757d;
-  font-size: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.admin-company-logo-large.has-image .logo-placeholder-large {
-  display: none;
+.logo-placeholder i,
+.meta-placeholder i {
+  font-size: 2.5rem;
+  color: #dee2e6;
 }
 
-.admin-image-info {
+.placeholder-text {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #6c757d;
+}
+
+.placeholder-description {
+  font-size: 0.75rem;
+  color: #adb5bd;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.logo-info,
+.meta-info {
   flex: 1;
 }
 
-.admin-image-status {
-  margin: 0 0 0.5rem;
-  color: var(--admin-text-muted);
+.logo-status,
+.meta-status {
+  margin-bottom: 0.75rem;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 20px;
   font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.status-badge.status-success {
+  background-color: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.status-badge.status-empty {
+  background-color: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffeaa7;
+}
+
+.meta-description {
+  color: #6c757d;
+  font-size: 0.875rem;
+  margin: 0 0 1rem 0;
+  line-height: 1.4;
+}
+
+.view-logo-btn,
+.view-meta-btn {
+  background: linear-gradient(135deg, #3498db, #2980b9);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+}
+
+.view-logo-btn:hover,
+.view-meta-btn:hover {
+  background: linear-gradient(135deg, #2980b9, #1f5f8b);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
 }
 
 /* Modal styles */

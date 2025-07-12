@@ -108,20 +108,33 @@ public class DeleteMetaImageCommandHandler : IRequestHandler<DeleteMetaImageComm
         if (company == null)
             throw new InvalidOperationException($"Компанію з ID {companyId} не знайдено.");
 
-        // Створюємо нову Meta з оновленим зображенням
-        await _fileService.DeleteFileAsync(
-            company.Meta.Image!.Value,
-            cancellationToken);
+        // Спочатку видаляємо файл з файлової системи (якщо він існує)
+        if (company.Meta.Image != null)
+        {
+            try
+            {
+                await _fileService.DeleteFileAsync(company.Meta.Image.Value, cancellationToken);
+                _logger.LogInformation($"Файл мета-зображення {company.Meta.Image.Value} успішно видалено.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning($"Не вдалося видалити файл мета-зображення {company.Meta.Image.Value}: {ex.Message}");
+                // Продовжуємо виконання, щоб очистити посилання в БД
+            }
+        }
 
+        // Створюємо нову Meta з очищеним зображенням
         var updatedMeta = new Domain.ValueObjects.Meta(
             company.Meta.Title,
             company.Meta.Description,
             null);
 
-        // Оновлюємо Meta
+        // Оновлюємо Meta в сутності
         company.UpdateMeta(updatedMeta);
 
-        // Зберігаємо зміни
+        // Зберігаємо зміни в БД
         await _companyRepository.UpdateAsync(company, cancellationToken);
+
+        _logger.LogInformation($"Мета-зображення компанії {companyId} успішно видалено з БД.");
     }
 }

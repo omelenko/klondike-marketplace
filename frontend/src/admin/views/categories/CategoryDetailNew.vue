@@ -150,9 +150,9 @@
                 <label class="info-label">Meta Description</label>
                 <p class="info-value info-value-text">{{ category.metaDescription }}</p>
               </div>
-              <div class="info-item" v-if="category.metaImage">
+              <div class="info-item">
                 <label class="info-label">Meta Image</label>
-                <div class="meta-image-wrapper">
+                <div v-if="category.metaImage" class="meta-image-wrapper">
                   <img
                     :src="category.metaImage"
                     :alt="category.name + ' meta image'"
@@ -160,6 +160,15 @@
                     @click="openImageViewer(category.metaImage, category.name + ' - Meta Image')"
                     @error="handleMetaImageError"
                     title="Click to view full size">
+                </div>
+                <div v-else class="no-meta-image">
+                  <div class="no-meta-image-icon">
+                    <i class="fas fa-image"></i>
+                  </div>
+                  <p class="no-meta-image-text">No Meta Image</p>
+                  <p class="no-meta-image-description">
+                    No meta image has been set for this category.
+                  </p>
                 </div>
               </div>
             </div>
@@ -1579,6 +1588,35 @@ onMounted(() => {
 .meta-image.clickable:hover {
   transform: scale(1.05);
   opacity: 0.9;
+}
+
+/* No meta image styles */
+.no-meta-image {
+  text-align: center;
+  padding: 2rem;
+  color: #6b7280;
+  background-color: #f9fafb;
+  border: 2px dashed #d1d5db;
+  border-radius: 8px;
+}
+
+.no-meta-image-icon {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  color: #d1d5db;
+}
+
+.no-meta-image-text {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #374151;
+}
+
+.no-meta-image-description {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0;
 }
 
 /* Modal styles */

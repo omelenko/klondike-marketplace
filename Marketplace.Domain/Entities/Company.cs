@@ -7,7 +7,7 @@ public class Company : IEntity
     private string _name;
     private Slug _slug;
     private string _description;
-    private Url _image;
+    private Url? _image;
     private Email _contactEmail;
     private Phone _contactPhone;
     private AddressVO _addressVO;
@@ -28,7 +28,7 @@ public class Company : IEntity
         get => _description;
         set => UpdateDescription(value);
     }
-    public Url Image
+    public Url? Image
     {
         get => _image;
         set => UpdateImage(value);
@@ -64,7 +64,7 @@ public class Company : IEntity
         string name,
         Slug slug,
         string description,
-        Url image,
+        Url? image,
         Email contactEmail,
         Phone contactPhone,
         AddressVO address,
@@ -114,6 +114,7 @@ public class Company : IEntity
                 addressStreet ?? Address.Street,
                 addressPostalCode ?? Address.PostalCode));
         }
+
         if (metaTitle != null || metaDescription != null || metaImage != null)
         {
             UpdateMeta(new Meta(
@@ -186,7 +187,7 @@ public class Company : IEntity
         string name,
         Slug slug,
         string description,
-        Url image,
+        Url? image,
         Email contactEmail,
         Phone contactPhone,
         AddressVO address,
@@ -197,7 +198,7 @@ public class Company : IEntity
         if (string.IsNullOrWhiteSpace(description)) throw new ArgumentNullException(nameof(description));
         if (description.Length > 500) throw new ArgumentException("Опис не має перевищувати 500 символів.", nameof(description));
         if (slug == null) throw new ArgumentNullException(nameof(slug));
-        if (image == null) throw new ArgumentNullException(nameof(image));
+        // image може бути null
         if (contactEmail == null) throw new ArgumentNullException(nameof(contactEmail));
         if (contactPhone == null) throw new ArgumentNullException(nameof(contactPhone));
         if (address == null) throw new ArgumentNullException(nameof(address));

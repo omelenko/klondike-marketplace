@@ -47,11 +47,18 @@ export const productsService = {
         apiParams.stock = params.stock;
       }
 
-      // First try the admin endpoint (which doesn't exist, so skip to public)
+      // First try the admin endpoint
       try {
         console.log('Sending standardized params to admin API:', apiParams);
-        // Skip admin endpoint for now and use public endpoint directly
-        throw new Error('Admin endpoint not implemented yet');
+
+        // Support for AbortSignal
+        const config = { params: apiParams };
+        if (signal) {
+          config.signal = signal;
+        }
+
+        const response = await api.get('/api/admin/products', config);
+        console.log('Admin products API response:', response.data);
 
         // Handle different response structures from backend
         let productsData = [];

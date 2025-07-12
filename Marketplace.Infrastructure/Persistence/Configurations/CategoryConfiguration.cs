@@ -24,7 +24,9 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .IsRequired();
 
         builder.Property(c => c.Image)
-            .HasConversion(i => i.Value, a => new Url(a))
+            .HasConversion(
+                i => i != null ? i.Value : null,
+                i => i != null ? new Url(i) : null)
             .HasMaxLength(255)
             .IsRequired(false);
 

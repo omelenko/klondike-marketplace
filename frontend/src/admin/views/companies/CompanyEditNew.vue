@@ -160,6 +160,52 @@
           </div>
         </div>
 
+        <!-- SEO Meta Information -->
+        <div class="admin-card admin-form-section">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-search admin-card-icon"></i>
+              SEO Meta Information
+            </h3>
+            <p class="admin-card-subtitle">Search engine optimization and social media metadata</p>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-form-grid">
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  Meta Title
+                </label>
+                <input
+                  type="text"
+                  v-model="form.metaTitle"
+                  class="admin-form-control"
+                  placeholder="Company Name - Best Services"
+                  maxlength="100"
+                />
+                <p class="admin-form-help">
+                  Title that appears in search results (max 100 characters)
+                </p>
+              </div>
+
+              <div class="admin-form-group admin-form-group-full">
+                <label class="admin-form-label">
+                  Meta Description
+                </label>
+                <textarea
+                  v-model="form.metaDescription"
+                  class="admin-form-control"
+                  rows="3"
+                  placeholder="Brief description of the company for search engines..."
+                  maxlength="300"
+                ></textarea>
+                <p class="admin-form-help">
+                  Description that appears in search results (max 300 characters)
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Address Information -->
         <div class="admin-card admin-form-section">
           <div class="admin-card-header">
@@ -296,6 +342,59 @@
           </div>
         </div>
 
+        <!-- Working Schedule -->
+        <div class="admin-card admin-form-section">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-clock admin-card-icon"></i>
+              Working Schedule
+            </h3>
+            <p class="admin-card-subtitle">Set business hours for this company</p>
+          </div>
+          <div class="admin-card-content">
+            <div class="schedule-grid">
+              <div
+                v-for="(day, index) in weekDays"
+                :key="index"
+                class="schedule-day"
+              >
+                <div class="schedule-day-header">
+                  <label class="admin-form-label">{{ day.name }}</label>
+                  <div class="admin-form-checkbox">
+                    <input
+                      type="checkbox"
+                      :id="`closed-${index}`"
+                      v-model="day.isClosed"
+                      class="admin-form-checkbox-input"
+                    />
+                    <label :for="`closed-${index}`" class="admin-form-checkbox-label">
+                      Closed
+                    </label>
+                  </div>
+                </div>
+                <div v-if="!day.isClosed" class="schedule-times">
+                  <div class="admin-form-group">
+                    <label class="admin-form-label">Open Time</label>
+                    <input
+                      type="time"
+                      v-model="day.openTime"
+                      class="admin-form-control"
+                    />
+                  </div>
+                  <div class="admin-form-group">
+                    <label class="admin-form-label">Close Time</label>
+                    <input
+                      type="time"
+                      v-model="day.closeTime"
+                      class="admin-form-control"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Images Section -->
         <div class="admin-card admin-form-section">
           <div class="admin-card-header">
@@ -320,7 +419,7 @@
                   :entity-id="company.id"
                   :current-image="form.imageUrl"
                   image-alt="Company Logo"
-                  :local-mode="false"
+                  :local-mode="true"
                   @image-uploaded="handleImageUploaded"
                   @image-removed="handleImageDeleted"
                   @image-changed="handlePendingImageChanged"
@@ -343,7 +442,7 @@
                   :social-preview-title="form.name || 'Company Name'"
                   :social-preview-description="form.description || 'Company Description'"
                   :social-preview-url="`https://marketplace.com/companies/${form.slug || company.id}`"
-                  :local-mode="false"
+                  :local-mode="true"
                   @meta-image-uploaded="handleMetaImageUploaded"
                   @meta-image-removed="handleMetaImageDeleted"
                   @meta-image-changed="handlePendingMetaImageChanged"
@@ -425,6 +524,17 @@ const pendingUploads = ref([]);
 const pendingImageChange = ref(null);
 const pendingMetaImageChange = ref(null);
 
+// Working schedule data
+const weekDays = ref([
+  { name: 'Monday', day: 0, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Tuesday', day: 1, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Wednesday', day: 2, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Thursday', day: 3, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Friday', day: 4, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Saturday', day: 5, openTime: '10:00', closeTime: '16:00', isClosed: false },
+  { name: 'Sunday', day: 6, openTime: '10:00', closeTime: '16:00', isClosed: true }
+]);
+
 // Form data
 const form = reactive({
   name: '',
@@ -437,6 +547,8 @@ const form = reactive({
   addressStreet: '',
   addressPostalCode: '',
   imageUrl: '',
+  metaTitle: '',
+  metaDescription: '',
   metaImage: '',
   isFeatured: false,
   finance: {
@@ -488,6 +600,8 @@ const populateForm = (data) => {
     addressStreet: data.addressStreet || '',
     addressPostalCode: data.addressPostalCode || '',
     imageUrl: data.imageUrl || '',
+    metaTitle: data.metaTitle || '',
+    metaDescription: data.metaDescription || '',
     metaImage: data.metaImage || '',
     isFeatured: data.isFeatured || false
   });
@@ -500,6 +614,21 @@ const populateForm = (data) => {
       bankCode: data.finance.bankCode || '',
       taxId: data.finance.taxId || '',
       paymentDetails: data.finance.paymentDetails || ''
+    });
+  }
+
+  // Schedule data
+  if (data.schedule && data.schedule.length > 0) {
+    data.schedule.forEach(scheduleItem => {
+      const dayIndex = scheduleItem.day;
+      if (dayIndex >= 0 && dayIndex < weekDays.value.length) {
+        weekDays.value[dayIndex] = {
+          ...weekDays.value[dayIndex],
+          openTime: scheduleItem.openTime || '09:00',
+          closeTime: scheduleItem.closeTime || '18:00',
+          isClosed: scheduleItem.isClosed || false
+        };
+      }
     });
   }
 };
@@ -524,7 +653,7 @@ const handleImageUploaded = (data) => {
 };
 
 const handleImageDeleted = () => {
-  form.imageUrl = '';
+  form.imageUrl = null;
   pendingImageChange.value = null;
   console.log('Company logo deleted');
 };
@@ -541,14 +670,29 @@ const handleMetaImageUploaded = (data) => {
 };
 
 const handleMetaImageDeleted = () => {
-  form.metaImage = '';
+  form.metaImage = null;
   pendingMetaImageChange.value = null;
   console.log('Company meta image deleted');
 };
 
 const handlePendingMetaImageChanged = (change) => {
-  pendingMetaImageChange.value = change;
   console.log('Company meta image changed (local):', change);
+
+  if (change && change.type === 'removal') {
+    // Handle removal
+    console.log('Meta image marked for removal');
+    form.metaImage = '';
+    pendingMetaImageChange.value = change;
+  } else if (change && change.file) {
+    // Handle new file upload
+    console.log('Meta image file changed');
+    form.metaImage = change.previewUrl || '';
+    pendingMetaImageChange.value = change;
+  } else {
+    // Clear everything
+    form.metaImage = '';
+    pendingMetaImageChange.value = null;
+  }
 };
 
 // Upload progress methods
@@ -590,12 +734,31 @@ const saveCompany = async () => {
       addressCity: form.addressCity,
       addressStreet: form.addressStreet,
       addressPostalCode: form.addressPostalCode,
-      imageUrl: form.imageUrl,
-      metaImage: form.metaImage,
+      imageUrl: form.imageUrl ? imageService.normalizeImageUrl(form.imageUrl) : null,
+      metaTitle: form.metaTitle,
+      metaDescription: form.metaDescription,
+      metaImageUrl: form.metaImage ? imageService.normalizeImageUrl(form.metaImage) : null,
       isFeatured: form.isFeatured,
-      finance: form.finance
+      finance: form.finance,
+      schedule: weekDays.value.map(day => ({
+        day: day.day,
+        openTime: day.openTime,
+        closeTime: day.closeTime,
+        isClosed: day.isClosed
+      }))
     };
 
+    // Process pending image uploads BEFORE updating company data
+    if (companyImageManager.value && companyImageManager.value.processPendingOperations) {
+      await companyImageManager.value.processPendingOperations();
+    }
+
+    // Process pending meta image uploads BEFORE updating company data
+    if (metaImageManager.value && metaImageManager.value.processPendingOperations) {
+      await metaImageManager.value.processPendingOperations();
+    }
+
+    // Update company data (this will handle image deletions via null values)
     await companiesService.updateDetailedCompany(route.params.id, updateData);
 
     // Redirect to company detail page
@@ -767,5 +930,38 @@ textarea.admin-form-control {
 .form-saved:focus {
   border-color: var(--admin-success);
   box-shadow: 0 0 0 3px rgba(72, 199, 116, 0.1);
+}
+
+/* Schedule styles */
+.schedule-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.schedule-day {
+  border: 1px solid var(--admin-border-light);
+  border-radius: 6px;
+  padding: 1rem;
+  background: var(--admin-bg-secondary);
+}
+
+.schedule-day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.schedule-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 768px) {
+  .schedule-times {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
