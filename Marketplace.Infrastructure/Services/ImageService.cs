@@ -500,6 +500,13 @@ public class ImageService : IImageService
                     var productImage = await _productImageRepository.GetByIdAsync(imageId.Value, cancellationToken);
                     return productImage?.Image.Value;
                 }
+                else if (imageType == "main")
+                {
+                    // Отримуємо головне зображення товару
+                    var productImages = await _productImageRepository.GetByProductIdAsync(entityId, cancellationToken);
+                    var mainImage = productImages.FirstOrDefault(pi => pi.IsMain);
+                    return mainImage?.Image.Value;
+                }
                 break;
 
             case "category":

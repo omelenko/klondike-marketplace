@@ -106,16 +106,16 @@
             <div class="action-buttons">
               <button 
                 @click="addToCart" 
-                :disabled="!product.inStock"
+                :disabled="!product.stock > 0"
                 class="buy-btn"
               >
-                {{ product.inStock ? 'Купити' : 'Немає в наявності' }}
+                {{ product.stock > 0 ? 'Купити' : 'Немає в наявності' }}
               </button>
               
-              <button 
-                @click="toggleFavorite" 
-                :class="['favorite-btn', { active: isFavorite }]"
-                :title="isFavorite ? 'Видалити з обраного' : 'Додати в обране'"
+              <button
+                @click="toggleFavorite"
+                :class="['favorite-btn', { active: isProductInWishlist }]"
+                :title="isProductInWishlist ? 'Видалити з обраного' : 'Додати в обране'"
               >
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
@@ -147,21 +147,14 @@
             <!-- Reviews Section -->
             <div class="reviews-section">
               <h2>Відгуки</h2>
-              <div v-if="reviews.length === 0" class="no-reviews">
-                <p>Поки що немає відгуків про цей товар</p>
-              </div>
-              <div v-else class="reviews-list">
-                <div v-for="review in reviews" :key="review.id" class="review-item">
-                  <div class="review-header">
-                    <span class="reviewer-name">{{ review.user.name }}</span>
-                    <span class="review-date">{{ formatDate(review.createdAt) }}</span>
-                  </div>
-                  <div class="review-rating">
-                    <span v-for="i in 5" :key="i" :class="['star', { filled: i <= review.rating }]">★</span>
-                  </div>
-                  <p class="review-text">{{ review.comment }}</p>
-                </div>
-              </div>
+              <ReviewGrid
+                :api-endpoint="`/api/products/${product.slug}/reviews`"
+                :auto-fetch="true"
+                :show-pagination="true"
+                :page-size="5"
+                :show-user-info="true"
+                empty-message="Поки що немає відгуків про цей товар"
+              />
             </div>
           </div>
         </div>
@@ -195,26 +188,28 @@
 
 <script>
 import productService from '@/services/product.service';
-import reviewService from '@/services/review.service'
 import categoryService from '@/services/category.service';
+import cartService from '../../services/cart.service';
+import wishlistService from '@/services/wishlist.service';
 import ProductGrid from '@/components/common/ProductGrid.vue';
+import ReviewGrid from '@/components/common/RatingGrid.vue';
 
 export default {
   name: 'ProductPage',
   components: {
-    ProductGrid
+    ProductGrid,
+    ReviewGrid
   },
   data() {
     return {
       product: {},
-      reviews: [],
       loading: true,
       error: null,
       selectedImage: '',
       currentImageIndex: 0,
       selectedAttributes: {},
-      isFavorite: false,
-      placeholderImage: '/placeholder-product.svg'
+      placeholderImage: '/placeholder-product.svg',
+      wishlistItems: [] // Список ID товарів в обраних
     }
   },
   computed: {
@@ -251,9 +246,15 @@ export default {
       })
 
       return selectable
+    },
+
+    // Перевіряє чи товар в обраних
+    isProductInWishlist() {
+      return this.wishlistItems.includes(this.product.id);
     }
   },
   async mounted() {
+    await this.loadWishlistItems();
     await this.fetchProduct()
   },
   watch: {
@@ -284,9 +285,7 @@ export default {
         // Set default selections for selectable attributes
         this.setDefaultAttributeSelections()
 
-        // Fetch reviews
-        await this.fetchReviews(slug)
-
+        // isFavorite тепер керується через computed властивість isProductInWishlist
       } catch (err) {
         this.error = 'Не вдалося завантажити товар'
         console.error('Error fetching product:', err)
@@ -294,12 +293,36 @@ export default {
         this.loading = false
       }
     },
-    async fetchReviews(productId) {
+
+    // Завантажує список ID товарів в обраних
+    async loadWishlistItems() {
       try {
-        const response = await reviewService.getByProductId(productId)
-        this.reviews = response.data.data || []
-      } catch (err) {
-        console.error('Error fetching reviews:', err)
+        const response = await wishlistService.getWishlist();
+
+        // Обробляємо структуру відповіді
+        let wishlistData = null;
+        if (response.data.success) {
+          wishlistData = response.data.data;
+        } else if (response.data.data) {
+          wishlistData = response.data.data;
+        } else {
+          wishlistData = response.data;
+        }
+
+        // Витягуємо productId з items
+        if (wishlistData && wishlistData.items && Array.isArray(wishlistData.items)) {
+          this.wishlistItems = wishlistData.items.map(item => item.productId);
+        } else {
+          this.wishlistItems = [];
+        }
+      } catch (error) {
+        console.error('ProductPage - Error loading wishlist:', error);
+        // Якщо wishlist не існує (404), це нормально
+        if (error.response?.status === 404) {
+          this.wishlistItems = [];
+        } else {
+          this.wishlistItems = [];
+        }
       }
     },
     async fetchCategory(categoryId) {
@@ -356,16 +379,41 @@ export default {
     formatDate(date) {
       return new Date(date).toLocaleDateString('uk-UA')
     },
-    addToCart() {
-      // TODO: Implement add to cart functionality
+    async addToCart() {
+      try {
+        await cartService.addToCart(this.product.id);
+        this.$router.push('/cart');
+      } catch (error) {
+        console.error('Error adding to cart:', error);
+      }
       console.log('Adding to cart:', {
         product: this.product,
         selectedAttributes: this.selectedAttributes
       })
     },
-    toggleFavorite() {
-      // TODO: Implement favorite functionality
-      this.isFavorite = !this.isFavorite
+    async toggleFavorite() {
+      try {
+        if (this.isProductInWishlist) {
+          await wishlistService.removeFromWishlist(this.product.id);
+          this.wishlistItems = this.wishlistItems.filter(id => id !== this.product.id);
+          this.showToast('Товар видалено з обраних', 'success');
+        } else {
+          await wishlistService.addToWishlist(this.product.id);
+          this.wishlistItems.push(this.product.id);
+          this.showToast('Товар додано до обраних', 'success');
+        }
+        // isFavorite автоматично оновиться через computed властивість isProductInWishlist
+      } catch (error) {
+        console.error('ProductPage - Error toggling wishlist:', error);
+        console.error('ProductPage - Error details:', error.response?.data || error.message);
+        this.showToast('Помилка при роботі з обраними', 'error');
+      }
+    },
+
+    showToast(message, type) {
+      // Простий toast для демонстрації
+      console.log(`${type.toUpperCase()}: ${message}`);
+      // Тут можна додати реальну реалізацію toast повідомлень
     }
   }
 }
@@ -748,62 +796,7 @@ export default {
   color: #2F7CDF;
 }
 
-/* Reviews */
-.no-reviews {
-  text-align: center;
-  color: #666;
-  font-style: italic;
-  padding: 40px 20px;
-}
-
-.reviews-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.review-item {
-  padding: 20px;
-  border: 1px solid #e9ecef;
-  border-radius: 8px;
-  background-color: #f8f9fa;
-}
-
-.review-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.reviewer-name {
-  font-weight: 600;
-  color: #333;
-}
-
-.review-date {
-  font-size: 12px;
-  color: #666;
-}
-
-.review-rating {
-  margin-bottom: 12px;
-}
-
-.star {
-  color: #ddd;
-  font-size: 16px;
-}
-
-.star.filled {
-  color: #ffc107;
-}
-
-.review-text {
-  color: #555;
-  line-height: 1.5;
-  margin: 0;
-}
+/* Reviews section now uses ReviewGrid component */
 
 /* Responsive Design */
 @media (max-width: 768px) {

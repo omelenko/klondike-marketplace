@@ -90,57 +90,80 @@ public class UserWishlistItemController : BasicApiController
                 "Товар успішно додано до кошика."));
     }
 
-    [HttpGet("{itemId}")]
-    public async Task<IActionResult> GetItem([FromRoute] Guid itemId, CancellationToken cancellationToken)
+    [HttpGet("product/{productId}")]
+    public async Task<IActionResult> GetItemByProductId([FromRoute] Guid productId, CancellationToken cancellationToken)
     {
         var userId = GetCurrentUserId()!.Value;
 
-        // Отримуємо елемент wishlist
-        var query = new GetWishlistItemQuery(itemId);
-        var item = await _mediator.Send(query, cancellationToken);
+        // Отримуємо wishlist користувача
+        var wishlist = await _wishlistRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (wishlist == null)
+        {
+            return NotFound(ApiResponse.Failure("Список бажань не знайдено."));
+        }
+
+        // Знаходимо елемент wishlist за productId
+        var itemsQuery = new GetAllWishlistItemQuery(WishlistId: wishlist.Id);
+        var items = await _mediator.Send(itemsQuery, cancellationToken);
+        var item = items.Data.FirstOrDefault(i => i.ProductId == productId);
 
         if (item == null)
         {
-            return NotFound(ApiResponse.Failure("Елемент списку бажань не знайдено."));
-        }
-
-        // Перевіряємо, чи елемент належить поточному користувачу
-        var wishlist = await _wishlistRepository.GetByIdAsync(item.WishlistId, cancellationToken);
-        if (wishlist == null || wishlist.UserId != userId)
-        {
-            return Forbid();
+            return NotFound(ApiResponse.Failure("Товар не знайдено в списку бажань."));
         }
 
         return Ok(ApiResponse<WishlistItemResponse>.SuccessWithData(item));
     }
 
-    [HttpDelete("{itemId}")]
-    public async Task<IActionResult> DeleteItem([FromRoute] Guid itemId, CancellationToken cancellationToken)
+    [HttpDelete("{productId}")]
+    public async Task<IActionResult> DeleteItem([FromRoute] Guid productId, CancellationToken cancellationToken)
     {
         var userId = GetCurrentUserId()!.Value;
 
-        // Спочатку перевіряємо, чи елемент існує та належить користувачу
-        var query = new GetWishlistItemQuery(itemId);
-        var item = await _mediator.Send(query, cancellationToken);
+        // Отримуємо wishlist користувача
+        var wishlist = await _wishlistRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (wishlist == null)
+        {
+            return NotFound(ApiResponse.Failure("Список бажань не знайдено."));
+        }
+
+        // Знаходимо елемент wishlist за productId
+        var itemsQuery = new GetAllWishlistItemQuery(WishlistId: wishlist.Id);
+        var items = await _mediator.Send(itemsQuery, cancellationToken);
+        var item = items.Data.FirstOrDefault(i => i.ProductId == productId);
 
         if (item == null)
         {
-            return NotFound(ApiResponse.Failure("Елемент списку бажань не знайдено."));
-        }
-
-        // Перевіряємо, чи елемент належить поточному користувачу
-        var wishlist = await _wishlistRepository.GetByIdAsync(item.WishlistId, cancellationToken);
-        if (wishlist == null || wishlist.UserId != userId)
-        {
-            return Forbid();
+            return NotFound(ApiResponse.Failure("Товар не знайдено в списку бажань."));
         }
 
         // Створюємо команду для видалення елемента
-        var command = new DeleteWishlistItemCommand(itemId);
+        var command = new DeleteWishlistItemCommand(item.Id);
         var result = await _mediator.Send(command, cancellationToken);
 
-        return result ? NoContent() : NotFound(ApiResponse.Failure("Елемент списку бажань не знайдено."));
+        return result ? NoContent() : NotFound(ApiResponse.Failure("Не вдалося видалити товар зі списку бажань."));
     }
+
+    [HttpGet("check/{productId}")]
+    public async Task<IActionResult> CheckProductInWishlist([FromRoute] Guid productId, CancellationToken cancellationToken)
+    {
+        var userId = GetCurrentUserId()!.Value;
+
+        // Отримуємо wishlist користувача
+        var wishlist = await _wishlistRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (wishlist == null)
+        {
+            return Ok(ApiResponse<object>.SuccessWithData(new { isInWishlist = false }));
+        }
+
+        // Знаходимо елемент wishlist за productId
+        var itemsQuery = new GetAllWishlistItemQuery(WishlistId: wishlist.Id);
+        var items = await _mediator.Send(itemsQuery, cancellationToken);
+        var item = items.Data.FirstOrDefault(i => i.ProductId == productId);
+
+        return Ok(ApiResponse<object>.SuccessWithData(new { isInWishlist = item != null }));
+    }
+
 }
 public class AddWishlistItemRequest
 {

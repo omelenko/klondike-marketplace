@@ -94,11 +94,17 @@
       </div>
     </section>
     
-    <!-- Add Category Reviews Section -->
+    <!-- Category Reviews Section -->
     <section class="category-reviews-section">
       <div class="container">
-        <CategoryReviews 
-        :reviews="categoryReviews"
+        <h2 class="section-title">Відгуки покупців</h2>
+        <ReviewGrid
+          :api-endpoint="`/api/categories/${categorySlug}/reviews`"
+          :auto-fetch="true"
+          :show-pagination="true"
+          :page-size="6"
+          :show-user-info="true"
+          empty-message="Немає відгуків для товарів цієї категорії"
         />
       </div>
     </section>
@@ -109,7 +115,7 @@
 import ProductGrid from '../../components/common/ProductGrid.vue';
 import FiltersSidebar from '../../components/catalog/FiltersSidebar.vue';
 import RecommendedProducts from '../../components/home/RecommendedProducts.vue';
-import CategoryReviews from '../../components/catalog/CategoryReviews.vue';
+import ReviewGrid from '../../components/common/RatingGrid.vue';
 import RandomProducts from '../../components/home/RandomProducts.vue';
 </script>
 
@@ -124,7 +130,7 @@ export default
     ProductGrid,
     FiltersSidebar,
     RecommendedProducts,
-    CategoryReviews,
+    ReviewGrid,
     RandomProducts
   },
   data()
@@ -133,7 +139,6 @@ export default
       products: [],
       allProducts: [], // Зберігаємо всі продукти для фільтрації
       recommendedProducts: [],
-      categoryReviews: [],
       categoryParents: [],
       filters: {},
       activeFilters: {}, // Активні фільтри

@@ -44,8 +44,8 @@
         <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
         
         <div class="product-image">
-          <img 
-            :src="product.image || product.mainImage || placeholderImage" 
+          <img
+            :src="getProductImageUrl(product)"
             :alt="product.name || product.productName || 'Product Image'"
             @error="handleImageError"
           />
@@ -85,18 +85,12 @@
             </button>
 
             <button
-              v-if="product.productId"
-              @click.stop="removeFromWishlist(product.id)"
+              @click.stop="toggleWishlist(getProductId(product))"
               class="add-to-wishlist-btn"
+              :class="{ 'active': getWishlistButtonActive(product) }"
+              :title="wishlistMode ? 'Видалити з обраних' : (getWishlistButtonActive(product) ? 'Видалити з обраних' : 'Додати до обраних')"
             >
-            <span class="availability-icon">✖</span>
-            </button>
-            <button
-              v-else
-              @click.stop="addToWishlist(product.id)"
-              class="add-to-wishlist-btn"
-            >
-            <i class="fas fa-heart"></i>
+              <i :class="getHeartIconClass(product)"></i>
             </button>
           </div>
 
@@ -130,10 +124,12 @@
 <script>
 import cartService from '@/services/cart.service';
 import wishlistService from '@/services/wishlist.service';
+import imageService from '@/services/image.service';
 import Pagination from '@/components/catalog/Pagination.vue';
 import { useToast } from '@/composables/useToast';
 import CategoryService from '@/services/category.service';
 import ProductService from '@/services/product.service';
+import apiClient from '../../services/api.service';
 
 export default {
   name: 'ProductGrid',
@@ -212,6 +208,11 @@ export default {
     onProductClick: {
       type: Function,
       default: null
+    },
+    // Wishlist mode - all products are already in wishlist
+    wishlistMode: {
+      type: Boolean,
+      default: false
     }
   },
   data() {
@@ -222,7 +223,9 @@ export default {
       internalError: null,
       internalCurrentPage: 1,
       internalTotalItems: 0,
-      internalPageSize: 12
+      internalPageSize: 12,
+      wishlistItems: [], // Список ID товарів в обраних
+      wishlistLoaded: false // Флаг для відстеження завантаження wishlist
     }
   },
   computed: {
@@ -250,7 +253,14 @@ export default {
     },
     gridClass() {
       return `grid-cols-${this.gridColumns}`;
-    }
+    },
+
+    // Computed для перевірки стану wishlist (з урахуванням завантаження)
+    isWishlistReady() {
+      return this.wishlistMode || this.wishlistLoaded;
+    },
+
+
   },
 
   async mounted() {
@@ -258,6 +268,9 @@ export default {
     if (this.fetchParams.pageSize) {
       this.internalPageSize = this.fetchParams.pageSize;
     }
+
+    // Завантажуємо список обраних товарів
+    await this.loadWishlistItems();
 
     if (this.autoFetch) {
       await this.fetchProducts();
@@ -276,6 +289,15 @@ export default {
         if (this.autoFetch) {
           this.fetchProducts();
         }
+      },
+      deep: true
+    },
+
+    // Watcher для wishlistItems для оновлення іконок
+    wishlistItems: {
+      handler() {
+        // Примусово оновлюємо компонент для перерендерингу іконок
+        this.$forceUpdate();
       },
       deep: true
     }
@@ -319,9 +341,128 @@ export default {
       }
     },
 
+    // Завантажує список ID товарів в обраних
+    async loadWishlistItems() {
+      try {
+        this.wishlistLoaded = false;
+        const response = await wishlistService.getWishlist();
+
+        // Обробляємо структуру відповіді
+        let wishlistData = null;
+        if (response.data.success) {
+          wishlistData = response.data.data;
+        } else if (response.data.data) {
+          wishlistData = response.data.data;
+        } else {
+          wishlistData = response.data;
+        }
+
+        // Витягуємо productId з items
+        if (wishlistData && wishlistData.items && Array.isArray(wishlistData.items)) {
+          this.wishlistItems = wishlistData.items.map(item => item.productId);
+        } else {
+          this.wishlistItems = [];
+        }
+
+        this.wishlistLoaded = true;
+      } catch (error) {
+        console.error('Error loading wishlist:', error);
+        // Якщо wishlist не існує (404), це нормально
+        if (error.response?.status === 404) {
+          this.wishlistItems = [];
+        } else {
+          this.wishlistItems = [];
+        }
+        this.wishlistLoaded = true;
+      }
+    },
+
+    // Отримує правильний ID товару залежно від структури об'єкта
+    getProductId(product) {
+      // Для товарів з wishlist використовуємо productId
+      // Для звичайних товарів використовуємо id
+      return product.productId || product.id;
+    },
+
+    // Отримує клас іконки серця з урахуванням стану завантаження
+    getHeartIconClass(product) {
+      const productId = this.getProductId(product);
+
+      // В режимі wishlist завжди показуємо заповнене серце
+      if (this.wishlistMode) {
+        return 'fas fa-heart';
+      }
+
+      // Якщо wishlist ще не завантажився, показуємо порожнє серце
+      if (!this.wishlistLoaded) {
+        return 'far fa-heart';
+      }
+
+      // Показуємо стан залежно від наявності в wishlist
+      return this.isInWishlist(productId) ? 'fas fa-heart' : 'far fa-heart';
+    },
+
+    // Отримує активний стан кнопки wishlist
+    getWishlistButtonActive(product) {
+      const productId = this.getProductId(product);
+
+      // В режимі wishlist завжди активна
+      if (this.wishlistMode) {
+        return true;
+      }
+
+      // Якщо wishlist ще не завантажився, не активна
+      if (!this.wishlistLoaded) {
+        return false;
+      }
+
+      // Активна якщо товар в wishlist
+      return this.isInWishlist(productId);
+    },
+
+    // Отримує URL зображення товару
+    async getProductImageUrl(product) {
+      const productId = this.getProductId(product);
+
+      // // Якщо є пряме посилання на зображення, використовуємо його
+      // // if (product.image || product.mainImage || product.imageUrl) {
+      // //   return product.image || product.mainImage || product.imageUrl;
+      // // }
+
+      // // Якщо є ID зображення, використовуємо UniversalImage контролер
+      // // if (product.mainImageId) {
+      // //   return imageService.getProductImageUrl(productId, product.mainImageId);
+      // // }
+
+      // // Якщо є тільки ID товару, отримуємо головне зображення через UniversalImage
+      // if (productId) {
+      //   return imageService.getProductMainImageUrl(productId);
+      // } http://localhost:5296/api/universal/images/product/58c51f32-637e-4678-8474-063650e8c937/url?imageType=main
+      // } http://localhost:3000/api/universal/images/product/46f7ad81-683a-4d3e-9431-c9032dfd9eda/url?imageType=main
+
+      // // Fallback на placeholder
+      // return this.placeholderImage;
+      const response = await apiClient.get(`/universal/images/product/` + productId + "/url?imageType=main");
+      console.log('Image URL response:', response.data);
+      return response.data;
+    },
+
+    // Перевіряє чи товар в обраних
+    isInWishlist(productId) {
+      // В режимі wishlist всі товари вважаються в обраних
+      if (this.wishlistMode) {
+        return true;
+      }
+      return this.wishlistItems.includes(productId);
+    },
+
     async addToWishlist(productId) {
       try {
         await wishlistService.addToWishlist(productId);
+        // Додаємо до локального списку тільки якщо його там ще немає
+        if (!this.wishlistItems.includes(productId)) {
+          this.wishlistItems.push(productId);
+        }
         this.showToast('Товар додано до обраних', 'success');
         this.$emit('product-added-to-wishlist', productId);
       } catch (error) {
@@ -333,11 +474,41 @@ export default {
     async removeFromWishlist(productId) {
       try {
         await wishlistService.removeFromWishlist(productId);
+
+        // В режимі wishlist видаляємо товар з масиву products
+        if (this.wishlistMode) {
+          // Видаляємо товар за productId або id
+          this.internalProducts = this.internalProducts.filter(product => {
+            const currentProductId = this.getProductId(product);
+            return currentProductId !== productId;
+          });
+        } else {
+          // В звичайному режимі видаляємо з локального списку wishlist
+          this.wishlistItems = this.wishlistItems.filter(id => id !== productId);
+        }
+
         this.showToast('Товар видалено з обраних', 'success');
         this.$emit('product-removed-from-wishlist', productId);
       } catch (error) {
         console.error('Error removing from wishlist:', error);
+        console.error('Error details:', error.response?.data || error.message);
         this.showToast('Помилка при видаленні з обраних', 'error');
+      }
+    },
+
+    // Перемикає стан товару в обраних
+    async toggleWishlist(productId) {
+      // В режимі wishlist тільки видаляємо товари
+      if (this.wishlistMode) {
+        await this.removeFromWishlist(productId);
+        return;
+      }
+
+      // Звичайний режим - додаємо або видаляємо
+      if (this.isInWishlist(productId)) {
+        await this.removeFromWishlist(productId);
+      } else {
+        await this.addToWishlist(productId);
       }
     },
     
@@ -346,7 +517,10 @@ export default {
     },
     
     handleImageError(event) {
-      event.target.src = this.placeholderImage;
+      // Якщо зображення не завантажилося, встановлюємо placeholder
+      if (event.target.src !== this.placeholderImage) {
+        event.target.src = this.placeholderImage;
+      }
     },
     
     async fetchProducts() {
@@ -604,17 +778,28 @@ export default {
 .product-actions {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   margin-top: 12px;
+  gap: 8px;
 }
 
 .add-to-cart-btn, .add-to-wishlist-btn {
-  flex: 40px 0 0;
-  padding: 8px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: none;
   border-radius: 50%;
   cursor: pointer;
   transition: all 0.2s;
   font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  outline: none;
+  text-decoration: none;
+  vertical-align: middle;
 }
 
 .add-to-cart-btn {
@@ -631,15 +816,79 @@ export default {
   cursor: not-allowed;
 }
 
+.add-to-cart-btn:focus {
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
 .add-to-wishlist-btn {
   background-color: #f8f9fa;
   color: #dc3545;
   border: 1px solid #dc3545;
+  transition: all 0.3s ease;
+  position: relative;
+  line-height: 1;
 }
 
 .add-to-wishlist-btn:hover {
   background-color: #dc3545;
   color: white;
+}
+
+.add-to-wishlist-btn.active {
+  background-color: #dc3545;
+  color: white;
+}
+
+.add-to-wishlist-btn.active:hover {
+  background-color: #c82333;
+}
+
+.add-to-wishlist-btn:focus {
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.25);
+}
+
+/* Стилі для іконок в кнопках */
+.add-to-cart-btn i,
+.add-to-wishlist-btn i {
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  text-align: center;
+}
+
+/* Специфічні стилі для іконок серця */
+.add-to-wishlist-btn .fa-heart {
+  font-size: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: auto;
+  height: auto;
+}
+
+/* Специфічні стилі для іконок корзини */
+.add-to-cart-btn .fa-shopping-cart {
+  font-size: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: auto;
+  height: auto;
+}
+
+/* Виправлення для availability-icon */
+.availability-icon {
+  font-size: 12px;
+  line-height: 1;
 }
 
 .pagination-container {
@@ -680,6 +929,13 @@ export default {
   
   .product-actions {
     flex-direction: column;
+    gap: 8px;
+  }
+
+  .add-to-cart-btn, .add-to-wishlist-btn {
+    width: 100%;
+    height: 40px;
+    border-radius: 8px;
   }
 }
 

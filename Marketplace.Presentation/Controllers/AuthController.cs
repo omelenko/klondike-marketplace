@@ -111,7 +111,12 @@ public class AuthController : BasicApiController
     [HttpPost("google-login")]
     public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginCommand command, CancellationToken cancellationToken)
     {
+        Console.WriteLine($"AuthController: Received Google login request");
+        Console.WriteLine($"AuthController: Token received: {!string.IsNullOrEmpty(command.idToken)}");
+
         var response = await _mediator.Send(command, cancellationToken);
+
+        Console.WriteLine($"AuthController: Google login successful for user: {response.User.Email}");
 
         // Map user to UserDto for consistency with other responses
         var userDto = _mapper.Map<UserDto>(response.User);

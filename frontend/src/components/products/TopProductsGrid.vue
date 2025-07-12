@@ -51,8 +51,8 @@
         </div>
         
         <div class="product-image">
-          <img 
-            :src="product.imageUrl || '/placeholder-product.jpg'" 
+          <img
+            :src="product.imageUrl || '/placeholder-product.jpg'"
             :alt="product.name"
             @error="handleImageError"
           />
@@ -91,6 +91,7 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import imageService from '@/services/image.service';
 
 const props = defineProps({
   title: {

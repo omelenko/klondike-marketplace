@@ -307,7 +307,12 @@ export default {
       }
 
       try {
+        console.log('=== GOOGLE LOGIN DEBUG START ===');
         console.log('Google login button clicked');
+        console.log('Current googleInitialized state:', googleInitialized.value);
+        console.log('Window.google available:', !!window.google);
+        console.log('Window.google.accounts available:', !!(window.google && window.google.accounts));
+
         loading.value = true;
         message.value = '';
         successful.value = false;
@@ -328,6 +333,7 @@ export default {
         }
 
         console.log('Prompting Google Sign-In...');
+        console.log('About to call promptGoogleSignIn()');
 
         // Set a timeout for the loading state in case the prompt is shown but user doesn't interact
         const loadingTimeoutId = setTimeout(() => {
@@ -339,11 +345,13 @@ export default {
 
         try {
           // Wait for the prompt to complete
+          console.log('Calling promptGoogleSignIn()...');
           await promptGoogleSignIn();
           // If we get here without an error, the prompt was shown successfully
           // The actual authentication will happen in the callback
           console.log('Google Sign-In prompt shown successfully');
         } catch (promptError) {
+          console.log('Error in promptGoogleSignIn:', promptError);
           clearTimeout(loadingTimeoutId);
           console.error('Error during Google Sign-In prompt:', promptError);
 
@@ -371,6 +379,11 @@ export default {
 
     // Handle Google Sign-In response with improved error handling and loading state management
     const handleGoogleCredentialResponse = async (response) => {
+      console.log('=== GOOGLE CREDENTIAL RESPONSE DEBUG START ===');
+      console.log('handleGoogleCredentialResponse called with:', response);
+      console.log('Response type:', typeof response);
+      console.log('Response keys:', response ? Object.keys(response) : 'null');
+
       // Set a timeout to ensure loading state is reset even if something unexpected happens
       const safetyTimeoutId = setTimeout(() => {
         if (loading.value) {

@@ -125,9 +125,10 @@ internal class Program
         {
             options.AddPolicy("AllowVueApp", policy =>
             {
-                policy.WithOrigins("http://localhost:8081")
+                policy.WithOrigins("http://localhost:3000", "http://localhost:8081", "http://localhost:5173")
                       .AllowAnyMethod()
-                      .AllowAnyHeader();
+                      .AllowAnyHeader()
+                      .AllowCredentials();
             });
         });
 

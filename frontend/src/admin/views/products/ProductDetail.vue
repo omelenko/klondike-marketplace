@@ -299,6 +299,28 @@
       </div>
     </div>
 
+    <!-- Product Reviews Section -->
+    <div v-if="!loading && !error && product" class="admin-section">
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <h2 class="admin-card-title">
+            <i class="fas fa-star"></i>
+            Product Reviews
+          </h2>
+        </div>
+        <div class="admin-card-content">
+          <ReviewGrid
+            :api-endpoint="`/api/products/${product.slug}/reviews`"
+            :auto-fetch="true"
+            :show-pagination="true"
+            :page-size="5"
+            :show-user-info="true"
+            empty-message="No reviews for this product yet"
+          />
+        </div>
+      </div>
+    </div>
+
     <!-- Delete Confirmation Modal -->
     <confirm-dialog
       :is-open="showDeleteModal"
@@ -329,6 +351,7 @@ import { productsService } from '@/admin/services/products';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
 import AdminProductImagesViewer from '@/admin/components/products/AdminProductImagesViewer.vue';
+import ReviewGrid from '@/components/common/RatingGrid.vue';
 
 const route = useRoute();
 const router = useRouter();

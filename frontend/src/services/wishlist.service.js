@@ -1,3 +1,4 @@
+import { api } from './api';
 import apiClient from './api.service';
 
 class WishlistService {
@@ -15,7 +16,7 @@ class WishlistService {
     }
   }
 
-  async addToWishlist(productId, params={})
+  async addToWishlist(productId, params = {})
   {
     try
     {
@@ -29,15 +30,41 @@ class WishlistService {
 
   async removeFromWishlist(productId)
   {
-    try 
+    try
     {
-      return await apiClient.delete(`/users/me/wishlist/items/${productId}`, { params: { itemId: productId} });
+      return await apiClient.delete(`/users/me/wishlist/items/${productId}`);
     } catch(error)
     {
       console.error(`Error removing item:`, error);
       throw error;
     }
   }
+
+  async checkProductInWishlist(productId)
+  {
+    try
+    {
+      return await apiClient.get(`/users/me/wishlist/items/check/${productId}`);
+    } catch(error)
+    {
+      console.error(`Error checking product in wishlist:`, error);
+      throw error;
+    }
+  }
+
+  async getWishlistItem(productId)
+  {
+    try
+    {
+      return await apiClient.get(`/users/me/wishlist/items/product/${productId}`);
+    } catch(error)
+    {
+      console.error(`Error getting wishlist item:`, error);
+      throw error;
+    }
+  }
+
+
 
   // Delete category
   async deleteWishlist(id) {

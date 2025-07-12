@@ -79,6 +79,46 @@ public abstract class PaginatedQueryHandler<TQuery, TEntity, TResponse>
     }
 
     /// <summary>
+    /// Створює порожню пагіновану відповідь
+    /// </summary>
+    /// <param name="request">Запит</param>
+    /// <param name="path">Шлях для URL</param>
+    /// <returns>Порожня пагінована відповідь</returns>
+    protected PaginatedResponse<TResponse> CreateEmptyPaginatedResponse(
+        TQuery request,
+        string path)
+    {
+        var queryParams = new Dictionary<string, string?>
+        {
+            { "filter", request.Filter },
+            { "orderBy", request.OrderBy },
+            { "descending", request.Descending.ToString().ToLower() },
+            { "pageSize", (request.PageSize ?? 15).ToString() }
+        };
+
+        string BuildUrl(int pageNum) =>
+            $"{BaseUrl}/{path}?{string.Join("&", queryParams
+                .Where(kvp => kvp.Value != null)
+                .Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value ?? string.Empty)}"))}&page={pageNum}";
+
+        return new PaginatedResponse<TResponse>
+        {
+            Total = 0,
+            PerPage = request.PageSize ?? 15,
+            CurrentPage = 1,
+            LastPage = 1,
+            FirstPageUrl = BuildUrl(1),
+            LastPageUrl = BuildUrl(1),
+            NextPageUrl = null,
+            PrevPageUrl = null,
+            Path = $"{BaseUrl}/{path}",
+            From = 0,
+            To = 0,
+            Data = new List<TResponse>()
+        };
+    }
+
+    /// <summary>
     /// Отримує пагіновані дані з репозиторію
     /// </summary>
     /// <param name="repository">Репозиторій</param>

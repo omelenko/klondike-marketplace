@@ -5,7 +5,7 @@ import apiClient from './api.service';
  */
 class ImageService {
   constructor() {
-    this.baseURL = '/universal';
+    this.baseURL = '/api/universal';
   }
 
   /**
@@ -202,6 +202,41 @@ class ImageService {
       isValid: errors.length === 0,
       errors,
     };
+  }
+
+  /**
+   * Отримання URL зображення через UniversalImage контролер
+   * @param {string} entityType - Тип сутності (product, category, company, user)
+   * @param {string} entityId - ID сутності
+   * @param {string} imageType - Тип зображення (main, meta, avatar, collection)
+   * @param {string} imageId - ID конкретного зображення (для ProductImage)
+   * @returns {string} URL зображення
+   */
+  getImageUrl(entityType, entityId, imageType = 'main', imageId = null) {
+    let url = `${this.baseURL}/images/${entityType}/${entityId}/url?imageType=${imageType}`;
+    if (imageId) {
+      url += `&imageId=${imageId}`;
+    }
+    return url;
+  }
+
+  /**
+   * Отримання URL головного зображення товару
+   * @param {string} productId - ID товару
+   * @returns {string} URL головного зображення
+   */
+  getProductMainImageUrl(productId) {
+    return this.getImageUrl('product', productId, 'main');
+  }
+
+  /**
+   * Отримання URL конкретного зображення товару
+   * @param {string} productId - ID товару
+   * @param {string} imageId - ID зображення
+   * @returns {string} URL зображення
+   */
+  getProductImageUrl(productId, imageId) {
+    return this.getImageUrl('product', productId, 'collection', imageId);
   }
 
   /**

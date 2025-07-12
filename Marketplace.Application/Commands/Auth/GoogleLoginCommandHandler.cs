@@ -27,10 +27,16 @@ public class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginCommand, Aut
 
     public async Task<AuthResponse> Handle(GoogleLoginCommand request, CancellationToken cancellationToken)
     {
+        Console.WriteLine($"GoogleLoginCommandHandler: Received Google login request");
+        Console.WriteLine($"GoogleLoginCommandHandler: Client ID configured: {_googleClientId}");
+        Console.WriteLine($"GoogleLoginCommandHandler: Token length: {request.idToken?.Length ?? 0}");
+
         var payload = await GoogleJsonWebSignature.ValidateAsync(request.idToken, new GoogleJsonWebSignature.ValidationSettings
         {
             Audience = new[] { _googleClientId }
         });
+
+        Console.WriteLine($"GoogleLoginCommandHandler: Token validated successfully for email: {payload.Email}");
 
         var user = await _userRepository.GetByEmailAsync(payload.Email, cancellationToken);
 

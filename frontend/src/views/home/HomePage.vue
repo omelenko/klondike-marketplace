@@ -63,12 +63,28 @@
         />
       </div>
     </section>
+
+    <!-- Recent Reviews -->
+    <section class="reviews-section">
+      <div class="container">
+        <h2 class="section-title">Останні відгуки покупців</h2>
+        <ReviewGrid
+          api-endpoint="/api/reviews/recent"
+          :auto-fetch="true"
+          :show-pagination="false"
+          :page-size="6"
+          :show-user-info="true"
+          empty-message="Поки що немає відгуків"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
 <script>
 import CategoryService from '@/services/category.service';
 import ProductGrid from '@/components/common/ProductGrid.vue';
+import ReviewGrid from '@/components/common/RatingGrid.vue';
 import HomeCategories from '@/components/home/HomeCategories.vue';
 import RandomProducts from '@/components/home/RandomProducts.vue';
 import TopProductsGrid from '@/components/products/TopProductsGrid.vue';
@@ -77,6 +93,7 @@ export default
 {
   components: {
     ProductGrid,
+    ReviewGrid,
     HomeCategories,
     RandomProducts,
     TopProductsGrid

@@ -93,8 +93,7 @@ const routes = [
   { path: '/cart', name: 'Cart', component: CartPage, meta: {requiresAuth: true} },
   { path: '/catalog/:slug([a-zA-Z-0-9]+)', name: 'Catalog', component: CatalogPage, meta: {requiresAuth: false}},
   { path: '/product/:slug([a-zA-Z-0-9]+)', name: 'Product', component: ProductPage, meta: {requiresAuth: false}},
-  { path: '/products/top', name: 'TopProducts', component: () => import('../views/products/TopProductsPage.vue'), meta: {requiresAuth: false}},
-  { path: '/user/profile', name: 'UserProfile', component: UserProfile, meta: { requiresAuth: true }},
+ { path: '/user/profile', name: 'UserProfile', component: UserProfile, meta: { requiresAuth: true }},
   { path: '/seller/application', name: 'SellerApplication', component: SellerApplication, meta: { requiresAuth: true }},
   // Admin routes
   {

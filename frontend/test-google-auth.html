@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Google Auth</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+    <h1>Test Google Authentication</h1>
+    <div id="g_id_onload"
+         data-client_id="1057939709500-1gid4thgk1lhs4l3e883qk0asumgb7nv.apps.googleusercontent.com"
+         data-callback="handleCredentialResponse">
+    </div>
+    <div class="g_id_signin" data-type="standard"></div>
+
+    <script>
+        function handleCredentialResponse(response) {
+            console.log("Encoded JWT ID token: " + response.credential);
+            
+            // Decode the JWT token to see the payload
+            const payload = JSON.parse(atob(response.credential.split('.')[1]));
+            console.log("Decoded payload:", payload);
+            
+            document.getElementById('result').innerHTML = `
+                <h2>Success!</h2>
+                <p><strong>Email:</strong> ${payload.email}</p>
+                <p><strong>Name:</strong> ${payload.name}</p>
+                <p><strong>Picture:</strong> <img src="${payload.picture}" width="50"></p>
+                <p><strong>Token length:</strong> ${response.credential.length}</p>
+            `;
+        }
+    </script>
+    
+    <div id="result"></div>
+</body>
+</html>

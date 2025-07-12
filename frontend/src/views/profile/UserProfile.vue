@@ -240,7 +240,8 @@
                 :products="wishlist.items"
                 :grid-columns="4"
                 :show-actions="true"
-                :auto-fetch="true"
+                :auto-fetch="false"
+                :wishlist-mode="true"
                 @product-removed-from-wishlist="catchWishlistChange"
               />
             </div>
@@ -1094,6 +1095,8 @@ const handleAvatarUpload = async (event) => {
 const catchWishlistChange = () => {
   loadUserProfile();
 }
+
+
 
 // Функція для форматування телефону
 const formatPhone = (event) => {
