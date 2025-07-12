@@ -67,7 +67,7 @@ public class CompanySeeder
                 var companyName = faker.Company.CompanyName();
                 var slug = new Slug(GenerateSlug(companyName));
                 var description = faker.Company.CatchPhrase();
-                var imageUrl = new Url($"https://picsum.photos/seed/{Guid.NewGuid()}/800/600");
+                // Не встановлюємо imageUrl для тестування функціональності завантаження
                 var email = new Email(faker.Internet.Email());
                 var phone = new Phone("+380" + faker.Random.Number(100000000, 999999999).ToString());
 
@@ -80,8 +80,8 @@ public class CompanySeeder
 
                 var meta = new Meta(
                     title: companyName,
-                    description: faker.Lorem.Sentence(),
-                    image: imageUrl
+                    description: faker.Lorem.Sentence()
+                    // Не встановлюємо image для тестування функціональності завантаження
                 );
 
                 // Create company using reflection since the constructor might be private
@@ -89,7 +89,7 @@ public class CompanySeeder
                     companyName,
                     slug,
                     description,
-                    imageUrl,
+                    null, // Не встановлюємо imageUrl
                     email,
                     phone,
                     address,
@@ -119,7 +119,7 @@ public class CompanySeeder
         string name,
         Slug slug,
         string description,
-        Url image,
+        Url? image,
         Email contactEmail,
         Phone contactPhone,
         AddressVO address,

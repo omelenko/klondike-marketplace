@@ -216,7 +216,7 @@
                     :entity-id="form.id"
                     :current-image="form.avatarUrl"
                     image-alt="User Avatar"
-                    :local-mode="!isEditMode"
+                    :local-mode="true"
                     @image-uploaded="handleAvatarUploaded"
                     @image-removed="handleAvatarRemoved"
                     @image-changed="handleAvatarChanged"
@@ -324,6 +324,7 @@ const form = reactive({
 });
 
 // Avatar management
+const avatarManager = ref(null);
 const pendingUploads = ref([]);
 const pendingAvatarChange = ref(null);
 const originalForm = ref({});
@@ -431,6 +432,7 @@ const loadUser = async () => {
     form.phone = user.phone || '';
     form.gender = user.gender !== null && user.gender !== undefined ? user.gender.toString() : '';
     form.language = user.language !== null && user.language !== undefined ? user.language.toString() : '';
+    form.avatarUrl = user.avatarUrl || null; // Load avatar URL
     form.password = ''; // Always empty for editing
   } catch (err) {
     console.error('Error loading user:', err);
@@ -490,18 +492,35 @@ const saveUser = async () => {
     let result;
     if (isEditMode.value) {
       result = await usersService.updateUser(userId.value, userData);
-      // Upload pending avatar if exists
-      if (pendingAvatarChange.value) {
-        await uploadPendingAvatar();
-      }
     } else {
       result = await usersService.createUser(userData);
-      // Set the new user ID and upload avatar if exists
+      // Set the new user ID for image operations
       if (result && result.id) {
         form.id = result.id;
-        if (pendingAvatarChange.value) {
-          await uploadPendingAvatar();
+      }
+    }
+
+    // Process pending avatar operations (upload or delete)
+    if (avatarManager.value && avatarManager.value.processPendingOperations) {
+      console.log('Processing pending avatar operations...');
+      try {
+        const avatarResults = await avatarManager.value.processPendingOperations();
+        console.log('Avatar operations completed:', avatarResults);
+
+        // Оновлюємо form.avatarUrl на основі результатів
+        if (avatarResults.removed && !avatarResults.uploaded) {
+          form.avatarUrl = null;
         }
+        // Якщо було завантажено нове зображення, URL буде оновлено через подію image-uploaded
+
+        // Якщо були помилки, показуємо їх
+        if (avatarResults.errors && avatarResults.errors.length > 0) {
+          console.warn('Avatar operation errors:', avatarResults.errors);
+          // Можна показати попередження, але не блокувати збереження
+        }
+      } catch (avatarError) {
+        console.error('Error processing avatar operations:', avatarError);
+        // Не блокуємо збереження користувача через помилки з аватаром
       }
     }
 
@@ -541,6 +560,11 @@ const resetForm = () => {
   pendingAvatarChange.value = null;
   pendingUploads.value = [];
 
+  // Скидаємо локальні зміни в компоненті аватара
+  if (avatarManager.value && avatarManager.value.resetLocalChanges) {
+    avatarManager.value.resetLocalChanges();
+  }
+
   if (isEditMode.value) {
     // Reload user data
     loadUser();
@@ -563,30 +587,34 @@ const resetForm = () => {
 
 // Avatar methods
 const handleAvatarUploaded = (data) => {
+  // Оновлюємо URL аватара після успішного завантаження
   form.avatarUrl = data.fileUrl;
   pendingAvatarChange.value = null;
-  console.log('Avatar uploaded:', data);
+  console.log('Avatar uploaded successfully:', data);
+
+  // Можна додати повідомлення про успіх
+  // toast.success('Аватар успішно завантажено');
 };
 
-const handleAvatarRemoved = async () => {
-  if (isEditMode.value && form.avatarUrl) {
-    // Remove avatar from server immediately in edit mode
-    try {
-      await imageService.deleteImage(form.id); // This might need adjustment based on your API
-      form.avatarUrl = null;
-      console.log('Avatar removed from server');
-    } catch (error) {
-      console.error('Error removing avatar:', error);
-    }
-  } else {
-    form.avatarUrl = null;
-    pendingAvatarChange.value = null;
-  }
+const handleAvatarRemoved = () => {
+  // В локальному режимі не змінюємо form.avatarUrl відразу
+  // Це буде оброблено при збереженні
+  pendingAvatarChange.value = null;
+  console.log('Avatar marked for removal');
 };
 
 const handleAvatarChanged = (change) => {
   pendingAvatarChange.value = change;
   console.log('Avatar changed (local):', change);
+
+  // Оновлюємо локальний стан для відображення
+  if (change.type === 'removal') {
+    // Позначаємо для видалення, але не змінюємо form.avatarUrl
+    console.log('Avatar marked for deferred removal');
+  } else if (change.type === 'upload' && change.previewUrl) {
+    // Показуємо превью нового зображення
+    console.log('Avatar preview updated');
+  }
 };
 
 const uploadPendingAvatar = async () => {
@@ -642,6 +670,25 @@ const retryUpload = async (uploadId) => {
       // Error already handled in uploadPendingAvatar
     }
   }
+};
+
+// Метод для перевірки наявності незбережених змін
+const hasUnsavedChanges = () => {
+  // Перевіряємо зміни в аватарі
+  const avatarChanges = avatarManager.value?.hasChanges || false;
+
+  // Можна додати перевірку інших полів форми якщо потрібно
+  // const formChanges = /* логіка перевірки змін в формі */;
+
+  return avatarChanges;
+};
+
+// Метод для отримання стану змін аватара
+const getAvatarChangeState = () => {
+  if (avatarManager.value && avatarManager.value.getChangeState) {
+    return avatarManager.value.getChangeState();
+  }
+  return { hasChanges: false };
 };
 
 const cancelUpload = (uploadId) => {

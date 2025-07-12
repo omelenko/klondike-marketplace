@@ -180,9 +180,10 @@
               <div class="admin-dashboard__kpi-icon">
                 <i class="fas fa-folder"></i>
               </div>
-              <div class="admin-dashboard__kpi-trend admin-dashboard__kpi-trend--neutral">
+              <!-- Categories не показують відсоткове зростання -->
+              <div class="admin-dashboard__kpi-trend admin-dashboard__kpi-trend--neutral" style="visibility: hidden;">
                 <i class="fas fa-minus"></i>
-                <span>0%</span>
+                <span>-</span>
               </div>
             </div>
             <div class="admin-dashboard__kpi-content">
@@ -528,7 +529,11 @@ const stats = ref({
   users: 0,
   orders: 0,
   revenue: 0,
-  categories: 0
+  categories: 0,
+  usersTrend: 0,
+  ordersTrend: 0,
+  productsTrend: 0,
+  revenueTrend: 0
 });
 
 // Chart data
@@ -555,6 +560,13 @@ const noData = computed(() => {
 });
 
 const siteProfit = computed(() => {
+  // Використовуємо значення з бекенду, якщо воно є, інакше розраховуємо як 15% від Revenue
+  if (stats.value.siteProfit !== undefined) {
+    const profit = typeof stats.value.siteProfit === 'string' ? Number(stats.value.siteProfit) : stats.value.siteProfit;
+    return isNaN(profit) ? 0 : profit;
+  }
+
+  // Fallback для старих версій API
   const revenue = typeof stats.value.revenue === 'string' ? Number(stats.value.revenue) : stats.value.revenue;
   return isNaN(revenue) ? 0 : revenue * 0.15;
 });
@@ -629,65 +641,102 @@ const formatDate = (dateString) => {
   }
 };
 
-// Trend calculation methods (mock data for now)
+// Real trend calculation methods based on API data
 const getUsersTrend = () => {
-  return Math.random() > 0.5 ? 'positive' : 'negative';
+  return stats.value.usersTrend > 0 ? 'positive' : stats.value.usersTrend < 0 ? 'negative' : 'neutral';
 };
 
 const getUsersTrendIcon = () => {
-  return getUsersTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  const trend = getUsersTrend();
+  if (trend === 'positive') return 'fas fa-arrow-up';
+  if (trend === 'negative') return 'fas fa-arrow-down';
+  return 'fas fa-minus';
 };
 
 const getUsersTrendPercentage = () => {
-  return (Math.random() * 20 + 5).toFixed(1);
+  return Math.abs(stats.value.usersTrend).toFixed(1);
 };
 
 const getOrdersTrend = () => {
-  return Math.random() > 0.3 ? 'positive' : 'negative';
+  return stats.value.ordersTrend > 0 ? 'positive' : stats.value.ordersTrend < 0 ? 'negative' : 'neutral';
 };
 
 const getOrdersTrendIcon = () => {
-  return getOrdersTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  const trend = getOrdersTrend();
+  if (trend === 'positive') return 'fas fa-arrow-up';
+  if (trend === 'negative') return 'fas fa-arrow-down';
+  return 'fas fa-minus';
 };
 
 const getOrdersTrendPercentage = () => {
-  return (Math.random() * 15 + 3).toFixed(1);
+  return Math.abs(stats.value.ordersTrend).toFixed(1);
 };
 
 const getProductsTrend = () => {
-  return Math.random() > 0.4 ? 'positive' : 'negative';
+  return stats.value.productsTrend > 0 ? 'positive' : stats.value.productsTrend < 0 ? 'negative' : 'neutral';
 };
 
 const getProductsTrendIcon = () => {
-  return getProductsTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  const trend = getProductsTrend();
+  if (trend === 'positive') return 'fas fa-arrow-up';
+  if (trend === 'negative') return 'fas fa-arrow-down';
+  return 'fas fa-minus';
 };
 
 const getProductsTrendPercentage = () => {
-  return (Math.random() * 10 + 2).toFixed(1);
+  return Math.abs(stats.value.productsTrend).toFixed(1);
 };
 
 const getRevenueTrend = () => {
-  return Math.random() > 0.2 ? 'positive' : 'negative';
+  // Перевіряємо, чи є валідні дані для тренду
+  if (stats.value.revenueTrend === null || stats.value.revenueTrend === undefined || isNaN(stats.value.revenueTrend)) {
+    return 'neutral';
+  }
+  return stats.value.revenueTrend > 0 ? 'positive' : stats.value.revenueTrend < 0 ? 'negative' : 'neutral';
 };
 
 const getRevenueTrendIcon = () => {
-  return getRevenueTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  const trend = getRevenueTrend();
+  if (trend === 'positive') return 'fas fa-arrow-up';
+  if (trend === 'negative') return 'fas fa-arrow-down';
+  return 'fas fa-minus';
 };
 
 const getRevenueTrendPercentage = () => {
-  return (Math.random() * 25 + 8).toFixed(1);
+  // Перевіряємо, чи є валідні дані для тренду
+  if (stats.value.revenueTrend === null || stats.value.revenueTrend === undefined || isNaN(stats.value.revenueTrend)) {
+    return '0.0';
+  }
+  return Math.abs(stats.value.revenueTrend).toFixed(1);
 };
 
 const getProfitTrend = () => {
+  // Використовуємо окремий тренд для Site Profit з бекенду, якщо він є
+  if (stats.value.siteProfitTrend !== undefined) {
+    return stats.value.siteProfitTrend;
+  }
+
+  // Fallback - слідує за Revenue трендом
   return getRevenueTrend();
 };
 
 const getProfitTrendIcon = () => {
-  return getProfitTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  const trend = getProfitTrend();
+  if (trend > 0) {
+    return 'fas fa-arrow-up admin-dashboard__trend-icon--positive';
+  } else if (trend < 0) {
+    return 'fas fa-arrow-down admin-dashboard__trend-icon--negative';
+  } else {
+    return 'fas fa-minus admin-dashboard__trend-icon--neutral';
+  }
 };
 
 const getProfitTrendPercentage = () => {
-  return getRevenueTrendPercentage();
+  const trend = getProfitTrend();
+  if (typeof trend !== 'number') {
+    return '0.0';
+  }
+  return Math.abs(trend).toFixed(1);
 };
 
 const getGrowthRate = () => {
@@ -738,7 +787,11 @@ const fetchDashboardData = async () => {
           users: data.stats.users || 0,
           orders: data.stats.orders || 0,
           revenue: Number(data.stats.revenue) || 0,
-          categories: data.stats.categories || 0
+          categories: data.stats.categories || 0,
+          usersTrend: isNaN(Number(data.stats.usersTrend)) ? 0 : Number(data.stats.usersTrend),
+          ordersTrend: isNaN(Number(data.stats.ordersTrend)) ? 0 : Number(data.stats.ordersTrend),
+          productsTrend: isNaN(Number(data.stats.productsTrend)) ? 0 : Number(data.stats.productsTrend),
+          revenueTrend: isNaN(Number(data.stats.revenueTrend)) ? 0 : Number(data.stats.revenueTrend)
         };
 
         if (typeof stats.value.revenue !== 'number' || isNaN(stats.value.revenue)) {
@@ -778,7 +831,11 @@ const fetchDashboardData = async () => {
           users: data.users || 0,
           orders: data.orders || 0,
           revenue: Number(data.revenue) || 0,
-          categories: data.categories || 0
+          categories: data.categories || 0,
+          usersTrend: Number(data.usersTrend) || 0,
+          ordersTrend: Number(data.ordersTrend) || 0,
+          productsTrend: Number(data.productsTrend) || 0,
+          revenueTrend: Number(data.revenueTrend) || 0
         };
 
         salesData.value = [];

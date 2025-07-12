@@ -253,6 +253,42 @@ public class AdminProductController : BasicApiController
             ? Ok(ApiResponse.SuccessResponse("Головне зображення встановлено."))
             : BadRequest(ApiResponse.Failure("Не вдалося встановити головне зображення."));
     }
+
+    [HttpPut("{productId}/images/{imageId}")]
+    public async Task<IActionResult> UpdateImageOrder([FromRoute] Guid productId, [FromRoute] Guid imageId, [FromBody] UpdateImageOrderRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var command = new UpdateProductImageOrderCommand(productId, imageId, request.Order);
+            var result = await _mediator.Send(command, cancellationToken);
+
+            return result
+                ? Ok(ApiResponse.SuccessResponse("Порядок зображення оновлено."))
+                : BadRequest(ApiResponse.Failure("Не вдалося оновити порядок зображення."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Failure($"Помилка оновлення порядку: {ex.Message}"));
+        }
+    }
+
+    [HttpPatch("{productId}/images/{imageId}/alt-text")]
+    public async Task<IActionResult> UpdateImageAltText([FromRoute] Guid productId, [FromRoute] Guid imageId, [FromBody] UpdateImageAltTextRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var command = new UpdateProductImageAltTextCommand(productId, imageId, request.AltText);
+            var result = await _mediator.Send(command, cancellationToken);
+
+            return result
+                ? Ok(ApiResponse.SuccessResponse("Alt-текст зображення оновлено."))
+                : BadRequest(ApiResponse.Failure("Не вдалося оновити alt-текст зображення."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Failure($"Помилка оновлення alt-тексту: {ex.Message}"));
+        }
+    }
     [HttpPost("{id}/meta-image")]
     [AllowAnonymous]
     public async Task<IActionResult> UploadMetaImage([FromRoute] Guid id, IFormFile image, CancellationToken cancellationToken)
@@ -278,6 +314,26 @@ public class AdminProductController : BasicApiController
         return result != null
             ? Ok(ApiResponse<string>.SuccessWithData(result.FileUrl, "Meta зображення успішно завантажено."))
             : BadRequest(ApiResponse.Failure("Не вдалося завантажити meta зображення."));
+    }
+
+    [HttpGet("{id}/meta-image")]
+    public async Task<IActionResult> GetMetaImage([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        // Перевіряємо, чи продукт існує
+        var productQuery = new GetProductQuery(id);
+        var product = await _mediator.Send(productQuery, cancellationToken);
+
+        if (product == null)
+        {
+            return NotFound(ApiResponse.Failure("Продукт не знайдено."));
+        }
+
+        // Повертаємо URL мета-зображення якщо воно існує
+        var metaImageUrl = product.MetaImage;
+
+        return !string.IsNullOrEmpty(metaImageUrl)
+            ? Ok(ApiResponse<string>.SuccessWithData(metaImageUrl, "Мета-зображення знайдено."))
+            : NotFound(ApiResponse.Failure("Мета-зображення не знайдено."));
     }
 
     [HttpDelete("{id}/meta-image")]
@@ -373,6 +429,14 @@ public class AdminProductController : BasicApiController
             new { rejectedCount = result },
             $"Успішно відхилено {result} продуктів."));
     }
+}
 
+public class UpdateImageOrderRequest
+{
+    public int Order { get; set; }
+}
 
+public class UpdateImageAltTextRequest
+{
+    public string AltText { get; set; } = string.Empty;
 }

@@ -224,24 +224,34 @@
           <div class="admin-card-content">
             <div class="admin-form-grid">
               <div class="admin-form-group">
-                <CompanyImageUpload
-                  v-model="form.company.imageUrl"
-                  label="Company Logo"
-                  :company-id="company.id"
-                  image-type="image"
+                <label class="admin-form-label">Company Logo</label>
+                <EntityImageManager
+                  entity-type="company"
+                  :entity-id="company.id"
+                  :current-image="form.company.imageUrl"
+                  image-alt="Company Logo"
+                  :local-mode="true"
                   @image-uploaded="handleImageUploaded"
                   @image-removed="handleImageRemoved"
+                  @image-changed="handleImageChanged"
+                  ref="logoImageManager"
                 />
               </div>
 
               <div class="admin-form-group">
-                <CompanyImageUpload
-                  v-model="form.company.metaImageUrl"
-                  label="Meta Image (SEO)"
-                  :company-id="company.id"
-                  image-type="meta-image"
-                  @image-uploaded="handleMetaImageUploaded"
-                  @image-removed="handleMetaImageRemoved"
+                <label class="admin-form-label">Meta Image (SEO)</label>
+                <EntityMetaImageManager
+                  entity-type="company"
+                  :entity-id="company.id"
+                  :current-image="form.company.metaImageUrl"
+                  :social-preview-title="form.company.name || 'Company Name'"
+                  :social-preview-description="form.company.description || 'Company Description'"
+                  :social-preview-url="`https://marketplace.com/companies/${form.company.slug || company.id}`"
+                  :local-mode="true"
+                  @meta-image-uploaded="handleMetaImageUploaded"
+                  @meta-image-removed="handleMetaImageRemoved"
+                  @meta-image-changed="handleMetaImageChanged"
+                  ref="metaImageManager"
                 />
               </div>
             </div>
@@ -359,7 +369,9 @@
 import { ref, reactive, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { companiesService } from '@/admin/services/companies';
-import CompanyImageUpload from '@/admin/components/companies/CompanyImageUpload.vue';
+import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
+import EntityMetaImageManager from '@/admin/components/common/EntityMetaImageManager.vue';
+import imageService from '@/services/image.service';
 import api from '@/services/api';
 
 const route = useRoute();
@@ -400,6 +412,8 @@ const pendingImageFile = ref(null);
 const pendingMetaImageFile = ref(null);
 const originalImageUrl = ref('');
 const originalMetaImageUrl = ref('');
+const logoImageManager = ref(null);
+const metaImageManager = ref(null);
 
 // Original data for reset functionality
 const originalData = reactive({
@@ -470,53 +484,95 @@ const resetForm = () => {
   Object.assign(form.finance, originalData.finance);
   pendingImageFile.value = null;
   pendingMetaImageFile.value = null;
+
+  // Скидаємо локальні зміни в компонентах зображень
+  if (logoImageManager.value && logoImageManager.value.resetLocalChanges) {
+    logoImageManager.value.resetLocalChanges();
+  }
+  if (metaImageManager.value && metaImageManager.value.resetLocalChanges) {
+    metaImageManager.value.resetLocalChanges();
+  }
 };
 
 // Image handling methods
 const handleImageUploaded = (data) => {
-  if (data.isPending) {
-    pendingImageFile.value = data.file;
+  console.log('Logo image uploaded successfully:', data);
+  // Оновлюємо URL логотипу після успішного завантаження
+  const newImageUrl = data.imageUrl || data.url || data.fileUrl;
+  form.company.imageUrl = newImageUrl;
+  originalImageUrl.value = newImageUrl; // Оновлюємо оригінальне значення
+  console.log('Logo URL updated to:', newImageUrl);
+};
+
+const handleImageChanged = (data) => {
+  console.log('Logo image changed:', data);
+
+  if (data && data.type === 'removal') {
+    // Локальний режим - позначаємо для відкладеного видалення
+    console.log('Logo marked for deferred removal');
+    // Не змінюємо form.company.imageUrl відразу - це буде оброблено при збереженні
+  } else if (data && data.type === 'upload' && data.previewUrl) {
+    // Показуємо превью нового зображення
+    console.log('Logo preview updated');
+    // Можна показати превью, але не оновлювати form до збереження
   }
 };
 
-const handleImageRemoved = async (data) => {
-  try {
-    if (data && data.imageUrl && !data.imageUrl.startsWith('data:')) {
-      // Видаляємо зображення з сервера
-      await deleteCompanyImage(route.params.id, data.imageUrl);
-    }
-
-    // Очищуємо локальні дані
-    pendingImageFile.value = null;
-    form.company.imageUrl = '';
-    originalImageUrl.value = '';
-  } catch (err) {
-    console.error('Failed to remove image:', err);
-    error.value = 'Failed to remove image: ' + (err.message || 'Unknown error');
-  }
+const handleImageRemoved = () => {
+  // Викликається після успішного видалення логотипу
+  console.log('Logo successfully removed');
+  form.company.imageUrl = null;
+  originalImageUrl.value = null;
 };
 
 const handleMetaImageUploaded = (data) => {
-  if (data.isPending) {
-    pendingMetaImageFile.value = data.file;
+  console.log('Meta image uploaded successfully:', data);
+  // Оновлюємо URL мета-зображення після успішного завантаження
+  const newMetaImageUrl = data.fileUrl || data.imageUrl || data.url;
+  form.company.metaImageUrl = newMetaImageUrl;
+  originalMetaImageUrl.value = newMetaImageUrl; // Оновлюємо оригінальне значення
+  console.log('Meta image URL updated to:', newMetaImageUrl);
+};
+
+const handleMetaImageChanged = (change) => {
+  console.log('Meta image changed:', change);
+
+  if (change && change.type === 'removal') {
+    // Локальний режим - позначаємо для відкладеного видалення
+    console.log('Meta image marked for deferred removal');
+    // Не змінюємо form.company.metaImageUrl відразу - це буде оброблено при збереженні
+  } else if (change && change.type === 'upload' && change.previewUrl) {
+    // Показуємо превью нового мета-зображення
+    console.log('Meta image preview updated');
+    // Можна показати превью, але не оновлювати form до збереження
   }
 };
 
-const handleMetaImageRemoved = async (data) => {
-  try {
-    if (data && data.imageUrl && !data.imageUrl.startsWith('data:')) {
-      // Видаляємо мета-зображення з сервера
-      await deleteCompanyMetaImage(route.params.id);
-    }
+const handleMetaImageRemoved = () => {
+  // Викликається після успішного видалення мета-зображення
+  console.log('Meta image successfully removed');
+  form.company.metaImageUrl = null;
+  originalMetaImageUrl.value = null;
+};
 
-    // Очищуємо локальні дані
-    pendingMetaImageFile.value = null;
-    form.company.metaImageUrl = '';
-    originalMetaImageUrl.value = '';
-  } catch (err) {
-    console.error('Failed to remove meta image:', err);
-    error.value = 'Failed to remove meta image: ' + (err.message || 'Unknown error');
-  }
+// Методи для перевірки незбережених змін
+const hasUnsavedChanges = () => {
+  // Перевіряємо зміни в зображеннях
+  const logoChanges = logoImageManager.value?.hasChanges || false;
+  const metaImageChanges = metaImageManager.value?.hasChanges || false;
+
+  // Можна додати перевірку інших полів форми якщо потрібно
+  // const formChanges = /* логіка перевірки змін в формі */;
+
+  return logoChanges || metaImageChanges;
+};
+
+// Методи для отримання стану змін зображень
+const getImageChangeStates = () => {
+  return {
+    logo: logoImageManager.value?.getChangeState() || { hasChanges: false },
+    metaImage: metaImageManager.value?.getChangeState() || { hasChanges: false }
+  };
 };
 
 const uploadImage = async (companyId) => {
@@ -563,17 +619,8 @@ const uploadMetaImage = async (companyId) => {
   });
 };
 
-// Delete company image
-const deleteCompanyImage = async (companyId, imageUrl) => {
-  // Отримуємо ID зображення з URL або використовуємо API для видалення за URL
-  // Для простоти використаємо API, який видаляє зображення компанії
-  await api.delete(`/api/admin/companies/${companyId}/images/current`);
-};
-
-// Delete company meta image
-const deleteCompanyMetaImage = async (companyId) => {
-  await api.delete(`/api/admin/companies/${companyId}/meta-image`);
-};
+// Видалення зображень тепер відбувається через updateData з null значеннями
+// Ці функції більше не потрібні
 
 // Helper function to sanitize filenames (copied from ProductImageManager)
 const sanitizeFileName = (fileName) => {
@@ -600,45 +647,105 @@ const saveCompany = async () => {
   error.value = null;
 
   try {
-    // Prepare company data, excluding image URLs if they are preview URLs
+    // FIRST: Clean up any blob URLs before processing
+    console.log('Cleaning up blob URLs before processing...');
+    if (form.company.imageUrl && (form.company.imageUrl.startsWith('data:') || form.company.imageUrl.startsWith('blob:'))) {
+      console.log('Found blob/data URL in imageUrl, replacing with original:', originalImageUrl.value);
+      form.company.imageUrl = originalImageUrl.value;
+    }
+
+    if (form.company.metaImageUrl && (form.company.metaImageUrl.startsWith('data:') || form.company.metaImageUrl.startsWith('blob:'))) {
+      console.log('Found blob/data URL in metaImageUrl, replacing with original:', originalMetaImageUrl.value);
+      form.company.metaImageUrl = originalMetaImageUrl.value;
+    }
+
+    // Process pending image operations
+    console.log('Processing pending image operations...');
+
+    // Process logo image operations
+    if (logoImageManager.value && logoImageManager.value.processPendingOperations) {
+      try {
+        const logoResults = await logoImageManager.value.processPendingOperations();
+        console.log('Logo operations completed:', logoResults);
+
+        // Оновлюємо form.company.imageUrl на основі результатів
+        if (logoResults.removed && !logoResults.uploaded) {
+          form.company.imageUrl = null;
+          originalImageUrl.value = null;
+        }
+        // URL нового зображення буде оновлено через подію image-uploaded в handleImageUploaded
+
+        if (logoResults.errors && logoResults.errors.length > 0) {
+          console.warn('Logo operation errors:', logoResults.errors);
+        }
+      } catch (logoError) {
+        console.error('Error processing logo operations:', logoError);
+        // Не блокуємо збереження компанії через помилки з логотипом
+      }
+    }
+
+    // Process meta image operations
+    if (metaImageManager.value && metaImageManager.value.processPendingOperations) {
+      try {
+        const metaResults = await metaImageManager.value.processPendingOperations();
+        console.log('Meta image operations completed:', metaResults);
+
+        // Оновлюємо form.company.metaImageUrl на основі результатів
+        if (metaResults.removed && !metaResults.uploaded) {
+          form.company.metaImageUrl = null;
+          originalMetaImageUrl.value = null;
+        }
+        // URL нового мета-зображення буде оновлено через подію meta-image-uploaded в handleMetaImageUploaded
+
+        if (metaResults.errors && metaResults.errors.length > 0) {
+          console.warn('Meta image operation errors:', metaResults.errors);
+        }
+      } catch (metaError) {
+        console.error('Error processing meta image operations:', metaError);
+        // Не блокуємо збереження компанії через помилки з мета-зображенням
+      }
+    }
+
+    // Prepare company data AFTER processing pending operations
     const companyData = { ...form.company };
 
-    // Don't send preview URLs (data:image/...) to the server
-    if (companyData.imageUrl && companyData.imageUrl.startsWith('data:')) {
-      companyData.imageUrl = originalImageUrl.value;
-    }
+    // URLs already cleaned up earlier in the process
 
-    if (companyData.metaImageUrl && companyData.metaImageUrl.startsWith('data:')) {
-      companyData.metaImageUrl = originalMetaImageUrl.value;
-    }
-
-    // Convert empty strings to null for proper validation
-    if (companyData.imageUrl === '') {
+    // Convert empty strings to null for proper validation and normalize URLs
+    if (companyData.imageUrl === '' || companyData.imageUrl === null) {
       companyData.imageUrl = null;
+      console.log('Setting imageUrl to null for deletion');
+    } else if (companyData.imageUrl) {
+      companyData.imageUrl = imageService.normalizeImageUrl(companyData.imageUrl);
+      console.log('Normalizing imageUrl:', companyData.imageUrl);
     }
 
-    if (companyData.metaImageUrl === '') {
+    if (companyData.metaImageUrl === '' || companyData.metaImageUrl === null) {
       companyData.metaImageUrl = null;
+      console.log('Setting metaImageUrl to null for deletion');
+    } else if (companyData.metaImageUrl) {
+      companyData.metaImageUrl = imageService.normalizeImageUrl(companyData.metaImageUrl);
+      console.log('Normalizing metaImageUrl:', companyData.metaImageUrl);
     }
 
-    // First update company data
+    // Update company data with correct structure (nested, as expected by backend)
     const updateData = {
-      company: {
-        ...companyData,
-        metaImageUrl: companyData.metaImageUrl // Переконуємося, що поле передається
-      },
-      finance: form.finance
+      company: companyData, // Вкладена структура, як очікує бекенд
+      finance: form.finance,
+      schedule: form.schedule || []
     };
 
-    await companiesService.updateDetailedCompany(route.params.id, updateData);
+    console.log('Sending updateData to backend:', updateData);
+    console.log('imageUrl in updateData.company:', updateData.company?.imageUrl);
+    console.log('metaImageUrl in updateData.company:', updateData.company?.metaImageUrl);
 
-    // Upload images if there are pending files
-    if (pendingImageFile.value) {
-      await uploadImage(route.params.id);
-    }
-
-    if (pendingMetaImageFile.value) {
-      await uploadMetaImage(route.params.id);
+    try {
+      console.log('Calling companiesService.updateDetailedCompany...');
+      const result = await companiesService.updateDetailedCompany(route.params.id, updateData);
+      console.log('updateDetailedCompany result:', result);
+    } catch (error) {
+      console.error('updateDetailedCompany error:', error);
+      throw error;
     }
 
     // Redirect to company detail page

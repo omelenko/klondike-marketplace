@@ -188,7 +188,6 @@ namespace Marketplace.Infrastructure.Migrations
                         .HasColumnType("character varying(500)");
 
                     b.Property<string>("Image")
-                        .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
@@ -1343,7 +1342,6 @@ namespace Marketplace.Infrastructure.Migrations
                                         .HasColumnType("uuid");
 
                                     b2.Property<string>("Value")
-                                        .IsRequired()
                                         .HasMaxLength(255)
                                         .HasColumnType("character varying(255)")
                                         .HasColumnName("MetaImage");
@@ -1674,7 +1672,6 @@ namespace Marketplace.Infrastructure.Migrations
                                         .HasColumnType("uuid");
 
                                     b2.Property<string>("Value")
-                                        .IsRequired()
                                         .HasMaxLength(255)
                                         .HasColumnType("character varying(255)")
                                         .HasColumnName("MetaImage");

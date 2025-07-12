@@ -45,6 +45,9 @@
 
 - `uploadPendingFile()` - Завантажити файл на сервер (для local-mode)
 - `resetLocalChanges()` - Скинути локальні зміни
+- `processPendingOperations()` - Обробити всі відкладені операції (завантаження/видалення)
+- `getChangeState()` - Отримати поточний стан змін
+- `hasChanges` (computed) - Чи є незбережені зміни
 
 ### 2. EntityMetaImageManager.vue
 

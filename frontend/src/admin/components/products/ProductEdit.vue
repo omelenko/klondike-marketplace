@@ -66,11 +66,12 @@
                   :model-value="formData.categoryId"
                   @update:model-value="(value) => formData.categoryId = value"
                   label="Category"
-                  placeholder="Select category..."
+                  placeholder="Search categories..."
                   :required="true"
                   :error-message="errors.categoryId || ''"
                   help-text="Choose the most appropriate category"
                   @change="handleCategoryChange"
+                  @select="handleCategorySelect"
                 />
               </div>
             </div>
@@ -203,42 +204,36 @@
 
           <!-- Product Images Section -->
           <AdminFormSection
-            title="Product Images"
-            description="Upload and manage product images"
+            title="Product Images & Media"
+            description="Upload and manage all product images including meta image for SEO"
             variant="card"
           >
-            <ProductImagesManager
-              ref="productImagesManager"
-              :product-id="productId"
-              :images="formData.images || []"
-              :is-create="false"
-              @images-updated="handleImagesUpdated"
-              @main-image-changed="handleMainImageChanged"
-              @image-uploaded="handleImageUploaded"
-              @image-deleted="handleImageDeleted"
-              @pending-images-changed="handlePendingImagesChanged"
+            <ProductImageUploader
+              v-if="isMounted && formData"
+              ref="productImageUploader"
+              :entity-id="currentProductId || 'temp-id'"
+              :current-images="formData.images || []"
+              :is-create="!currentProductId"
+              @images-changed="handleImagesChanged"
+              @images-reordered="handleImagesReordered"
             />
-          </AdminFormSection>
 
-          <!-- Meta Image Section -->
-          <AdminFormSection
-            title="Meta Image (SEO)"
-            description="Upload a meta image for SEO and social media sharing"
-            variant="card"
-          >
-            <EntityMetaImageManager
-              ref="metaImageManager"
-              entity-type="product"
-              :entity-id="productId"
-              :current-image="formData.metaImage"
-              :social-preview-title="formData.name || 'Product Name'"
-              :social-preview-description="formData.metaDescription || formData.description || 'Product Description'"
-              :social-preview-url="`https://marketplace.com/products/${formData.slug || productId}`"
-              :local-mode="isCreate"
-              @meta-image-uploaded="handleMetaImageUploaded"
-              @meta-image-removed="handleMetaImageDeleted"
-              @meta-image-changed="handlePendingMetaImageChanged"
-            />
+            <!-- Meta Image Section -->
+            <div class="meta-image-section">
+              <h4 class="meta-title">Meta Image (SEO)</h4>
+              <p class="meta-description">Upload a meta image for SEO and social media sharing</p>
+
+              <SimpleMetaImageUploader
+                v-if="isMounted && formData"
+                ref="metaImageUploader"
+                :entity-type="'product'"
+                :entity-id="currentProductId || 'temp-id'"
+                :current-image="formData.metaImage"
+                :social-title="formData.metaTitle || formData.name"
+                :social-description="formData.metaDescription || formData.description"
+                @meta-image-changed="handleMetaImageChanged"
+              />
+            </div>
           </AdminFormSection>
 
           <!-- SEO & Metadata Section -->
@@ -259,7 +254,7 @@
                   maxlength="60"
                 />
                 <div class="admin-form-help">
-                  <span :class="getTitleLengthClass(formData.metaTitle)">
+                  <span class="admin-text-muted">
                     {{ (formData.metaTitle || '').length }}/60 characters
                   </span>
                 </div>
@@ -278,7 +273,7 @@
                   maxlength="160"
                 ></textarea>
                 <div class="admin-form-help">
-                  <span :class="getDescriptionLengthClass(formData.metaDescription)">
+                  <span class="admin-text-muted">
                     {{ (formData.metaDescription || '').length }}/160 characters
                   </span>
                 </div>
@@ -302,8 +297,8 @@ import AdminProductHeader from './AdminProductHeader.vue';
 import EnhancedCompanySelector from './EnhancedCompanySelector.vue';
 import EnhancedCategorySelector from './EnhancedCategorySelector.vue';
 import EnhancedProductAttributesEditor from './EnhancedProductAttributesEditor.vue';
-import ProductImagesManager from './ProductImagesManager.vue';
-import EntityMetaImageManager from '../common/EntityMetaImageManager.vue';
+import ProductImageUploader from '../product/ProductImageUploader.vue';
+import SimpleMetaImageUploader from '../product/SimpleMetaImageUploader.vue';
 import { productsService } from '../../services/products.js';
 
 // Props
@@ -333,8 +328,8 @@ const errors = ref({});
 const isMounted = ref(false);
 
 // Component refs
-const productImagesManager = ref(null);
-const metaImageManager = ref(null);
+const productImageUploader = ref(null);
+const metaImageUploader = ref(null);
 
 // Form data - ініціалізуємо з безпечними значеннями
 const formData = ref({
@@ -351,7 +346,7 @@ const formData = ref({
   metaTitle: '',
   metaDescription: '',
   metaImage: '',
-  metaImageArray: [], // For image uploader component
+
   status: 0 // Default to pending
 });
 
@@ -388,6 +383,8 @@ const ensureFormDataIntegrity = () => {
 
 // Original data for comparison
 const originalData = ref({});
+
+
 
 // Computed
 const currentProductId = computed(() => {
@@ -478,7 +475,7 @@ const loadProduct = async () => {
       metaTitle: product.metaTitle || '',
       metaDescription: product.metaDescription || '',
       metaImage: product.metaImage || '',
-      metaImageArray: product.metaImage ? [{ url: product.metaImage, name: 'Meta Image' }] : []
+
     };
 
     originalData.value = { ...formData.value };
@@ -509,6 +506,15 @@ const loadProduct = async () => {
 const validateForm = () => {
   errors.value = {};
 
+  console.log('Validating form with data:', {
+    name: formData.value.name,
+    companyId: formData.value.companyId,
+    categoryId: formData.value.categoryId,
+    priceAmount: formData.value.priceAmount,
+    metaImage: formData.value.metaImage,
+    hasMetaImageChanges: metaImageUploader.value?.hasLocalChanges
+  });
+
   if (!formData.value.name?.trim()) {
     errors.value.name = 'Product name is required';
   }
@@ -529,11 +535,18 @@ const validateForm = () => {
     errors.value.slug = 'Slug can only contain lowercase letters, numbers, and hyphens';
   }
 
-  if (formData.value.metaImage && !isValidHttpUrl(formData.value.metaImage)) {
+  // Skip meta image validation if it's a blob URL (local file) or if meta image uploader has pending changes
+  if (formData.value.metaImage &&
+      !formData.value.metaImage.startsWith('blob:') &&
+      !isValidHttpUrl(formData.value.metaImage) &&
+      !(metaImageUploader.value?.hasLocalChanges)) {
     errors.value.metaImage = 'Meta image must be a valid HTTP/HTTPS URL';
   }
 
-  return Object.keys(errors.value).length === 0;
+  const isValid = Object.keys(errors.value).length === 0;
+  console.log('Form validation result:', isValid, 'Errors:', errors.value);
+
+  return isValid;
 };
 
 const generateSlug = (name) => {
@@ -604,44 +617,83 @@ const isValidHttpUrl = (string) => {
   }
 };
 
-const uploadPendingImages = async (productId) => {
-  try {
-    console.log('Uploading pending images for product:', productId);
+const refreshProductData = async () => {
+  if (!currentProductId.value) return;
 
-    // Upload regular product images
-    if (formData.value.images && formData.value.images.length > 0) {
-      for (const image of formData.value.images) {
-        if (image.file && !image.uploaded) {
-          console.log('Uploading product image:', image.file.name);
-          try {
-            const response = await productsService.uploadProductImageSingle(productId, image.file);
-            console.log('Product image uploaded successfully:', response);
-            image.uploaded = true;
-            if (response && response.success && response.data) {
-              image.id = response.data;
-            }
-          } catch (error) {
-            console.error('Error uploading product image:', error);
-          }
+  try {
+    console.log('Refreshing product data...');
+
+    // Reload product data
+    const productData = await productsService.getProductByIdWithImages(currentProductId.value);
+
+    if (productData) {
+      // Update form data
+      Object.assign(formData.value, productData);
+
+      // Update images - force reactivity
+      if (productData.images) {
+        formData.value.images = [...productData.images];
+        console.log('Updated product images:', formData.value.images.length);
+
+        // Update the ProductImageUploader component
+        if (productImageUploader.value && typeof productImageUploader.value.refreshImages === 'function') {
+          productImageUploader.value.refreshImages(formData.value.images);
         }
       }
+
+      // Update meta image
+      console.log('Product data metaImage:', productData.metaImage);
+
+      // Always update metaImage from server data (could be null if removed)
+      metaImageUrl.value = productData.metaImage || null;
+      formData.value.metaImage = productData.metaImage || null;
+
+      console.log('Updated meta image URL:', metaImageUrl.value);
+
+      // Update the SimpleMetaImageUploader component
+      if (metaImageUploader.value && typeof metaImageUploader.value.updateCurrentImage === 'function') {
+        metaImageUploader.value.updateCurrentImage(metaImageUrl.value);
+      }
+
+      console.log('Product data refreshed successfully');
     }
-
-    // Meta image upload is now handled by MetaImageManager
-
-    console.log('Finished uploading pending images');
   } catch (error) {
-    console.error('Error in uploadPendingImages:', error);
+    console.error('Error refreshing product data:', error);
+    // Don't retry, just log the error
   }
 };
 
 const handleSubmit = async () => {
+  console.log('handleSubmit called, current saving state:', saving.value);
+
   if (!validateForm()) {
+    console.log('Form validation failed');
+    return;
+  }
+
+  // Ensure component is still mounted and formData is valid
+  if (!isMounted.value || !formData.value) {
+    console.error('Component not mounted or formData is null');
+    return;
+  }
+
+  // Check if already saving
+  if (saving.value) {
+    console.log('Already saving, ignoring submit request');
     return;
   }
 
   try {
+    console.log('Setting saving to true');
     saving.value = true;
+
+    console.log('Cleaning up blob URLs before processing...');
+
+    // Clean up any blob URLs in form data
+    if (formData.value.metaImage && formData.value.metaImage.startsWith('blob:')) {
+      console.log('Removing blob URL from metaImage:', formData.value.metaImage);
+      formData.value.metaImage = null;
+    }
 
     // Auto-generate slug if empty
     if (!formData.value.slug && formData.value.name) {
@@ -663,18 +715,73 @@ const handleSubmit = async () => {
       });
     }
 
-    // Validate and clean metaImage URL
-    let cleanMetaImage = formData.value.metaImage || '';
-    if (cleanMetaImage && !isValidHttpUrl(cleanMetaImage)) {
-      console.warn('Invalid metaImage URL, setting to empty:', cleanMetaImage);
-      cleanMetaImage = '';
+    // Process pending image operations
+    console.log('Processing pending image operations...');
+    let imageResults = {};
+    let metaImageResults = {};
+
+    // Process product images
+    if (productImageUploader.value &&
+        productImageUploader.value.hasChanges &&
+        typeof productImageUploader.value.hasChanges === 'function') {
+      try {
+        const hasChanges = productImageUploader.value.hasChanges();
+        if (hasChanges &&
+            productImageUploader.value.processChanges &&
+            typeof productImageUploader.value.processChanges === 'function') {
+          const result = await productImageUploader.value.processChanges();
+          if (result.success) {
+            imageResults = result;
+            console.log('Product image operations completed:', imageResults);
+          } else {
+            throw new Error(`Image processing failed: ${result.errors.join(', ')}`);
+          }
+        }
+      } catch (error) {
+        console.error('Error processing product images:', error);
+        throw new Error(`Image processing failed: ${error.message}`);
+      }
+    }
+
+    // Process meta image
+    if (metaImageUploader.value &&
+        metaImageUploader.value.hasChanges &&
+        typeof metaImageUploader.value.hasChanges === 'function') {
+      try {
+        const hasChanges = metaImageUploader.value.hasChanges();
+        console.log('Meta image hasChanges:', hasChanges);
+
+        if (hasChanges &&
+            metaImageUploader.value.processPendingOperations &&
+            typeof metaImageUploader.value.processPendingOperations === 'function') {
+          console.log('Processing meta image operations...');
+          const result = await metaImageUploader.value.processPendingOperations();
+          console.log('Meta image processing result:', result);
+
+          if (result && result.success) {
+            metaImageResults = result;
+            console.log('Meta image operations completed successfully:', metaImageResults);
+          } else {
+            console.warn('Meta image processing failed:', result?.errors || ['Unknown error']);
+            // Don't throw error for meta image, just log warning
+            // Set empty result to prevent undefined errors
+            metaImageResults = { success: false, metaImage: null, errors: result?.errors || [] };
+          }
+        }
+      } catch (error) {
+        console.error('Error processing meta image:', error);
+        // Don't throw error for meta image, just log warning - this should not block the save operation
+      }
     }
 
     const productData = {
       ...formData.value,
       attributes: convertedAttributes,
-      metaImage: cleanMetaImage
+      metaImage: metaImageResults.metaImage || formData.value.metaImage || null
     };
+
+    console.log('Sending productData to backend:', productData);
+    console.log('metaImage in productData:', productData.metaImage);
 
     let result;
     if (props.isCreate) {
@@ -683,18 +790,59 @@ const handleSubmit = async () => {
 
       const productId = result.data?.id || result.id;
 
-      // Upload images after product creation
-      if (productId) {
-        await uploadPendingImages(productId);
+      // Process pending image operations after product creation
+      if (productId &&
+          productImageUploader.value &&
+          productImageUploader.value.hasChanges &&
+          typeof productImageUploader.value.hasChanges === 'function') {
+        try {
+          const hasChanges = productImageUploader.value.hasChanges();
+          if (hasChanges) {
+            console.log('Processing pending images for new product:', productId);
 
-        // Also upload pending images through ProductImagesManager
-        if (productImagesManager.value && productImagesManager.value.uploadPendingImages) {
-          await productImagesManager.value.uploadPendingImages(productId);
+            // Update entity ID for the uploader
+            if (productImageUploader.value.entityId !== undefined) {
+              productImageUploader.value.entityId = productId;
+            }
+
+            if (productImageUploader.value.processChanges &&
+                typeof productImageUploader.value.processChanges === 'function') {
+              const imageResult = await productImageUploader.value.processChanges();
+              if (!imageResult.success) {
+                console.warn('Some image operations failed:', imageResult.errors);
+              }
+            }
+          }
+        } catch (error) {
+          console.error('Error processing images after product creation:', error);
         }
+      }
 
-        // Upload pending meta image through EntityMetaImageManager
-        if (metaImageManager.value && metaImageManager.value.uploadPendingFile) {
-          await metaImageManager.value.uploadPendingFile();
+      // Process pending meta image operations after product creation
+      if (productId &&
+          metaImageUploader.value &&
+          metaImageUploader.value.hasChanges &&
+          typeof metaImageUploader.value.hasChanges === 'function') {
+        try {
+          const hasChanges = metaImageUploader.value.hasChanges();
+          if (hasChanges) {
+            console.log('Processing pending meta image for new product:', productId);
+
+            // Update entity ID for the meta image uploader
+            if (metaImageUploader.value.entityId !== undefined) {
+              metaImageUploader.value.entityId = productId;
+            }
+
+            if (metaImageUploader.value.processPendingOperations &&
+                typeof metaImageUploader.value.processPendingOperations === 'function') {
+              const metaResult = await metaImageUploader.value.processPendingOperations();
+              if (metaResult.errors.length > 0) {
+                console.warn('Some meta image operations failed:', metaResult.errors);
+              }
+            }
+          }
+        } catch (error) {
+          console.error('Error processing meta image after product creation:', error);
         }
       }
 
@@ -704,27 +852,41 @@ const handleSubmit = async () => {
       result = await productsService.updateProduct(currentProductId.value, productData);
       emit('updated', result);
 
-      // Upload pending images after product update
-      await uploadPendingImages(currentProductId.value);
+      console.log('Product updated successfully:', result);
 
-      // Also upload pending images through ProductImagesManager
-      if (productImagesManager.value && productImagesManager.value.uploadPendingImages) {
-        await productImagesManager.value.uploadPendingImages(currentProductId.value);
+      // Reset local changes in uploaders
+      if (productImageUploader.value && typeof productImageUploader.value.resetChanges === 'function') {
+        productImageUploader.value.resetChanges();
       }
 
-      // Upload pending meta image through EntityMetaImageManager
-      if (metaImageManager.value && metaImageManager.value.uploadPendingFile) {
-        await metaImageManager.value.uploadPendingFile();
+      if (metaImageUploader.value && typeof metaImageUploader.value.resetLocalChanges === 'function') {
+        metaImageUploader.value.resetLocalChanges();
       }
 
-      originalData.value = { ...formData.value };
+      // Wait a bit for backend to process, then refresh product data
+      console.log('Waiting for backend processing before refresh...');
+      await new Promise(resolve => setTimeout(resolve, 500)); // 0.5 second delay
+
+      try {
+        await refreshProductData();
+      } catch (error) {
+        console.error('Failed to refresh data, reloading page:', error);
+        // If refresh fails, reload the page to ensure data consistency
+        window.location.reload();
+      }
     }
 
     emit('save', result);
   } catch (err) {
     console.error('Error saving product:', err);
-    error.value = err.message || 'Failed to save product';
+
+    // Only update error state if component is still mounted
+    if (isMounted.value) {
+      error.value = err.message || 'Failed to save product';
+    }
   } finally {
+    // Always reset saving state to prevent button from being stuck
+    console.log('Resetting saving state to false');
     saving.value = false;
   }
 };
@@ -783,80 +945,72 @@ const handleCategoryChange = (categoryId) => {
   }
 };
 
+const handleCategorySelect = (category) => {
+  console.log('Category selected:', category);
+  // Additional logic if needed when category is selected
+};
+
 const handleAttributesChange = (attributes) => {
   formData.value.attributes = attributes;
 };
 
 // New image management methods
-const handleImagesUpdated = async () => {
-  // Reload product data to get updated images
-  await loadProduct();
+const handleImagesChanged = (change) => {
+  console.log('Images changed:', change);
+  // Store pending changes for later processing
 };
 
-const handleMainImageChanged = (imageId) => {
-  console.log('Main image changed:', imageId);
-  // The ProductImagesManager handles the API call
-  // We just need to refresh the data
-  loadProduct();
-};
-
-const handleImageUploaded = (response) => {
-  console.log('Image uploaded:', response);
-  // Refresh product data
-  loadProduct();
-};
-
-const handleImageDeleted = (imageId) => {
-  console.log('Image deleted:', imageId);
-  // Refresh product data
-  loadProduct();
-};
-
-const handlePendingImagesChanged = (pendingImages) => {
-  console.log('Pending images changed:', pendingImages);
-  // Store pending images for later processing if needed
-};
-
-// Meta image management methods
-const handleMetaImageUploaded = (data) => {
-  console.log('Meta image uploaded:', data);
-  // Update the formData with the new meta image URL
-  formData.value.metaImage = data.fileUrl;
-  // Reload product data to get updated meta image
-  loadProduct();
-};
-
-const handleMetaImageDeleted = () => {
-  console.log('Meta image deleted');
-  // Clear the meta image from formData
-  formData.value.metaImage = null;
-  // Reload product data
-  loadProduct();
-};
-
-const handlePendingMetaImageChanged = (change) => {
-  console.log('Pending meta image changed:', change);
-  // Store pending change for later upload
-  if (change) {
-    // In create mode, we'll upload this after product creation
-    console.log('Meta image will be uploaded after product creation');
+const handleMainImageChanged = (image) => {
+  console.log('Main image changed:', image);
+  // Update form data if needed
+  if (image && image.imageUrl) {
+    // Could update a main image field if needed
   }
 };
 
-// Helper methods for SEO character counts
-const getTitleLengthClass = (title) => {
-  const length = (title || '').length;
-  if (length <= 50) return 'admin-text-success';
-  if (length <= 60) return 'admin-text-warning';
-  return 'admin-text-danger';
+const handleMetaImageChanged = (change) => {
+  console.log('Meta image changed:', change);
+
+  if (!formData.value) {
+    console.error('FormData not available');
+    return;
+  }
+
+  try {
+    if (change.type === 'upload' && change.success) {
+      // Update form data with new meta image URL
+      formData.value.metaImage = change.url;
+      console.log('Meta image URL updated:', change.url);
+    } else if (change.type === 'remove' && change.success) {
+      // Clear meta image from form data
+      formData.value.metaImage = null;
+      console.log('Meta image removed');
+    } else if (change.type === 'error') {
+      console.error('Meta image operation failed:', change.error);
+      // Clear broken meta image URL
+      formData.value.metaImage = null;
+      metaImageUrl.value = null;
+      console.log('Cleared broken meta image URL');
+    } else if (change.type === 'removal') {
+      // Handle removal request
+      formData.value.metaImage = null;
+      metaImageUrl.value = null;
+      console.log('Meta image marked for removal');
+    }
+  } catch (error) {
+    console.error('Error handling meta image change:', error);
+  }
 };
 
-const getDescriptionLengthClass = (description) => {
-  const length = (description || '').length;
-  if (length <= 140) return 'admin-text-success';
-  if (length <= 160) return 'admin-text-warning';
-  return 'admin-text-danger';
+const handleImagesReordered = (images) => {
+  console.log('Images reordered:', images);
+  // Update form data with new order
+  formData.value.images = images;
 };
+
+
+
+
 
 // Lifecycle
 onMounted(async () => {
@@ -893,20 +1047,7 @@ watch(() => route.params.id, async (newId) => {
   }
 });
 
-// Watch for metaImageArray changes to sync with metaImage
-watch(() => formData.value.metaImageArray, (newImages) => {
-  if (newImages && newImages.length > 0) {
-    const imageUrl = newImages[0].url || newImages[0].src || '';
-    // Only set metaImage if we have a valid HTTP/HTTPS URL
-    if (imageUrl && isValidHttpUrl(imageUrl)) {
-      formData.value.metaImage = imageUrl;
-    } else {
-      formData.value.metaImage = '';
-    }
-  } else {
-    formData.value.metaImage = '';
-  }
-}, { deep: true });
+
 
 // Warn about unsaved changes
 const beforeUnload = (event) => {
@@ -918,10 +1059,26 @@ const beforeUnload = (event) => {
 
 onBeforeUnmount(() => {
   isMounted.value = false;
+
+  // Clear refs to prevent memory leaks and null reference errors
+  try {
+    if (productImageUploader.value) {
+      productImageUploader.value = null;
+    }
+  } catch (error) {
+    console.error('Error clearing refs in onBeforeUnmount:', error);
+  }
 });
 
 onUnmounted(() => {
   window.removeEventListener('beforeunload', beforeUnload);
+
+  // Final cleanup
+  try {
+    productImageUploader.value = null;
+  } catch (error) {
+    console.error('Error in final cleanup:', error);
+  }
 });
 </script>
 
@@ -1123,6 +1280,46 @@ onUnmounted(() => {
 
   .admin-form-select--addon {
     border-radius: var(--admin-radius-md);
+  }
+}
+
+/* Enhanced styling for new components */
+.admin-form-col--full {
+  grid-column: 1 / -1;
+}
+
+/* Product image uploader integration */
+.product-image-uploader {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+}
+
+/* Meta Image Section */
+.meta-image-section {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.meta-title {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.meta-description {
+  margin: 0 0 1.5rem 0;
+  font-size: 0.875rem;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+/* Responsive adjustments for new components */
+@media (max-width: 768px) {
+  .admin-form-col--full {
+    grid-column: 1;
   }
 }
 </style>

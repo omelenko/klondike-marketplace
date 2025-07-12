@@ -70,12 +70,14 @@
               <td class="admin-table-td admin-logo-cell">
                 <div class="admin-company-logo-wrapper">
                   <img
-                    v-if="company.imageUrl"
+                    v-if="company.imageUrl && !company.imageError"
                     :src="company.imageUrl"
                     :alt="company.name + ' logo'"
                     class="admin-company-logo clickable"
+                    loading="lazy"
                     @click="openImageViewer(company)"
-                    @error="handleImageError"
+                    @error="handleImageError($event, company)"
+                    @load="handleImageLoad(company)"
                     title="Click to view full size">
                   <div v-else class="admin-logo-placeholder">
                     <i class="fas fa-building"></i>
@@ -213,11 +215,22 @@ const filterFields = [
     key: 'featured',
     label: 'Featured',
     type: 'select',
-    columnClass: 'is-3',
+    columnClass: 'is-2',
     options: [
       { value: 'all', label: 'All Companies' },
       { value: 'true', label: 'Featured Only' },
       { value: 'false', label: 'Regular Only' }
+    ]
+  },
+  {
+    key: 'hasImage',
+    label: 'Logo',
+    type: 'select',
+    columnClass: 'is-2',
+    options: [
+      { value: 'all', label: 'All' },
+      { value: 'true', label: 'With Logo' },
+      { value: 'false', label: 'No Logo' }
     ]
   },
   {
@@ -322,13 +335,15 @@ const closeImageViewer = () => {
   selectedCompany.value = null;
 };
 
-const handleImageError = (event) => {
-  // Hide broken image and show placeholder
-  event.target.style.display = 'none';
-  const placeholder = event.target.nextElementSibling;
-  if (placeholder) {
-    placeholder.style.display = 'block';
-  }
+const handleImageError = (event, company) => {
+  // Mark image as error to prevent further loading attempts
+  company.imageError = true;
+  console.warn(`Failed to load image for company ${company.name}:`, company.imageUrl);
+};
+
+const handleImageLoad = (company) => {
+  // Mark image as successfully loaded
+  company.imageError = false;
 };
 
 // Lifecycle

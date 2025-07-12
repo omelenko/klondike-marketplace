@@ -2,9 +2,11 @@ using Marketplace.Domain.Services;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.Repositories;
 using Marketplace.Domain.ValueObjects;
+using Marketplace.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 
 namespace Marketplace.Infrastructure.Services;
 
@@ -21,6 +23,7 @@ public class ImageService : IImageService
     private readonly IProductImageRepository _productImageRepository;
     private readonly ILogger<ImageService> _logger;
     private readonly string _baseUrl;
+    private readonly MarketplaceDbContext _context;
 
     public ImageService(
         IFileService fileService,
@@ -30,7 +33,8 @@ public class ImageService : IImageService
         IUserRepository userRepository,
         IProductImageRepository productImageRepository,
         IConfiguration configuration,
-        ILogger<ImageService> logger)
+        ILogger<ImageService> logger,
+        MarketplaceDbContext context)
     {
         _fileService = fileService;
         _productRepository = productRepository;
@@ -40,6 +44,7 @@ public class ImageService : IImageService
         _productImageRepository = productImageRepository;
         _logger = logger;
         _baseUrl = configuration["Frontend:BaseUrl"] ?? "http://localhost:5000";
+        _context = context;
     }
 
     public async Task<FileUploadResult> UploadImageAsync(
@@ -307,7 +312,7 @@ public class ImageService : IImageService
                         CreatedAt = DateTime.MinValue,
                         Type = "main"
                     });
-                    if (company.Meta.Image != null)
+                    if (company.Meta?.Image != null)
                     {
                         images.Add(new
                         {
@@ -542,13 +547,66 @@ public class ImageService : IImageService
         if (product == null)
             throw new InvalidOperationException($"Product with ID {productId} not found");
 
-        var updatedMeta = new Meta(
-            product.Meta.Title,
-            product.Meta.Description,
-            new Url(imageUrl));
+        _logger.LogInformation($"Updating product {productId} meta image to '{imageUrl}'");
+        _logger.LogInformation($"Product loaded: Name='{product.Name}', Description='{product.Description}'");
 
-        product.UpdateMeta(updatedMeta);
-        await _productRepository.UpdateAsync(product, cancellationToken);
+        try
+        {
+            // Перевіряємо, чи існує Meta, якщо ні - створюємо з дефолтними значеннями
+            string metaTitle;
+            string metaDescription;
+            string oldMetaImageUrl = null;
+
+            if (product.Meta != null)
+            {
+                _logger.LogInformation($"Product has existing Meta: Title='{product.Meta.Title}', Description='{product.Meta.Description}'");
+                metaTitle = product.Meta.Title;
+                metaDescription = product.Meta.Description;
+                oldMetaImageUrl = product.Meta.Image?.Value;
+            }
+            else
+            {
+                _logger.LogInformation("Product has no Meta, creating default values");
+                metaTitle = product.Name;
+                metaDescription = product.Description ?? "Product description";
+            }
+
+            _logger.LogInformation($"Using meta: Title='{metaTitle}', Description='{metaDescription}', OldImage='{oldMetaImageUrl}'");
+
+            var updatedMeta = new Meta(
+                metaTitle,
+                metaDescription,
+                new Url(imageUrl));
+
+            _logger.LogInformation("Created new Meta object, calling UpdateMeta...");
+            product.UpdateMeta(updatedMeta);
+            _logger.LogInformation("UpdateMeta completed successfully");
+
+            // Спробуємо пряме оновлення через SQL, якщо EF не може оновити Meta
+            try
+            {
+                await _productRepository.UpdateAsync(product, cancellationToken);
+                _logger.LogInformation("Product updated successfully through repository");
+            }
+            catch (Exception efEx)
+            {
+                _logger.LogWarning(efEx, "Failed to update through EF, trying direct SQL update");
+
+                // Пряме оновлення через SQL
+                await _context.Database.ExecuteSqlRawAsync(
+                    "UPDATE \"Products\" SET \"MetaTitle\" = {0}, \"MetaDescription\" = {1}, \"MetaImage\" = {2} WHERE \"Id\" = {3}",
+                    metaTitle, metaDescription, imageUrl, productId);
+
+                _logger.LogInformation("Product meta updated successfully through direct SQL");
+            }
+
+            _logger.LogInformation($"Product {productId} meta image successfully updated in database from '{oldMetaImageUrl}' to '{imageUrl}'");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, $"Error updating product {productId} meta image: {ex.Message}");
+            throw;
+        }
     }
 
     private async Task AddProductImageAsync(Guid productId, string imageUrl, CancellationToken cancellationToken)
@@ -570,18 +628,30 @@ public class ImageService : IImageService
     private async Task<bool> DeleteProductMetaImageAsync(Guid productId, CancellationToken cancellationToken)
     {
         var product = await _productRepository.GetByIdAsync(productId, cancellationToken);
-        if (product?.Meta.Image == null) return false;
+        if (product?.Meta?.Image == null) return false;
 
-        await _fileService.DeleteFileAsync(product.Meta.Image.Value, cancellationToken);
+        _logger.LogInformation($"Deleting product {productId} meta image: '{product.Meta.Image.Value}'");
 
-        var updatedMeta = new Meta(
-            product.Meta.Title,
-            product.Meta.Description,
-            null);
+        try
+        {
+            await _fileService.DeleteFileAsync(product.Meta.Image.Value, cancellationToken);
 
-        product.UpdateMeta(updatedMeta);
-        await _productRepository.UpdateAsync(product, cancellationToken);
-        return true;
+            var updatedMeta = new Meta(
+                product.Meta.Title,
+                product.Meta.Description,
+                null);
+
+            product.UpdateMeta(updatedMeta);
+            await _productRepository.UpdateAsync(product, cancellationToken);
+
+            _logger.LogInformation($"Product {productId} meta image successfully deleted");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, $"Error deleting product {productId} meta image: {ex.Message}");
+            throw;
+        }
     }
 
     // Category methods
@@ -601,13 +671,66 @@ public class ImageService : IImageService
         if (category == null)
             throw new InvalidOperationException($"Category with ID {categoryId} not found");
 
-        var updatedMeta = new Meta(
-            category.Meta.Title,
-            category.Meta.Description,
-            new Url(imageUrl));
+        _logger.LogInformation($"Updating category {categoryId} meta image to '{imageUrl}'");
+        _logger.LogInformation($"Category loaded: Name='{category.Name}', Description='{category.Description}'");
 
-        category.UpdateMeta(updatedMeta);
-        await _categoryRepository.UpdateAsync(category, cancellationToken);
+        try
+        {
+            // Перевіряємо, чи існує Meta, якщо ні - створюємо з дефолтними значеннями
+            string metaTitle;
+            string metaDescription;
+            string oldMetaImageUrl = null;
+
+            if (category.Meta != null)
+            {
+                _logger.LogInformation($"Category has existing Meta: Title='{category.Meta.Title}', Description='{category.Meta.Description}'");
+                metaTitle = category.Meta.Title;
+                metaDescription = category.Meta.Description;
+                oldMetaImageUrl = category.Meta.Image?.Value;
+            }
+            else
+            {
+                _logger.LogInformation("Category has no Meta, creating default values");
+                metaTitle = category.Name;
+                metaDescription = category.Description ?? "Category description";
+            }
+
+            _logger.LogInformation($"Using meta: Title='{metaTitle}', Description='{metaDescription}', OldImage='{oldMetaImageUrl}'");
+
+            var updatedMeta = new Meta(
+                metaTitle,
+                metaDescription,
+                new Url(imageUrl));
+
+            _logger.LogInformation("Created new Meta object, calling UpdateMeta...");
+            category.UpdateMeta(updatedMeta);
+            _logger.LogInformation("UpdateMeta completed successfully");
+
+            // Спробуємо пряме оновлення через SQL, якщо EF не може оновити Meta
+            try
+            {
+                await _categoryRepository.UpdateAsync(category, cancellationToken);
+                _logger.LogInformation("Category updated successfully through repository");
+            }
+            catch (Exception efEx)
+            {
+                _logger.LogWarning(efEx, "Failed to update through EF, trying direct SQL update");
+
+                // Пряме оновлення через SQL
+                await _context.Database.ExecuteSqlRawAsync(
+                    "UPDATE \"Categories\" SET \"MetaTitle\" = {0}, \"MetaDescription\" = {1}, \"MetaImage\" = {2} WHERE \"Id\" = {3}",
+                    metaTitle, metaDescription, imageUrl, categoryId);
+
+                _logger.LogInformation("Category meta updated successfully through direct SQL");
+            }
+
+            _logger.LogInformation($"Category {categoryId} meta image successfully updated in database from '{oldMetaImageUrl}' to '{imageUrl}'");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, $"Error updating category {categoryId} meta image: {ex.Message}");
+            throw;
+        }
     }
 
     private async Task<bool> DeleteCategoryImageAsync(Guid categoryId, CancellationToken cancellationToken)
@@ -624,18 +747,30 @@ public class ImageService : IImageService
     private async Task<bool> DeleteCategoryMetaImageAsync(Guid categoryId, CancellationToken cancellationToken)
     {
         var category = await _categoryRepository.GetByIdAsync(categoryId, cancellationToken);
-        if (category?.Meta.Image == null) return false;
+        if (category?.Meta?.Image == null) return false;
 
-        await _fileService.DeleteFileAsync(category.Meta.Image.Value, cancellationToken);
+        _logger.LogInformation($"Deleting category {categoryId} meta image: '{category.Meta.Image.Value}'");
 
-        var updatedMeta = new Meta(
-            category.Meta.Title,
-            category.Meta.Description,
-            null);
+        try
+        {
+            await _fileService.DeleteFileAsync(category.Meta.Image.Value, cancellationToken);
 
-        category.UpdateMeta(updatedMeta);
-        await _categoryRepository.UpdateAsync(category, cancellationToken);
-        return true;
+            var updatedMeta = new Meta(
+                category.Meta.Title,
+                category.Meta.Description,
+                null);
+
+            category.UpdateMeta(updatedMeta);
+            await _categoryRepository.UpdateAsync(category, cancellationToken);
+
+            _logger.LogInformation($"Category {categoryId} meta image successfully deleted");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, $"Error deleting category {categoryId} meta image: {ex.Message}");
+            throw;
+        }
     }
 
     // Company methods
@@ -645,8 +780,20 @@ public class ImageService : IImageService
         if (company == null)
             throw new InvalidOperationException($"Company with ID {companyId} not found");
 
+        _logger.LogInformation($"Updating company {companyId} image from '{company.Image?.Value}' to '{imageUrl}'");
+
+        var oldImageUrl = company.Image?.Value;
         company.UpdateImage(new Url(imageUrl));
+
+        _logger.LogInformation($"Company image after update: '{company.Image?.Value}'");
+
+        // Явно позначаємо сутність як змінену для EF
+        _context.Entry(company).Property(c => c.Image).IsModified = true;
+        _logger.LogInformation($"Marked Image property as modified for company {companyId}");
+
         await _companyRepository.UpdateAsync(company, cancellationToken);
+
+        _logger.LogInformation($"Company {companyId} image successfully updated in database from '{oldImageUrl}' to '{imageUrl}'");
     }
 
     private async Task UpdateCompanyMetaImageAsync(Guid companyId, string imageUrl, CancellationToken cancellationToken)
@@ -655,21 +802,96 @@ public class ImageService : IImageService
         if (company == null)
             throw new InvalidOperationException($"Company with ID {companyId} not found");
 
-        var updatedMeta = new Meta(
-            company.Meta.Title,
-            company.Meta.Description,
-            new Url(imageUrl));
+        _logger.LogInformation($"Updating company {companyId} meta image to '{imageUrl}'");
+        _logger.LogInformation($"Company loaded: Name='{company.Name}', Description='{company.Description}'");
 
-        company.UpdateMeta(updatedMeta);
-        await _companyRepository.UpdateAsync(company, cancellationToken);
+        try
+        {
+            // Перевіряємо, чи існує Meta, якщо ні - створюємо з дефолтними значеннями
+            string metaTitle;
+            string metaDescription;
+            string oldMetaImageUrl = null;
+
+            if (company.Meta != null)
+            {
+                _logger.LogInformation($"Company has existing Meta: Title='{company.Meta.Title}', Description='{company.Meta.Description}'");
+                metaTitle = company.Meta.Title;
+                metaDescription = company.Meta.Description;
+                oldMetaImageUrl = company.Meta.Image?.Value;
+            }
+            else
+            {
+                _logger.LogInformation("Company has no Meta, creating default values");
+                metaTitle = company.Name;
+                metaDescription = company.Description ?? "Company description";
+            }
+
+            _logger.LogInformation($"Using meta: Title='{metaTitle}', Description='{metaDescription}', OldImage='{oldMetaImageUrl}'");
+
+            var updatedMeta = new Meta(
+                metaTitle,
+                metaDescription,
+                new Url(imageUrl));
+
+            _logger.LogInformation("Created new Meta object, calling UpdateMeta...");
+            company.UpdateMeta(updatedMeta);
+            _logger.LogInformation("UpdateMeta completed successfully");
+
+            // Спробуємо пряме оновлення через SQL, якщо EF не може оновити Meta
+            try
+            {
+                await _companyRepository.UpdateAsync(company, cancellationToken);
+                _logger.LogInformation("Company updated successfully through repository");
+            }
+            catch (Exception efEx)
+            {
+                _logger.LogWarning(efEx, "Failed to update through EF, trying direct SQL update");
+
+                // Пряме оновлення через SQL
+                await _context.Database.ExecuteSqlRawAsync(
+                    "UPDATE \"Companies\" SET \"MetaTitle\" = {0}, \"MetaDescription\" = {1}, \"MetaImage\" = {2} WHERE \"Id\" = {3}",
+                    metaTitle, metaDescription, imageUrl, companyId);
+
+                _logger.LogInformation("Company meta updated successfully through direct SQL");
+            }
+
+            _logger.LogInformation($"Company {companyId} meta image successfully updated in database from '{oldMetaImageUrl}' to '{imageUrl}'");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, $"Error updating company {companyId} meta image: {ex.Message}");
+            throw;
+        }
     }
 
     private async Task<bool> DeleteCompanyMetaImageAsync(Guid companyId, CancellationToken cancellationToken)
     {
         var company = await _companyRepository.GetByIdAsync(companyId, cancellationToken);
-        if (company?.Meta.Image == null) return false;
+        if (company == null)
+        {
+            _logger.LogInformation($"Company {companyId} not found");
+            return false;
+        }
 
-        await _fileService.DeleteFileAsync(company.Meta.Image.Value, cancellationToken);
+        if (company.Meta?.Image == null)
+        {
+            _logger.LogInformation($"Company {companyId} has no meta image to delete");
+            return false;
+        }
+
+        var oldMetaImageUrl = company.Meta.Image.Value;
+        _logger.LogInformation($"Deleting company {companyId} meta image: '{oldMetaImageUrl}'");
+
+        try
+        {
+            await _fileService.DeleteFileAsync(company.Meta.Image.Value, cancellationToken);
+            _logger.LogInformation($"Meta image file '{oldMetaImageUrl}' successfully deleted");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning($"Failed to delete meta image file '{oldMetaImageUrl}': {ex.Message}");
+            // Продовжуємо виконання, щоб очистити посилання в БД
+        }
 
         var updatedMeta = new Meta(
             company.Meta.Title,
@@ -677,7 +899,14 @@ public class ImageService : IImageService
             null);
 
         company.UpdateMeta(updatedMeta);
+
+        // Явно позначаємо сутність як змінену для EF
+        _context.Entry(company).Property(c => c.Meta).IsModified = true;
+        _logger.LogInformation($"Marked Meta property as modified for company {companyId}");
+
         await _companyRepository.UpdateAsync(company, cancellationToken);
+
+        _logger.LogInformation($"Company {companyId} meta image successfully removed from database");
         return true;
     }
 
@@ -694,12 +923,28 @@ public class ImageService : IImageService
 
     private async Task<bool> DeleteUserAvatarAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
-        if (string.IsNullOrEmpty(user?.AvatarUrl)) return false;
+        _logger.LogInformation($"Attempting to delete avatar for user {userId}");
 
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user == null)
+        {
+            _logger.LogWarning($"User {userId} not found");
+            return false;
+        }
+
+        if (string.IsNullOrEmpty(user.AvatarUrl))
+        {
+            _logger.LogWarning($"User {userId} has no avatar to delete");
+            return false;
+        }
+
+        _logger.LogInformation($"Deleting avatar file: {user.AvatarUrl}");
         await _fileService.DeleteFileAsync(user.AvatarUrl, cancellationToken);
+
         user.UpdateAvatarUrl(null);
         await _userRepository.UpdateAsync(user, cancellationToken);
+
+        _logger.LogInformation($"Successfully deleted avatar for user {userId}");
         return true;
     }
 

@@ -72,6 +72,13 @@ public class GetAllProductQueryHandler :
             cancellationToken: cancellationToken
         );
 
+        // Debug: Check if products have images loaded
+        // Console.WriteLine($"Retrieved {pagedResult.Items.Count} products");
+        // foreach (var product in pagedResult.Items.Take(3))
+        // {
+        //     Console.WriteLine($"Product {product.Name} has {product.Images?.Count ?? 0} images");
+        // }
+
         // Створюємо пагіновану відповідь
         var response = CreatePaginatedResponse(request, pagedResult, "products");
 

@@ -24,9 +24,11 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
             .HasMaxLength(500);
 
         builder.Property(c => c.Image)
-            .HasConversion(i => i.Value, i => new Url(i))
+            .HasConversion(
+                i => i != null ? i.Value : null,
+                i => i != null ? new Url(i) : null)
             .HasMaxLength(255)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(c => c.ContactEmail)
             .HasConversion(e => e.Value, e => new Email(e))
@@ -78,7 +80,8 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
             {
                 mi.Property(i => i.Value)
                     .HasColumnName("MetaImage")
-                    .HasMaxLength(255);
+                    .HasMaxLength(255)
+                    .IsRequired(false);
             });
         });
 

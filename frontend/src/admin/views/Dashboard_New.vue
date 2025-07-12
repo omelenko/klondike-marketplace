@@ -532,7 +532,11 @@ const stats = ref({
   users: 0,
   orders: 0,
   revenue: 0,
-  categories: 0
+  categories: 0,
+  usersTrend: 0,
+  ordersTrend: 0,
+  productsTrend: 0,
+  revenueTrend: 0
 });
 
 // Chart data
@@ -615,65 +619,77 @@ const formatCurrency = (value) => {
   }).format(numValue).replace('UAH', 'UAH');
 };
 
-// Trend calculation methods (mock data for now)
+// Real trend calculation methods based on API data
 const getUsersTrend = () => {
-  return Math.random() > 0.5 ? 'positive' : 'negative';
+  return stats.value.usersTrend > 0 ? 'positive' : stats.value.usersTrend < 0 ? 'negative' : 'neutral';
 };
 
 const getUsersTrendIcon = () => {
-  return getUsersTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  const trend = getUsersTrend();
+  if (trend === 'positive') return 'fas fa-arrow-up';
+  if (trend === 'negative') return 'fas fa-arrow-down';
+  return 'fas fa-minus';
 };
 
 const getUsersTrendPercentage = () => {
-  return (Math.random() * 20 + 5).toFixed(1);
+  return Math.abs(stats.value.usersTrend).toFixed(1);
 };
 
 const getOrdersTrend = () => {
-  return Math.random() > 0.3 ? 'positive' : 'negative';
+  return stats.value.ordersTrend > 0 ? 'positive' : stats.value.ordersTrend < 0 ? 'negative' : 'neutral';
 };
 
 const getOrdersTrendIcon = () => {
-  return getOrdersTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  const trend = getOrdersTrend();
+  if (trend === 'positive') return 'fas fa-arrow-up';
+  if (trend === 'negative') return 'fas fa-arrow-down';
+  return 'fas fa-minus';
 };
 
 const getOrdersTrendPercentage = () => {
-  return (Math.random() * 15 + 3).toFixed(1);
+  return Math.abs(stats.value.ordersTrend).toFixed(1);
 };
 
 const getProductsTrend = () => {
-  return Math.random() > 0.4 ? 'positive' : 'negative';
+  return stats.value.productsTrend > 0 ? 'positive' : stats.value.productsTrend < 0 ? 'negative' : 'neutral';
 };
 
 const getProductsTrendIcon = () => {
-  return getProductsTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  const trend = getProductsTrend();
+  if (trend === 'positive') return 'fas fa-arrow-up';
+  if (trend === 'negative') return 'fas fa-arrow-down';
+  return 'fas fa-minus';
 };
 
 const getProductsTrendPercentage = () => {
-  return (Math.random() * 10 + 2).toFixed(1);
+  return Math.abs(stats.value.productsTrend).toFixed(1);
 };
 
 const getRevenueTrend = () => {
-  return Math.random() > 0.2 ? 'positive' : 'negative';
+  return stats.value.revenueTrend > 0 ? 'positive' : stats.value.revenueTrend < 0 ? 'negative' : 'neutral';
 };
 
 const getRevenueTrendIcon = () => {
-  return getRevenueTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  const trend = getRevenueTrend();
+  if (trend === 'positive') return 'fas fa-arrow-up';
+  if (trend === 'negative') return 'fas fa-arrow-down';
+  return 'fas fa-minus';
 };
 
 const getRevenueTrendPercentage = () => {
-  return (Math.random() * 25 + 8).toFixed(1);
+  return Math.abs(stats.value.revenueTrend).toFixed(1);
 };
 
 const getProfitTrend = () => {
-  return getRevenueTrend();
+  return getRevenueTrend(); // Profit follows revenue trend
 };
 
 const getProfitTrendIcon = () => {
-  return getProfitTrend() === 'positive' ? 'fas fa-arrow-up' : 'fas fa-arrow-down';
+  return getRevenueTrendIcon(); // Profit follows revenue trend
 };
 
 const getProfitTrendPercentage = () => {
-  return getRevenueTrendPercentage();
+  return getRevenueTrendPercentage(); // Profit follows revenue trend
 };
 
 const getGrowthRate = () => {
@@ -724,7 +740,11 @@ const fetchDashboardData = async () => {
           users: data.stats.users || 0,
           orders: data.stats.orders || 0,
           revenue: Number(data.stats.revenue) || 0,
-          categories: data.stats.categories || 0
+          categories: data.stats.categories || 0,
+          usersTrend: Number(data.stats.usersTrend) || 0,
+          ordersTrend: Number(data.stats.ordersTrend) || 0,
+          productsTrend: Number(data.stats.productsTrend) || 0,
+          revenueTrend: Number(data.stats.revenueTrend) || 0
         };
 
         if (typeof stats.value.revenue !== 'number' || isNaN(stats.value.revenue)) {
@@ -764,7 +784,11 @@ const fetchDashboardData = async () => {
           users: data.users || 0,
           orders: data.orders || 0,
           revenue: Number(data.revenue) || 0,
-          categories: data.categories || 0
+          categories: data.categories || 0,
+          usersTrend: Number(data.usersTrend) || 0,
+          ordersTrend: Number(data.ordersTrend) || 0,
+          productsTrend: Number(data.productsTrend) || 0,
+          revenueTrend: Number(data.revenueTrend) || 0
         };
 
         salesData.value = [];

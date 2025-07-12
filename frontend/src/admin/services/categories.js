@@ -24,6 +24,10 @@ export const categoriesService = {
     return categoriesService.getCategories(params);
   },
 
+  async getAllCategories(params = {}) {
+    return categoriesService.getCategories(params);
+  },
+
   async getCategories(params = {}) {
     // Extract signal from params
     const { signal, ...apiParams } = params;

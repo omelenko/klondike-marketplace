@@ -78,22 +78,30 @@
                 @click="openImageModal(image)"
               />
               <div class="image-overlay">
-                <button 
+                <button
                   class="admin-btn admin-btn-sm admin-btn-secondary"
                   @click="openImageModal(image)"
                   title="View full size"
                 >
                   <i class="fas fa-search-plus"></i>
                 </button>
-                <button 
-                  v-if="!image.isMain"
-                  class="admin-btn admin-btn-sm admin-btn-primary"
-                  @click="setAsMain(image.id)"
-                  title="Set as main image"
+                <button
+                  class="admin-btn admin-btn-sm admin-btn-info"
+                  @click="moveImageUp(image.id)"
+                  :disabled="isFirstImage(image)"
+                  title="Move up"
                 >
-                  <i class="fas fa-star"></i>
+                  <i class="fas fa-arrow-up"></i>
                 </button>
-                <button 
+                <button
+                  class="admin-btn admin-btn-sm admin-btn-info"
+                  @click="moveImageDown(image.id)"
+                  :disabled="isLastImage(image)"
+                  title="Move down"
+                >
+                  <i class="fas fa-arrow-down"></i>
+                </button>
+                <button
                   class="admin-btn admin-btn-sm admin-btn-danger"
                   @click="confirmDeleteImage(image)"
                   title="Delete image"
@@ -101,9 +109,9 @@
                   <i class="fas fa-trash"></i>
                 </button>
               </div>
-              <div v-if="image.isMain" class="main-badge">
-                <i class="fas fa-star"></i>
-                Main
+              <div class="order-badge">
+                <i class="fas fa-sort-numeric-up"></i>
+                {{ image.order + 1 }}
               </div>
             </div>
           </div>
@@ -133,15 +141,23 @@
                 class="image-preview"
               />
               <div class="image-overlay">
-                <button 
-                  v-if="!image.isMain"
-                  class="admin-btn admin-btn-sm admin-btn-primary"
-                  @click="setPendingAsMain(image.id)"
-                  title="Set as main image"
+                <button
+                  class="admin-btn admin-btn-sm admin-btn-info"
+                  @click="movePendingImageUp(image.id)"
+                  :disabled="isFirstPendingImage(image)"
+                  title="Move up"
                 >
-                  <i class="fas fa-star"></i>
+                  <i class="fas fa-arrow-up"></i>
                 </button>
-                <button 
+                <button
+                  class="admin-btn admin-btn-sm admin-btn-info"
+                  @click="movePendingImageDown(image.id)"
+                  :disabled="isLastPendingImage(image)"
+                  title="Move down"
+                >
+                  <i class="fas fa-arrow-down"></i>
+                </button>
+                <button
                   class="admin-btn admin-btn-sm admin-btn-danger"
                   @click="removePendingImage(image.id)"
                   title="Remove image"
@@ -149,9 +165,9 @@
                   <i class="fas fa-trash"></i>
                 </button>
               </div>
-              <div v-if="image.isMain" class="main-badge">
-                <i class="fas fa-star"></i>
-                Main
+              <div class="order-badge">
+                <i class="fas fa-sort-numeric-up"></i>
+                {{ getPendingImageOrder(image) + 1 }}
               </div>
             </div>
             <div class="image-info">
@@ -234,7 +250,8 @@ const emit = defineEmits([
   'main-image-changed',
   'image-uploaded',
   'image-deleted',
-  'pending-images-changed'
+  'pending-images-changed',
+  'images-reordered'
 ]);
 
 // State
@@ -336,28 +353,100 @@ const processFiles = async (files) => {
   });
 };
 
-const setAsMain = async (imageId) => {
-  if (!props.productId) return;
+// Методи для переміщення існуючих зображень
+const moveImageUp = async (imageId) => {
+  const currentIndex = props.images.findIndex(img => img.id === imageId);
+  if (currentIndex > 0) {
+    // Swap with previous image
+    const newImages = [...props.images];
+    [newImages[currentIndex], newImages[currentIndex - 1]] = [newImages[currentIndex - 1], newImages[currentIndex]];
 
-  try {
-    // Use the new universal image service
-    const response = await imageService.setMainImage('product', props.productId, imageId);
+    // Update order values
+    newImages.forEach((img, index) => {
+      img.order = index;
+    });
 
-    if (response && response.success) {
-      emit('main-image-changed', imageId);
-      emit('images-updated');
+    // Save order changes to server if not in create mode
+    if (!props.isCreate && props.productId) {
+      try {
+        await Promise.all(newImages.map(img =>
+          imageService.updateProductImageOrder(props.productId, img.id, img.order)
+        ));
+        console.log('Image order updated successfully');
+      } catch (error) {
+        console.error('Error updating image order:', error);
+      }
     }
-  } catch (err) {
-    console.error('Error setting main image:', err);
-    alert('Failed to set main image. Please try again.');
+
+    emit('images-reordered', newImages);
   }
 };
 
-const setPendingAsMain = (imageId) => {
-  pendingImages.value.forEach(img => {
-    img.isMain = img.id === imageId;
-  });
-  emit('pending-images-changed', pendingImages.value);
+const moveImageDown = async (imageId) => {
+  const currentIndex = props.images.findIndex(img => img.id === imageId);
+  if (currentIndex < props.images.length - 1) {
+    // Swap with next image
+    const newImages = [...props.images];
+    [newImages[currentIndex], newImages[currentIndex + 1]] = [newImages[currentIndex + 1], newImages[currentIndex]];
+
+    // Update order values
+    newImages.forEach((img, index) => {
+      img.order = index;
+    });
+
+    // Save order changes to server if not in create mode
+    if (!props.isCreate && props.productId) {
+      try {
+        await Promise.all(newImages.map(img =>
+          imageService.updateProductImageOrder(props.productId, img.id, img.order)
+        ));
+        console.log('Image order updated successfully');
+      } catch (error) {
+        console.error('Error updating image order:', error);
+      }
+    }
+
+    emit('images-reordered', newImages);
+  }
+};
+
+const isFirstImage = (image) => {
+  return props.images.findIndex(img => img.id === image.id) === 0;
+};
+
+const isLastImage = (image) => {
+  return props.images.findIndex(img => img.id === image.id) === props.images.length - 1;
+};
+
+// Методи для переміщення pending зображень
+const movePendingImageUp = (imageId) => {
+  const currentIndex = pendingImages.value.findIndex(img => img.id === imageId);
+  if (currentIndex > 0) {
+    [pendingImages.value[currentIndex], pendingImages.value[currentIndex - 1]] =
+    [pendingImages.value[currentIndex - 1], pendingImages.value[currentIndex]];
+    emit('pending-images-changed', pendingImages.value);
+  }
+};
+
+const movePendingImageDown = (imageId) => {
+  const currentIndex = pendingImages.value.findIndex(img => img.id === imageId);
+  if (currentIndex < pendingImages.value.length - 1) {
+    [pendingImages.value[currentIndex], pendingImages.value[currentIndex + 1]] =
+    [pendingImages.value[currentIndex + 1], pendingImages.value[currentIndex]];
+    emit('pending-images-changed', pendingImages.value);
+  }
+};
+
+const isFirstPendingImage = (image) => {
+  return pendingImages.value.findIndex(img => img.id === image.id) === 0;
+};
+
+const isLastPendingImage = (image) => {
+  return pendingImages.value.findIndex(img => img.id === image.id) === pendingImages.value.length - 1;
+};
+
+const getPendingImageOrder = (image) => {
+  return pendingImages.value.findIndex(img => img.id === image.id);
 };
 
 const confirmDeleteImage = (image) => {
@@ -376,17 +465,16 @@ const deleteImage = async () => {
   isDeleting.value = true;
 
   try {
-    // Use the new universal image service
-    const response = await imageService.deleteImage(imageToDelete.value.id);
+    // Use the specific product image deletion method
+    const response = await imageService.deleteProductImage(imageToDelete.value.id);
 
-    if (response && response.success) {
-      emit('image-deleted', imageToDelete.value.id);
-      emit('images-updated');
-      showDeleteModal.value = false;
-      imageToDelete.value = null;
-    }
+    console.log('Product image deleted successfully:', response);
+    emit('image-deleted', imageToDelete.value.id);
+    emit('images-updated');
+    showDeleteModal.value = false;
+    imageToDelete.value = null;
   } catch (err) {
-    console.error('Error deleting image:', err);
+    console.error('Error deleting product image:', err);
     alert('Failed to delete image. Please try again.');
   } finally {
     isDeleting.value = false;
@@ -667,11 +755,11 @@ defineExpose({
   opacity: 1;
 }
 
-.main-badge {
+.order-badge {
   position: absolute;
   top: var(--admin-space-xs);
   left: var(--admin-space-xs);
-  background: var(--admin-primary);
+  background: var(--admin-info);
   color: white;
   padding: 4px 8px;
   border-radius: var(--admin-radius-sm);

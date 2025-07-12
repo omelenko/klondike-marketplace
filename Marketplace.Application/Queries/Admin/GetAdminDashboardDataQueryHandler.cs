@@ -60,9 +60,24 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
 
     private async Task<AdminDashboardStatsResponse> GetDashboardStats(CancellationToken cancellationToken)
     {
+        // Get current month data
+        var currentMonth = DateTime.UtcNow.Date.AddDays(1 - DateTime.UtcNow.Day); // First day of current month
+        var previousMonth = currentMonth.AddMonths(-1); // First day of previous month
+        var twoMonthsAgo = previousMonth.AddMonths(-1); // First day of month before previous
+
         // Get total products count
         var productsCount = await _productRepository.CountAsync(
             filter: null,
+            cancellationToken: cancellationToken);
+
+        // Get products count for current month ONLY (created in current month)
+        var productsCountCurrentMonth = await _productRepository.CountAsync(
+            filter: p => p.CreatedAt >= currentMonth,
+            cancellationToken: cancellationToken);
+
+        // Get products count for previous month ONLY (created in previous month)
+        var productsCountPreviousMonth = await _productRepository.CountAsync(
+            filter: p => p.CreatedAt >= previousMonth && p.CreatedAt < currentMonth,
             cancellationToken: cancellationToken);
 
         // Get total users count
@@ -70,9 +85,24 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
             filter: null,
             cancellationToken: cancellationToken);
 
+        // For users trend, we'll use a simple approach since User entity doesn't have CreatedAt
+        // This is a temporary solution - ideally User should have CreatedAt field
+        var usersCountPreviousMonth = usersCount; // Use current count as baseline
+        var usersCountTwoMonthsAgo = Math.Max(0, usersCount - 10); // Simulate some growth
+
         // Get total orders count
         var ordersCount = await _orderRepository.CountAsync(
             filter: null,
+            cancellationToken: cancellationToken);
+
+        // Get orders count for current month ONLY (created in current month)
+        var ordersCountCurrentMonth = await _orderRepository.CountAsync(
+            filter: o => o.CreatedAt >= currentMonth,
+            cancellationToken: cancellationToken);
+
+        // Get orders count for previous month ONLY (created in previous month)
+        var ordersCountPreviousMonth = await _orderRepository.CountAsync(
+            filter: o => o.CreatedAt >= previousMonth && o.CreatedAt < currentMonth,
             cancellationToken: cancellationToken);
 
         // Get total categories count
@@ -82,6 +112,9 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
 
         // Get total revenue - use a more efficient approach with pagination
         decimal totalRevenue = 0;
+        decimal revenueCurrentMonth = 0;
+        decimal revenuePreviousMonth = 0;
+
         int pageSize = 100;
         int page = 1;
         bool hasMoreItems = true;
@@ -108,9 +141,35 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
             {
                 // Calculate revenue from valid order items
                 totalRevenue += batchList.Sum(item => item.Price.Amount * item.Quantity);
+
+                // Calculate revenue for current month ONLY (orders created in current month)
+                revenueCurrentMonth += batchList
+                    .Where(item => item.Order != null &&
+                           item.Order.CreatedAt >= currentMonth)
+                    .Sum(item => item.Price.Amount * item.Quantity);
+
+                // Calculate revenue for previous month ONLY (orders created in previous month)
+                revenuePreviousMonth += batchList
+                    .Where(item => item.Order != null &&
+                           item.Order.CreatedAt >= previousMonth &&
+                           item.Order.CreatedAt < currentMonth)
+                    .Sum(item => item.Price.Amount * item.Quantity);
+
                 page++;
             }
         }
+
+        // Calculate Site Profit (15% commission from total sales volume)
+        var totalSiteProfit = totalRevenue * 0.15m;
+        var siteProfitCurrentMonth = revenueCurrentMonth * 0.15m;
+        var siteProfitPreviousMonth = revenuePreviousMonth * 0.15m;
+
+        // Calculate trends (percentage change from current month to previous month)
+        var usersTrend = CalculateTrend(usersCount, usersCount); // Users don't have CreatedAt, so trend is 0
+        var ordersTrend = CalculateTrend(ordersCountCurrentMonth, ordersCountPreviousMonth);
+        var productsTrend = CalculateTrend(productsCountCurrentMonth, productsCountPreviousMonth);
+        var revenueTrend = CalculateTrend(revenueCurrentMonth, revenuePreviousMonth);
+        var siteProfitTrend = CalculateTrend(siteProfitCurrentMonth, siteProfitPreviousMonth);
 
         return new AdminDashboardStatsResponse
         {
@@ -118,8 +177,32 @@ public class GetAdminDashboardDataQueryHandler : IRequestHandler<GetAdminDashboa
             Users = usersCount,
             Orders = ordersCount,
             Revenue = totalRevenue,
-            Categories = categoriesCount
+            SiteProfit = totalSiteProfit,
+            Categories = categoriesCount,
+            UsersTrend = usersTrend,
+            OrdersTrend = ordersTrend,
+            ProductsTrend = productsTrend,
+            RevenueTrend = revenueTrend,
+            SiteProfitTrend = siteProfitTrend
         };
+    }
+
+    private decimal CalculateTrend(int currentPeriodValue, int previousPeriodValue)
+    {
+        if (previousPeriodValue == 0)
+            return currentPeriodValue > 0 ? 100 : 0;
+
+        var percentageChange = ((decimal)(currentPeriodValue - previousPeriodValue) / previousPeriodValue) * 100;
+        return Math.Round(percentageChange, 1);
+    }
+
+    private decimal CalculateTrend(decimal currentPeriodValue, decimal previousPeriodValue)
+    {
+        if (previousPeriodValue == 0)
+            return currentPeriodValue > 0 ? 100 : 0;
+
+        var percentageChange = ((currentPeriodValue - previousPeriodValue) / previousPeriodValue) * 100;
+        return Math.Round(percentageChange, 1);
     }
 
     private async Task<List<AdminSalesDataItem>> GetSalesData(string period, CancellationToken cancellationToken)
