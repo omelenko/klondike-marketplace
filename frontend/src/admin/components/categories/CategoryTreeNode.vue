@@ -12,10 +12,11 @@
             <i v-else class="fas fa-circle fa-xs"></i>
           </span>
           <figure class="image is-24x24 mr-2">
-            <img 
-              :src="category.image || 'https://via.placeholder.com/24'" 
+            <img
+              :src="getCategoryImageUrl(category)"
               :alt="category.name"
-              @error="handleImageError">
+              @error="handleImageError($event, category)"
+              loading="lazy">
           </figure>
           <span class="node-name">{{ category.name }}</span>
           <span class="node-count">({{ category.productCount || 0 }})</span>
@@ -74,6 +75,11 @@ const props = defineProps({
 
 const emit = defineEmits(['toggle-node', 'delete-category']);
 
+// Image loading state
+const placeholderImage = '/placeholder-category.svg';
+const imageCache = new Map();
+const loadingImages = new Set();
+
 // Toggle node expansion
 const toggleNode = (categoryId) => {
   emit('toggle-node', categoryId);
@@ -84,9 +90,79 @@ const deleteCategory = (category) => {
   emit('delete-category', category);
 };
 
+// Category image methods
+const getCategoryImageUrl = (category) => {
+  if (!category.id) {
+    return placeholderImage;
+  }
+
+  // Якщо є пряме посилання на зображення, використовуємо його
+  if (category.image) {
+    return category.image;
+  }
+
+  // Перевіряємо кеш
+  const cacheKey = `category_${category.id}`;
+  if (imageCache.has(cacheKey)) {
+    return imageCache.get(cacheKey);
+  }
+
+  // Завантажуємо асинхронно
+  loadCategoryImage(category.id);
+
+  return placeholderImage;
+};
+
+const loadCategoryImage = async (categoryId) => {
+  if (!categoryId) return;
+
+  const cacheKey = `category_${categoryId}`;
+
+  if (loadingImages.has(cacheKey) || imageCache.has(cacheKey)) {
+    return;
+  }
+
+  loadingImages.add(cacheKey);
+
+  try {
+    const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
+    const response = await fetch(`${apiUrl}/api/universal/images/category/${categoryId}/url?imageType=main`);
+
+    if (response.ok) {
+      const data = await response.json();
+
+      let imageUrl = null;
+      if (data.success && data.data) {
+        imageUrl = data.data;
+      } else if (data.data) {
+        imageUrl = data.data;
+      } else if (typeof data === 'string') {
+        imageUrl = data;
+      }
+
+      if (imageUrl) {
+        imageCache.set(cacheKey, imageUrl);
+      } else {
+        imageCache.set(cacheKey, placeholderImage);
+      }
+    } else {
+      imageCache.set(cacheKey, placeholderImage);
+    }
+  } catch (error) {
+    console.error('CategoryTreeNode - Error loading category image:', categoryId, error);
+    imageCache.set(cacheKey, placeholderImage);
+  } finally {
+    loadingImages.delete(cacheKey);
+  }
+};
+
 // Handle image error
-const handleImageError = (event) => {
-  event.target.src = 'https://via.placeholder.com/24?text=No+Image';
+const handleImageError = (event, category) => {
+  console.log('CategoryTreeNode - Image loading error for category:', category.id, event.target.src);
+
+  if (event.target.src !== placeholderImage) {
+    event.target.src = placeholderImage;
+  }
 };
 </script>
 

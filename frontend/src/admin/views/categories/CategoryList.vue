@@ -157,14 +157,14 @@
                 <div class="category-header">
                   <div class="category-icon">
                     <img
-                      v-if="category.image"
-                      :src="category.image"
+                      :src="getCategoryImageUrl(category)"
                       :alt="category.name"
                       class="category-image clickable"
                       @click="openImageViewer(category)"
-                      @error="handleImageError"
-                      title="Click to view full size">
-                    <i v-else class="fas fa-folder category-placeholder"></i>
+                      @error="handleImageError($event, category)"
+                      title="Click to view full size"
+                      loading="lazy">
+                    <i v-if="!getCategoryImageUrl(category) || getCategoryImageUrl(category) === placeholderImage" class="fas fa-folder category-placeholder"></i>
                   </div>
                   <div class="category-info">
                     <h3 class="category-name">{{ category.name }}</h3>
@@ -219,14 +219,14 @@
                   <div class="hierarchy-header">
                     <div class="hierarchy-icon">
                       <img
-                        v-if="category.image"
-                        :src="category.image"
+                        :src="getCategoryImageUrl(category)"
                         :alt="category.name"
                         class="hierarchy-image clickable"
                         @click="openImageViewer(category)"
-                        @error="handleImageError"
-                        title="Click to view full size">
-                      <i v-else class="fas fa-folder hierarchy-placeholder"></i>
+                        @error="handleImageError($event, category)"
+                        title="Click to view full size"
+                        loading="lazy">
+                      <i v-if="!getCategoryImageUrl(category) || getCategoryImageUrl(category) === placeholderImage" class="fas fa-folder hierarchy-placeholder"></i>
                     </div>
                     <div class="hierarchy-info">
                       <h3 class="hierarchy-name">{{ category.name }}</h3>
@@ -374,6 +374,11 @@ const viewMode = ref('grid');
 // Image viewer state
 const showImageModal = ref(false);
 const selectedCategory = ref(null);
+
+// Image loading state
+const placeholderImage = '/placeholder-category.svg';
+const imageCache = new Map(); // Кеш для URL зображень категорій
+const loadingImages = new Set(); // Множина ID категорій, які завантажуються
 
 // Filters
 const filters = reactive({
@@ -523,10 +528,106 @@ const toggleExpand = (category) => {
   category.expanded = !category.expanded;
 };
 
+// Category image methods
+const getCategoryImageUrl = (category) => {
+  if (!category.id) {
+    return placeholderImage;
+  }
+
+  // Якщо є пряме посилання на зображення, використовуємо його
+  if (category.image) {
+    return category.image;
+  }
+
+  // Перевіряємо кеш
+  const cacheKey = `category_${category.id}`;
+  if (imageCache.has(cacheKey)) {
+    return imageCache.get(cacheKey);
+  }
+
+  // Завантажуємо асинхронно
+  loadCategoryImage(category.id);
+
+  // Fallback на placeholder
+  return placeholderImage;
+};
+
+const loadCategoryImage = async (categoryId) => {
+  if (!categoryId) return;
+
+  const cacheKey = `category_${categoryId}`;
+
+  if (loadingImages.has(cacheKey) || imageCache.has(cacheKey)) {
+    return; // Вже завантажується або завантажено
+  }
+
+  loadingImages.add(cacheKey);
+
+  try {
+    const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
+    const response = await fetch(`${apiUrl}/api/universal/images/category/${categoryId}/url?imageType=main`);
+
+    if (response.ok) {
+      const data = await response.json();
+
+      let imageUrl = null;
+      if (data.success && data.data) {
+        imageUrl = data.data;
+      } else if (data.data) {
+        imageUrl = data.data;
+      } else if (typeof data === 'string') {
+        imageUrl = data;
+      }
+
+      if (imageUrl) {
+        imageCache.set(cacheKey, imageUrl);
+        // Примусово оновлюємо компонент
+        categories.value = [...categories.value];
+      } else {
+        imageCache.set(cacheKey, placeholderImage);
+      }
+    } else {
+      console.warn(`CategoryList - Image not found for category ${categoryId}: ${response.status}`);
+      imageCache.set(cacheKey, placeholderImage);
+    }
+  } catch (error) {
+    console.error('CategoryList - Error loading category image:', categoryId, error);
+    imageCache.set(cacheKey, placeholderImage);
+  } finally {
+    loadingImages.delete(cacheKey);
+  }
+};
+
+const preloadCategoryImages = () => {
+  if (categories.value && categories.value.length > 0) {
+    categories.value.forEach(category => {
+      if (category.id && !category.image) {
+        setTimeout(() => {
+          loadCategoryImage(category.id);
+        }, 0);
+      }
+    });
+  }
+};
+
+const handleImageError = (event, category) => {
+  console.log('CategoryList - Image loading error for category:', category.id, event.target.src);
+
+  if (event.target.src !== placeholderImage) {
+    console.log('CategoryList - Setting placeholder image for category:', category.id);
+    event.target.src = placeholderImage;
+  }
+};
+
 // Lifecycle hooks
-onMounted(() => {
+onMounted(async () => {
   // Fetch initial data
-  fetchCategories();
+  await fetchCategories();
+
+  // Завантажуємо зображення категорій
+  setTimeout(() => {
+    preloadCategoryImages();
+  }, 100);
 });
 
 // Clean up resources when component is unmounted

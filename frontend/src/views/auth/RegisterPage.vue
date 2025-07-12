@@ -81,19 +81,20 @@
         <span>або</span>
       </div>
 
-      <button class="social-button google-button" @click="handleGoogleLogin" type="button">
+      <!-- Custom Google Sign-In button styled like Apple -->
+      <button class="social-button google-button" @click="handleCustomGoogleLogin" :disabled="loading">
         <img src="@/assets/images/icons/google-icon.svg" alt="Google" class="social-icon" />
-        Google
+        {{ loading ? 'Завантаження...' : 'Google' }}
       </button>
-
-      <!-- Hidden Google button required for the API to work properly -->
-      <div id="google-signin-button" ref="googleButton" style="display: none;"></div>
 
       <!-- Apple login is not implemented yet -->
       <button class="social-button apple-button" disabled title="Apple login is not available yet">
         <img src="@/assets/images/icons/apple-icon.svg" alt="Apple" class="social-icon" />
         Apple
       </button>
+
+      <!-- Hidden Google Sign-In button (rendered by Google API) -->
+      <div id="google-signin-direct" style="display: none;"></div>
 
       <div class="login-link" v-if="!successful">
         <span>Вже маєте акаунт?</span>
@@ -125,7 +126,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useStore } from 'vuex';
 import { useRouter, useRoute } from 'vue-router';
 import { useField } from 'vee-validate';
-import { GOOGLE_CLIENT_ID, initializeGoogleSignIn, promptGoogleSignIn } from '@/config/google-auth';
+import { initializeGoogleSignIn } from '@/config/google-auth';
 
 export default {
   name: 'Register',
@@ -185,24 +186,20 @@ export default {
     });
 
     // Google Sign-In initialization
-    const googleButton = ref(null);
-    const googleInitialized = ref(false);
-
     onMounted(async () => {
       try {
-        console.log('Initializing Google Sign-In in Register.vue...');
+        console.log('Initializing Google Sign-In...');
 
         // Initialize Google Sign-In with our callback
         const googleAccounts = await initializeGoogleSignIn(handleGoogleCredentialResponse);
-        googleInitialized.value = true;
 
-        console.log('Google Sign-In initialized successfully in Register.vue');
+        console.log('Google Sign-In initialized successfully');
 
-        // Render the Google Sign-In button (hidden, but needed for the API to work properly)
-        const buttonElement = document.getElementById('google-signin-button');
-        if (buttonElement) {
+        // Render the hidden Google Sign-In button
+        const directButtonElement = document.getElementById('google-signin-direct');
+        if (directButtonElement) {
           googleAccounts.id.renderButton(
-            buttonElement,
+            directButtonElement,
             {
               theme: 'outline',
               size: 'large',
@@ -211,188 +208,100 @@ export default {
               text: 'signup_with'
             }
           );
-          console.log('Google Sign-In button rendered in Register.vue');
-        } else {
-          console.error('Google Sign-In button element not found in Register.vue');
+          console.log('Hidden Google Sign-In button rendered successfully');
         }
       } catch (error) {
-        console.error('Error initializing Google Sign-In in Register.vue:', error);
+        console.error('Error initializing Google Sign-In:', error);
         message.value = 'Помилка ініціалізації Google Sign-In. Спробуйте пізніше.';
       }
     });
 
-    // Handle Google Sign-In button click with improved error handling and loading state management
-    const handleGoogleLogin = async () => {
-      // Prevent multiple clicks while processing
+    // Handle custom Google button click
+    const handleCustomGoogleLogin = () => {
       if (loading.value) {
-        console.log('Already processing Google login in Register.vue, ignoring click');
-        return;
+        return; // Prevent multiple clicks
       }
 
-      try {
-        console.log('Google login button clicked in Register.vue');
-        loading.value = true;
-        message.value = '';
-        successful.value = false;
+      console.log('Custom Google button clicked');
+      loading.value = true;
+      message.value = '';
 
-        // Initialize Google Sign-In if not already initialized
-        if (!googleInitialized.value) {
-          console.log('Google Sign-In not initialized, initializing now in Register.vue...');
-          try {
-            await initializeGoogleSignIn(handleGoogleCredentialResponse);
-            googleInitialized.value = true;
-            console.log('Google Sign-In initialized successfully in Register.vue');
-          } catch (initError) {
-            console.error('Failed to initialize Google Sign-In in Register.vue:', initError);
-            message.value = 'Не вдалося ініціалізувати Google Sign-In. Спробуйте пізніше.';
-            loading.value = false;
-            return;
-          }
-        }
+      // Trigger the hidden Google button
+      const googleButton = document.querySelector('#google-signin-direct div[role="button"]');
+      if (googleButton) {
+        googleButton.click();
 
-        console.log('Prompting Google Sign-In from Register.vue...');
-
-        // Set a timeout for the loading state in case the prompt is shown but user doesn't interact
-        const loadingTimeoutId = setTimeout(() => {
+        // Reset loading state after a timeout if no response
+        setTimeout(() => {
           if (loading.value) {
-            console.log('Google Sign-In prompt is still open in Register.vue, resetting loading state');
             loading.value = false;
           }
-        }, 10000); // Reset loading after 10 seconds if prompt is still open
-
-        try {
-          // Wait for the prompt to complete
-          await promptGoogleSignIn();
-          // If we get here without an error, the prompt was shown successfully
-          // The actual authentication will happen in the callback
-          console.log('Google Sign-In prompt shown successfully in Register.vue');
-        } catch (promptError) {
-          clearTimeout(loadingTimeoutId);
-          console.error('Error during Google Sign-In prompt in Register.vue:', promptError);
-
-          // Provide user-friendly error messages based on the error
-          if (promptError.message.includes('timed out')) {
-            message.value = 'Час очікування відповіді від Google вичерпано. Спробуйте пізніше.';
-          } else if (promptError.message.includes('cancelled')) {
-            message.value = 'Вхід через Google скасовано.';
-          } else if (promptError.message.includes('cookies')) {
-            message.value = 'У вашому браузері заблоковані сторонні куки. Будь ласка, дозвольте їх або використовуйте інший браузер.';
-          } else if (promptError.message.includes('browser')) {
-            message.value = 'Ваш браузер не підтримує вхід через Google. Спробуйте інший браузер.';
-          } else {
-            message.value = 'Помилка входу через; Google: ' + promptError.message;
-          }
-
-          loading.value = false;
-        }
-      } catch (error) {
-        console.error('unexpected error during google sign-in in; Register.vue:', error);
-        message.value = 'несподівана помилка під час входу через google. спробуйте пізніше.';
+        }, 10000);
+      } else {
+        console.error('Google button not found');
+        message.value = 'Помилка ініціалізації Google Sign-In. Спробуйте пізніше.';
         loading.value = false;
       }
     };
 
-    // Handle Google Sign-In response with improved error handling and loading state management
+
+
+    // Handle Google Sign-In response
     const handleGoogleCredentialResponse = async (response) => {
-      // Set a timeout to ensure loading state is reset even if something unexpected happens
+      console.log('Google Sign-In callback received');
+
+      // Set a timeout to ensure loading state is reset
       const safetyTimeoutId = setTimeout(() => {
         if (loading.value) {
-          console.warn('safety timeout triggered in; Register.vue: resetting loading state');
           loading.value = false;
           message.value = 'Час очікування відповіді від сервера вичерпано. Спробуйте пізніше.';
         }
-      }, 15000); // 15 seconds safety timeout
+      }, 15000);
 
       try {
-        // Ensure loading state is active
         loading.value = true;
         message.value = '';
         successful.value = false;
 
-        console.log('Google Sign-In callback triggered in Register.vue, processing token');
-
         // Validate response
-        if (!response) {
-          throw new Error('Empty response from Google Sign-In');
-        }
-
-        console.log('Response type in; Register.vue:', typeof response);
-        console.log('response has credential in; Register.vue:', !!response.credential);
-
-        // Get the ID token from the response
-        const idToken = response.credential;
-        if (!idToken) {
+        if (!response || !response.credential) {
           throw new Error('No ID token received from Google');
         }
 
-        console.log('ID token received in Register.vue,; length:', idToken.length);
-        console.log('dispatching auth/googlelogin action from register.vue...');
+        console.log('Dispatching Google login action...');
 
         try {
           // Dispatch the Google login action
-          await store.dispatch('auth/googlelogin', idToken);
+          await store.dispatch('auth/googleLogin', response.credential);
 
-          console.log('google login action completed successfully in register.vue');
+          console.log('Google login successful');
           successful.value = true;
-
-          // Clear the safety timeout as we're done
           clearTimeout(safetyTimeoutId);
 
-          // Determine redirect path
-          let redirectPath;
-          if (route.query.redirect) {
-            redirectPath = route.query.redirect;
-          } else if (store.getters['auth/isAdminOrModerator']) {
-            redirectPath = '/admin/dashboard';
-          } else {
-            redirectPath = '/dashboard';
-          }
-
-          console.log('Google login successful in Register.vue, redirecting to:', redirectPath);
+          // Redirect to dashboard
+          const redirectPath = route.query.redirect || '/dashboard';
           router.push(redirectPath);
         } catch (loginError) {
-          // Clear the safety timeout as we're handling the error
           clearTimeout(safetyTimeoutId);
-
           successful.value = false;
-          console.error('Google login error in Register.vue:', loginError);
+          console.error('Google login error:', loginError);
 
-          // Provide user-friendly error messages
           if (loginError.response && loginError.response.data) {
-            console.error('error response data in; Register.vue:', loginError.response.data);
-
-            // Handle specific error codes
             const errorData = loginError.response.data;
-            if (errorData.code === 'user_not_found') {
-              message.value = 'Користувача з цим Google акаунтом не знайдено.';
-            } else if (errorData.code === 'invalid_token') {
-              message.value = 'Недійсний токен аутентифікації. Спробуйте ще раз.';
-            } else if (errorData.code === 'account_disabled') {
-              message.value = 'Цей обліковий запис відключено. Зверніться до адміністратора.';
-            } else {
-              message.value = errorData.message || 'Помилка аутентифікації Google';
-            }
-          } else if (loginError.message.includes('network')) {
-            message.value = 'Помилка мережі. Перевірте підключення до Інтернету.';
+            message.value = errorData.message || 'Помилка аутентифікації Google';
           } else {
             message.value = loginError.message || 'Помилка аутентифікації Google';
           }
 
-          // Clear any potentially corrupted auth data
           store.dispatch('auth/logout');
         }
       } catch (error) {
-        // Clear the safety timeout as we're handling the error
         clearTimeout(safetyTimeoutId);
-
         successful.value = false;
-        console.error('Unexpected error during Google authentication in Register.vue:', error);
+        console.error('Unexpected error during Google authentication:', error);
         message.value = 'Несподівана помилка під час аутентифікації Google. Спробуйте пізніше.';
-
-        // Clear any potentially corrupted auth data
         store.dispatch('auth/logout');
       } finally {
-        // Ensure loading state is reset
         loading.value = false;
       }
     };
@@ -478,8 +387,7 @@ export default {
       passwordHasUppercase,
       passwordHasNumber,
       passwordHasSpecial,
-      googleButton,
-      handleGoogleLogin
+      handleCustomGoogleLogin
     };
   }
 };
@@ -741,21 +649,56 @@ export default {
 
 .social-button {
   width: 100%;
-  padding: 10px;
-  margin-bottom: 10px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
   border: 1px solid #ddd;
-  border-radius: 6px;
+  border-radius: 8px;
   background-color: white;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: all 0.2s ease;
+  min-height: 44px;
 }
 
 .social-button:hover {
   background-color: #f5f5f5;
+}
+
+.social-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.social-button:disabled:hover {
+  background-color: white;
+}
+
+.google-button {
+  background-color: white;
+  border: 1px solid #dadce0;
+  color: #3c4043;
+  box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.1);
+}
+
+.google-button:hover:not(:disabled) {
+  background-color: #f8f9fa;
+  border-color: #dadce0;
+  box-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.15);
+}
+
+
+.apple-button {
+  border: 1px solid #dadce0;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.1);
+}
+
+.apple-button:hover:not(:disabled) {
+  background-color: #333;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.15);
 }
 
 .social-icon {

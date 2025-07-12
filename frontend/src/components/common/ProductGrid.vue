@@ -37,6 +37,7 @@
       <div
         v-for="product in displayProducts"
         :key="product.id"
+        :data-product-id="getProductId(product)"
         class="product-card"
         :class="{ 'seller-product-card': sellerMode }"
         @click="handleProductClick(product)"
@@ -45,9 +46,10 @@
         
         <div class="product-image">
           <img
-            :src="getProductImageUrl(product)"
+            :src="getProductImageUrlSafe(product)"
             :alt="product.name || product.productName || 'Product Image'"
-            @error="handleImageError"
+            @error="handleImageError($event)"
+            loading="lazy"
           />
         </div>
         
@@ -90,7 +92,10 @@
               :class="{ 'active': getWishlistButtonActive(product) }"
               :title="wishlistMode ? 'Видалити з обраних' : (getWishlistButtonActive(product) ? 'Видалити з обраних' : 'Додати до обраних')"
             >
-              <i :class="getHeartIconClass(product)"></i>
+              <i
+                class="fas fa-heart"
+                :class="getHeartStateClass(product)"
+              ></i>
             </button>
           </div>
 
@@ -124,12 +129,10 @@
 <script>
 import cartService from '@/services/cart.service';
 import wishlistService from '@/services/wishlist.service';
-import imageService from '@/services/image.service';
 import Pagination from '@/components/catalog/Pagination.vue';
 import { useToast } from '@/composables/useToast';
 import CategoryService from '@/services/category.service';
 import ProductService from '@/services/product.service';
-import apiClient from '../../services/api.service';
 
 export default {
   name: 'ProductGrid',
@@ -225,7 +228,10 @@ export default {
       internalTotalItems: 0,
       internalPageSize: 12,
       wishlistItems: [], // Список ID товарів в обраних
-      wishlistLoaded: false // Флаг для відстеження завантаження wishlist
+      wishlistLoaded: false, // Флаг для відстеження завантаження wishlist
+      imageCache: new Map(), // Кеш для URL зображень
+      loadingImages: new Set(), // Множина ID товарів, для яких завантажуються зображення
+
     }
   },
   computed: {
@@ -275,6 +281,11 @@ export default {
     if (this.autoFetch) {
       await this.fetchProducts();
     }
+
+    // Завантажуємо зображення для існуючих товарів
+    this.$nextTick(() => {
+      this.preloadImages();
+    });
   },
 
   watch: {
@@ -298,6 +309,19 @@ export default {
       handler() {
         // Примусово оновлюємо компонент для перерендерингу іконок
         this.$forceUpdate();
+      },
+      deep: true
+    },
+
+    // Watcher для displayProducts для завантаження зображень нових товарів
+    displayProducts: {
+      handler(newProducts) {
+        if (newProducts && newProducts.length > 0) {
+          // Завантажуємо зображення для нових товарів
+          this.$nextTick(() => {
+            this.preloadImages();
+          });
+        }
       },
       deep: true
     }
@@ -379,27 +403,17 @@ export default {
 
     // Отримує правильний ID товару залежно від структури об'єкта
     getProductId(product) {
-      // Для товарів з wishlist використовуємо productId
-      // Для звичайних товарів використовуємо id
       return product.productId || product.id;
     },
 
-    // Отримує клас іконки серця з урахуванням стану завантаження
-    getHeartIconClass(product) {
+    // Отримує клас стану для іконки серця
+    getHeartStateClass(product) {
       const productId = this.getProductId(product);
 
-      // В режимі wishlist завжди показуємо заповнене серце
-      if (this.wishlistMode) {
-        return 'fas fa-heart';
-      }
+      if (this.wishlistMode) return 'heart-filled';
+      if (!this.wishlistLoaded) return 'heart-loading';
 
-      // Якщо wishlist ще не завантажився, показуємо порожнє серце
-      if (!this.wishlistLoaded) {
-        return 'far fa-heart';
-      }
-
-      // Показуємо стан залежно від наявності в wishlist
-      return this.isInWishlist(productId) ? 'fas fa-heart' : 'far fa-heart';
+      return this.isInWishlist(productId) ? 'heart-filled' : 'heart-empty';
     },
 
     // Отримує активний стан кнопки wishlist
@@ -420,49 +434,146 @@ export default {
       return this.isInWishlist(productId);
     },
 
-    // Отримує URL зображення товару
-    async getProductImageUrl(product) {
+    // Безпечний метод для отримання URL зображення (без асинхронних викликів)
+    getProductImageUrlSafe(product) {
       const productId = this.getProductId(product);
 
-      // // Якщо є пряме посилання на зображення, використовуємо його
-      // // if (product.image || product.mainImage || product.imageUrl) {
-      // //   return product.image || product.mainImage || product.imageUrl;
-      // // }
+      // Якщо є пряме посилання на зображення, використовуємо його
+      if (product.image || product.mainImage || product.imageUrl) {
+        return product.image || product.mainImage || product.imageUrl;
+      }
 
-      // // Якщо є ID зображення, використовуємо UniversalImage контролер
-      // // if (product.mainImageId) {
-      // //   return imageService.getProductImageUrl(productId, product.mainImageId);
-      // // }
+      // Перевіряємо кеш
+      if (this.imageCache.has(productId)) {
+        return this.imageCache.get(productId);
+      }
 
-      // // Якщо є тільки ID товару, отримуємо головне зображення через UniversalImage
-      // if (productId) {
-      //   return imageService.getProductMainImageUrl(productId);
-      // } http://localhost:5296/api/universal/images/product/58c51f32-637e-4678-8474-063650e8c937/url?imageType=main
-      // } http://localhost:3000/api/universal/images/product/46f7ad81-683a-4d3e-9431-c9032dfd9eda/url?imageType=main
-
-      // // Fallback на placeholder
-      // return this.placeholderImage;
-      const response = await apiClient.get(`/universal/images/product/` + productId + "/url?imageType=main");
-      console.log('Image URL response:', response.data);
-      return response.data;
+      // Fallback на placeholder
+      return this.placeholderImage;
     },
+
+    // Отримує URL зображення товару (з асинхронним завантаженням)
+    getProductImageUrl(product) {
+      const productId = this.getProductId(product);
+
+      // Якщо є пряме посилання на зображення, використовуємо його
+      if (product.image || product.mainImage || product.imageUrl) {
+        return product.image || product.mainImage || product.imageUrl;
+      }
+
+      // Перевіряємо кеш
+      if (this.imageCache.has(productId)) {
+        return this.imageCache.get(productId);
+      }
+
+      // Якщо зображення завантажується, повертаємо placeholder
+      if (this.loadingImages.has(productId)) {
+        return this.placeholderImage;
+      }
+
+      // Якщо є ID товару, завантажуємо URL асинхронно
+      if (productId) {
+        // Використовуємо nextTick для безпечного виклику
+        this.$nextTick(() => {
+          this.loadProductImage(productId);
+        });
+        return this.placeholderImage; // Тимчасово показуємо placeholder
+      }
+
+      // Fallback на placeholder
+      return this.placeholderImage;
+    },
+
+    // Асинхронно завантажує URL зображення товару
+    async loadProductImage(productId) {
+      // Перевіряємо, чи компонент ще існує
+      if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
+        return;
+      }
+
+      if (this.loadingImages.has(productId) || this.imageCache.has(productId)) {
+        return; // Вже завантажується або завантажено
+      }
+
+      this.loadingImages.add(productId);
+
+      try {
+        const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
+        const response = await fetch(`${apiUrl}/api/universal/images/product/${productId}/url?imageType=main`);
+
+        // Перевіряємо, чи компонент ще існує після асинхронної операції
+        if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
+          return;
+        }
+
+        if (response.ok) {
+          const data = await response.json();
+
+          // Backend повертає JSON з структурою { success: true, data: "url" }
+          let imageUrl = null;
+          if (data.success && data.data) {
+            imageUrl = data.data;
+          } else if (data.data) {
+            imageUrl = data.data;
+          } else if (typeof data === 'string') {
+            imageUrl = data;
+          }
+
+          if (imageUrl) {
+            this.imageCache.set(productId, imageUrl);
+            // Примусово оновлюємо компонент для показу нового зображення
+            this.$forceUpdate();
+          } else {
+            // Якщо зображення не знайдено, кешуємо placeholder
+            this.imageCache.set(productId, this.placeholderImage);
+          }
+        } else {
+          console.warn(`Image not found for product ${productId}: ${response.status}`);
+          // Якщо помилка API, кешуємо placeholder
+          this.imageCache.set(productId, this.placeholderImage);
+        }
+      } catch (error) {
+        console.error('Error loading product image:', productId, error);
+        // При помилці кешуємо placeholder
+        this.imageCache.set(productId, this.placeholderImage);
+      } finally {
+        this.loadingImages.delete(productId);
+      }
+    },
+
+    // Попередньо завантажує зображення для всіх товарів
+    preloadImages() {
+      const products = this.displayProducts;
+      if (products && products.length > 0) {
+        products.forEach(product => {
+          const productId = this.getProductId(product);
+          if (productId && !product.image && !product.mainImage && !product.imageUrl) {
+            // Завантажуємо зображення тільки якщо немає прямого URL
+            // Використовуємо setTimeout для безпечного асинхронного виклику
+            setTimeout(() => {
+              this.loadProductImage(productId);
+            }, 0);
+          }
+        });
+      }
+    },
+
+
 
     // Перевіряє чи товар в обраних
     isInWishlist(productId) {
-      // В режимі wishlist всі товари вважаються в обраних
-      if (this.wishlistMode) {
-        return true;
-      }
+      if (this.wishlistMode) return true;
       return this.wishlistItems.includes(productId);
     },
 
     async addToWishlist(productId) {
       try {
         await wishlistService.addToWishlist(productId);
-        // Додаємо до локального списку тільки якщо його там ще немає
+
         if (!this.wishlistItems.includes(productId)) {
           this.wishlistItems.push(productId);
         }
+
         this.showToast('Товар додано до обраних', 'success');
         this.$emit('product-added-to-wishlist', productId);
       } catch (error) {
@@ -475,15 +586,12 @@ export default {
       try {
         await wishlistService.removeFromWishlist(productId);
 
-        // В режимі wishlist видаляємо товар з масиву products
         if (this.wishlistMode) {
-          // Видаляємо товар за productId або id
           this.internalProducts = this.internalProducts.filter(product => {
             const currentProductId = this.getProductId(product);
             return currentProductId !== productId;
           });
         } else {
-          // В звичайному режимі видаляємо з локального списку wishlist
           this.wishlistItems = this.wishlistItems.filter(id => id !== productId);
         }
 
@@ -491,24 +599,25 @@ export default {
         this.$emit('product-removed-from-wishlist', productId);
       } catch (error) {
         console.error('Error removing from wishlist:', error);
-        console.error('Error details:', error.response?.data || error.message);
         this.showToast('Помилка при видаленні з обраних', 'error');
       }
     },
 
     // Перемикає стан товару в обраних
     async toggleWishlist(productId) {
-      // В режимі wishlist тільки видаляємо товари
-      if (this.wishlistMode) {
-        await this.removeFromWishlist(productId);
-        return;
-      }
+      try {
+        if (this.wishlistMode) {
+          await this.removeFromWishlist(productId);
+          return;
+        }
 
-      // Звичайний режим - додаємо або видаляємо
-      if (this.isInWishlist(productId)) {
-        await this.removeFromWishlist(productId);
-      } else {
-        await this.addToWishlist(productId);
+        if (this.isInWishlist(productId)) {
+          await this.removeFromWishlist(productId);
+        } else {
+          await this.addToWishlist(productId);
+        }
+      } catch (error) {
+        console.error('Error in toggleWishlist:', error);
       }
     },
     
@@ -517,7 +626,6 @@ export default {
     },
     
     handleImageError(event) {
-      // Якщо зображення не завантажилося, встановлюємо placeholder
       if (event.target.src !== this.placeholderImage) {
         event.target.src = this.placeholderImage;
       }
@@ -566,14 +674,7 @@ export default {
           this.internalTotalItems = response.data.total || response.total || this.internalProducts.length;
         }
 
-        console.log('ProductGrid fetch result:', {
-          products: this.internalProducts.length,
-          totalItems: this.internalTotalItems,
-          currentPage: this.internalCurrentPage,
-          pageSize: effectivePageSize,
-          totalPages: Math.ceil(this.internalTotalItems / effectivePageSize),
-          response: response.data
-        });
+
 
       } catch (error) {
         console.error('Error fetching products:', error);
@@ -586,8 +687,6 @@ export default {
     },
 
     onPageChange(page) {
-      console.log('Page change requested:', page);
-
       if (this.products !== null) {
         // External mode - emit event for parent to handle
         this.$emit('page-changed', page);
@@ -870,6 +969,54 @@ export default {
   transform: translate(-50%, -50%);
   width: auto;
   height: auto;
+  transition: all 0.3s ease !important;
+  will-change: color, font-family !important;
+
+  /* Примусове оновлення для FontAwesome */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Стилі для іконок wishlist - тільки заповнені серця з різними кольорами */
+.add-to-wishlist-btn .fas.fa-heart {
+  transition: all 0.3s ease;
+}
+
+/* Порожнє серце - сірий колір */
+.add-to-wishlist-btn .fas.fa-heart.heart-empty {
+  color: #6c757d !important;
+}
+
+/* Заповнене серце - червоний колір */
+.add-to-wishlist-btn .fas.fa-heart.heart-filled {
+  color: #dc3545 !important;
+}
+
+/* Завантаження - напівпрозорий */
+.add-to-wishlist-btn .fas.fa-heart.heart-loading {
+  color: #6c757d !important;
+  opacity: 0.6;
+}
+
+/* Активна кнопка - білий колір (найвищий пріоритет) */
+.add-to-wishlist-btn.active .fas.fa-heart {
+  color: #fff !important;
+}
+
+/* Hover ефект */
+.add-to-wishlist-btn:hover .fa-heart {
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+/* Анімація при зміні стану */
+.add-to-wishlist-btn .fas.fa-heart.heart-filled {
+  animation: heartPulse 0.3s ease-in-out;
+}
+
+@keyframes heartPulse {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.2); }
+  100% { transform: translate(-50%, -50%) scale(1); }
 }
 
 /* Специфічні стилі для іконок корзини */

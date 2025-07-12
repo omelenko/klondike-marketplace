@@ -59,19 +59,20 @@
         <span>або</span>
       </div>
 
-      <button class="social-button google-button" @click="handleGoogleLogin" type="button">
+      <!-- Custom Google Sign-In button styled like Apple -->
+      <button class="social-button google-button" @click="handleCustomGoogleLogin" :disabled="loading">
         <img src="@/assets/images/icons/google-icon.svg" alt="Google" class="social-icon" />
-        Google
+        {{ loading ? 'Завантаження...' : 'Google' }}
       </button>
-
-      <!-- Hidden Google button required for the API to work properly -->
-      <div id="google-signin-button" ref="googleButton" style="display: none;"></div>
 
       <!-- Apple login is not implemented yet -->
       <button class="social-button apple-button" disabled title="Apple login is not available yet">
         <img src="@/assets/images/icons/apple-icon.svg" alt="Apple" class="social-icon" />
         Apple
       </button>
+
+      <!-- Hidden Google Sign-In button (rendered by Google API) -->
+      <div id="google-signin-direct" style="display: none;"></div>
 
       <div class="register-link">
         <span>Немає облікового запису?</span>
@@ -99,7 +100,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useStore } from 'vuex';
 import { useRouter, useRoute } from 'vue-router';
 import { useField } from 'vee-validate';
-import { GOOGLE_CLIENT_ID, initializeGoogleSignIn, promptGoogleSignIn } from '@/config/google-auth';
+import { initializeGoogleSignIn } from '@/config/google-auth';
 
 export default {
   name: 'Login',
@@ -262,8 +263,6 @@ export default {
     };
 
     // Google Sign-In initialization
-    const googleButton = ref(null);
-    const googleInitialized = ref(false);
 
     onMounted(async () => {
       try {
@@ -271,15 +270,14 @@ export default {
 
         // Initialize Google Sign-In with our callback
         const googleAccounts = await initializeGoogleSignIn(handleGoogleCredentialResponse);
-        googleInitialized.value = true;
 
         console.log('Google Sign-In initialized successfully');
 
-        // Render the Google Sign-In button (hidden, but needed for the API to work properly)
-        const buttonElement = document.getElementById('google-signin-button');
-        if (buttonElement) {
+        // Render the hidden Google Sign-In button
+        const directButtonElement = document.getElementById('google-signin-direct');
+        if (directButtonElement) {
           googleAccounts.id.renderButton(
-            buttonElement,
+            directButtonElement,
             {
               theme: 'outline',
               size: 'large',
@@ -288,9 +286,7 @@ export default {
               text: 'signin_with'
             }
           );
-          console.log('Google Sign-In button rendered');
-        } else {
-          console.error('Google Sign-In button element not found');
+          console.log('Hidden Google Sign-In button rendered successfully');
         }
       } catch (error) {
         console.error('Error initializing Google Sign-In:', error);
@@ -298,108 +294,50 @@ export default {
       }
     });
 
-    // Handle Google Sign-In button click with improved error handling and loading state management
-    const handleGoogleLogin = async () => {
-      // Prevent multiple clicks while processing
+    // Handle custom Google button click
+    const handleCustomGoogleLogin = () => {
       if (loading.value) {
-        console.log('Already processing Google login, ignoring click');
-        return;
+        return; // Prevent multiple clicks
       }
 
-      try {
-        console.log('=== GOOGLE LOGIN DEBUG START ===');
-        console.log('Google login button clicked');
-        console.log('Current googleInitialized state:', googleInitialized.value);
-        console.log('Window.google available:', !!window.google);
-        console.log('Window.google.accounts available:', !!(window.google && window.google.accounts));
+      console.log('Custom Google button clicked');
+      loading.value = true;
+      message.value = '';
 
-        loading.value = true;
-        message.value = '';
-        successful.value = false;
+      // Trigger the hidden Google button
+      const googleButton = document.querySelector('#google-signin-direct div[role="button"]');
+      if (googleButton) {
+        googleButton.click();
 
-        // Initialize Google Sign-In if not already initialized
-        if (!googleInitialized.value) {
-          console.log('Google Sign-In not initialized, initializing now...');
-          try {
-            await initializeGoogleSignIn(handleGoogleCredentialResponse);
-            googleInitialized.value = true;
-            console.log('Google Sign-In initialized successfully');
-          } catch (initError) {
-            console.error('Failed to initialize Google Sign-In:', initError);
-            message.value = 'Не вдалося ініціалізувати Google Sign-In. Спробуйте пізніше.';
-            loading.value = false;
-            return;
-          }
-        }
-
-        console.log('Prompting Google Sign-In...');
-        console.log('About to call promptGoogleSignIn()');
-
-        // Set a timeout for the loading state in case the prompt is shown but user doesn't interact
-        const loadingTimeoutId = setTimeout(() => {
+        // Reset loading state after a timeout if no response
+        setTimeout(() => {
           if (loading.value) {
-            console.log('Google Sign-In prompt is still open, resetting loading state');
             loading.value = false;
           }
-        }, 10000); // Reset loading after 10 seconds if prompt is still open
-
-        try {
-          // Wait for the prompt to complete
-          console.log('Calling promptGoogleSignIn()...');
-          await promptGoogleSignIn();
-          // If we get here without an error, the prompt was shown successfully
-          // The actual authentication will happen in the callback
-          console.log('Google Sign-In prompt shown successfully');
-        } catch (promptError) {
-          console.log('Error in promptGoogleSignIn:', promptError);
-          clearTimeout(loadingTimeoutId);
-          console.error('Error during Google Sign-In prompt:', promptError);
-
-          // Provide user-friendly error messages based on the error
-          if (promptError.message.includes('timed out')) {
-            message.value = 'Час очікування відповіді від Google вичерпано. Спробуйте пізніше.';
-          } else if (promptError.message.includes('cancelled')) {
-            message.value = 'Вхід через Google скасовано.';
-          } else if (promptError.message.includes('cookies')) {
-            message.value = 'У вашому браузері заблоковані сторонні куки. Будь ласка, дозвольте їх або використовуйте інший браузер.';
-          } else if (promptError.message.includes('browser')) {
-            message.value = 'Ваш браузер не підтримує вхід через Google. Спробуйте інший браузер.';
-          } else {
-            message.value = 'Помилка входу через Google: ' + promptError.message;
-          }
-
-          loading.value = false;
-        }
-      } catch (error) {
-        console.error('Unexpected error during Google Sign-In:', error);
-        message.value = 'Несподівана помилка під час входу через Google. Спробуйте пізніше.';
+        }, 10000);
+      } else {
+        console.error('Google button not found');
+        message.value = 'Помилка ініціалізації Google Sign-In. Спробуйте пізніше.';
         loading.value = false;
       }
     };
 
-    // Handle Google Sign-In response with improved error handling and loading state management
+    // Handle Google Sign-In response
     const handleGoogleCredentialResponse = async (response) => {
-      console.log('=== GOOGLE CREDENTIAL RESPONSE DEBUG START ===');
-      console.log('handleGoogleCredentialResponse called with:', response);
-      console.log('Response type:', typeof response);
-      console.log('Response keys:', response ? Object.keys(response) : 'null');
+      console.log('Google Sign-In callback received');
 
-      // Set a timeout to ensure loading state is reset even if something unexpected happens
+      // Set a timeout to ensure loading state is reset
       const safetyTimeoutId = setTimeout(() => {
         if (loading.value) {
-          console.warn('Safety timeout triggered: resetting loading state');
           loading.value = false;
           message.value = 'Час очікування відповіді від сервера вичерпано. Спробуйте пізніше.';
         }
-      }, 15000); // 15 seconds safety timeout
+      }, 15000);
 
       try {
-        // Ensure loading state is active
         loading.value = true;
         message.value = '';
         successful.value = false;
-
-        console.log('Google Sign-In callback triggered, processing token');
 
         // Validate response
         if (!response) {
@@ -496,8 +434,7 @@ export default {
       isFieldValid,
       togglePasswordVisibility,
       showPassword,
-      googleButton,
-      handleGoogleLogin
+      handleCustomGoogleLogin
     };
   }
 };
@@ -695,21 +632,55 @@ export default {
 
 .social-button {
   width: 100%;
-  padding: 10px;
-  margin-bottom: 10px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
   border: 1px solid #ddd;
-  border-radius: 6px;
+  border-radius: 8px;
   background-color: white;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: all 0.2s ease;
+  min-height: 44px;
 }
 
 .social-button:hover {
   background-color: #f5f5f5;
+}
+
+.social-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.social-button:disabled:hover {
+  background-color: white;
+}
+
+.google-button {
+  background-color: white;
+  border: 1px solid #dadce0;
+  color: #3c4043;
+  box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.1);
+}
+
+.google-button:hover:not(:disabled) {
+  background-color: #f8f9fa;
+  border-color: #dadce0;
+  box-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.15);
+}
+
+.apple-button {
+  border: 1px solid #dadce0;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.1);
+}
+
+.apple-button:hover:not(:disabled) {
+  background-color: #333;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.15);
 }
 
 .social-icon {
