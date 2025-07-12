@@ -18,17 +18,20 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
     private readonly IUserRepository _userRepository;
     private readonly MarketplaceDbContext _dbContext;
     private readonly ILogger<AdminApproveSellerRequestCommandHandler> _logger;
+    private readonly IMediator _mediator;
 
     public AdminApproveSellerRequestCommandHandler(
         ISellerRequestRepository repository,
         IUserRepository userRepository,
         MarketplaceDbContext dbContext,
-        ILogger<AdminApproveSellerRequestCommandHandler> logger)
+        ILogger<AdminApproveSellerRequestCommandHandler> logger,
+        IMediator mediator)
     {
         _repository = repository;
         _userRepository = userRepository;
         _dbContext = dbContext;
         _logger = logger;
+        _mediator = mediator;
     }
 
     /// <summary>
@@ -87,6 +90,10 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
             // Створюємо пов'язані дані компанії
             await CreateCompanyFinanceFromRequest(company.Id, sellerRequest.FinanceRequestData, cancellationToken);
             await CreateCompanyScheduleFromRequest(company.Id, sellerRequest.ScheduleRequestData, cancellationToken);
+
+            // Переміщуємо файли з тимчасової папки до папки компанії
+            var moveFilesCommand = new MoveSellerRequestFilesToCompanyCommand(request.RequestId, company.Id);
+            await _mediator.Send(moveFilesCommand, cancellationToken);
 
             // Оновлюємо роль користувача та схвалюємо запит
             user.UpdateRole(Domain.Entities.Role.Seller);

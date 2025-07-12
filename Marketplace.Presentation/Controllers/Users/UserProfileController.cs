@@ -3,6 +3,7 @@ using Marketplace.Application.Commands.User;
 using Marketplace.Application.Queries.User;
 using Marketplace.Application.Responses;
 using Marketplace.Presentation.Responses;
+using Marketplace.Domain.Services;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,11 +17,13 @@ public class UserProfileController : BasicApiController
 {
     private readonly IMediator _mediator;
     private readonly IMapper _mapper;
+    private readonly IImageService _imageService;
 
-    public UserProfileController(IMediator mediator, IMapper mapper)
+    public UserProfileController(IMediator mediator, IMapper mapper, IImageService imageService)
     {
         _mediator = mediator;
         _mapper = mapper;
+        _imageService = imageService;
     }
 
     [HttpGet]
@@ -92,49 +95,22 @@ public class UserProfileController : BasicApiController
 
         try
         {
-            // Створюємо унікальне ім'я файлу
-            var fileName = $"{userId}_{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
-            var uploadsPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "avatars");
+            // Використовуємо ImageService для завантаження аватарки
+            var result = await _imageService.UploadImageAsync(
+                "user",
+                userId.Value,
+                file,
+                "avatar",
+                cancellationToken);
 
-            // Створюємо директорію якщо не існує
-            if (!Directory.Exists(uploadsPath))
+            if (result != null)
             {
-                Directory.CreateDirectory(uploadsPath);
+                return Ok(ApiResponse<object>.SuccessWithData(
+                    new { url = result.FileUrl },
+                    "Аватарку успішно завантажено."));
             }
 
-            var filePath = Path.Combine(uploadsPath, fileName);
-
-            // Зберігаємо файл
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await file.CopyToAsync(stream, cancellationToken);
-            }
-
-            // Створюємо URL для аватарки
-            var avatarUrl = $"/uploads/avatars/{fileName}";
-
-            // Оновлюємо профіль користувача з новою аватаркою
-            var updateCommand = new UpdateUserProfileCommand(
-                Id: userId.Value,
-                Username: null,
-                Email: null,
-                Birthday: null,
-                Phone: null,
-                Gender: null,
-                Language: null,
-                FirstName: null,
-                LastName: null,
-                AvatarUrl: avatarUrl
-            );
-
-            var result = await _mediator.Send(updateCommand, cancellationToken);
-
-            if (result)
-            {
-                return Ok(ApiResponse<object>.SuccessWithData(new { url = avatarUrl }, "Аватарку успішно завантажено."));
-            }
-
-            return BadRequest(ApiResponse.Failure("Не вдалося оновити аватарку в профілі."));
+            return BadRequest(ApiResponse.Failure("Не вдалося завантажити аватарку."));
         }
         catch (Exception ex)
         {

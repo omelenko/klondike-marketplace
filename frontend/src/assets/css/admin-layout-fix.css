@@ -145,7 +145,8 @@
 }
 
 /* ===== MAIN CONTENT AREA ===== */
-.main-content {
+.admin-app .main-content,
+.admin-layout .main-content {
   display: flex !important;
   flex-direction: column !important;
   background-color: #f8f9fa !important;
