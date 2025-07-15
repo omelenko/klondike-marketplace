@@ -79,7 +79,7 @@
           <!-- Regular Mode: Cart/Wishlist Actions -->
           <div v-if="showActions && !sellerMode" class="product-actions">
             <button
-              @click.stop="addToCart(product.productId || product.id)"
+              @click.stop="addToCart(getProductId(product))"
               :disabled="!(product.productStock > 0 || product.stock > 0 || product.inStock)"
               class="add-to-cart-btn"
             >
@@ -131,6 +131,7 @@ import cartService from '@/services/cart.service';
 import wishlistService from '@/services/wishlist.service';
 import Pagination from '@/components/catalog/Pagination.vue';
 import { useToast } from '@/composables/useToast';
+import { useWishlistSync } from '@/composables/useWishlistSync';
 import CategoryService from '@/services/category.service';
 import ProductService from '@/services/product.service';
 
@@ -141,7 +142,12 @@ export default {
   },
   setup() {
     const { showToast } = useToast();
-    return { showToast };
+    const wishlistSync = useWishlistSync();
+
+    return {
+      showToast,
+      wishlistSync
+    };
   },
   props: {
     // Fetch parameters (for auto-fetch mode)
@@ -286,6 +292,16 @@ export default {
     this.$nextTick(() => {
       this.preloadImages();
     });
+
+    // Підписуємося на зміни wishlist з інших компонентів
+    this.wishlistSync.onItemAdded(this.onWishlistItemAdded);
+    this.wishlistSync.onItemRemoved(this.onWishlistItemRemoved);
+  },
+
+  beforeDestroy() {
+    // Відписуємося від подій wishlist
+    this.wishlistSync.offItemAdded(this.onWishlistItemAdded);
+    this.wishlistSync.offItemRemoved(this.onWishlistItemRemoved);
   },
 
   watch: {
@@ -356,9 +372,19 @@ export default {
 
     async addToCart(productId) {
       try {
-        await cartService.addToCart(productId);
+        // Перевіряємо, чи productId є валідним
+        if (!productId) {
+          this.showToast('Помилка: невірний ID товару', 'error');
+          return;
+        }
+
+        // Передаємо порожні атрибути для ProductGrid, оскільки тут немає вибору атрибутів
+        await cartService.addToCart(productId, 1, {});
         this.showToast('Товар додано до корзини', 'success');
         this.$emit('product-added-to-cart', productId);
+
+        // Глобальний емітер для синхронізації з корзиною
+        this.wishlistSync.addToGlobalCart(productId);
       } catch (error) {
         console.error('Error adding to cart:', error);
         this.showToast('Помилка при додаванні до корзини', 'error');
@@ -499,7 +525,7 @@ export default {
 
       try {
         const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
-        const response = await fetch(`${apiUrl}/api/universal/images/product/${productId}/url?imageType=main`);
+        const response = await fetch(`${apiUrl}/api/universal/images/product/${productId}`);
 
         // Перевіряємо, чи компонент ще існує після асинхронної операції
         if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
@@ -512,7 +538,13 @@ export default {
           // Backend повертає JSON з структурою { success: true, data: "url" }
           let imageUrl = null;
           if (data.success && data.data) {
-            imageUrl = data.data;
+            data.data.forEach(element => {
+              if(element.isMain == true)
+              {
+                imageUrl = element.url;
+                return;
+              }
+            });
           } else if (data.data) {
             imageUrl = data.data;
           } else if (typeof data === 'string') {
@@ -576,6 +608,9 @@ export default {
 
         this.showToast('Товар додано до обраних', 'success');
         this.$emit('product-added-to-wishlist', productId);
+
+        // Синхронізуємо з глобальним станом
+        this.wishlistSync.addToGlobalWishlist(productId);
       } catch (error) {
         console.error('Error adding to wishlist:', error);
         this.showToast('Помилка при додаванні до обраних', 'error');
@@ -597,6 +632,9 @@ export default {
 
         this.showToast('Товар видалено з обраних', 'success');
         this.$emit('product-removed-from-wishlist', productId);
+
+        // Синхронізуємо з глобальним станом
+        this.wishlistSync.removeFromGlobalWishlist(productId);
       } catch (error) {
         console.error('Error removing from wishlist:', error);
         this.showToast('Помилка при видаленні з обраних', 'error');
@@ -629,6 +667,20 @@ export default {
       if (event.target.src !== this.placeholderImage) {
         event.target.src = this.placeholderImage;
       }
+    },
+
+    // Обробляє додавання товару до wishlist з інших компонентів
+    onWishlistItemAdded(productId) {
+      if (!this.wishlistItems.includes(productId)) {
+        this.wishlistItems.push(productId);
+        console.log(`ProductGrid - Synced add: ${productId}`);
+      }
+    },
+
+    // Обробляє видалення товару з wishlist з інших компонентів
+    onWishlistItemRemoved(productId) {
+      this.wishlistItems = this.wishlistItems.filter(id => id !== productId);
+      console.log(`ProductGrid - Synced remove: ${productId}`);
     },
     
     async fetchProducts() {

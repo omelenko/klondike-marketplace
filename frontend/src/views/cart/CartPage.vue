@@ -4,21 +4,34 @@
       <router-link to="/" class="back-link">
         <i class="fas fa-arrow-left"></i>
       </router-link>
-      <h1 class="cart-title">Кошик <span class="cart-count">{{ totalItems }} товари </span><span v-if="discountToPercent != 0"  class="cart-count">(-{{discountToPercent}}%)</span></h1>
+      <h1 class="cart-title">Кошик <span class="cart-count">{{ totalItems }} товар (-и) </span><span v-if="discountToPercent != 0"  class="cart-count">(-{{discountToPercent}}%)</span></h1>
     </div>
 
     <div class="cart-content">
       <div class="cart-items">
-        <button class="clear-cart-btn">
-          <i class="fas fa-trash"></i> Видалити все
+        <button
+          class="clear-cart-btn"
+          @click="clearCart"
+          :disabled="isClearing || !cartItems || cartItems.length === 0"
+          :class="{ 'clearing': isClearing }"
+        >
+          <i :class="isClearing ? 'fas fa-spinner fa-spin' : 'fas fa-trash'"></i>
+          {{ isClearing ? 'Очищення...' : `Видалити все (${totalItems})` }}
         </button>
         <div v-for="cartItem in cartItems" class="cart-item">
-          <button class="remove-item">
-            <i class="fas fa-times"></i>
-          </button>
           <div class="item-details">
+            <div class="remove-item-container">
+              <button class="remove-item" @click="removeItem(cartItem.id)">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
             <div class="item-image">
-              <img v-if="cartItem.productImage" :src="cartItem.productImage || '@assets/images/icons/placeholder-icon.svg'" :alt="cartItem.productName" />
+              <img
+                :src="getProductImageUrlSafe(cartItem)"
+                :alt="cartItem.productName || 'Product Image'"
+                @error="handleImageError($event)"
+                loading="lazy"
+              />
             </div>
             <div class="item-info">
               <div v-if="cartItem.productStock > 0" class="item-availability">
@@ -26,12 +39,32 @@
               <span class="availability-text">В наявності</span>
               </div>
               <h3 v-if="cartItem.productName" class="item-name">{{ cartItem.productName }}</h3>
-              <p v-if="cartItem.id" class="item-code">Код товару: {{ cartItem.id }}</p>
+
+              <!-- Відображення атрибутів товару -->
+              <div v-if="cartItem.attributes" class="item-attributes">
+                <div v-for="(value, key) in parseAttributes(cartItem.attributes)" :key="key" class="attribute-item">
+                  <span class="attribute-label">{{ key }}:</span>
+                  <span class="attribute-value">{{ value }}</span>
+                </div>
+              </div>
+
+              <p v-if="cartItem.id" class="item-code">Код товару: {{ cartItem.id.toString().substring(0, 8) }}...</p>
               <div class="item-actions">
-                <button class="add-to-favorites"
-                        @click="addToWishlist(cartItem.productId)">
-                  <span class="add-to-favorites-heart"><i class="far fa-heart"></i></span>
-                  <span class="add-to-favirites-text">В обрані</span>
+                <button
+                  class="add-to-favorites"
+                  :class="{ 'active': isInWishlist(cartItem.productId) }"
+                  @click="toggleWishlist(cartItem.productId)"
+                  :title="isInWishlist(cartItem.productId) ? 'Видалити з обраних' : 'Додати до обраних'"
+                >
+                  <span v-if="isInWishlist(cartItem.productId)" class="add-to-favorites-heart">
+                    <i  class='fas fa-heart'></i>
+                  </span>
+                  <span v-if="!isInWishlist(cartItem.productId)" class="add-to-favorites-heart">
+                    <i class='far fa-heart'></i>
+                  </span>
+                  <span class="add-to-favorites-text">
+                    {{ isInWishlist(cartItem.productId) ? 'В обраних' : 'В обрані' }}
+                  </span>
                 </button>
               </div>
             </div>
@@ -66,86 +99,102 @@
           <span>Знижка</span>
           <span class="summary-value discount">{{ discount }} ₴</span>
         </div>
+
+        <!-- Знижка від купона -->
+        <CouponSummary :coupon-discount="couponDiscount" />
+
+        <!-- Сепаратор перед вартістю доставки, якщо є знижка від купона -->
+        <div v-if="couponDiscount && couponDiscount.discountAmount > 0" class="summary-divider"></div>
+
         <div class="summary-row">
           <span>Вартість доставки</span>
-          <span class="summary-value free">Безкоштовно</span>
+          <span class="summary-delivery" :class="{ 'free': !shippingCost || shippingCost.cost === 0 }">
+            {{ shippingCost ? (shippingCost.cost === 0 ? 'Безкоштовно' : `${Math.round(shippingCost.cost)} ₴`) : 'Не вибрано' }}
+          </span>
         </div>
         <div class="summary-divider"></div>
         <div class="summary-row total">
           <span>До оплати</span>
-          <span class="summary-value">{{ subtotal }} ₴</span>
+          <span class="summary-value">{{ finalTotal }} ₴</span>
         </div>
+        <div class="summary-divider"></div>
         <button class="checkout-btn">Перейти до оформлення</button>
-        <div class="promo-code">
-          <span>Промокод</span>
-          <div class="promo-input-container">
-            <input type="text" class="promo-input" placeholder="Введіть промокод" />
-            <button class="apply-promo-btn">Додати</button>
-          </div>
+
+        <!-- Компонент для введення купона -->
+        <div class="coupon-section">
+          <CouponInput
+            :applied-coupon="appliedCoupon"
+            @coupon-applied="onCouponApplied"
+            @coupon-removed="onCouponRemoved"
+          />
+        </div>
+
+        <!-- Компонент для вибору доставки -->
+        <div class="shipping-section">
+          <ShippingSelector
+            :selected-shipping-method="selectedShippingMethod"
+            @shipping-method-selected="onShippingMethodSelected"
+          />
         </div>
       </div>
     </div>
 
-    <div class="recommended-products">
-      <h2 class="section-title">Рекомендовані товари</h2>
+    <!-- Recommended Products -->
+    <section class="recommended-section">
       <div class="container">
-        <div class="products-grid">
-          <div v-for="product in recommendedProducts"  :key="product.id" class="product-card">
-            <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
-            <div class="product-image">
-              <img :src="product.image" :alt="product.name" />
-            </div>
-            <div class="product-info">
-              <h3 class="product-name">{{ product.name }}</h3>
-              <div class="product-availability" v-if="product.stock > 0">
-                <span class="availability-icon">✓</span>
-                <span class="availability-text">В наявності</span>
-              </div>
-              <div class="product-unavailability" v-if="product.stock == 0">
-                <span class="availability-icon">✖</span>
-                <span class="availability-text">Немає в наявності</span>
-              </div>
-              <div class="product-price">
-                <div class="price-old" v-if="product.oldPrice">{{ product.oldPrice }} ₴</div>
-                <div class="price-discount" v-if="cartItem.discount">-{{ product.discount }}%</div>
-              </div>
-              <div class="price-current">{{ product.priceAmount }} ₴</div>
-            </div>
-            <div class="product-actions">
-              <button class="wishlist-btn">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                </svg>
-              </button>
-              <button class="cart-btn">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="9" cy="21" r="1"></circle>
-                  <circle cx="20" cy="21" r="1"></circle>
-                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
+        <h2 class="section-title">Рекомендації на основі ваших переглядів</h2>
+        <ProductGrid
+          :fetch-params="{ type: 'recommended', status: 1, pageSize: 4 }"
+          :grid-columns="4"
+          empty-message="Рекомендовані товари поки що недоступні"
+        />
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <script>
 import wishlistService from '../../services/wishlist.service';
-import ProductService from '../../services/product.service';
 import CartService from '../../services/cart.service';
 import cartService from '../../services/cart.service';
-import { number } from 'yup';
+import ProductGrid from '@/components/common/ProductGrid.vue';
+import { useWishlistSync } from '@/composables/useWishlistSync';
+import { useToast } from '@/composables/useToast';
+import CouponInput from '@/components/cart/CouponInput.vue';
+import CouponSummary from '@/components/cart/CouponSummary.vue';
+import ShippingSelector from '@/components/cart/ShippingSelector.vue';
+import couponService from '@/services/coupon.service';
 
 export default {
   name: 'Cart',
+  components: {
+    ProductGrid,
+    CouponInput,
+    CouponSummary,
+    ShippingSelector
+  },
   data() {
+    const wishlistSync = useWishlistSync();
+    const { showToast } = useToast();
+
     return {
       cartItems: [],
-      recommendedProducts: [],
       error: null,
+      isClearing: false, // Стан завантаження для кнопки очищення
+      wishlistItems: [], // Список товарів в обраних
+      wishlistLoaded: false, // Чи завантажений wishlist
+      wishlistSync, // Додаємо wishlistSync до data
+      showToast, // Додаємо showToast до data
+      // Логіка зображень (скопійовано з ProductGrid)
+      placeholderImage: '/placeholder-product.svg',
+      imageCache: new Map(), // Кеш для URL зображень
+      loadingImages: new Set(), // Множина ID товарів, для яких завантажуються зображення
+      // Логіка купонів
+      appliedCoupon: null, // Застосований купон
+      couponDiscount: null, // Розрахунки знижки
+      // Логіка доставки
+      selectedShippingMethod: null, // Вибраний метод доставки
+      shippingCost: null, // Розрахунки вартості доставки
     };
   },
   computed: {
@@ -164,36 +213,93 @@ export default {
     },
     discountToPercent() {
       return this.discount == 0 ? 0 : 100 * (this.orginalTotal - this.subtotal) / this.originalTotal;
+    },
+    cartItemsCount() {
+      return this.cartItems.length;
+    },
+    // Фінальна сума з урахуванням купона та доставки
+    finalTotal() {
+      const baseTotal = this.couponDiscount ? this.couponDiscount.finalAmount : this.subtotal;
+      const shippingCost = this.shippingCost ? this.shippingCost.cost : 0;
+      return baseTotal + shippingCost;
+    },
+    // Загальна економія
+    totalSavings() {
+      const originalDiscount = this.originalTotal - this.subtotal;
+      const couponDiscount = this.couponDiscount ? this.couponDiscount.discountAmount : 0;
+      return originalDiscount + couponDiscount;
     }
   },
-  async mounted()
-  {
+  async mounted() {
     await this.fetchCart();
-    await this.fetchProducts();
+    await this.fetchWishlist();
+
+    // Завантажуємо зображення для товарів в корзині
+    this.$nextTick(() => {
+      this.preloadImages();
+    });
+
+    // Підписуємося на зміни wishlist з ProductGrid
+    this.wishlistSync.onItemAdded(this.onWishlistItemAdded);
+    this.wishlistSync.onItemRemoved(this.onWishlistItemRemoved);
+
+    // Підписуємося на додавання товарів в корзину з ProductGrid
+    this.wishlistSync.onCartItemAdded(this.onCartItemAdded);
+  },
+
+  beforeDestroy() {
+    // Відписуємося від подій wishlist
+    this.wishlistSync.offItemAdded(this.onWishlistItemAdded);
+    this.wishlistSync.offItemRemoved(this.onWishlistItemRemoved);
+
+    // Відписуємося від подій корзини
+    this.wishlistSync.offCartItemAdded(this.onCartItemAdded);
+  },
+
+  watch: {
+    // Завантажуємо зображення при зміні товарів в корзині
+    cartItems: {
+      handler(newCartItems) {
+        if (newCartItems && newCartItems.length > 0) {
+          // Завантажуємо зображення для нових товарів
+          this.$nextTick(() => {
+            this.preloadImages();
+          });
+        }
+
+        // Перерахунковуємо знижку купона при зміні корзини
+        if (this.appliedCoupon) {
+          this.calculateCouponDiscount();
+        }
+      },
+      deep: true
+    },
+
+    // Перерахунковуємо знижку при зміні subtotal
+    subtotal() {
+      if (this.appliedCoupon) {
+        this.calculateCouponDiscount();
+      }
+    }
   },
   methods: {
     
-    async fetchProducts(params) {
-      try {
-        const response = await ProductService.getAll(params = {});
-        this.products = response.data.data;
-        this.error = null;
-      } catch (error) {
-        this.error = 'Failed to load products. Please try again.';
-        console.error(error);
-      }
-    },
+
     
-    async fetchCart()
-    {
-        try {
-          const response = await CartService.getCart();
-          console.log(response);
-          this.cartItems = response.data.data.items;
-          this.error = null;
-        } catch(error) {
-          this.error = 'Failed to load cart. Please try again.'
-        }
+    async fetchCart() {
+      try {
+        console.log('Cart - Fetching cart data...');
+        const response = await CartService.getCart();
+        console.log('Cart - Cart response:', response);
+
+        this.cartItems = response.data.data.items;
+        console.log('Cart - Cart items loaded:', this.cartItems);
+
+        this.error = null;
+      } catch(error) {
+        console.error('Cart - Error fetching cart:', error);
+        this.error = 'Failed to load cart. Please try again.'
+      }
     },
 
     async increaseQuantity(item) {
@@ -216,16 +322,133 @@ export default {
       await this.fetchCart();
     },
     async clearCart() {
-      cartService.deleteCart();
+      // Перевіряємо, чи є товари в корзині
+      if (!this.cartItems || this.cartItems.length === 0) {
+        return;
+      }
+
+      // Підтвердження від користувача
+      const confirmed = confirm(`Ви впевнені, що хочете видалити всі товари з корзини? (${this.totalItems} товарів)`);
+
+      if (!confirmed) {
+        return;
+      }
+
+      this.isClearing = true; // Встановлюємо стан завантаження
+
+      try {
+        console.log('Clearing cart...');
+        await cartService.deleteCart();
+
+        // Оновлюємо корзину після очищення
+        await this.fetchCart();
+
+        // Показуємо повідомлення про успіх
+        this.showSuccessMessage('Корзину успішно очищено');
+
+        console.log('Cart cleared successfully');
+      } catch (error) {
+        console.error('Error clearing cart:', error);
+        this.error = 'Не вдалося очистити корзину. Спробуйте ще раз.';
+        this.showErrorMessage('Помилка при очищенні корзини');
+      } finally {
+        this.isClearing = false; // Знімаємо стан завантаження
+      }
     },
-    async addToWishlist(productId)
-    {
+    // Завантажує список ID товарів в обраних (скопійовано з ProductGrid)
+    async fetchWishlist() {
+      try {
+        this.wishlistLoaded = false;
+        const response = await wishlistService.getWishlist();
+
+        // Обробляємо структуру відповіді
+        let wishlistData = null;
+        if (response.data.success) {
+          wishlistData = response.data.data;
+        } else if (response.data.data) {
+          wishlistData = response.data.data;
+        } else {
+          wishlistData = response.data;
+        }
+
+        // Витягуємо productId з items
+        if (wishlistData && wishlistData.items && Array.isArray(wishlistData.items)) {
+          this.wishlistItems = wishlistData.items.map(item => item.productId);
+        } else {
+          this.wishlistItems = [];
+        }
+
+        this.wishlistLoaded = true;
+      } catch (error) {
+        console.error('Error loading wishlist:', error);
+        // Якщо wishlist не існує (404), це нормально
+        if (error.response?.status === 404) {
+          this.wishlistItems = [];
+        } else {
+          this.wishlistItems = [];
+        }
+        this.wishlistLoaded = true;
+      }
+    },
+
+    // Перевіряє чи товар в обраних (скопійовано з ProductGrid)
+    isInWishlist(productId) {
+      return this.wishlistItems.includes(productId);
+    },
+
+
+
+    // Перемикає стан товару в обраних (скопійовано з ProductGrid)
+    async toggleWishlist(productId) {
+      try {
+        if (this.isInWishlist(productId)) {
+          await this.removeFromWishlist(productId);
+        } else {
+          await this.addToWishlist(productId);
+        }
+      } catch (error) {
+        console.error('Error in toggleWishlist:', error);
+      }
+    },
+
+    // Додає товар до обраних (скопійовано з ProductGrid)
+    async addToWishlist(productId) {
+      try {
         await wishlistService.addToWishlist(productId);
+
+        if (!this.wishlistItems.includes(productId)) {
+          this.wishlistItems.push(productId);
+        }
+
+        this.showSuccessMessage('Товар додано до обраних');
+        this.$emit('product-added-to-wishlist', productId);
+
+        // Синхронізуємо з глобальним станом
+        this.wishlistSync.addToGlobalWishlist(productId);
+      } catch (error) {
+        console.error('Error adding to wishlist:', error);
+        this.showErrorMessage('Помилка при додаванні до обраних');
+      }
     },
-    addToFavorites(itemId) {
-      // Implementation for adding to favorites
-      console.log(`Added item ${itemId} to favorites`);
+
+    // Видаляє товар з обраних (скопійовано з ProductGrid)
+    async removeFromWishlist(productId) {
+      try {
+        await wishlistService.removeFromWishlist(productId);
+
+        this.wishlistItems = this.wishlistItems.filter(id => id !== productId);
+
+        this.showSuccessMessage('Товар видалено з обраних');
+        this.$emit('product-removed-from-wishlist', productId);
+
+        // Синхронізуємо з глобальним станом
+        this.wishlistSync.removeFromGlobalWishlist(productId);
+      } catch (error) {
+        console.error('Error removing from wishlist:', error);
+        this.showErrorMessage('Помилка при видаленні з обраних');
+      }
     },
+
     applyPromoCode(code) {
       // Implementation for applying promo code
       console.log(`Applied promo code: ${code}`);
@@ -233,6 +456,349 @@ export default {
     proceedToCheckout() {
       // Implementation for checkout process
       console.log('Proceeding to checkout');
+    },
+
+    showSuccessMessage(message) {
+      this.showToast(message, 'success');
+    },
+
+    showErrorMessage(message) {
+      this.showToast(message, 'error');
+    },
+
+    // Обробляє додавання товару до wishlist з ProductGrid
+    onWishlistItemAdded(productId) {
+      if (!this.wishlistItems.includes(productId)) {
+        this.wishlistItems.push(productId);
+        console.log(`Cart - Synced add: ${productId}`);
+      }
+    },
+
+    // Обробляє видалення товару з wishlist з ProductGrid
+    onWishlistItemRemoved(productId) {
+      this.wishlistItems = this.wishlistItems.filter(id => id !== productId);
+      console.log(`Cart - Synced remove: ${productId}`);
+    },
+
+    // Обробляє додавання товару в корзину з ProductGrid
+    async onCartItemAdded(productId) {
+      console.log(`Cart - Product added to cart from ProductGrid: ${productId}`);
+
+      // Оновлюємо корзину після додавання товару
+      try {
+        await this.fetchCart();
+        this.showToast('Корзина оновлена', 'info');
+
+        // Завантажуємо зображення для нових товарів
+        this.$nextTick(() => {
+          this.preloadImages();
+        });
+      } catch (error) {
+        console.error('Cart - Error refreshing cart after item added:', error);
+      }
+    },
+
+    // ===== МЕТОДИ ДЛЯ РОБОТИ З ЗОБРАЖЕННЯМИ (скопійовано з ProductGrid) =====
+
+    // Отримує ID товару з різних форматів
+    getProductId(product) {
+      const id = product.productId || product.id;
+      // console.log('Cart - getProductId for product:', product, 'result:', id);
+      return id;
+    },
+
+    // Безпечний метод для отримання URL зображення (без асинхронних викликів)
+    getProductImageUrlSafe(product) {
+      const productId = this.getProductId(product);
+      // console.log('Cart - getProductImageUrlSafe called for:', productId, product);
+
+      // Якщо є пряме посилання на зображення, використовуємо його
+      if (product.image || product.mainImage || product.imageUrl || product.productImage) {
+        const directUrl = product.image || product.mainImage || product.imageUrl || product.productImage;
+        console.log('Cart - Using direct image URL:', directUrl);
+        return directUrl;
+      }
+
+      // Спробуємо створити URL на основі productId та стандартних шляхів
+      if (productId) {
+        const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
+        const standardImageUrl = `${apiUrl}/uploads/images/product/${productId}/main.jpg`;
+        console.log('Cart - Trying standard image path:', standardImageUrl);
+
+        // Перевіряємо кеш для стандартного URL
+        if (this.imageCache.has(`standard_${productId}`)) {
+          const cachedStandardUrl = this.imageCache.get(`standard_${productId}`);
+          console.log('Cart - Using cached standard URL:', cachedStandardUrl);
+          return cachedStandardUrl;
+        }
+      }
+
+      // Перевіряємо кеш
+      if (this.imageCache.has(productId)) {
+        const cachedUrl = this.imageCache.get(productId);
+        console.log('Cart - Using cached image URL:', cachedUrl);
+        return cachedUrl;
+      }
+
+      // Запускаємо асинхронне завантаження
+      if (productId) {
+        console.log('Cart - Starting async image load for:', productId);
+        this.$nextTick(() => {
+          this.loadProductImage(productId);
+        });
+      }
+
+      // Fallback на placeholder
+      console.log('Cart - Using placeholder for:', productId);
+      return this.placeholderImage;
+    },
+
+    // Отримує URL зображення товару (з асинхронним завантаженням)
+    getProductImageUrl(product) {
+      const productId = this.getProductId(product);
+
+      // Якщо є пряме посилання на зображення, використовуємо його
+      if (product.image || product.mainImage || product.imageUrl) {
+        return product.image || product.mainImage || product.imageUrl;
+      }
+
+      // Перевіряємо кеш
+      if (this.imageCache.has(productId)) {
+        return this.imageCache.get(productId);
+      }
+
+      // Якщо зображення завантажується, повертаємо placeholder
+      if (this.loadingImages.has(productId)) {
+        return this.placeholderImage;
+      }
+
+      // Якщо є ID товару, завантажуємо URL асинхронно
+      if (productId) {
+        // Використовуємо nextTick для безпечного виклику
+        this.$nextTick(() => {
+          this.loadProductImage(productId);
+        });
+        return this.placeholderImage; // Тимчасово показуємо placeholder
+      }
+
+      // Fallback на placeholder
+      return this.placeholderImage;
+    },
+
+    // Асинхронно завантажує URL зображення товару
+    async loadProductImage(productId) {
+      console.log('Cart - loadProductImage called for:', productId);
+
+      // Перевіряємо, чи компонент ще існує
+      if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
+        console.log('Cart - Component destroyed, skipping image load');
+        return;
+      }
+
+      if (this.loadingImages.has(productId) || this.imageCache.has(productId)) {
+        console.log('Cart - Image already loading or cached for:', productId);
+        return; // Вже завантажується або завантажено
+      }
+
+      console.log('Cart - Starting image load for:', productId);
+      this.loadingImages.add(productId);
+
+      try {
+        const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
+
+        // Спробуємо кілька варіантів API endpoints
+        const imageEndpoint =  `${apiUrl}/api/universal/images/product/${productId}`;
+
+        let response = await fetch(imageEndpoint);
+
+        if (!response || !response.ok) {
+          this.imageCache.set(productId, this.placeholderImage);
+          return;
+        }
+
+        // Перевіряємо, чи компонент ще існує після асинхронної операції
+        if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
+          return;
+        }
+
+        if (response.ok) {
+          const data = await response.json();
+
+          // Перевіряємо, чи компонент ще існує після другої асинхронної операції
+          if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
+            return;
+          }
+
+          let imageUrl = null;
+
+          // Перевіряємо різні формати відповіді API
+          if (data.success && data.data) {
+            data.data.forEach(element => {
+              if(element.isMain == true)
+              {
+                imageUrl = element.url;
+                return;
+              }
+            });
+          } else if (data.data) {
+            imageUrl = data.data;
+          } else if (typeof data === 'string') {
+            imageUrl = data;
+          }
+
+
+          if (imageUrl && imageUrl !== 'null' && imageUrl !== '') {
+            console.log('Cart - Caching image URL:', imageUrl, 'for product:', productId);
+            this.imageCache.set(productId, imageUrl);
+            // Примусово оновлюємо компонент для показу нового зображення
+            this.$forceUpdate();
+          } else {
+            console.log('Cart - No valid image URL found (data.data is null), trying fallback image for:', productId);
+            // Спробуємо використати fallback зображення
+            const fallbackImageUrl = this.generateFallbackImageUrl(productId);
+            if (fallbackImageUrl) {
+              console.log('Cart - Using fallback image:', fallbackImageUrl);
+              this.imageCache.set(productId, fallbackImageUrl);
+              this.$forceUpdate();
+            } else {
+              // Якщо зображення не знайдено, кешуємо placeholder
+              this.imageCache.set(productId, this.placeholderImage);
+            }
+          }
+        } else {
+          console.warn(`Cart - Image not found for product ${productId}: ${response.status}`);
+          // Якщо помилка API, кешуємо placeholder
+          this.imageCache.set(productId, this.placeholderImage);
+        }
+      } catch (error) {
+        console.error('Cart - Error loading product image:', productId, error);
+        // При помилці кешуємо placeholder
+        this.imageCache.set(productId, this.placeholderImage);
+      } finally {
+        this.loadingImages.delete(productId);
+      }
+    },
+
+    // Попередньо завантажує зображення для всіх товарів в корзині
+    preloadImages() {
+      console.log('Cart - preloadImages called, items count:', this.cartItems?.length || 0);
+
+      if (this.cartItems && this.cartItems.length > 0) {
+        this.cartItems.forEach(cartItem => {
+          const productId = this.getProductId(cartItem);
+
+          if (productId && !cartItem.image && !cartItem.mainImage && !cartItem.imageUrl && !cartItem.productImage) {
+            console.log('Cart - Scheduling image load for:', productId);
+            // Завантажуємо зображення тільки якщо немає прямого URL
+            // Використовуємо setTimeout для безпечного асинхронного виклику
+            setTimeout(() => {
+              this.loadProductImage(productId);
+            }, 0);
+          }
+        });
+      }
+    },
+
+    // Генерує fallback URL для зображення
+    generateFallbackImageUrl(productId) {
+      const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
+
+      // Спробуємо різні варіанти fallback зображень
+      const fallbackUrls = [
+        `${apiUrl}/uploads/images/product/${productId}/main.jpg`,
+        `${apiUrl}/uploads/images/product/${productId}/main.png`,
+        `${apiUrl}/uploads/images/product/${productId}/image.jpg`,
+        `${apiUrl}/uploads/images/product/${productId}/image.png`,
+        `${apiUrl}/images/products/${productId}.jpg`,
+        `${apiUrl}/images/products/${productId}.png`
+      ];
+
+      // Повертаємо перший URL для спроби
+      return fallbackUrls[0];
+    },
+
+    // Обробляє помилки завантаження зображень
+    handleImageError(event) {
+      console.log('Cart - Image error for src:', event.target.src);
+
+      if (event.target.src !== this.placeholderImage) {
+        // Спробуємо інші fallback варіанти
+        const currentSrc = event.target.src;
+
+        if (currentSrc.includes('main.jpg')) {
+          event.target.src = currentSrc.replace('main.jpg', 'main.png');
+        } else if (currentSrc.includes('main.png')) {
+          event.target.src = currentSrc.replace('main.png', 'image.jpg');
+        } else if (currentSrc.includes('image.jpg')) {
+          event.target.src = currentSrc.replace('image.jpg', 'image.png');
+        } else {
+          // Якщо всі варіанти не спрацювали, використовуємо placeholder
+          event.target.src = this.placeholderImage;
+        }
+      }
+    },
+
+    // Обробляє атрибути товару
+    parseAttributes(attributes) {
+      if (!attributes) return {};
+
+      // Якщо це вже об'єкт, повертаємо його
+      if (typeof attributes === 'object' && !Array.isArray(attributes)) {
+        return attributes;
+      }
+
+      // Якщо це JSON рядок, парсимо його (для зворотної сумісності)
+      if (typeof attributes === 'string') {
+        try {
+          return JSON.parse(attributes);
+        } catch (error) {
+          console.error('Error parsing attributes JSON:', error);
+          return {};
+        }
+      }
+
+      return {};
+    },
+
+    // ===== МЕТОДИ ДЛЯ РОБОТИ З КУПОНАМИ =====
+
+    // Обробляє застосування купона
+    onCouponApplied(coupon) {
+      console.log('Cart - Coupon applied:', coupon);
+      this.appliedCoupon = coupon;
+      this.calculateCouponDiscount();
+    },
+
+    // Обробляє видалення купона
+    onCouponRemoved() {
+      console.log('Cart - Coupon removed');
+      this.appliedCoupon = null;
+      this.couponDiscount = null;
+    },
+
+    // Розраховує знижку від купона
+    calculateCouponDiscount() {
+      if (!this.appliedCoupon) {
+        this.couponDiscount = null;
+        return;
+      }
+
+      console.log('Cart - Calculating discount for coupon:', this.appliedCoupon);
+      console.log('Cart - Subtotal for calculation:', this.subtotal);
+
+      this.couponDiscount = couponService.calculateDiscount(
+        this.appliedCoupon,
+        this.subtotal
+      );
+
+      console.log('Cart - Coupon discount calculated:', this.couponDiscount);
+    },
+
+    // Обробляє вибір методу доставки
+    onShippingMethodSelected(shippingData) {
+      console.log('Cart - Shipping method selected:', shippingData);
+      this.selectedShippingMethod = shippingData.method;
+      this.shippingCost = shippingData.cost;
     }
   }
 };
@@ -300,11 +866,34 @@ export default {
   align-items: center;
   margin-top: 7px;
   margin-bottom: 7px;
+  width: 100%;
+  padding: 12px 16px;
+  justify-content: center;
+}
+
+.clear-cart-btn:hover:not(:disabled) {
+  background: #f5f5f5;
+  color: #dc3545;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.clear-cart-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.clear-cart-btn.clearing {
+  background: #f8f9fa;
+  color: #6c757d;
 }
 
 .clear-cart-btn i {
-  margin-right: 5px;
+  margin-right: 8px;
 }
+
+/* Стилі ProductGrid компонента використовуються з самого компонента */
 
 .cart-content {
   display: flex;
@@ -340,15 +929,16 @@ export default {
 }
 
 .item-image {
-  width: 100px;
-  height: 100px;
+  width: 120px;
+  height: 120px;
   margin-right: 15px;
+  margin-left: 15px;
 }
 
 .item-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 4px;
 }
 
@@ -360,6 +950,42 @@ export default {
   font-size: 16px;
   font-weight: 500;
   margin: 0 0 5px 0;
+}
+
+/* Стилі для атрибутів товару */
+.item-attributes {
+  margin: 8px 0 12px 0;
+  padding: 8px 12px;
+  background: #f8f9fa;
+  border-radius: 6px;
+  border-left: 3px solid #007bff;
+}
+
+.attribute-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.attribute-item:last-child {
+  margin-bottom: 0;
+}
+
+.attribute-label {
+  font-weight: 500;
+  color: #495057;
+  margin-right: 8px;
+  min-width: 60px;
+}
+
+.attribute-value {
+  color: #007bff;
+  font-weight: 600;
+  background: #e3f2fd;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
 }
 
 .item-code {
@@ -378,13 +1004,58 @@ export default {
   color: #666;
   cursor: pointer;
   font-size: 14px;
-  padding: 0;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+}
+
+.add-to-favorites:hover {
+  color: #dc3545;
+}
+
+.add-to-favorites.active {
+  color: #dc3545;
+}
+
+.add-to-favorites.active .fas.fa-heart {
+  color: #dc3545;
+}
+
+.add-to-favorites .far.fa-heart {
+  color: #6c757d;
 }
 
 .add-to-favorites i {
-  margin-right: 5px;
+  margin-right: 8px;
+  transition: all 0.2s ease;
+}
+
+.add-to-favorites:hover i {
+  transform: scale(1.1);
+}
+
+/* Анімація для серця при додаванні/видаленні */
+.add-to-favorites.active i {
+  animation: heartBeat 0.6s ease-in-out;
+}
+
+.add-to-favorites.loading {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.add-to-favorites:disabled {
+  pointer-events: none;
+}
+
+@keyframes heartBeat {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.2); }
+  50% { transform: scale(1); }
+  75% { transform: scale(1.1); }
+  100% { transform: scale(1); }
 }
 
 .item-price-controls {
@@ -435,19 +1106,30 @@ export default {
   font-size: 14px;
 }
 
+.quantity-input::-webkit-outer-spin-button,
+.quantity-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.remove-item-container {
+  height: 120px;
+  width: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .remove-item {
-  position: absolute;
-  top: 0;
-  right: 0;
   background: none;
   border: none;
   color: #999;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 20px;
 }
 
 .cart-summary {
-  width: 300px;
+  width: 400px;
   background-color: #fff;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -456,21 +1138,22 @@ export default {
 }
 
 .summary-title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
-  margin: 0 0 15px 0;
+  margin: 0 0 20px 0;
 }
 
 .summary-row {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 14px;
+  margin-bottom: 12px;
+  font-size: 15px;
   color: #666;
 }
 
 .summary-value {
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 18px;
   color: #333;
 }
 
@@ -482,10 +1165,19 @@ export default {
   color: #4caf50;
 }
 
+.summary-delivery {
+  font-size: 14px;
+  color: #666;
+}
+
+.summary-delivery.free {
+  color: #4caf50;
+}
+
 .summary-divider {
   height: 1px;
   background-color: #eee;
-  margin: 15px 0;
+  margin: 20px 0;
 }
 
 .summary-row.total {
@@ -495,53 +1187,46 @@ export default {
 }
 
 .checkout-btn {
+  justify-content: center;
+  align-items: center;
   width: 100%;
   background-color: #2196f3;
   color: white;
   border: none;
-  border-radius: 4px;
-  padding: 12px;
+  border-radius: 8px;
+  padding: 15px;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  margin: 15px 0;
+  margin-bottom: 0;
+  transition: all 0.3s ease;
 }
 
-.promo-code {
+.checkout-btn:hover {
+  background-color: #1976d2;
+  transform: translateY(-1px);
+}
+
+.coupon-section {
   margin-top: 20px;
 }
 
-.promo-input-container {
-  display: flex;
-  margin-top: 5px;
+.shipping-section {
+  margin-top: 20px;
 }
 
-.promo-input {
-  flex: 1;
-  border: 1px solid #ddd;
-  border-radius: 4px 0 0 4px;
-  padding: 8px 12px;
-  font-size: 14px;
-}
+/* Старі стилі промокода видалено - тепер використовуємо CouponInput компонент */
 
-.apply-promo-btn {
-  background-color: #f5f5f5;
-  border: 1px solid #ddd;
-  border-left: none;
-  border-radius: 0 4px 4px 0;
-  padding: 8px 12px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.recommended-products {
-  margin-top: 40px;
+.recommended-section {
+  margin-top: 48px;
+  margin-bottom: 48px;
 }
 
 .section-title {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 600;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+  color: #333;
 }
 
 .product-carousel {

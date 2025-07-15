@@ -15,11 +15,22 @@ class CartService {
     }
   }
 
-  async addToCart(productId, params={})
+  async addToCart(productId, quantity = 1, attributes = null)
   {
     try
     {
-      return await apiClient.post('/users/me/cart/items', params = { productId: productId});
+      // Перевіряємо, чи productId є валідним UUID
+      if (!productId || typeof productId !== 'string') {
+        throw new Error('Invalid productId');
+      }
+
+      const payload = {
+        productId: productId,
+        quantity: quantity,
+        attributes: attributes || {} // Завжди передаємо об'єкт, навіть якщо порожній
+      };
+
+      return await apiClient.post('/users/me/cart/items', payload);
     }catch(error)
     {
       console.error(`Error adding item:`, error);
@@ -27,17 +38,22 @@ class CartService {
     }
   }
 
-  async changeItemCount(itemId, quantity, params={})
+  async changeItemCount(itemId, quantity, attributes = null)
   {
     try
     {
-      return await apiClient.put(`/users/me/cart/items/${itemId}`, params =  { quantity: quantity} )
+      const payload = {
+        quantity: quantity,
+        attributes: attributes || {} // Завжди передаємо об'єкт, навіть якщо порожній
+      };
+
+      return await apiClient.put(`/users/me/cart/items/${itemId}`, payload);
     } catch(error)
     {
-      console.error(`Error increasing item count:`, error);
+      console.error(`Error updating item:`, error);
       throw error;
     }
-  } 
+  }
   
   async deleteItem(itemId)
   {

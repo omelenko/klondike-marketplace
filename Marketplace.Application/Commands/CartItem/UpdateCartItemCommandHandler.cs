@@ -25,7 +25,7 @@ public class UpdateCartItemCommandHandler : IRequestHandler<UpdateCartItemComman
             return false;
         }
 
-        cartItem.Update(request.Quantity);
+        cartItem.Update(request.Quantity, request.Attributes);
         await _cartItemRepository.UpdateAsync(cartItem, cancellationToken);
         
         // Оновлюємо дату оновлення кошика

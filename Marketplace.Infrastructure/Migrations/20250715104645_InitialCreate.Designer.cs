@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Marketplace.Infrastructure.Migrations
 {
     [DbContext(typeof(MarketplaceDbContext))]
-    [Migration("20250710090359_InitialCreate")]
+    [Migration("20250715104645_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -76,6 +76,10 @@ namespace Marketplace.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<Dictionary<string, string>>("Attributes")
+                        .IsRequired()
+                        .HasColumnType("hstore");
 
                     b.Property<Guid>("CartId")
                         .HasColumnType("uuid");

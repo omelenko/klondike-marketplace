@@ -194,6 +194,10 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
 import { categoriesService } from '@/admin/services/categories';
+import { useToast } from '@/composables/useToast';
+
+// Composables
+const { showToast } = useToast();
 
 // Props
 const props = defineProps({
@@ -399,7 +403,7 @@ const deleteImage = async () => {
     showDeleteModal.value = false;
   } catch (error) {
     console.error('Error deleting category image:', error);
-    alert('Failed to delete image. Please try again.');
+    showToast('Failed to delete image. Please try again.', 'error');
   } finally {
     isDeleting.value = false;
   }

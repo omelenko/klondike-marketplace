@@ -30,24 +30,9 @@
       <div class="container">
         <h2 class="section-title">ТОП товари</h2>
         <ProductGrid
-          :fetch-params="{ type: 'top', status: 1, pageSize: 4 }"
+          :fetch-params="{ type: 'top', status: 1, pageSize: 8 }"
           :grid-columns="4"
           empty-message="Топ товари поки що недоступні"
-        />
-      </div>
-    </section>
-
-    <!-- Household Appliances -->
-    <section class="appliances-section">
-      <div class="container">
-        <div class="section-header">
-          <h2 class="section-title">Побутова техніка</h2>
-          <a href="/catalog/category-460bfd9b" class="view-all">Більше товарів з категорії</a>
-        </div>
-        <ProductGrid
-          :fetch-params="{ categorySlug: 'category-460bfd9b', status: 1, pageSize: 4 }"
-          :grid-columns="4"
-          empty-message="Побутова техніка поки що недоступна"
         />
       </div>
     </section>
@@ -60,6 +45,21 @@
           :fetch-params="{ type: 'recommended', status: 1, pageSize: 4 }"
           :grid-columns="4"
           empty-message="Рекомендовані товари поки що недоступні"
+        />
+      </div>
+    </section>
+
+    <!-- Household Appliances -->
+    <section class="appliances-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Побутова техніка</h2>
+          <a href="/catalog/category-460bfd9b" class="view-all">Більше товарів з категорії</a>
+        </div>
+        <ProductGrid
+          :fetch-params="{ categorySlug: 'category-460bfd9b', status: 1, pageSize: 8 }"
+          :grid-columns="4"
+          empty-message="Побутова техніка поки що недоступна"
         />
       </div>
     </section>

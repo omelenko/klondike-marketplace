@@ -1,4 +1,6 @@
-﻿namespace Marketplace.Application.Responses;
+﻿using System.Collections.Generic;
+
+namespace Marketplace.Application.Responses;
 
 public class CartItemResponse
 {
@@ -13,6 +15,12 @@ public class CartItemResponse
     public decimal Price { get; set; }
     public string Currency { get; set; }
     public decimal TotalPrice { get; set; }
+
+    /// <summary>
+    /// Атрибути товару (колір, розмір, тощо)
+    /// </summary>
+    public Dictionary<string, string> Attributes { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
@@ -30,6 +38,7 @@ public class CartItemResponse
         decimal price,
         string currency,
         decimal totalPrice,
+        Dictionary<string, string> attributes,
         DateTime createdAt,
         DateTime? updatedAt)
     {
@@ -44,6 +53,7 @@ public class CartItemResponse
         Price = price;
         Currency = currency;
         TotalPrice = totalPrice;
+        Attributes = attributes;
         CreatedAt = createdAt;
         UpdatedAt = updatedAt;
     }

@@ -114,6 +114,10 @@
 <script setup>
 import { ref, reactive, computed, watch } from 'vue';
 import { ordersService } from '@/admin/services/orders';
+import { useToast } from '@/composables/useToast';
+
+// Composables
+const { showToast } = useToast();
 
 // Props
 const props = defineProps({
@@ -232,7 +236,7 @@ const updateStatus = async () => {
     
     // Show error message
     const errorMessage = error.response?.data?.message || 'Failed to update order status. Please try again.';
-    alert(errorMessage);
+    showToast(errorMessage, 'error');
   } finally {
     updating.value = false;
   }
