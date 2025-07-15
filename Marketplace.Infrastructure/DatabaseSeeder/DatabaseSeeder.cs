@@ -73,9 +73,12 @@ public class DatabaseSeeder
         // 9. AddressSeeder - Create addresses for users
         var addresses = CreateAddressesIfNotExist(allUsers, count * 2); // Більше адрес
 
-        // 10. OrderSeeder - Create orders for buyer users (збільшуємо до ~1000)
-        // Кожне замовлення створює свій власний Shipping Method
-        var orders = CreateOrdersIfNotExist(allUsers, addresses, Math.Max(1000, count * 7));
+        // 10. ShippingMethodSeeder - Create standard shipping methods
+        var shippingMethods = CreateShippingMethodsIfNotExist();
+
+        // 11. OrderSeeder - Create orders for buyer users (збільшуємо до ~1000)
+        // Замовлення використовують існуючі стандартні методи доставки
+        var orders = CreateOrdersIfNotExist(allUsers, addresses, shippingMethods, Math.Max(1000, count * 7));
 
         // 12. OrderItemSeeder - Create order items for ALL orders
         CreateOrderItemsForAllOrders(orders, products);
@@ -1194,22 +1197,23 @@ public class DatabaseSeeder
         Console.WriteLine($"Created {reviewsToCreate} reviews.");
     }
 
-    // DEPRECATED: Цей метод більше не використовується, оскільки кожне замовлення створює свій власний ShippingMethod
-    /*
     private List<ShippingMethod> CreateShippingMethodsIfNotExist()
     {
-        // Перевірка, чи є вже методи доставки
-        var existingCount = _context.ShippingMethods.Count();
+        // Перевірка, чи є вже стандартні методи доставки
+        var standardMethods = _context.ShippingMethods
+            .Where(sm => sm.Name == Name.NovaPoshta || sm.Name == Name.UkrPoshta ||
+                        sm.Name == Name.Courier || sm.Name == Name.SelfPickup)
+            .ToList();
 
-        if (existingCount > 0)
+        if (standardMethods.Count >= 4)
         {
-            Console.WriteLine($"Already have {existingCount} shipping methods.");
-            return _context.ShippingMethods.ToList();
+            Console.WriteLine($"Already have {standardMethods.Count} standard shipping methods.");
+            return standardMethods;
         }
 
-        Console.WriteLine("Creating shipping methods.");
+        Console.WriteLine("Creating standard shipping methods.");
 
-        // Створюємо методи доставки відповідно до плану
+        // Створюємо стандартні методи доставки
         var shippingMethods = new List<ShippingMethod>
         {
             new ShippingMethod(
@@ -1223,8 +1227,8 @@ public class DatabaseSeeder
                 name: Name.UkrPoshta
             ),
             new ShippingMethod(
-                price: new Money(0.01m, Currency.UAH),
-                estimatedDays: 1,
+                price: new Money(0m, Currency.UAH),
+                estimatedDays: 0,
                 name: Name.SelfPickup
             ),
             new ShippingMethod(
@@ -1238,12 +1242,11 @@ public class DatabaseSeeder
         _context.ShippingMethods.AddRange(shippingMethods);
         _context.SaveChanges();
 
-        Console.WriteLine($"Created {shippingMethods.Count} shipping methods.");
+        Console.WriteLine($"Created {shippingMethods.Count} standard shipping methods.");
 
-        // Повертаємо всі методи доставки
-        return _context.ShippingMethods.ToList();
+        // Повертаємо всі стандартні методи доставки
+        return shippingMethods;
     }
-    */
 
     private List<Coupon> CreateCouponsIfNotExist(int count)
     {
@@ -1327,7 +1330,7 @@ public class DatabaseSeeder
         return _context.Coupons.ToList();
     }
 
-    private List<Order> CreateOrdersIfNotExist(List<User> users, List<Address> addresses, int count)
+    private List<Order> CreateOrdersIfNotExist(List<User> users, List<Address> addresses, List<ShippingMethod> shippingMethods, int count)
     {
         // Перевірка, чи є вже замовлення
         var existingCount = _context.Orders.Count();
@@ -1351,9 +1354,6 @@ public class DatabaseSeeder
             return new List<Order>();
         }
 
-        // Створюємо список для зберігання нових shipping methods
-        var newShippingMethods = new List<ShippingMethod>();
-
         // Налаштування генератора фейкових даних для Order
         var orderFaker = new Faker<Order>()
             .CustomInstantiator(f =>
@@ -1365,28 +1365,8 @@ public class DatabaseSeeder
                 var userAddresses = addresses.Where(a => a.UserId == user.Id).ToList();
                 var address = userAddresses.Any() ? f.PickRandom(userAddresses) : f.PickRandom(addresses);
 
-                // Створюємо унікальний Shipping Method для цього замовлення
-                var shippingMethodNames = new[] {
-                    Name.NovaPoshta, Name.UkrPoshta, Name.Courier, Name.SelfPickup
-                };
-
-                var selectedName = f.PickRandom(shippingMethodNames);
-
-                // Логіка ціни: SelfPickup = 0, інші методи = 20-150 грн
-                var priceAmount = selectedName == Name.SelfPickup ? 0m : f.Random.Decimal(20, 150);
-
-                // Логіка часу доставки: SelfPickup = 0 днів, інші = 1-7 днів
-                var estimatedDays = selectedName == Name.SelfPickup ? 0u : (uint)f.Random.Int(1, 7);
-
-                var shippingMethod = new ShippingMethod(
-                    priceAmount: priceAmount,
-                    priceCurrency: Currency.UAH,
-                    estimatedDays: estimatedDays,
-                    name: selectedName
-                );
-
-                // Додаємо shipping method до списку для збереження
-                newShippingMethods.Add(shippingMethod);
+                // Вибираємо випадковий існуючий метод доставки
+                var shippingMethod = f.PickRandom(shippingMethods);
 
                 // Створюємо тимчасову ціну, яка буде оновлена після створення OrderItems
                 var totalPrice = new Money(1.00m, Currency.UAH);
@@ -1416,15 +1396,11 @@ public class DatabaseSeeder
         // Генерація даних
         var newOrders = orderFaker.Generate(ordersToCreate);
 
-        // Спочатку зберігаємо shipping methods
-        _context.ShippingMethods.AddRange(newShippingMethods);
-        _context.SaveChanges();
-
-        // Потім зберігаємо замовлення
+        // Зберігаємо замовлення
         _context.Orders.AddRange(newOrders);
         _context.SaveChanges();
 
-        Console.WriteLine($"Created {ordersToCreate} orders with {newShippingMethods.Count} shipping methods.");
+        Console.WriteLine($"Created {ordersToCreate} orders using existing shipping methods.");
 
         // Повертаємо всі замовлення
         return _context.Orders.ToList();

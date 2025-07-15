@@ -1,5 +1,7 @@
 ﻿﻿using Marketplace.Domain.Exceptions;
 using Marketplace.Domain.ValueObjects;
+using System.Collections.Generic;
+using System.Text.Json;
 
 namespace Marketplace.Domain.Entities;
 
@@ -19,6 +21,12 @@ public class CartItem : IEntity
         get => _quantity;
         set => UpdateQuantity(value);
     }
+
+    /// <summary>
+    /// Атрибути товару (колір, розмір, тощо)
+    /// </summary>
+    public Dictionary<string, string> Attributes { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
@@ -27,7 +35,8 @@ public class CartItem : IEntity
     public CartItem(
         Guid cartId,
         Guid productId,
-        uint quantity)
+        uint quantity,
+        Dictionary<string, string> attributes = null)
     {
         ValidateCreation(cartId, productId, quantity);
 
@@ -35,13 +44,15 @@ public class CartItem : IEntity
         CartId = cartId;
         ProductId = productId;
         Quantity = quantity;
+        Attributes = attributes ?? new Dictionary<string, string>();
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = null;
     }
 
-    public void Update(uint? quantity = null)
+    public void Update(uint? quantity = null, Dictionary<string, string> attributes = null)
     {
         if (quantity != null) UpdateQuantity(quantity.Value);
+        if (attributes != null) UpdateAttributes(attributes);
         UpdatedAt = DateTime.UtcNow;
     }
 
@@ -51,6 +62,29 @@ public class CartItem : IEntity
             throw new DomainException("Кількість повинна бути більшою за 0.");
 
         _quantity = quantity;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void UpdateAttributes(Dictionary<string, string> attributes)
+    {
+        // Валідуємо атрибути
+        if (attributes != null)
+        {
+            foreach (var kvp in attributes)
+            {
+                if (string.IsNullOrWhiteSpace(kvp.Key))
+                {
+                    throw new DomainException("Ключ атрибута не може бути порожнім");
+                }
+
+                if (string.IsNullOrWhiteSpace(kvp.Value))
+                {
+                    throw new DomainException($"Значення атрибута '{kvp.Key}' не може бути порожнім");
+                }
+            }
+        }
+
+        Attributes = attributes ?? new Dictionary<string, string>();
         UpdatedAt = DateTime.UtcNow;
     }
 

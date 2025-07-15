@@ -279,6 +279,10 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { settingsService } from '@/admin/services/settings';
+import { useToast } from '@/composables/useToast';
+
+// Composables
+const { showToast } = useToast();
 
 // Active tab
 const activeTab = ref('general');
@@ -371,13 +375,13 @@ const saveSettings = async () => {
     }
 
     if (result.success !== false) {
-      alert('Settings saved successfully!');
+      showToast('Settings saved successfully!', 'success');
     } else {
       throw new Error('Failed to save settings');
     }
   } catch (error) {
     console.error('Error saving settings:', error);
-    alert('Error saving settings. Please try again.');
+    showToast('Error saving settings. Please try again.', 'error');
   } finally {
     saving.value = false;
   }
@@ -386,10 +390,10 @@ const saveSettings = async () => {
 const testEmailSettings = async () => {
   try {
     await settingsService.testEmailSettings(settings.value.email);
-    alert('Test email sent successfully!');
+    showToast('Test email sent successfully!', 'success');
   } catch (error) {
     console.error('Error testing email settings:', error);
-    alert('Failed to send test email. Please check your settings.');
+    showToast('Failed to send test email. Please check your settings.', 'error');
   }
 };
 

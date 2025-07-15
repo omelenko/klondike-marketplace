@@ -1,5 +1,6 @@
 ﻿using Marketplace.Application.Commands.CartItem;
 using Marketplace.Application.Queries.Cart;
+using Marketplace.Application.Queries.User;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.Repositories;
 using Marketplace.Presentation.Responses;
@@ -27,17 +28,27 @@ public class UserCartItemController : BasicApiController
     public async Task<IActionResult> AddItem([FromBody] AddCartItemRequest request, CancellationToken cancellationToken)
     {
         var userId = GetCurrentUserId().Value;
+        Console.WriteLine($"AddItem - UserId: {userId}");
+
+        // Перевіряємо, чи існує користувач
+        var userExists = await _mediator.Send(new GetUserByIdQuery(userId), cancellationToken);
+        if (userExists == null)
+        {
+            Console.WriteLine($"AddItem - User with ID {userId} not found in database");
+            return BadRequest(ApiResponse.Failure("Користувач не знайдений"));
+        }
 
         // Отримуємо або створюємо кошик користувача
         var cart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken);
         if (cart == null)
         {
+            Console.WriteLine($"AddItem - Creating new cart for user {userId}");
             cart = new Cart(userId);
             await _cartRepository.AddAsync(cart, cancellationToken);
         }
 
         // Створюємо команду для додавання елемента до кошика
-        var command = new StoreCartItemCommand(cart.Id, request.ProductId, request.Quantity);
+        var command = new StoreCartItemCommand(cart.Id, request.ProductId, request.Quantity, request.Attributes);
         var itemId = await _mediator.Send(command, cancellationToken);
 
         // Отримуємо оновлений кошик
@@ -59,7 +70,7 @@ public class UserCartItemController : BasicApiController
         var userId = GetCurrentUserId().Value;
 
         // Створюємо команду для оновлення елемента кошика
-        var command = new UpdateCartItemCommand(itemId, request.Quantity);
+        var command = new UpdateCartItemCommand(itemId, request.Quantity, request.Attributes);
         var result = await _mediator.Send(command, cancellationToken);
 
         if (!result)
@@ -93,9 +104,20 @@ public class AddCartItemRequest
 {
     public Guid ProductId { get; set; }
     public uint Quantity { get; set; } = 1;
+
+    /// <summary>
+    /// Атрибути товару (колір, розмір, тощо)
+    /// Приклад: {"color": "red", "size": "L"}
+    /// </summary>
+    public Dictionary<string, string> Attributes { get; set; }
 }
 
 public class UpdateCartItemRequest
 {
     public uint Quantity { get; set; } = 1;
+
+    /// <summary>
+    /// Атрибути товару (колір, розмір, тощо)
+    /// </summary>
+    public Dictionary<string, string> Attributes { get; set; }
 }

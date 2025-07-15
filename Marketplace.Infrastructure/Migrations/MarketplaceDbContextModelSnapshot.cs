@@ -74,6 +74,10 @@ namespace Marketplace.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Dictionary<string, string>>("Attributes")
+                        .IsRequired()
+                        .HasColumnType("hstore");
+
                     b.Property<Guid>("CartId")
                         .HasColumnType("uuid");
 

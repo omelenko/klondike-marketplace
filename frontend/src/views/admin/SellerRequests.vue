@@ -283,6 +283,10 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import { sellerRequestService } from '@/services/seller-request.service';
+import { useToast } from '@/composables/useToast';
+
+// Composables
+const { showToast } = useToast();
 
 // Data
 const applications = ref([]);
@@ -457,7 +461,7 @@ const rejectApplication = (application) => {
 
 const confirmReject = async () => {
   if (!rejectionReason.value.trim()) {
-    alert('Please provide a reason for rejection');
+    showToast('Please provide a reason for rejection', 'error');
     return;
   }
 

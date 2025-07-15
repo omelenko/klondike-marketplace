@@ -171,7 +171,9 @@ export const handleError = (error, context = 'Unknown', options = {}) => {
   }
   
   if (showAlert) {
-    alert(errorMessage);
+    // Використовуємо console.error замість alert для кращого UX
+    console.error('Error Alert:', errorMessage);
+    // Можна додати toast notification тут, якщо потрібно
   }
   
   if (onError && typeof onError === 'function') {

@@ -351,6 +351,10 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { logsService } from '@/admin/services/logs';
+import { useToast } from '@/composables/useToast';
+
+// Composables
+const { showToast } = useToast();
 
 // Active tab
 const activeTab = ref('logs');
@@ -483,10 +487,10 @@ const saveSecuritySettings = async () => {
   try {
     // This would be implemented when we have a proper security settings API
     console.log('Saving security settings:', securitySettings.value);
-    alert('Security settings saved successfully!');
+    showToast('Security settings saved successfully!', 'success');
   } catch (error) {
     console.error('Error saving security settings:', error);
-    alert('Error saving security settings. Please try again.');
+    showToast('Error saving security settings. Please try again.', 'error');
   } finally {
     savingSettings.value = false;
   }

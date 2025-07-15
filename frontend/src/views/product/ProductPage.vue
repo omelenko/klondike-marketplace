@@ -38,21 +38,26 @@
               @error="handleImageError"
               loading="lazy"
             />
-            <div class="image-navigation">
-              <button 
-                @click="previousImage" 
-                :disabled="currentImageIndex === 0"
-                class="nav-btn fas fa-arrow-left"
+            <div class="image-navigation" v-if="productImages.length > 1">
+              <button
+                @click="previousImage"
+                class="nav-btn nav-btn-left"
+                :title="`Попереднє зображення (${currentImageIndex + 1}/${productImages.length})`"
               >
-                &#8249;
+                <i class="fas fa-arrow-left"></i>
               </button>
-              <button 
-                @click="nextImage" 
-                :disabled="currentImageIndex === productImages.length - 1"
-                class="nav-btn fas fa-arrow-right"
+              <button
+                @click="nextImage"
+                class="nav-btn nav-btn-right"
+                :title="`Наступне зображення (${currentImageIndex + 1}/${productImages.length})`"
               >
-                &#8250;
+                <i class="fas fa-arrow-right"></i>
               </button>
+
+              <!-- Індикатор поточного зображення -->
+              <div class="image-counter">
+                {{ currentImageIndex + 1 }} / {{ productImages.length }}
+              </div>
             </div>
           </div>
           
@@ -63,6 +68,7 @@
               :src="image"
               :alt="`${product.name} ${index + 1}`"
               :class="{ active: selectedImage === image }"
+              :title="`Зображення ${index + 1} з ${productImages.length}`"
               @click="selectImage(image, index)"
               @error="handleImageError"
               loading="lazy"
@@ -119,18 +125,12 @@
                 :class="['favorite-btn', { active: isProductInWishlist }]"
                 :title="isProductInWishlist ? 'Видалити з обраного' : 'Додати в обране'"
               >
-              <svg
-                :key="`heart-svg-${product.id}`"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                v-if="product.id"
-              >
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-              </svg>
+              <span v-if="!isProductInWishlist">
+                <i class="fas fa-heart"></i>
+              </span>
+              <span v-if="isProductInWishlist">
+                <i class="far fa-heart"></i>
+              </span>
               </button>
             </div>
           </div>
@@ -173,7 +173,7 @@
       
       <section class="recommended-section" v-if="product.category && product.category.slug">
         <div class="container">
-          <h2 class="section-title">Випадкові товари з цієї категорії</h2>
+          <h2 class="section-title">Товари з цієї категорії</h2>
           <ProductGrid
             :fetch-params="{ categorySlug: product.category.slug, status: 1, count: 4, random: true }"
             :grid-columns="4"
@@ -204,12 +204,21 @@ import cartService from '../../services/cart.service';
 import wishlistService from '@/services/wishlist.service';
 import ProductGrid from '@/components/common/ProductGrid.vue';
 import ReviewGrid from '@/components/common/RatingGrid.vue';
+import imageService from '@/services/image.service';
+import { useToast } from '@/composables/useToast';
 
 export default {
   name: 'ProductPage',
   components: {
     ProductGrid,
     ReviewGrid
+  },
+  setup() {
+    const { showToast } = useToast();
+
+    return {
+      showToast
+    };
   },
   data() {
     return {
@@ -223,28 +232,23 @@ export default {
       wishlistItems: [], // Список ID товарів в обраних
       imageCache: new Map(), // Кеш для URL зображень
       loadingImages: new Set(), // Множина ID зображень, які завантажуються
-      productImagesLoaded: false // Флаг завантаження зображень продукту
+      productImagesLoaded: false, // Флаг завантаження зображень продукту
+      slideshowInterval: null // Інтервал для автоматичного слайд-шоу
     }
   },
   computed: {
     productImages() {
       if (!this.product.images || this.product.images.length === 0) {
-        // Якщо немає зображень, спробуємо завантажити головне зображення з API
+        // Якщо немає зображень, спробуємо завантажити через API
         const mainImageUrl = this.getProductMainImageUrl();
         return [mainImageUrl];
       }
 
-      // Мапимо зображення через кеш
+      // Повертаємо URL зображень з нової структури
       return this.product.images.map(img => {
-        if (img.url || typeof img === 'string') {
-          return img.url || img;
+        if (img.url) {
+          return img.url; // URL вже нормалізований в loadProductMainImage
         }
-
-        // Якщо є ID зображення, завантажуємо через API
-        if (img.id) {
-          return this.getProductImageUrl(img.id);
-        }
-
         return this.placeholderImage;
       });
     },
@@ -296,7 +300,15 @@ export default {
   },
   async mounted() {
     await this.loadWishlistItems();
-    await this.fetchProduct()
+    await this.fetchProduct();
+
+    // Додаємо обробник клавіатурних подій для навігації зображеннями
+    document.addEventListener('keydown', this.handleKeyboardNavigation);
+  },
+
+  beforeUnmount() {
+    // Видаляємо обробник при знищенні компонента
+    document.removeEventListener('keydown', this.handleKeyboardNavigation);
   },
   watch: {
     '$route.params.slug'() {
@@ -321,7 +333,7 @@ export default {
         // Завантажуємо зображення продукту
         this.$nextTick(() => {
           this.preloadProductImages();
-          this.selectedImage = this.productImages[0];
+          // selectedImage буде встановлено в loadProductMainImage після завантаження
         });
 
         if(!this.product.category && this.product.categoryId) {
@@ -396,17 +408,95 @@ export default {
     selectImage(image, index) {
       this.selectedImage = image
       this.currentImageIndex = index
+      console.log('ProductPage - Selected image:', index + 1, 'of', this.productImages.length);
     },
+
     previousImage() {
+      if (this.productImages.length <= 1) return;
+
       if (this.currentImageIndex > 0) {
         this.currentImageIndex--
-        this.selectedImage = this.productImages[this.currentImageIndex]
+      } else {
+        // Циклічна навігація - переходимо до останнього зображення
+        this.currentImageIndex = this.productImages.length - 1
       }
+
+      this.selectedImage = this.productImages[this.currentImageIndex]
+      console.log('ProductPage - Previous image:', this.currentImageIndex + 1, 'of', this.productImages.length);
     },
+
     nextImage() {
+      if (this.productImages.length <= 1) return;
+
       if (this.currentImageIndex < this.productImages.length - 1) {
         this.currentImageIndex++
-        this.selectedImage = this.productImages[this.currentImageIndex]
+      } else {
+        // Циклічна навігація - переходимо до першого зображення
+        this.currentImageIndex = 0
+      }
+
+      this.selectedImage = this.productImages[this.currentImageIndex]
+      console.log('ProductPage - Next image:', this.currentImageIndex + 1, 'of', this.productImages.length);
+    },
+
+    // Обробка клавіатурної навігації
+    handleKeyboardNavigation(event) {
+      // Перевіряємо, чи фокус не на полі введення
+      if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
+        return;
+      }
+
+      // Перевіряємо, чи є зображення для навігації
+      if (!this.productImages || this.productImages.length <= 1) {
+        return;
+      }
+
+      switch (event.key) {
+        case 'ArrowLeft':
+          event.preventDefault();
+          this.previousImage();
+          break;
+        case 'ArrowRight':
+          event.preventDefault();
+          this.nextImage();
+          break;
+        case 'Home':
+          event.preventDefault();
+          this.selectImage(this.productImages[0], 0);
+          break;
+        case 'End':
+          event.preventDefault();
+          const lastIndex = this.productImages.length - 1;
+          this.selectImage(this.productImages[lastIndex], lastIndex);
+          break;
+      }
+    },
+
+    // Швидкий перехід до конкретного зображення за номером
+    goToImage(imageNumber) {
+      const index = imageNumber - 1; // Конвертуємо з 1-based в 0-based
+      if (index >= 0 && index < this.productImages.length) {
+        this.selectImage(this.productImages[index], index);
+      }
+    },
+
+    // Автоматичне слайд-шоу (опціонально)
+    startSlideshow(intervalMs = 3000) {
+      if (this.slideshowInterval) {
+        clearInterval(this.slideshowInterval);
+      }
+
+      if (this.productImages.length > 1) {
+        this.slideshowInterval = setInterval(() => {
+          this.nextImage();
+        }, intervalMs);
+      }
+    },
+
+    stopSlideshow() {
+      if (this.slideshowInterval) {
+        clearInterval(this.slideshowInterval);
+        this.slideshowInterval = null;
       }
     },
     handleImageError(event) {
@@ -439,32 +529,9 @@ export default {
       return this.placeholderImage;
     },
 
-    // Отримує URL конкретного зображення товару
-    getProductImageUrl(imageId) {
-      if (!imageId) {
-        return this.placeholderImage;
-      }
 
-      // Перевіряємо кеш
-      const cacheKey = `image_${imageId}`;
-      if (this.imageCache.has(cacheKey)) {
-        return this.imageCache.get(cacheKey);
-      }
 
-      // Якщо зображення завантажується, повертаємо placeholder
-      if (this.loadingImages.has(cacheKey)) {
-        return this.placeholderImage;
-      }
-
-      // Завантажуємо асинхронно
-      this.$nextTick(() => {
-        this.loadProductImage(imageId);
-      });
-
-      return this.placeholderImage;
-    },
-
-    // Асинхронно завантажує головне зображення товару
+    // Асинхронно завантажує всі зображення товару через новий API
     async loadProductMainImage() {
       if (!this.product.id) return;
 
@@ -482,8 +549,9 @@ export default {
       this.loadingImages.add(cacheKey);
 
       try {
+        // Використовуємо новий API роут, який повертає весь список зображень
         const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
-        const response = await fetch(`${apiUrl}/api/universal/images/product/${this.product.id}/url?imageType=main`);
+        const response = await fetch(`${apiUrl}/api/universal/images/product/${this.product.id}`);
 
         // Перевіряємо, чи компонент ще існує після асинхронної операції
         if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
@@ -492,19 +560,40 @@ export default {
 
         if (response.ok) {
           const data = await response.json();
+          console.log('ProductPage - Images API response:', data);
 
-          // Backend повертає JSON з структурою { success: true, data: "url" }
-          let imageUrl = null;
-          if (data.success && data.data) {
-            imageUrl = data.data;
-          } else if (data.data) {
-            imageUrl = data.data;
-          } else if (typeof data === 'string') {
-            imageUrl = data;
+          // Новий API повертає масив зображень
+          let mainImageUrl = null;
+          let allImages = [];
+
+          if (data.success && data.data && Array.isArray(data.data)) {
+            // Обробляємо масив зображень
+            allImages = data.data.map(img => ({
+              id: img.id,
+              url: imageService.normalizeImageUrl(img.url),
+              isMain: img.isMain,
+              order: img.order || 0
+            }));
+
+            // Знаходимо головне зображення
+            const mainImage = allImages.find(img => img.isMain === true);
+            mainImageUrl = mainImage ? mainImage.url : (allImages[0] ? allImages[0].url : null);
+
+            // Сортуємо зображення за порядком
+            allImages.sort((a, b) => a.order - b.order);
+
+            // Зберігаємо всі зображення в продукт
+            this.product.images = allImages;
+
+            console.log('ProductPage - Found images:', allImages);
+            console.log('ProductPage - Main image:', mainImageUrl);
           }
 
-          if (imageUrl) {
-            this.imageCache.set(cacheKey, imageUrl);
+          if (mainImageUrl) {
+            this.imageCache.set(cacheKey, mainImageUrl);
+            // Встановлюємо перше зображення як вибране
+            this.selectedImage = mainImageUrl;
+            this.currentImageIndex = 0;
             // Примусово оновлюємо компонент для показу нового зображення
             this.$forceUpdate();
           } else {
@@ -512,97 +601,29 @@ export default {
             this.imageCache.set(cacheKey, this.placeholderImage);
           }
         } else {
-          console.warn(`ProductPage - Main image not found for product ${this.product.id}: ${response.status}`);
+          console.warn(`ProductPage - Images not found for product ${this.product.id}: ${response.status}`);
           // Якщо помилка API, кешуємо placeholder
           this.imageCache.set(cacheKey, this.placeholderImage);
+          this.selectedImage = this.placeholderImage;
         }
       } catch (error) {
-        console.error('ProductPage - Error loading main product image:', this.product.id, error);
+        console.error('ProductPage - Error loading product images:', this.product.id, error);
         // При помилці кешуємо placeholder
         this.imageCache.set(cacheKey, this.placeholderImage);
+        this.selectedImage = this.placeholderImage;
       } finally {
         this.loadingImages.delete(cacheKey);
       }
     },
 
-    // Асинхронно завантажує конкретне зображення товару
-    async loadProductImage(imageId) {
-      if (!imageId) return;
 
-      const cacheKey = `image_${imageId}`;
-
-      // Перевіряємо, чи компонент ще існує
-      if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
-        return;
-      }
-
-      if (this.loadingImages.has(cacheKey) || this.imageCache.has(cacheKey)) {
-        return; // Вже завантажується або завантажено
-      }
-
-      this.loadingImages.add(cacheKey);
-
-      try {
-        const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
-        const response = await fetch(`${apiUrl}/api/universal/images/product/${this.product.id}/url?imageType=main&imageId=${imageId}`);
-
-        // Перевіряємо, чи компонент ще існує після асинхронної операції
-        if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
-          return;
-        }
-
-        if (response.ok) {
-          const data = await response.json();
-
-          // Backend повертає JSON з структурою { success: true, data: "url" }
-          let imageUrl = null;
-          if (data.success && data.data) {
-            imageUrl = data.data;
-          } else if (data.data) {
-            imageUrl = data.data;
-          } else if (typeof data === 'string') {
-            imageUrl = data;
-          }
-
-          if (imageUrl) {
-            this.imageCache.set(cacheKey, imageUrl);
-            // Примусово оновлюємо компонент для показу нового зображення
-            this.$forceUpdate();
-          } else {
-            // Якщо зображення не знайдено, кешуємо placeholder
-            this.imageCache.set(cacheKey, this.placeholderImage);
-          }
-        } else {
-          console.warn(`ProductPage - Image not found for imageId ${imageId}: ${response.status}`);
-          // Якщо помилка API, кешуємо placeholder
-          this.imageCache.set(cacheKey, this.placeholderImage);
-        }
-      } catch (error) {
-        console.error('ProductPage - Error loading product image:', imageId, error);
-        // При помилці кешуємо placeholder
-        this.imageCache.set(cacheKey, this.placeholderImage);
-      } finally {
-        this.loadingImages.delete(cacheKey);
-      }
-    },
 
     // Попередньо завантажує всі зображення продукту
     preloadProductImages() {
       if (!this.product.id) return;
 
-      // Завантажуємо головне зображення
+      // Новий API завантажує всі зображення одним запитом
       this.loadProductMainImage();
-
-      // Завантажуємо всі додаткові зображення
-      if (this.product.images && this.product.images.length > 0) {
-        this.product.images.forEach(img => {
-          if (img.id && !img.url && typeof img !== 'string') {
-            setTimeout(() => {
-              this.loadProductImage(img.id);
-            }, 0);
-          }
-        });
-      }
 
       this.productImagesLoaded = true;
     },
@@ -621,30 +642,22 @@ export default {
     },
     async addToCart() {
       try {
-        await cartService.addToCart(this.product.id);
+        // Передаємо атрибути разом з товаром
+        const attributes = Object.keys(this.selectedAttributes).length > 0
+          ? this.selectedAttributes
+          : null;
+
+        await cartService.addToCart(this.product.id, 1, attributes);
+        this.showToast('Товар додано до корзини', 'success');
         this.$router.push('/cart');
       } catch (error) {
         console.error('Error adding to cart:', error);
+        this.showToast('Помилка при додаванні до корзини', 'error');
       }
       console.log('Adding to cart:', {
         product: this.product,
         selectedAttributes: this.selectedAttributes
       })
-    },
-    // Миттєво оновлює стан кнопки wishlist
-    updateFavoriteButtonDirectly(isInWishlist) {
-      console.log(`ProductPage - Updating favorite button directly: ${isInWishlist}`);
-
-      const favoriteBtn = this.$el.querySelector('.favorite-btn');
-      if (favoriteBtn) {
-        if (isInWishlist) {
-          favoriteBtn.classList.add('active');
-          console.log('ProductPage - Set favorite button active');
-        } else {
-          favoriteBtn.classList.remove('active');
-          console.log('ProductPage - Set favorite button inactive');
-        }
-      }
     },
 
     async toggleFavorite() {
@@ -653,15 +666,11 @@ export default {
 
       try {
         if (wasInWishlist) {
-          // Миттєво змінюємо кнопку
-          this.updateFavoriteButtonDirectly(false);
 
           await wishlistService.removeFromWishlist(this.product.id);
           this.wishlistItems = this.wishlistItems.filter(id => id !== this.product.id);
           this.showToast('Товар видалено з обраних', 'success');
         } else {
-          // Миттєво змінюємо кнопку
-          this.updateFavoriteButtonDirectly(true);
 
           await wishlistService.addToWishlist(this.product.id);
           this.wishlistItems.push(this.product.id);
@@ -682,11 +691,7 @@ export default {
       }
     },
 
-    showToast(message, type) {
-      // Простий toast для демонстрації
-      console.log(`${type.toUpperCase()}: ${message}`);
-      // Тут можна додати реальну реалізацію toast повідомлень
-    }
+
   }
 }
 </script>
@@ -805,40 +810,67 @@ export default {
 .main-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .image-navigation {
   position: absolute;
-  top: 50%;
+  top: 0;
   left: 0;
   right: 0;
+  bottom: 0;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: 0 10px;
-  transform: translateY(-50%);
+  padding: 0 15px;
+  pointer-events: none; /* Дозволяємо кліки тільки на кнопки */
 }
 
 .nav-btn {
+  pointer-events: all; /* Відновлюємо кліки для кнопок */
   border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  font-size: 18px;
+  width: 45px;
+  height: 45px;
+  color: black;
+  font-size: 30px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: all 0.3s ease;
 }
 
-.nav-btn:hover:not(:disabled) {
-  transform: scale(1.1);
+.nav-btn:hover {
+  transform: scale(1.2);
 }
 
-.nav-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.nav-btn:active {
+  transform: scale(0.95);
+}
+
+.nav-btn-left {
+  margin-right: auto;
+}
+
+.nav-btn-right {
+  margin-left: auto;
+}
+
+/* Лічильник зображень */
+.image-counter {
+  pointer-events: all;
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 5px 12px;
+  border-radius: 15px;
+  font-size: 12px;
+  font-weight: 500;
+  backdrop-filter: blur(5px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .thumbnail-images {
@@ -853,19 +885,38 @@ export default {
   height: 80px;
   object-fit: cover;
   border-radius: 8px;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.3s ease;
   flex-shrink: 0;
+  opacity: 0.7;
 }
 
 .thumbnail-images img:hover {
   border-color: #007bff;
+  opacity: 1;
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
 }
 
 .thumbnail-images img.active {
   border-color: #007bff;
-  box-shadow: 0 0 0 1px #007bff;
+  opacity: 1;
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
+}
+
+/* Підказка про клавіатурну навігацію */
+.keyboard-hint {
+  text-align: center;
+  margin-top: 10px;
+  color: #6c757d;
+  font-size: 12px;
+}
+
+.keyboard-hint i {
+  margin-right: 5px;
+  color: #007bff;
 }
 
 /* Product Info */
@@ -979,13 +1030,13 @@ export default {
 }
 
 .buy-btn {
-  flex: 1;
+  flex: 0.4;
   background-color: #007bff;
   color: white;
   border: none;
   padding: 14px 24px;
-  border-radius: 8px;
-  font-size: 16px;
+  border-radius: 30px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -1007,13 +1058,13 @@ export default {
   height: 50px;
   border: none;
   border-radius: 8px;
-  background-color: #f8f9fa;
-  font-size: 20px;
+  font-size: 25px;
   cursor: pointer;
   transition: all 0.2s;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: #dc3545;
 }
 
 .favorite-btn:hover {
@@ -1022,9 +1073,7 @@ export default {
 }
 
 .favorite-btn.active {
-  border-color: #dc3545;
-  background-color: #dc3545;
-  color: white;
+  color: #dc3545;
 }
 
 /* Product Details - moved to right column */
