@@ -8,5 +8,11 @@ public record GetAllReviewQuery(
     string? OrderBy = null,
     bool Descending = false,
     int? Page = null,
-    int? PageSize = null
+    int? PageSize = null,
+    double? MinRating = null,
+    double? MaxRating = null,
+    Guid? ProductId = null,
+    string? ProductSlug = null,
+    Guid? UserId = null,
+    string? UserEmail = null
     ) : PaginatedQuery<ReviewResponse>(Filter, OrderBy, Descending, Page, PageSize);

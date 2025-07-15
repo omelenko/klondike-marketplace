@@ -1,182 +1,239 @@
 <template>
-  <div class="address-edit">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <nav class="breadcrumb">
-            <ul>
-              <li><router-link to="/admin/addresses">Addresses</router-link></li>
-              <li><router-link :to="{ name: 'AdminAddressDetail', params: { id: $route.params.id } }">Address Details</router-link></li>
-              <li class="is-active"><a>Edit</a></li>
-            </ul>
-          </nav>
+  <div class="admin-page-container">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-header-content">
+        <div class="admin-breadcrumb">
+          <router-link to="/admin/addresses" class="admin-breadcrumb-item">
+            <i class="fas fa-map-marker-alt"></i>
+            Addresses
+          </router-link>
+          <span class="admin-breadcrumb-separator">/</span>
+          <router-link
+            :to="{ name: 'AdminAddressDetail', params: { id: $route.params.id } }"
+            class="admin-breadcrumb-item">
+            Address Details
+          </router-link>
+          <span class="admin-breadcrumb-separator">/</span>
+          <span class="admin-breadcrumb-item admin-breadcrumb-current">Edit</span>
         </div>
+        <h1 class="admin-page-title">Edit Address</h1>
       </div>
     </div>
 
-    <!-- Loading -->
-    <div class="has-text-centered" v-if="initialLoading">
-      <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-3x"></i>
-      </span>
-      <p class="mt-3">Loading address...</p>
+    <!-- Loading State -->
+    <div class="admin-loading-container" v-if="initialLoading">
+      <div class="admin-loading-spinner">
+        <i class="fas fa-spinner fa-spin"></i>
+      </div>
+      <p class="admin-loading-text">Loading address...</p>
     </div>
 
-    <div v-else class="columns">
-      <div class="column is-8">
-        <div class="card">
-          <div class="card-header">
-            <p class="card-header-title">Edit Address</p>
+    <div v-else class="admin-content-grid">
+      <!-- Main Content -->
+      <div class="admin-content-main">
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">
+              <i class="fas fa-edit"></i>
+              Edit Address
+            </h2>
           </div>
-          <div class="card-content">
+          <div class="admin-card-content">
             <!-- Error Display -->
-            <div class="notification is-danger" v-if="error">
-              <button class="delete" @click="error = null"></button>
-              {{ error }}
+            <div class="admin-alert admin-alert--danger" v-if="error">
+              <div class="admin-alert-content">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>{{ error }}</span>
+              </div>
+              <button class="admin-alert-close" @click="error = null">
+                <i class="fas fa-times"></i>
+              </button>
             </div>
 
-            <form @submit.prevent="updateAddress">
-              <div class="field">
-                <label class="label">User (Optional)</label>
-                <div class="control">
-                  <div class="select is-fullwidth">
-                    <select v-model="form.userId">
-                      <option value="">Select a user (optional)</option>
-                      <option v-for="user in users" :key="user.id" :value="user.id">
-                        {{ user.name }} ({{ user.email }})
-                      </option>
-                    </select>
+            <form @submit.prevent="updateAddress" class="admin-form">
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  <i class="fas fa-user"></i>
+                  User (Optional)
+                </label>
+                <div class="admin-form-control">
+                  <select v-model="form.userId" class="admin-form-select">
+                    <option value="">Select a user (optional)</option>
+                    <option v-for="user in users" :key="user.id" :value="user.id">
+                      {{ user.name }} ({{ user.email }})
+                    </option>
+                  </select>
+                </div>
+                <p class="admin-form-help">Leave empty to create an unassigned address</p>
+              </div>
+
+              <div class="admin-form-grid admin-form-grid--2-col">
+                <div class="admin-form-group">
+                  <label class="admin-form-label admin-form-label--required">
+                    <i class="fas fa-map"></i>
+                    Region
+                  </label>
+                  <div class="admin-form-control">
+                    <input
+                      class="admin-form-input"
+                      type="text"
+                      v-model="form.region"
+                      placeholder="Enter region"
+                      required>
                   </div>
                 </div>
-                <p class="help">Leave empty to create an unassigned address</p>
-              </div>
 
-              <div class="field">
-                <label class="label">Region *</label>
-                <div class="control">
-                  <input 
-                    class="input" 
-                    type="text" 
-                    v-model="form.region" 
-                    placeholder="Enter region"
-                    required>
+                <div class="admin-form-group">
+                  <label class="admin-form-label admin-form-label--required">
+                    <i class="fas fa-city"></i>
+                    City
+                  </label>
+                  <div class="admin-form-control">
+                    <input
+                      class="admin-form-input"
+                      type="text"
+                      v-model="form.city"
+                      placeholder="Enter city"
+                      required>
+                  </div>
                 </div>
               </div>
 
-              <div class="field">
-                <label class="label">City *</label>
-                <div class="control">
-                  <input 
-                    class="input" 
-                    type="text" 
-                    v-model="form.city" 
-                    placeholder="Enter city"
-                    required>
-                </div>
-              </div>
-
-              <div class="field">
-                <label class="label">Street *</label>
-                <div class="control">
-                  <input 
-                    class="input" 
-                    type="text" 
-                    v-model="form.street" 
+              <div class="admin-form-group">
+                <label class="admin-form-label admin-form-label--required">
+                  <i class="fas fa-road"></i>
+                  Street
+                </label>
+                <div class="admin-form-control">
+                  <input
+                    class="admin-form-input"
+                    type="text"
+                    v-model="form.street"
                     placeholder="Enter street address"
                     required>
                 </div>
               </div>
 
-              <div class="field">
-                <label class="label">Postal Code</label>
-                <div class="control">
-                  <input 
-                    class="input" 
-                    type="text" 
-                    v-model="form.postalCode" 
+              <div class="admin-form-group">
+                <label class="admin-form-label">
+                  <i class="fas fa-mail-bulk"></i>
+                  Postal Code
+                </label>
+                <div class="admin-form-control">
+                  <input
+                    class="admin-form-input"
+                    type="text"
+                    v-model="form.postalCode"
                     placeholder="Enter postal code">
                 </div>
               </div>
 
-              <div class="field is-grouped">
-                <div class="control">
-                  <button 
-                    type="submit" 
-                    class="button is-primary"
-                    :class="{ 'is-loading': loading }"
-                    :disabled="loading || !isFormValid || !hasChanges">
-                    <span class="icon"><i class="fas fa-save"></i></span>
-                    <span>Update Address</span>
-                  </button>
-                </div>
-                <div class="control">
-                  <button 
-                    type="button" 
-                    class="button"
-                    @click="goBack"
-                    :disabled="loading">
-                    <span class="icon"><i class="fas fa-arrow-left"></i></span>
-                    <span>Cancel</span>
-                  </button>
-                </div>
+              <div class="admin-form-actions">
+                <button
+                  type="submit"
+                  class="admin-btn admin-btn-warning"
+                  :disabled="loading || !isFormValid || !hasChanges">
+                  <i class="fas fa-save" :class="{ 'fa-spin': loading }"></i>
+                  {{ loading ? 'Updating...' : 'Update Address' }}
+                </button>
+                <button
+                  type="button"
+                  class="admin-btn admin-btn-secondary"
+                  @click="goBack"
+                  :disabled="loading">
+                  <i class="fas fa-arrow-left"></i>
+                  Cancel
+                </button>
               </div>
             </form>
           </div>
         </div>
       </div>
 
-      <div class="column is-4">
-        <div class="card">
-          <div class="card-header">
-            <p class="card-header-title">Address Preview</p>
+      <!-- Sidebar -->
+      <div class="admin-content-sidebar">
+        <!-- Address Preview Card -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-eye"></i>
+              Address Preview
+            </h3>
           </div>
-          <div class="card-content">
-            <div class="content">
-              <p><strong>Full Address:</strong></p>
-              <div class="box has-background-light">
-                <p>{{ formatPreviewAddress() }}</p>
+          <div class="admin-card-content">
+            <div class="admin-preview-section">
+              <label class="admin-preview-label">Full Address:</label>
+              <div class="admin-address-preview">
+                <div class="admin-address-preview-content">
+                  {{ formatPreviewAddress() }}
+                </div>
               </div>
-              
-              <p><strong>Assigned User:</strong></p>
-              <p v-if="selectedUser">
-                {{ selectedUser.name }} ({{ selectedUser.email }})
-              </p>
-              <p v-else class="has-text-grey">No user assigned</p>
+            </div>
+
+            <div class="admin-preview-section">
+              <label class="admin-preview-label">Assigned User:</label>
+              <div class="admin-preview-value">
+                <div v-if="selectedUser" class="admin-user-info">
+                  <i class="fas fa-user"></i>
+                  <span>{{ selectedUser.name }}</span>
+                  <small>({{ selectedUser.email }})</small>
+                </div>
+                <span v-else class="admin-text-muted">
+                  <i class="fas fa-user-slash"></i>
+                  No user assigned
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="card mt-4">
-          <div class="card-header">
-            <p class="card-header-title">Original Address</p>
+        <!-- Original Address Card -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-history"></i>
+              Original Address
+            </h3>
           </div>
-          <div class="card-content">
-            <div class="content">
-              <p><strong>Original:</strong></p>
-              <div class="box has-background-info-light">
-                <p>{{ formatOriginalAddress() }}</p>
+          <div class="admin-card-content">
+            <div class="admin-preview-section">
+              <label class="admin-preview-label">Original:</label>
+              <div class="admin-address-preview admin-address-preview--info">
+                <div class="admin-address-preview-content">
+                  {{ formatOriginalAddress() }}
+                </div>
               </div>
-              
-              <p><strong>Original User:</strong></p>
-              <p v-if="originalAddress.userName">
-                {{ originalAddress.userName }}
-              </p>
-              <p v-else class="has-text-grey">No user assigned</p>
+            </div>
+
+            <div class="admin-preview-section">
+              <label class="admin-preview-label">Original User:</label>
+              <div class="admin-preview-value">
+                <div v-if="originalAddress.userName" class="admin-user-info">
+                  <i class="fas fa-user"></i>
+                  <span>{{ originalAddress.userName }}</span>
+                </div>
+                <span v-else class="admin-text-muted">
+                  <i class="fas fa-user-slash"></i>
+                  No user assigned
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="card mt-4" v-if="hasChanges">
-          <div class="card-header">
-            <p class="card-header-title has-text-warning">
-              <span class="icon"><i class="fas fa-exclamation-triangle"></i></span>
-              <span>Unsaved Changes</span>
+        <!-- Unsaved Changes Warning -->
+        <div class="admin-card admin-card--warning" v-if="hasChanges">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title admin-card-title--warning">
+              <i class="fas fa-exclamation-triangle"></i>
+              Unsaved Changes
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <p class="admin-warning-text">
+              You have unsaved changes. Don't forget to save!
             </p>
-          </div>
-          <div class="card-content">
-            <div class="content">
-              <p class="has-text-warning">You have unsaved changes. Don't forget to save!</p>
-            </div>
           </div>
         </div>
       </div>
@@ -320,38 +377,120 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.address-edit {
-  padding: 1rem;
-}
+/* Import admin styles */
+@import '@/assets/css/admin/admin.css';
 
-.box.has-background-light {
-  background-color: #f5f5f5 !important;
+/* Address preview component */
+.admin-address-preview {
+  background: var(--admin-gray-50);
+  border: 1px solid var(--admin-border-light);
+  border-radius: var(--admin-radius-lg);
+  padding: var(--admin-space-lg);
+  margin-top: var(--admin-space-sm);
   min-height: 3rem;
   display: flex;
   align-items: center;
 }
 
-.box.has-background-info-light {
-  background-color: #e7f3ff !important;
-  min-height: 3rem;
+.admin-address-preview--info {
+  background: var(--admin-info-bg);
+  border-color: var(--admin-info);
+  color: var(--admin-info-dark);
+}
+
+.admin-address-preview--warning {
+  background: var(--admin-warning-bg);
+  border-color: var(--admin-warning);
+  color: var(--admin-warning-dark);
+}
+
+.admin-address-preview-content {
+  font-weight: var(--admin-font-medium);
+  font-size: var(--admin-text-base);
+  line-height: var(--admin-line-height-relaxed);
+}
+
+/* Preview sections */
+.admin-preview-section {
+  margin-bottom: var(--admin-space-lg);
+}
+
+.admin-preview-section:last-child {
+  margin-bottom: 0;
+}
+
+.admin-preview-label {
+  font-size: var(--admin-text-sm);
+  font-weight: var(--admin-font-semibold);
+  color: var(--admin-gray-700);
+  margin-bottom: var(--admin-space-xs);
+  display: block;
+}
+
+.admin-preview-value {
+  margin-top: var(--admin-space-sm);
+}
+
+/* User info display */
+.admin-user-info {
   display: flex;
   align-items: center;
+  gap: var(--admin-space-xs);
+  color: var(--admin-gray-900);
 }
 
-.has-text-grey {
-  color: #7a7a7a !important;
+.admin-user-info i {
+  color: var(--admin-primary);
+  width: 16px;
 }
 
-.notification.is-danger {
-  margin-bottom: 1rem;
+.admin-user-info small {
+  color: var(--admin-gray-600);
+  font-size: var(--admin-text-xs);
 }
 
-.field .help {
-  color: #7a7a7a;
-  font-size: 0.875rem;
+/* Warning styles */
+.admin-card--warning {
+  border-color: var(--admin-warning);
+  background: var(--admin-warning-bg);
 }
 
-.has-text-warning {
-  color: #ff9800 !important;
+.admin-card-title--warning {
+  color: var(--admin-warning-dark);
+}
+
+.admin-warning-text {
+  color: var(--admin-warning-dark);
+  font-weight: var(--admin-font-medium);
+}
+
+/* Form improvements */
+.admin-form-actions {
+  display: flex;
+  gap: var(--admin-space-md);
+  margin-top: var(--admin-space-xl);
+  padding-top: var(--admin-space-lg);
+  border-top: 1px solid var(--admin-border-light);
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .admin-content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-grid--2-col {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-actions {
+    flex-direction: column;
+  }
+
+  .admin-user-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--admin-space-xs);
+  }
 }
 </style>

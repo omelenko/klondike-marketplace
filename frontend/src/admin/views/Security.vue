@@ -47,43 +47,92 @@
         </div>
         <div class="card-content">
           <!-- Filters -->
-          <div class="field is-grouped is-grouped-multiline">
-            <div class="control">
-              <div class="select">
-                <select v-model="logFilters.level" @change="loadLogs">
-                  <option value="">All Levels</option>
-                  <option v-for="level in logLevels" :key="level" :value="level">{{ level }}</option>
-                </select>
+          <div class="columns is-multiline">
+            <div class="column is-2">
+              <div class="field">
+                <label class="label">Level</label>
+                <div class="select is-fullwidth">
+                  <select v-model="logFilters.level" @change="loadLogs">
+                    <option value="">All Levels</option>
+                    <option v-for="level in logLevels" :key="level" :value="level">{{ level }}</option>
+                  </select>
+                </div>
               </div>
             </div>
-            <div class="control">
-              <div class="select">
-                <select v-model="logFilters.category" @change="loadLogs">
-                  <option value="">All Categories</option>
-                  <option v-for="category in logCategories" :key="category" :value="category">{{ category }}</option>
-                </select>
+            <div class="column is-2">
+              <div class="field">
+                <label class="label">Category</label>
+                <div class="select is-fullwidth">
+                  <select v-model="logFilters.category" @change="loadLogs">
+                    <option value="">All Categories</option>
+                    <option v-for="category in logCategories" :key="category" :value="category">{{ category }}</option>
+                  </select>
+                </div>
               </div>
             </div>
+            <div class="column is-2">
+              <div class="field">
+                <label class="label">User Email</label>
+                <input
+                  class="input"
+                  type="text"
+                  v-model="logFilters.userEmail"
+                  @input="debouncedLoadLogs"
+                  placeholder="Filter by user email...">
+              </div>
+            </div>
+            <div class="column is-2">
+              <div class="field">
+                <label class="label">IP Address</label>
+                <input
+                  class="input"
+                  type="text"
+                  v-model="logFilters.ipAddress"
+                  @input="debouncedLoadLogs"
+                  placeholder="Filter by IP...">
+              </div>
+            </div>
+            <div class="column is-2">
+              <div class="field">
+                <label class="label">From Date</label>
+                <input
+                  class="input"
+                  type="date"
+                  v-model="logFilters.fromDate"
+                  @change="loadLogs">
+              </div>
+            </div>
+            <div class="column is-2">
+              <div class="field">
+                <label class="label">To Date</label>
+                <input
+                  class="input"
+                  type="date"
+                  v-model="logFilters.toDate"
+                  @change="loadLogs">
+              </div>
+            </div>
+          </div>
+
+          <div class="field is-grouped">
             <div class="control">
               <input
                 class="input"
-                type="date"
-                v-model="logFilters.from"
-                @change="loadLogs"
-                placeholder="From date">
-            </div>
-            <div class="control">
-              <input
-                class="input"
-                type="date"
-                v-model="logFilters.to"
-                @change="loadLogs"
-                placeholder="To date">
+                type="text"
+                v-model="logFilters.search"
+                @input="debouncedLoadLogs"
+                placeholder="Search in messages...">
             </div>
             <div class="control">
               <button class="button is-info" @click="clearFilters">
                 <span class="icon"><i class="fas fa-times"></i></span>
-                <span>Clear</span>
+                <span>Clear Filters</span>
+              </button>
+            </div>
+            <div class="control">
+              <button class="button is-success" @click="exportLogs">
+                <span class="icon"><i class="fas fa-download"></i></span>
+                <span>Export CSV</span>
               </button>
             </div>
           </div>
@@ -350,7 +399,8 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue';
-import { logsService } from '@/admin/services/logs';
+import { securityService } from '@/admin/services/security';
+import { debounce } from 'lodash';
 
 // Active tab
 const activeTab = ref('logs');
@@ -384,8 +434,11 @@ const securitySettings = ref({
 const logFilters = ref({
   level: '',
   category: '',
-  from: '',
-  to: ''
+  search: '',
+  userEmail: '',
+  ipAddress: '',
+  fromDate: '',
+  toDate: ''
 });
 
 // Computed
@@ -405,16 +458,21 @@ const visiblePages = computed(() => {
 const loadLogs = async () => {
   loading.value = true;
   try {
-    const params = {
+    const filterParams = {
       page: logs.value.page,
       pageSize: logs.value.pageSize,
+      sortBy: 'Timestamp',
+      sortOrder: 'desc',
       ...logFilters.value
     };
 
-    const response = await logsService.getLogs(params);
-    logs.value = response.data;
+    const response = await securityService.getLogsWithFilters(filterParams);
+    logs.value.data = response.items || response.data || [];
+    logs.value.totalCount = response.totalCount || response.totalItems || 0;
+    logs.value.totalPages = response.totalPages || Math.ceil(logs.value.totalCount / logs.value.pageSize);
   } catch (error) {
     console.error('Error loading logs:', error);
+    logs.value.data = [];
   } finally {
     loading.value = false;
   }
@@ -466,11 +524,26 @@ const clearFilters = () => {
   logFilters.value = {
     level: '',
     category: '',
-    from: '',
-    to: ''
+    search: '',
+    userEmail: '',
+    ipAddress: '',
+    fromDate: '',
+    toDate: ''
   };
   logs.value.page = 1;
   loadLogs();
+};
+
+// Debounced search
+const debouncedLoadLogs = debounce(loadLogs, 300);
+
+// Export logs
+const exportLogs = async () => {
+  try {
+    await securityService.exportLogs(logFilters.value, 'csv');
+  } catch (error) {
+    console.error('Error exporting logs:', error);
+  }
 };
 
 const viewLogDetails = (log) => {

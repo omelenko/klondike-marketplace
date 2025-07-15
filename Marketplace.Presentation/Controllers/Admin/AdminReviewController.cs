@@ -27,6 +27,12 @@ public class AdminReviewController : BasicApiController
         [FromQuery] bool descending = false,
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
+        [FromQuery] double? minRating = null,
+        [FromQuery] double? maxRating = null,
+        [FromQuery] Guid? productId = null,
+        [FromQuery] string? productSlug = null,
+        [FromQuery] Guid? userId = null,
+        [FromQuery] string? userEmail = null,
         CancellationToken cancellationToken = default)
     {
         var query = new GetAllReviewQuery(
@@ -34,7 +40,13 @@ public class AdminReviewController : BasicApiController
             orderBy,
             descending,
             page,
-            pageSize);
+            pageSize,
+            minRating,
+            maxRating,
+            productId,
+            productSlug,
+            userId,
+            userEmail);
         var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(ApiResponse<PaginatedResponse<ReviewResponse>>.SuccessWithData(response));
@@ -86,5 +98,33 @@ public class AdminReviewController : BasicApiController
         return Ok(ApiResponse<object>.SuccessWithData(
             new { deletedCount = result },
             $"Успішно видалено {result} відгуків."));
+    }
+
+    [HttpGet("average-rating")]
+    public async Task<IActionResult> GetAverageRating(
+        [FromQuery] Guid? productId = null,
+        [FromQuery] string? productSlug = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetAllReviewQuery(
+            ProductId: productId,
+            ProductSlug: productSlug,
+            PageSize: int.MaxValue); // Отримуємо всі записи для обчислення середнього
+
+        var response = await _mediator.Send(query, cancellationToken);
+
+        if (!response.Data.Any())
+        {
+            return Ok(ApiResponse<object>.SuccessWithData(
+                new { averageRating = 0.0, totalReviews = 0 },
+                "Відгуки не знайдені."));
+        }
+
+        var averageRating = response.Data.Average(r => r.AverageRating);
+        var totalReviews = response.Data.Count();
+
+        return Ok(ApiResponse<object>.SuccessWithData(
+            new { averageRating = Math.Round(averageRating, 2), totalReviews },
+            "Середній рейтинг успішно обчислено."));
     }
 }

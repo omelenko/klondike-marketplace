@@ -1,27 +1,27 @@
 <template>
-  <div class="rating-list">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Ratings Management</h1>
-        </div>
+  <div class="admin-page-content">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title">
+        <h1 class="admin-page-heading">
+          <i class="fas fa-star"></i>
+          Ratings Management
+        </h1>
+        <nav class="admin-breadcrumb">
+          <router-link to="/admin" class="admin-breadcrumb-item">Dashboard</router-link>
+          <span class="admin-breadcrumb-separator">/</span>
+          <span class="admin-breadcrumb-item admin-breadcrumb-current">Ratings</span>
+        </nav>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <div class="buttons">
-            <button
-              class="button is-danger"
-              @click="bulkDelete"
-              :disabled="selectedRatings.length === 0 || actionLoading"
-              v-if="selectedRatings.length > 0"
-            >
-              <span class="icon">
-                <i class="fas fa-trash"></i>
-              </span>
-              <span>Delete Selected ({{ selectedRatings.length }})</span>
-            </button>
-          </div>
-        </div>
+      <div class="admin-page-actions">
+        <button
+          v-if="selectedRatings.length > 0"
+          class="admin-btn admin-btn-danger admin-btn-sm"
+          @click="bulkDelete"
+          :disabled="actionLoading">
+          <i class="fas fa-trash"></i>
+          Delete Selected ({{ selectedRatings.length }})
+        </button>
       </div>
     </div>
 
@@ -58,13 +58,12 @@
     </div>
 
     <!-- Ratings Table -->
-    <div class="card" v-else>
-      <div class="card-content">
-        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
-          <table class="table is-fullwidth is-hoverable">
+    <div class="admin-table-container" v-else>
+      <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
+        <table class="admin-table admin-table-striped">
             <thead>
               <tr>
-                <th>
+                <th style="width: 50px;">
                   <label class="checkbox">
                     <input
                       type="checkbox"
@@ -74,18 +73,18 @@
                     />
                   </label>
                 </th>
-                <th>Product</th>
-                <th>User</th>
-                <th>Service</th>
-                <th>Delivery</th>
-                <th>Accuracy</th>
-                <th>Average</th>
-                <th>Created</th>
-                <th>Actions</th>
+                <th style="width: 200px;">Product</th>
+                <th style="width: 150px;">User</th>
+                <th style="width: 100px;">Service</th>
+                <th style="width: 100px;">Delivery</th>
+                <th style="width: 100px;">Accuracy</th>
+                <th style="width: 120px;">Average</th>
+                <th style="width: 120px;">Created</th>
+                <th style="width: 180px;">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="rating in ratings" :key="rating.id">
+              <tr v-for="rating in ratings" :key="rating.id" class="rating-row">
                 <td>
                   <label class="checkbox">
                     <input
@@ -96,77 +95,111 @@
                   </label>
                 </td>
                 <td>
-                  <router-link
-                    v-if="rating.productId"
-                    :to="{ name: 'AdminProductDetail', params: { id: rating.productId } }"
-                    class="has-text-link"
-                  >
-                    <strong>{{ rating.productName || 'Unknown Product' }}</strong>
-                  </router-link>
-                  <strong v-else class="has-text-grey">{{ rating.productName || 'Unknown Product' }}</strong>
-                </td>
-                <td>
-                  <router-link
-                    v-if="rating.userId"
-                    :to="{ name: 'AdminUserDetail', params: { id: rating.userId } }"
-                    class="has-text-link"
-                  >
-                    {{ rating.userName || 'Unknown User' }}
-                  </router-link>
-                  <span v-else class="has-text-grey">{{ rating.userName || 'Unknown User' }}</span>
-                </td>
-                <td>
-                  <div class="stars">
-                    <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= rating.service }">
-                      ★
-                    </span>
-                    <span class="ml-1">{{ rating.service }}</span>
+                  <div class="product-info">
+                    <router-link
+                      v-if="rating.productId"
+                      :to="{ name: 'AdminProductDetail', params: { id: rating.productId } }"
+                      class="product-link">
+                      <strong>{{ rating.productName || 'Unknown Product' }}</strong>
+                    </router-link>
+                    <strong v-else class="has-text-grey">{{ rating.productName || 'Unknown Product' }}</strong>
+                    <div v-if="rating.productSlug" class="product-slug">
+                      <small class="has-text-grey">{{ rating.productSlug }}</small>
+                    </div>
                   </div>
                 </td>
                 <td>
-                  <div class="stars">
-                    <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= rating.deliveryTime }">
-                      ★
-                    </span>
-                    <span class="ml-1">{{ rating.deliveryTime }}</span>
+                  <div class="user-info">
+                    <router-link
+                      v-if="rating.userId"
+                      :to="{ name: 'AdminUserDetail', params: { id: rating.userId } }"
+                      class="user-link">
+                      {{ rating.userName || 'Unknown User' }}
+                    </router-link>
+                    <span v-else class="has-text-grey">{{ rating.userName || 'Unknown User' }}</span>
+                    <div v-if="rating.userEmail" class="user-email">
+                      <small class="has-text-grey">{{ rating.userEmail }}</small>
+                    </div>
                   </div>
                 </td>
                 <td>
-                  <div class="stars">
-                    <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= rating.accuracy }">
-                      ★
-                    </span>
-                    <span class="ml-1">{{ rating.accuracy }}</span>
-                  </div>
-                </td>
-                <td>
-                  <div class="stars">
-                    <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= rating.average }">
-                      ★
-                    </span>
-                    <span class="ml-1">{{ rating.average.toFixed(1) }}</span>
-                  </div>
-                </td>
-                <td>{{ formatDate(rating.createdAt) }}</td>
-                <td>
-                  <div class="buttons">
-                    <button
-                      class="button is-small is-info"
-                      @click="viewRating(rating.id)"
-                      :disabled="actionLoading">
-                      <span class="icon">
-                        <i class="fas fa-eye"></i>
+                  <div class="rating-cell">
+                    <div class="stars">
+                      <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= rating.service }">
+                        ★
                       </span>
-                      <span>View</span>
+                    </div>
+                    <div class="rating-value">{{ rating.service }}/5</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="rating-cell">
+                    <div class="stars">
+                      <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= rating.deliveryTime }">
+                        ★
+                      </span>
+                    </div>
+                    <div class="rating-value">{{ rating.deliveryTime }}/5</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="rating-cell">
+                    <div class="stars">
+                      <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= rating.accuracy }">
+                        ★
+                      </span>
+                    </div>
+                    <div class="rating-value">{{ rating.accuracy }}/5</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="rating-cell average-rating" :class="getRatingColorClass(rating.averageRating)">
+                    <div class="stars">
+                      <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= Math.round(rating.averageRating) }">
+                        ★
+                      </span>
+                    </div>
+                    <div class="rating-value">{{ rating.averageRating ? rating.averageRating.toFixed(1) : '0.0' }}/5</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="date-info">
+                    <div>{{ formatDate(rating.createdAt) }}</div>
+                    <div v-if="rating.updatedAt && rating.updatedAt !== rating.createdAt">
+                      <small class="has-text-grey">Updated: {{ formatDate(rating.updatedAt) }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="buttons is-small">
+
+                    <a
+                      v-if="rating.productSlug"
+                      :href="`/products/${rating.productSlug}`"
+                      target="_blank"
+                      class="button is-small is-link"
+                      title="View Product">
+                      <span class="icon">
+                        <i class="fas fa-external-link-alt"></i>
+                      </span>
+                    </a>
+                    <button
+                      class="button is-small is-warning"
+                      @click="editRating(rating.id)"
+                      :disabled="actionLoading"
+                      title="Edit Rating">
+                      <span class="icon">
+                        <i class="fas fa-edit"></i>
+                      </span>
                     </button>
                     <button
                       class="button is-small is-danger"
                       @click="deleteRating(rating.id)"
-                      :disabled="actionLoading">
+                      :disabled="actionLoading"
+                      title="Delete Rating">
                       <span class="icon">
                         <i class="fas fa-trash"></i>
                       </span>
-                      <span>Delete</span>
                     </button>
                   </div>
                 </td>
@@ -175,7 +208,6 @@
           </table>
         </div>
       </div>
-    </div>
 
     <!-- Pagination -->
     <Pagination
@@ -190,7 +222,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { ratingsService } from '@/admin/services/ratings';
+import ratingsService from '@/admin/services/ratings';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import { useAdminSearch } from '@/composables/useAdminSearch';
@@ -203,48 +235,65 @@ const filterFields = [
     key: 'minRating',
     label: 'Min Rating',
     type: 'select',
-    columnClass: 'is-3',
+    columnClass: 'is-2',
     options: [
       { value: '', label: 'Any' },
-      { value: '1', label: '1 Star' },
-      { value: '2', label: '2 Stars' },
-      { value: '3', label: '3 Stars' },
-      { value: '4', label: '4 Stars' },
-      { value: '5', label: '5 Stars' }
+      { value: '1', label: '1+' },
+      { value: '2', label: '2+' },
+      { value: '3', label: '3+' },
+      { value: '4', label: '4+' },
+      { value: '5', label: '5' }
     ]
   },
   {
     key: 'maxRating',
     label: 'Max Rating',
     type: 'select',
-    columnClass: 'is-3',
+    columnClass: 'is-2',
     options: [
       { value: '', label: 'Any' },
-      { value: '1', label: '1 Star' },
-      { value: '2', label: '2 Stars' },
-      { value: '3', label: '3 Stars' },
-      { value: '4', label: '4 Stars' },
-      { value: '5', label: '5 Stars' }
+      { value: '1', label: '1' },
+      { value: '2', label: '2' },
+      { value: '3', label: '3' },
+      { value: '4', label: '4' },
+      { value: '5', label: '5' }
     ]
+  },
+  {
+    key: 'productSlug',
+    label: 'Product',
+    type: 'text',
+    columnClass: 'is-2',
+    placeholder: 'Product slug...'
+  },
+  {
+    key: 'userEmail',
+    label: 'User Email',
+    type: 'text',
+    columnClass: 'is-2',
+    placeholder: 'User email...'
   },
   {
     key: 'sortBy',
     label: 'Sort By',
     type: 'select',
-    columnClass: 'is-3',
+    columnClass: 'is-2',
     options: [
       { value: 'CreatedAt', label: 'Date Created' },
       { value: 'UpdatedAt', label: 'Date Updated' },
+      { value: 'AverageRating', label: 'Average Rating' },
       { value: 'Service', label: 'Service Rating' },
       { value: 'DeliveryTime', label: 'Delivery Rating' },
-      { value: 'Accuracy', label: 'Accuracy Rating' }
+      { value: 'Accuracy', label: 'Accuracy Rating' },
+      { value: 'ProductName', label: 'Product' },
+      { value: 'UserName', label: 'User' }
     ]
   },
   {
     key: 'sortOrder',
     label: 'Order',
     type: 'select',
-    columnClass: 'is-3',
+    columnClass: 'is-2',
     options: [
       { value: 'desc', label: 'Descending' },
       { value: 'asc', label: 'Ascending' }
@@ -254,7 +303,7 @@ const filterFields = [
 
 // Use the admin search composable
 const {
-  items: ratingsData,
+  items: ratings,
   loading,
   error,
   isFirstLoad,
@@ -265,24 +314,18 @@ const {
   fetchData,
   handlePageChange
 } = useAdminSearch({
-  fetchFunction: ratingsService.getRatings,
+  fetchFunction: ratingsService.getRatingsWithFilters,
   defaultFilters: {
     minRating: '',
     maxRating: '',
+    productSlug: '',
+    userEmail: '',
     sortBy: 'CreatedAt',
     sortOrder: 'desc'
   },
   debounceTime: 300,
   defaultPageSize: 15,
   clientSideSearch: false
-});
-
-// Transform ratings data to include average
-const ratings = computed(() => {
-  return ratingsData.value.map(rating => ({
-    ...rating,
-    average: (rating.service + rating.deliveryTime + rating.accuracy) / 3
-  }));
 });
 
 // Additional reactive data
@@ -358,14 +401,27 @@ const bulkDelete = async () => {
   }
 };
 
-const viewRating = (id) => {
-  router.push({ name: 'AdminRatingDetail', params: { id } });
+
+
+const editRating = (id) => {
+  router.push({ name: 'AdminRatingEdit', params: { id } });
 };
 
 // Utility methods
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A';
-  return new Date(dateString).toLocaleDateString();
+  return new Date(dateString).toLocaleDateString('uk-UA', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric'
+  });
+};
+
+const getRatingColorClass = (rating) => {
+  if (rating >= 4.5) return 'rating-excellent';
+  if (rating >= 3.5) return 'rating-good';
+  if (rating >= 2.5) return 'rating-average';
+  return 'rating-poor';
 };
 </script>
 
@@ -400,7 +456,7 @@ const formatDate = (dateString) => {
 }
 
 .table tbody tr:hover {
-  background-color: var(--darker-bg);
+  background-color: rgba(50, 115, 220, 0.1);
 }
 
 .buttons {
@@ -454,4 +510,162 @@ const formatDate = (dateString) => {
   background-color: var(--danger-color);
   color: white;
 }
+
+/* Покращені стилі для таблиці */
+.rating-row {
+  transition: background-color 0.2s ease;
+}
+
+.rating-row:hover {
+  background-color: rgba(50, 115, 220, 0.1) !important;
+}
+
+.product-info, .user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-info {
+  color: #000 !important;
+}
+
+.user-info .user-link {
+  color: #000 !important;
+}
+
+.user-info .user-email {
+  color: #666 !important;
+}
+
+.product-link, .user-link {
+  color: var(--link-color);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.product-link:hover, .user-link:hover {
+  color: var(--link-color-dark);
+  text-decoration: underline;
+}
+
+.product-slug, .user-email {
+  font-size: 0.85em;
+}
+
+.rating-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.rating-value {
+  font-size: 0.85em;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.average-rating {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.rating-excellent {
+  background-color: rgba(72, 187, 120, 0.1);
+  border: 1px solid rgba(72, 187, 120, 0.3);
+}
+
+.rating-good {
+  background-color: rgba(56, 178, 172, 0.1);
+  border: 1px solid rgba(56, 178, 172, 0.3);
+}
+
+.rating-average {
+  background-color: rgba(237, 137, 54, 0.1);
+  border: 1px solid rgba(237, 137, 54, 0.3);
+}
+
+.rating-poor {
+  background-color: rgba(245, 101, 101, 0.1);
+  border: 1px solid rgba(245, 101, 101, 0.3);
+}
+
+.date-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9em;
+}
+
+.buttons.is-small {
+  display: flex;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.button.is-link {
+  background-color: #000 !important;
+  border-color: #000 !important;
+  color: white !important;
+}
+
+.button.is-link:hover {
+  background-color: #333 !important;
+  border-color: #333 !important;
+}
+
+.button.is-warning {
+  background-color: var(--warning-color);
+  border-color: var(--warning-color);
+  color: white;
+}
+
+.button.is-warning:hover {
+  background-color: var(--warning-color-dark);
+}
+
+/* Responsive design */
+@media (max-width: 1200px) {
+  .table-container {
+    font-size: 0.9em;
+  }
+
+  .rating-value {
+    display: none;
+  }
+
+  .product-slug,
+  .user-email {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .table-container {
+    font-size: 0.8em;
+  }
+
+  .stars {
+    gap: 1px;
+  }
+
+  .star {
+    font-size: 0.9em;
+  }
+
+  .buttons.is-small .button span:not(.icon) {
+    display: none;
+  }
+
+  .date-info small {
+    display: none;
+  }
+}
+</style>
+
+<style scoped>
+/* Import admin styles */
+@import '@/assets/css/admin/admin.css';
 </style>

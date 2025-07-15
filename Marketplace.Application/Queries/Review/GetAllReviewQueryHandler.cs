@@ -27,28 +27,58 @@ public class GetAllReviewQueryHandler :
         // Створюємо фільтр
         Expression<Func<Domain.Entities.Review, bool>>? filter = null;
 
+        // Створюємо список умов фільтрації
+        var filterConditions = new List<Expression<Func<Domain.Entities.Review, bool>>>();
+
+        // Спрощений текстовий фільтр - тільки по коментарю
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.Product.Slug.Value.Contains(request.Filter) ||
-                    a.Product.Name.Contains(request.Filter) ||
-                    a.Product.Status.ToString().Contains(request.Filter) ||
-                    //a.Attributes
-                    a.Product.Description.Contains(request.Filter) ||
-                    a.Product.Company.Name.Contains(request.Filter) ||
-                    a.Product.Company.Slug.Value.Contains(request.Filter) ||
-                    a.Product.Company.Address.City.Contains(request.Filter) ||
-                    a.Product.Company.Address.Region.Contains(request.Filter) ||
-                    a.Product.Company.Address.Street.Contains(request.Filter) ||
-                    a.Product.Company.Address.PostalCode.Contains(request.Filter) ||
-                    a.Product.Company.ContactEmail.Value.Contains(request.Filter) ||
-                    a.Product.Company.ContactPhone.Value.Contains(request.Filter) ||
-                    a.Product.Company.Description.Contains(request.Filter) ||
-                    a.Product.Category.Name.Contains(request.Filter) ||
-                    a.Product.Category.Slug.Value.Contains(request.Filter) ||
-                    a.Rating.Accuracy.ToString().Contains(request.Filter) ||
-                    a.Rating.DeliveryTime.ToString().Contains(request.Filter) ||
-                    a.Rating.Service.ToString().Contains(request.Filter) ||
-                    a.Comment!.Contains(request.Filter);
+            filterConditions.Add(a => a.Comment!.Contains(request.Filter));
+        }
+
+        // Фільтр по мінімальному рейтингу
+        if (request.MinRating.HasValue)
+        {
+            filterConditions.Add(a => (a.Rating.Service + a.Rating.DeliveryTime + a.Rating.Accuracy) / 3.0 >= request.MinRating.Value);
+        }
+
+        // Фільтр по максимальному рейтингу
+        if (request.MaxRating.HasValue)
+        {
+            filterConditions.Add(a => (a.Rating.Service + a.Rating.DeliveryTime + a.Rating.Accuracy) / 3.0 <= request.MaxRating.Value);
+        }
+
+        // Фільтр по продукту (ID)
+        if (request.ProductId.HasValue)
+        {
+            filterConditions.Add(a => a.ProductId == request.ProductId.Value);
+        }
+
+        // Фільтр по продукту (Slug)
+        if (!string.IsNullOrEmpty(request.ProductSlug))
+        {
+            filterConditions.Add(a => a.Product.Slug.Value == request.ProductSlug);
+        }
+
+        // Фільтр по користувачу (ID)
+        if (request.UserId.HasValue)
+        {
+            filterConditions.Add(a => a.UserId == request.UserId.Value);
+        }
+
+        // Фільтр по користувачу (Email)
+        if (!string.IsNullOrEmpty(request.UserEmail))
+        {
+            filterConditions.Add(a => a.User.Email.Value == request.UserEmail);
+        }
+
+        // Об'єднуємо всі умови через AND
+        if (filterConditions.Any())
+        {
+            filter = filterConditions.Aggregate((expr1, expr2) =>
+                Expression.Lambda<Func<Domain.Entities.Review, bool>>(
+                    Expression.AndAlso(expr1.Body, expr2.Body),
+                    expr1.Parameters));
         }
 
         // Отримуємо пагіновані дані

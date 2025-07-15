@@ -309,5 +309,92 @@ export const settingsService = {
       console.error('Error updating API settings:', error);
       throw new Error(error.response?.data?.message || 'Failed to update API settings');
     }
+  },
+
+  async getCategories() {
+    try {
+      const response = await api.get('/api/admin/settings/categories');
+      return response.data.data || response.data;
+    } catch (error) {
+      console.error('Error fetching setting categories:', error);
+      return [
+        { key: 'general', name: 'General Settings', description: 'Basic site configuration', icon: 'fas fa-cog' },
+        { key: 'email', name: 'Email Settings', description: 'Email server and notification settings', icon: 'fas fa-envelope' },
+        { key: 'payment', name: 'Payment Settings', description: 'Payment gateway configuration', icon: 'fas fa-credit-card' },
+        { key: 'api', name: 'API Settings', description: 'API keys and external service configuration', icon: 'fas fa-code' }
+      ];
+    }
+  },
+
+  async validateSettings(settings) {
+    try {
+      const response = await api.post('/api/admin/settings/validate', { settings });
+      return response.data.data || response.data;
+    } catch (error) {
+      console.error('Error validating settings:', error);
+      throw new Error(error.response?.data?.message || 'Failed to validate settings');
+    }
+  },
+
+  async backupSettings() {
+    try {
+      const response = await api.post('/api/admin/settings/backup');
+      return response.data.data || response.data;
+    } catch (error) {
+      console.error('Error creating settings backup:', error);
+      throw new Error(error.response?.data?.message || 'Failed to create settings backup');
+    }
+  },
+
+  async downloadBackup() {
+    try {
+      const backup = await this.backupSettings();
+
+      const dataStr = JSON.stringify(backup, null, 2);
+      const dataBlob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(dataBlob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `settings-backup-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      URL.revokeObjectURL(url);
+
+      return { success: true, message: 'Settings backup downloaded successfully' };
+    } catch (error) {
+      throw new Error(error.message || 'Failed to download settings backup');
+    }
+  },
+
+  validateSetting(key, value, type = 'string') {
+    const errors = [];
+
+    if (!this.validateRequired(value)) {
+      errors.push('This field is required');
+      return errors;
+    }
+
+    switch (type) {
+      case 'email':
+        if (!this.validateEmail(value)) {
+          errors.push('Please enter a valid email address');
+        }
+        break;
+      case 'url':
+        if (!this.validateUrl(value)) {
+          errors.push('Please enter a valid URL');
+        }
+        break;
+    }
+
+    return errors;
+  },
+
+  isSensitiveSetting(key) {
+    const sensitiveKeys = ['smtp_password', 'stripe_secret_key', 'paypal_secret', 'api_secret'];
+    return sensitiveKeys.includes(key);
   }
 };

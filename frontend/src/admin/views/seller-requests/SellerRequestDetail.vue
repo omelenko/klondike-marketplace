@@ -76,7 +76,12 @@
             <!-- Applicant Profile -->
             <div class="applicant-profile-section">
               <div class="applicant-avatar">
-                {{ getUserInitials(request.user?.username) }}
+                <img
+                  :src="getUserAvatarUrl(request.user)"
+                  :alt="request.user?.username || 'User Avatar'"
+                  @error="handleAvatarError($event)"
+                  class="applicant-avatar-image"
+                />
               </div>
               <div class="applicant-info">
                 <h4 class="applicant-name">{{ request.user?.username || 'Unknown User' }}</h4>
@@ -759,6 +764,34 @@ const rejectRequest = async () => {
 const getUserInitials = (username) => {
   if (!username) return '?';
   return username.substring(0, 2).toUpperCase();
+};
+
+// Get user avatar URL with fallback
+const getUserAvatarUrl = (user) => {
+  if (!user) return getDefaultAvatarUrl();
+
+  // Check if user has avatarUrl
+  if (user.avatarUrl && user.avatarUrl.trim() !== '') {
+    return user.avatarUrl;
+  }
+
+  // Check if user has avatar property
+  if (user.avatar && user.avatar.trim() !== '') {
+    return user.avatar;
+  }
+
+  // Return default avatar
+  return getDefaultAvatarUrl();
+};
+
+// Get default avatar URL
+const getDefaultAvatarUrl = () => {
+  return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNzIiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCA3MiA3MiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzYiIGN5PSIzNiIgcj0iMzYiIGZpbGw9IiNGM0Y0RjYiLz4KPHA+YXRoIGQ9Ik0zNiAzOUMxNy4xIDM5IDIwLjcgNTAuNCAyOC44IDU0QzM2LjkgNTcuNiA1My4xIDU3LjYgNjEuMiA1NEM2OS4zIDUwLjQgNzIuOSAzOSA1NCAzOUgzNloiIGZpbGw9IiM5Q0EzQUYiLz4KPGNpcmNsZSBjeD0iMzYiIGN5PSIyOC44IiByPSIxMC44IiBmaWxsPSIjOUNBM0FGIi8+Cjwvc3ZnPgo=';
+};
+
+// Handle avatar loading error
+const handleAvatarError = (event) => {
+  event.target.src = getDefaultAvatarUrl();
 };
 
 // Lifecycle hooks
@@ -1960,6 +1993,14 @@ onMounted(() => {
   flex-shrink: 0;
   box-shadow: var(--admin-shadow-md);
   border: 3px solid white;
+  overflow: hidden;
+}
+
+.applicant-avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .applicant-info {

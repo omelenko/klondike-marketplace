@@ -58,13 +58,12 @@
     </div>
 
     <!-- Reviews Table -->
-    <div class="card" v-else>
-      <div class="card-content">
-        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
-          <table class="table is-fullwidth is-hoverable">
+    <div class="admin-table-container" v-else>
+      <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
+        <table class="admin-table admin-table-striped">
             <thead>
               <tr>
-                <th>
+                <th style="width: 50px;">
                   <label class="checkbox">
                     <input
                       type="checkbox"
@@ -74,16 +73,16 @@
                     />
                   </label>
                 </th>
-                <th>Product</th>
-                <th>User</th>
-                <th>Rating</th>
-                <th>Comment</th>
-                <th>Created</th>
-                <th>Actions</th>
+                <th style="width: 200px;">Product</th>
+                <th style="width: 150px;">User</th>
+                <th style="width: 120px;">Rating</th>
+                <th style="width: 300px;">Comment</th>
+                <th style="width: 120px;">Created</th>
+                <th style="width: 150px;">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="review in reviews" :key="review.id">
+              <tr v-for="review in reviews" :key="review.id" class="review-row">
                 <td>
                   <label class="checkbox">
                     <input
@@ -94,40 +93,83 @@
                   </label>
                 </td>
                 <td>
-                  <strong>{{ review.productName || 'Unknown Product' }}</strong>
+                  <div class="product-info">
+                    <strong class="product-name">{{ review.productName || 'Unknown Product' }}</strong>
+                    <div class="product-slug" v-if="review.productSlug">
+                      <small class="has-text-grey">{{ review.productSlug }}</small>
+                    </div>
+                  </div>
                 </td>
-                <td>{{ review.userName || 'Unknown User' }}</td>
                 <td>
-                  <div class="stars">
-                    <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= getAverageRating(review) }">
-                      ★
+                  <div class="user-info">
+                    <div class="user-name">{{ review.userName || 'Unknown User' }}</div>
+                    <div class="user-email" v-if="review.userEmail">
+                      <small class="has-text-grey">{{ review.userEmail }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="rating-info">
+                    <div class="stars">
+                      <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= Math.round(review.averageRating) }">
+                        ★
+                      </span>
+                    </div>
+                    <div class="rating-details">
+                      <small class="has-text-grey">
+                        {{ review.averageRating ? review.averageRating.toFixed(1) : '0.0' }}/5
+                      </small>
+                    </div>
+                    <div class="rating-breakdown" v-if="review.serviceRating">
+                      <small class="has-text-grey">
+                        S:{{ review.serviceRating }} D:{{ review.deliveryTimeRating }} A:{{ review.accuracyRating }}
+                      </small>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="comment-content">
+                    <span class="comment-text">
+                      {{ truncateText(review.comment, 80) }}
                     </span>
                   </div>
                 </td>
                 <td>
-                  <span class="has-text-grey">
-                    {{ truncateText(review.comment, 50) }}
-                  </span>
+                  <div class="date-info">
+                    <div>{{ formatDate(review.createdAt) }}</div>
+                    <div v-if="review.updatedAt && review.updatedAt !== review.createdAt">
+                      <small class="has-text-grey">Updated: {{ formatDate(review.updatedAt) }}</small>
+                    </div>
+                  </div>
                 </td>
-                <td>{{ formatDate(review.createdAt) }}</td>
                 <td>
-                  <div class="buttons">
+                  <div class="buttons is-small">
                     <router-link
                       :to="{ name: 'AdminReviewDetail', params: { id: review.id } }"
-                      class="button is-small is-info">
+                      class="button is-small is-info"
+                      title="View Details">
                       <span class="icon">
                         <i class="fas fa-eye"></i>
                       </span>
-                      <span>View</span>
                     </router-link>
+                    <a
+                      v-if="review.productSlug"
+                      :href="`/products/${review.productSlug}`"
+                      target="_blank"
+                      class="button is-small is-link"
+                      title="View Product">
+                      <span class="icon">
+                        <i class="fas fa-external-link-alt"></i>
+                      </span>
+                    </a>
                     <button
                       class="button is-small is-danger"
                       @click="deleteReview(review.id)"
-                      :disabled="actionLoading">
+                      :disabled="actionLoading"
+                      title="Delete Review">
                       <span class="icon">
                         <i class="fas fa-trash"></i>
                       </span>
-                      <span>Delete</span>
                     </button>
                   </div>
                 </td>
@@ -136,7 +178,6 @@
           </table>
         </div>
       </div>
-    </div>
 
     <!-- Pagination -->
     <Pagination
@@ -150,7 +191,7 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { reviewsService } from '@/admin/services/reviews';
+import reviewsService from '@/admin/services/reviews';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import { useAdminSearch } from '@/composables/useAdminSearch';
@@ -158,35 +199,65 @@ import { useAdminSearch } from '@/composables/useAdminSearch';
 // Filter configuration
 const filterFields = [
   {
-    key: 'rating',
-    label: 'Rating',
+    key: 'minRating',
+    label: 'Min Rating',
     type: 'select',
-    columnClass: 'is-3',
+    columnClass: 'is-2',
     options: [
-      { value: '', label: 'All Ratings' },
-      { value: '1', label: '1 Star' },
-      { value: '2', label: '2 Stars' },
-      { value: '3', label: '3 Stars' },
-      { value: '4', label: '4 Stars' },
-      { value: '5', label: '5 Stars' }
+      { value: '', label: 'Any' },
+      { value: '1', label: '1+' },
+      { value: '2', label: '2+' },
+      { value: '3', label: '3+' },
+      { value: '4', label: '4+' },
+      { value: '5', label: '5' }
     ]
+  },
+  {
+    key: 'maxRating',
+    label: 'Max Rating',
+    type: 'select',
+    columnClass: 'is-2',
+    options: [
+      { value: '', label: 'Any' },
+      { value: '1', label: '1' },
+      { value: '2', label: '2' },
+      { value: '3', label: '3' },
+      { value: '4', label: '4' },
+      { value: '5', label: '5' }
+    ]
+  },
+  {
+    key: 'productSlug',
+    label: 'Product',
+    type: 'text',
+    columnClass: 'is-2',
+    placeholder: 'Product slug...'
+  },
+  {
+    key: 'userEmail',
+    label: 'User Email',
+    type: 'text',
+    columnClass: 'is-2',
+    placeholder: 'User email...'
   },
   {
     key: 'sortBy',
     label: 'Sort By',
     type: 'select',
-    columnClass: 'is-3',
+    columnClass: 'is-2',
     options: [
       { value: 'CreatedAt', label: 'Date Created' },
       { value: 'UpdatedAt', label: 'Date Updated' },
-      { value: 'Comment', label: 'Comment' }
+      { value: 'AverageRating', label: 'Rating' },
+      { value: 'ProductName', label: 'Product' },
+      { value: 'UserName', label: 'User' }
     ]
   },
   {
     key: 'sortOrder',
     label: 'Order',
     type: 'select',
-    columnClass: 'is-3',
+    columnClass: 'is-2',
     options: [
       { value: 'desc', label: 'Descending' },
       { value: 'asc', label: 'Ascending' }
@@ -207,9 +278,12 @@ const {
   fetchData,
   handlePageChange
 } = useAdminSearch({
-  fetchFunction: reviewsService.getReviews,
+  fetchFunction: reviewsService.getReviewsWithFilters,
   defaultFilters: {
-    rating: '',
+    minRating: '',
+    maxRating: '',
+    productSlug: '',
+    userEmail: '',
     sortBy: 'CreatedAt',
     sortOrder: 'desc'
   },
@@ -302,7 +376,13 @@ const truncateText = (text, length) => {
   return text.length > length ? text.substring(0, length) + '...' : text;
 };
 
+// Більше не потрібно, оскільки ми отримуємо averageRating безпосередньо з API
+// Залишаємо для зворотної сумісності
 const getAverageRating = (review) => {
+  if (review.averageRating !== undefined) {
+    return Math.round(review.averageRating);
+  }
+
   if (!review.rating) return 0;
   // Calculate average from service, deliveryTime, and accuracy
   const { service = 0, deliveryTime = 0, accuracy = 0 } = review.rating;
@@ -341,7 +421,7 @@ const getAverageRating = (review) => {
 }
 
 .table tbody tr:hover {
-  background-color: var(--darker-bg);
+  background-color: rgba(50, 115, 220, 0.1);
 }
 
 .buttons {
@@ -402,5 +482,129 @@ const getAverageRating = (review) => {
 .notification.is-danger {
   background-color: var(--danger-color);
   color: white;
+}
+
+/* Покращені стилі для таблиці */
+.review-row {
+  transition: background-color 0.2s ease;
+}
+
+.review-row:hover {
+  background-color: rgba(50, 115, 220, 0.1) !important;
+}
+
+.product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.product-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.product-slug {
+  font-size: 0.85em;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-name {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.user-email {
+  font-size: 0.85em;
+}
+
+.rating-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+}
+
+.rating-details {
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.rating-breakdown {
+  font-size: 0.75em;
+  line-height: 1.2;
+}
+
+.comment-content {
+  max-width: 300px;
+}
+
+.comment-text {
+  color: var(--text-secondary);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.date-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9em;
+}
+
+.buttons.is-small {
+  display: flex;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.button.is-link {
+  background-color: var(--link-color);
+  border-color: var(--link-color);
+  color: white;
+}
+
+.button.is-link:hover {
+  background-color: var(--link-color-dark);
+}
+
+/* Responsive design */
+@media (max-width: 1200px) {
+  .table-container {
+    font-size: 0.9em;
+  }
+
+  .comment-content {
+    max-width: 200px;
+  }
+
+  .rating-breakdown {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .table-container {
+    font-size: 0.8em;
+  }
+
+  .product-slug,
+  .user-email,
+  .rating-details {
+    display: none;
+  }
+
+  .comment-content {
+    max-width: 150px;
+  }
+
+  .buttons.is-small .button span:not(.icon) {
+    display: none;
+  }
 }
 </style>

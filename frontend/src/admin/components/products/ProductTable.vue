@@ -16,7 +16,7 @@
         <tbody v-if="!loading && products.length > 0">
           <tr v-for="product in products" :key="product.id">
             <td>
-              <figure class="image is-64x64">
+              <figure class="image is-80x80">
                 <img
                   :src="getProductImageUrl(product)"
                   :alt="product.name"
@@ -175,25 +175,114 @@ const getStockClass = (stock) => {
 
 // Function to get product image URL with fallback
 const getProductImageUrl = (product) => {
-  // Стандартизована логіка отримання зображення продукту
-  // Пріоритет: imageUrl -> mainImageUrl -> image -> placeholder
-  let imageUrl = null;
+  console.log('🚀 getProductImageUrl called for:', product?.name || 'Unknown product');
+  console.log('🔍 Product structure:', {
+    name: product?.name,
+    id: product?.id,
+    productImages: product?.productImages,
+    images: product?.images,
+    image: product?.image,
+    imageUrl: product?.imageUrl,
+    mainImageUrl: product?.mainImageUrl,
+    metaImage: product?.metaImage,
+    allKeys: product ? Object.keys(product) : []
+  });
 
-  // Спочатку перевіряємо основні поля зображень
-  if (product.imageUrl && product.imageUrl.trim() !== '') {
-    imageUrl = product.imageUrl;
-  } else if (product.mainImageUrl && product.mainImageUrl.trim() !== '') {
-    imageUrl = product.mainImageUrl;
-  } else if (product.image && product.image.trim() !== '') {
-    imageUrl = product.image;
+  if (!product) {
+    console.log('❌ No product provided');
+    return getPlaceholderImage();
   }
 
-  // Якщо знайшли зображення, повертаємо його
-  if (imageUrl) {
-    return imageUrl;
+  // Helper function to extract image URL from various possible field names
+  const extractImageUrl = (imageObj) => {
+    if (!imageObj) return null;
+    return imageObj.image || imageObj.Image || imageObj.imageUrl || imageObj.ImageUrl ||
+           imageObj.url || imageObj.Url || imageObj.src || imageObj.Src ||
+           imageObj.path || imageObj.Path || imageObj.filePath || imageObj.FilePath;
+  };
+
+  // Helper function to check if image URL is valid
+  const isValidImageUrl = (url) => {
+    return url && typeof url === 'string' && url.trim() !== '' && !url.toLowerCase().includes('meta');
+  };
+
+  // 1. Check for ProductImages array (most common structure)
+  if (product.productImages && Array.isArray(product.productImages) && product.productImages.length > 0) {
+    console.log(`📸 Found ${product.productImages.length} productImages`);
+
+    // Look for main image first
+    const mainImage = product.productImages.find(img =>
+      img.isMain === true || img.IsMain === true || img.main === true ||
+      img.isMain === 1 || img.IsMain === 1 || img.main === 1
+    );
+    if (mainImage) {
+      console.log('✅ Found main productImage:', mainImage);
+      const imageUrl = extractImageUrl(mainImage);
+      if (isValidImageUrl(imageUrl)) {
+        console.log('✅ Using main productImage URL:', imageUrl);
+        return imageUrl;
+      }
+    }
+
+    // If no main image, use first available image
+    const firstImage = product.productImages[0];
+    const imageUrl = extractImageUrl(firstImage);
+    if (isValidImageUrl(imageUrl)) {
+      console.log('📷 Using first productImage URL:', imageUrl);
+      return imageUrl;
+    }
   }
 
-  // Повертаємо оптимізований placeholder
+  // 2. Check for images array (alternative structure)
+  if (product.images && Array.isArray(product.images) && product.images.length > 0) {
+    console.log(`📸 Found ${product.images.length} images`);
+
+    // Look for main image first
+    const mainImage = product.images.find(img =>
+      img.isMain === true || img.IsMain === true || img.main === true ||
+      img.isMain === 1 || img.IsMain === 1 || img.main === 1
+    );
+    if (mainImage) {
+      console.log('✅ Found main image:', mainImage);
+      const imageUrl = extractImageUrl(mainImage);
+      if (isValidImageUrl(imageUrl)) {
+        console.log('✅ Using main image URL:', imageUrl);
+        return imageUrl;
+      }
+    }
+
+    // If no main image, use first available image
+    const firstImage = product.images[0];
+    const imageUrl = extractImageUrl(firstImage);
+    if (isValidImageUrl(imageUrl)) {
+      console.log('📷 Using first image URL:', imageUrl);
+      return imageUrl;
+    }
+  }
+
+  // 3. Check for direct image fields (legacy)
+  if (isValidImageUrl(product.imageUrl)) {
+    console.log('📷 Using imageUrl field:', product.imageUrl);
+    return product.imageUrl;
+  }
+
+  if (isValidImageUrl(product.mainImageUrl)) {
+    console.log('📷 Using mainImageUrl field:', product.mainImageUrl);
+    return product.mainImageUrl;
+  }
+
+  if (isValidImageUrl(product.image)) {
+    console.log('📷 Using image field:', product.image);
+    return product.image;
+  }
+
+  // 4. Return placeholder if no image found
+  console.log('❌ No valid image found, using placeholder');
+  return getPlaceholderImage();
+};
+
+// Get placeholder image
+const getPlaceholderImage = () => {
   return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA4MCA4MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIiBmaWxsPSIjRjhGOUZBIiByeD0iOCIvPgo8cGF0aCBkPSJNNDAgNTZDNDkuOTQxMSA1NiA1OCA0Ny45NDExIDU4IDM4QzU4IDI4LjA1ODkgNDkuOTQxMSAyMCA0MCAyMEMzMC4wNTg5IDIwIDIyIDI4LjA1ODkgMjIgMzhDMjIgNDcuOTQxMSAzMC4wNTg5IDU2IDQwIDU2WiIgc3Ryb2tlPSIjRDFEMUQxIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiLz4KPHBhdGggZD0iTTMwIDMySDMyVjM0SDMwVjMyWiIgZmlsbD0iI0QxRDFEMSIvPgo8cGF0aCBkPSJNNDggMzJINTBWMzRINDhWMzJaIiBmaWxsPSIjRDFEMUQxIi8+CjxwYXRoIGQ9Ik0zMiA0NEMzMiA0Ni4yMDkxIDMzLjc5MDkgNDggMzYgNDhDMzguMjA5MSA0OCA0MCA0Ni4yMDkxIDQwIDQ0SDMyWiIgZmlsbD0iI0QxRDFEMSIvPgo8L3N2Zz4K';
 };
 
@@ -233,7 +322,7 @@ const handleImageError = (event) => {
   filter: grayscale(100%);
 }
 
-.image.is-64x64 {
+.image.is-80x80 {
   width: 80px;
   height: 80px;
   border-radius: 8px;

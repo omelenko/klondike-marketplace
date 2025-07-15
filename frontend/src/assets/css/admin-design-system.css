@@ -212,7 +212,7 @@
 }
 
 .admin-table tr:hover {
-  background: var(--admin-bg-tertiary);
+  background: rgba(50, 115, 220, 0.1);
 }
 
 .admin-table tr:last-child td {

@@ -1,150 +1,220 @@
 <template>
-  <div class="address-detail">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <nav class="breadcrumb">
-            <ul>
-              <li><router-link to="/admin/addresses">Addresses</router-link></li>
-              <li class="is-active"><a>Address Details</a></li>
-            </ul>
-          </nav>
+  <div class="admin-page-container">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-header-content">
+        <div class="admin-breadcrumb">
+          <router-link to="/admin/addresses" class="admin-breadcrumb-item">
+            <i class="fas fa-map-marker-alt"></i>
+            Addresses
+          </router-link>
+          <span class="admin-breadcrumb-separator">/</span>
+          <span class="admin-breadcrumb-item admin-breadcrumb-current">Address Details</span>
         </div>
+        <h1 class="admin-page-title">Address Details</h1>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <button class="button is-primary" @click="fetchAddress" :class="{ 'is-loading': loading }">
-            <span class="icon"><i class="fas fa-sync-alt"></i></span>
-            <span>Refresh</span>
-          </button>
-        </div>
+      <div class="admin-page-actions">
+        <button
+          class="admin-btn admin-btn--secondary admin-btn--sm"
+          @click="fetchAddress"
+          :disabled="loading">
+          <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
+          Refresh
+        </button>
       </div>
     </div>
 
-    <!-- Loading -->
-    <div class="has-text-centered" v-if="loading && !address.id">
-      <span class="icon is-large">
-        <i class="fas fa-spinner fa-pulse fa-3x"></i>
-      </span>
-      <p class="mt-3">Loading address details...</p>
+    <!-- Loading State -->
+    <div class="admin-loading-container" v-if="loading && !address.id">
+      <div class="admin-loading-spinner">
+        <i class="fas fa-spinner fa-spin"></i>
+      </div>
+      <p class="admin-loading-text">Loading address details...</p>
     </div>
 
-    <!-- Error -->
-    <div class="notification is-danger" v-else-if="error">
-      <button class="delete" @click="error = null"></button>
-      {{ error }}
+    <!-- Error State -->
+    <div class="admin-alert admin-alert--danger" v-else-if="error">
+      <div class="admin-alert-content">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ error }}</span>
+      </div>
+      <button class="admin-alert-close" @click="error = null">
+        <i class="fas fa-times"></i>
+      </button>
     </div>
 
     <!-- Address Details -->
-    <div v-else-if="address.id">
-      <div class="columns">
-        <!-- Main Info -->
-        <div class="column is-8">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">Address Information</p>
-            </div>
-            <div class="card-content">
-              <div class="columns">
-                <div class="column is-6">
-                  <div class="field">
-                    <label class="label">User</label>
-                    <p class="info-value">
-                      <router-link 
-                        v-if="address.userId"
-                        :to="{ name: 'AdminUserDetail', params: { id: address.userId } }">
-                        {{ address.userName || 'Unknown User' }}
-                      </router-link>
-                      <span v-else class="has-text-grey">No User Assigned</span>
-                    </p>
-                  </div>
-                  <div class="field">
-                    <label class="label">Region</label>
-                    <p class="info-value">{{ address.addressVO?.region || address.region || 'N/A' }}</p>
-                  </div>
-                  <div class="field">
-                    <label class="label">City</label>
-                    <p class="info-value">{{ address.addressVO?.city || address.city || 'N/A' }}</p>
-                  </div>
-                  <div class="field">
-                    <label class="label">Street</label>
-                    <p class="info-value">{{ address.addressVO?.street || address.street || 'N/A' }}</p>
+    <div v-else-if="address.id" class="admin-content-grid">
+      <!-- Main Content -->
+      <div class="admin-content-main">
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">
+              <i class="fas fa-info-circle"></i>
+              Address Information
+            </h2>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-form-grid admin-form-grid--2-col">
+              <!-- Left Column -->
+              <div class="admin-form-section">
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    <i class="fas fa-user"></i>
+                    User
+                  </label>
+                  <div class="admin-info-value">
+                    <router-link
+                      v-if="address.userId"
+                      :to="{ name: 'AdminUserDetail', params: { id: address.userId } }"
+                      class="admin-link admin-link--primary">
+                      {{ address.userName || 'Unknown User' }}
+                    </router-link>
+                    <span v-else class="admin-text-muted">No User Assigned</span>
+                    <div v-if="address.userEmail" class="admin-info-meta">
+                      {{ address.userEmail }}
+                    </div>
                   </div>
                 </div>
-                <div class="column is-6">
-                  <div class="field">
-                    <label class="label">Postal Code</label>
-                    <p class="info-value">{{ address.addressVO?.postalCode || address.postalCode || 'N/A' }}</p>
+
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    <i class="fas fa-chart-line"></i>
+                    Activity Status
+                  </label>
+                  <div class="admin-info-value">
+                    <span
+                      class="admin-status-badge"
+                      :class="`admin-status-badge--${getActivityStatus(address).color}`">
+                      {{ getActivityStatus(address).text }}
+                    </span>
+                    <div class="admin-info-meta">
+                      Orders: {{ address.ordersCount || 0 }} |
+                      Last used: {{ formatLastUsed(address.lastUsedAt) }}
+                    </div>
                   </div>
-                  <div class="field">
-                    <label class="label">Created At</label>
-                    <p class="info-value">{{ formatDateTime(address.createdAt) }}</p>
-                  </div>
-                  <div class="field" v-if="address.updatedAt">
-                    <label class="label">Updated At</label>
-                    <p class="info-value">{{ formatDateTime(address.updatedAt) }}</p>
-                  </div>
+                </div>
+
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    <i class="fas fa-map"></i>
+                    Region
+                  </label>
+                  <div class="admin-info-value">{{ address.addressVO?.region || address.region || 'N/A' }}</div>
+                </div>
+
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    <i class="fas fa-city"></i>
+                    City
+                  </label>
+                  <div class="admin-info-value">{{ address.addressVO?.city || address.city || 'N/A' }}</div>
                 </div>
               </div>
-              
-              <!-- Full Address Display -->
-              <div class="field">
-                <label class="label">Full Address</label>
-                <div class="content">
-                  <div class="box has-background-light">
-                    <p class="has-text-weight-semibold">
-                      {{ formatFullAddress(address) }}
-                    </p>
-                  </div>
+
+              <!-- Right Column -->
+              <div class="admin-form-section">
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    <i class="fas fa-road"></i>
+                    Street
+                  </label>
+                  <div class="admin-info-value">{{ address.addressVO?.street || address.street || 'N/A' }}</div>
+                </div>
+
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    <i class="fas fa-mail-bulk"></i>
+                    Postal Code
+                  </label>
+                  <div class="admin-info-value">{{ address.addressVO?.postalCode || address.postalCode || 'N/A' }}</div>
+                </div>
+
+                <div class="admin-form-group">
+                  <label class="admin-form-label">
+                    <i class="fas fa-calendar-plus"></i>
+                    Created At
+                  </label>
+                  <div class="admin-info-value">{{ formatDateTime(address.createdAt) }}</div>
+                </div>
+
+                <div class="admin-form-group" v-if="address.updatedAt">
+                  <label class="admin-form-label">
+                    <i class="fas fa-calendar-edit"></i>
+                    Updated At
+                  </label>
+                  <div class="admin-info-value">{{ formatDateTime(address.updatedAt) }}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Full Address Display -->
+            <div class="admin-form-group admin-form-group--full">
+              <label class="admin-form-label">
+                <i class="fas fa-map-marker-alt"></i>
+                Full Address
+              </label>
+              <div class="admin-address-preview">
+                <div class="admin-address-preview-content">
+                  {{ formatFullAddress(address) }}
                 </div>
               </div>
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Actions -->
-        <div class="column is-4">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">Actions</p>
-            </div>
-            <div class="card-content">
-              <div class="buttons is-fullwidth">
-                <button 
-                  class="button is-primary is-fullwidth"
-                  @click="editAddress"
-                  :disabled="actionLoading">
-                  <span class="icon"><i class="fas fa-edit"></i></span>
-                  <span>Edit Address</span>
-                </button>
-                <button 
-                  class="button is-danger is-fullwidth"
-                  @click="showDeleteModal = true"
-                  :disabled="actionLoading">
-                  <span class="icon"><i class="fas fa-trash"></i></span>
-                  <span>Delete Address</span>
-                </button>
-              </div>
+      <!-- Sidebar -->
+      <div class="admin-content-sidebar">
+        <!-- Actions Card -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-cogs"></i>
+              Actions
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-action-buttons">
+              <button
+                class="admin-btn admin-btn-warning admin-btn-block"
+                @click="editAddress"
+                :disabled="actionLoading">
+                <i class="fas fa-edit"></i>
+                Edit Address
+              </button>
+              <button
+                class="admin-btn admin-btn-danger admin-btn-block"
+                @click="showDeleteModal = true"
+                :disabled="actionLoading">
+                <i class="fas fa-trash"></i>
+                Delete Address
+              </button>
             </div>
           </div>
+        </div>
 
-          <!-- Address Stats -->
-          <div class="card mt-4">
-            <div class="card-header">
-              <p class="card-header-title">Information</p>
-            </div>
-            <div class="card-content">
-              <div class="field">
-                <label class="label">Address ID</label>
-                <p class="info-value is-family-monospace">{{ address.id }}</p>
+        <!-- Information Card -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-info"></i>
+              Information
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-info-list">
+              <div class="admin-info-item">
+                <label class="admin-info-label">Address ID</label>
+                <div class="admin-info-value admin-info-value--mono">{{ address.id }}</div>
               </div>
-              <div class="field" v-if="address.userId">
-                <label class="label">User ID</label>
-                <p class="info-value is-family-monospace">{{ address.userId }}</p>
+              <div class="admin-info-item" v-if="address.userId">
+                <label class="admin-info-label">User ID</label>
+                <div class="admin-info-value admin-info-value--mono">{{ address.userId }}</div>
               </div>
-              <div class="field">
-                <label class="label">Status</label>
-                <span class="tag is-success">Active</span>
+              <div class="admin-info-item">
+                <label class="admin-info-label">Status</label>
+                <span class="admin-status-badge admin-status-badge--success">Active</span>
               </div>
             </div>
           </div>
@@ -153,28 +223,39 @@
     </div>
 
     <!-- Delete Modal -->
-    <div class="modal" :class="{ 'is-active': showDeleteModal }">
-      <div class="modal-background" @click="showDeleteModal = false"></div>
-      <div class="modal-card">
-        <header class="modal-card-head">
-          <p class="modal-card-title">Delete Address</p>
-          <button class="delete" @click="showDeleteModal = false"></button>
-        </header>
-        <section class="modal-card-body">
-          <p>Are you sure you want to delete this address? This action cannot be undone.</p>
-          <div class="box has-background-light mt-3">
-            <p class="has-text-weight-semibold">{{ formatFullAddress(address) }}</p>
-          </div>
-        </section>
-        <footer class="modal-card-foot">
-          <button 
-            class="button is-danger" 
-            @click="deleteAddress"
-            :class="{ 'is-loading': actionLoading }">
+    <div class="admin-modal" v-if="showDeleteModal" @click.self="showDeleteModal = false">
+      <div class="admin-modal-content">
+        <div class="admin-modal-header">
+          <h3 class="admin-modal-title">
+            <i class="fas fa-exclamation-triangle"></i>
             Delete Address
+          </h3>
+          <button class="admin-modal-close" @click="showDeleteModal = false">
+            <i class="fas fa-times"></i>
           </button>
-          <button class="button" @click="showDeleteModal = false">Cancel</button>
-        </footer>
+        </div>
+        <div class="admin-modal-body">
+          <p class="admin-modal-text">
+            Are you sure you want to delete this address? This action cannot be undone.
+          </p>
+          <div class="admin-address-preview admin-address-preview--warning">
+            <div class="admin-address-preview-content">
+              {{ formatFullAddress(address) }}
+            </div>
+          </div>
+        </div>
+        <div class="admin-modal-footer">
+          <button
+            class="admin-btn admin-btn-danger"
+            @click="deleteAddress"
+            :disabled="actionLoading">
+            <i class="fas fa-trash" :class="{ 'fa-spin': actionLoading }"></i>
+            {{ actionLoading ? 'Deleting...' : 'Delete Address' }}
+          </button>
+          <button class="admin-btn admin-btn-secondary" @click="showDeleteModal = false">
+            Cancel
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -229,21 +310,36 @@ const deleteAddress = async () => {
 
 // Utility methods
 const formatDateTime = (dateString) => {
-  return new Date(dateString).toLocaleString();
+  if (!dateString) return 'N/A';
+  return new Date(dateString).toLocaleString('uk-UA', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 };
 
 const formatFullAddress = (addr) => {
   if (!addr) return 'N/A';
-  
+
   const parts = [];
   const addressData = addr.addressVO || addr;
-  
+
   if (addressData.street) parts.push(addressData.street);
   if (addressData.city) parts.push(addressData.city);
   if (addressData.region) parts.push(addressData.region);
   if (addressData.postalCode) parts.push(addressData.postalCode);
-  
+
   return parts.length > 0 ? parts.join(', ') : 'N/A';
+};
+
+const getActivityStatus = (address) => {
+  return addressesService.getActivityStatus(address);
+};
+
+const formatLastUsed = (lastUsedAt) => {
+  return addressesService.formatLastUsed(lastUsedAt);
 };
 
 // Lifecycle
@@ -253,25 +349,94 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.address-detail {
-  padding: 1rem;
+/* Import admin styles */
+@import '@/assets/css/admin/admin.css';
+
+/* Address preview component */
+.admin-address-preview {
+  background: var(--admin-gray-50);
+  border: 1px solid var(--admin-border-light);
+  border-radius: var(--admin-radius-lg);
+  padding: var(--admin-space-lg);
+  margin-top: var(--admin-space-sm);
 }
 
-.info-value {
-  font-weight: 500;
-  color: #363636;
+.admin-address-preview--warning {
+  background: var(--admin-warning-bg);
+  border-color: var(--admin-warning);
+  color: var(--admin-warning-dark);
 }
 
-.content p {
-  white-space: pre-wrap;
+.admin-address-preview-content {
+  font-weight: var(--admin-font-semibold);
+  font-size: var(--admin-text-base);
+  line-height: var(--admin-line-height-relaxed);
 }
 
-.box.has-background-light {
-  background-color: #f5f5f5 !important;
+/* Info components */
+.admin-info-value {
+  font-weight: var(--admin-font-medium);
+  color: var(--admin-gray-900);
+  margin-top: var(--admin-space-xs);
 }
 
-.is-family-monospace {
-  font-family: 'Courier New', monospace;
-  font-size: 0.875rem;
+.admin-info-value--mono {
+  font-family: var(--admin-font-mono);
+  font-size: var(--admin-text-sm);
+  background: var(--admin-gray-100);
+  padding: var(--admin-space-xs) var(--admin-space-sm);
+  border-radius: var(--admin-radius-md);
+  display: inline-block;
+}
+
+.admin-info-meta {
+  font-size: var(--admin-text-xs);
+  color: var(--admin-gray-600);
+  margin-top: var(--admin-space-xs);
+}
+
+/* Action buttons */
+.admin-action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-md);
+}
+
+/* Info list */
+.admin-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-lg);
+}
+
+.admin-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-xs);
+}
+
+.admin-info-label {
+  font-size: var(--admin-text-sm);
+  font-weight: var(--admin-font-medium);
+  color: var(--admin-gray-700);
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-xs);
+}
+
+.admin-info-label i {
+  color: var(--admin-gray-500);
+  width: 16px;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .admin-content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-grid--2-col {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

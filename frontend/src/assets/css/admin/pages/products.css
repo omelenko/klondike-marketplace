@@ -119,7 +119,7 @@
 }
 
 .admin-product-table .table tr:hover {
-  background: var(--admin-gray-25);
+  background: rgba(50, 115, 220, 0.1);
 }
 
 .admin-product-table .table tr:last-child td {
