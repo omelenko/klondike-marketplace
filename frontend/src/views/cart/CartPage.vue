@@ -112,6 +112,14 @@
             {{ shippingCost ? (shippingCost.cost === 0 ? 'Безкоштовно' : `${Math.round(shippingCost.cost)} ₴`) : 'Не вибрано' }}
           </span>
         </div>
+
+        <!-- Інформація про вибране відділення -->
+        <div v-if="selectedDeliveryOffice" class="summary-row delivery-office-info">
+          <span>Відділення</span>
+          <span class="delivery-office-details">
+            {{ formatDeliveryOfficeInfo() }}
+          </span>
+        </div>
         <div class="summary-divider"></div>
         <div class="summary-row total">
           <span>До оплати</span>
@@ -194,6 +202,7 @@ export default {
       couponDiscount: null, // Розрахунки знижки
       // Логіка доставки
       selectedShippingMethod: null, // Вибраний метод доставки
+      selectedDeliveryOffice: null, // Вибране відділення доставки
       shippingCost: null, // Розрахунки вартості доставки
     };
   },
@@ -288,16 +297,11 @@ export default {
     
     async fetchCart() {
       try {
-        console.log('Cart - Fetching cart data...');
         const response = await CartService.getCart();
-        console.log('Cart - Cart response:', response);
-
         this.cartItems = response.data.data.items;
-        console.log('Cart - Cart items loaded:', this.cartItems);
-
         this.error = null;
       } catch(error) {
-        console.error('Cart - Error fetching cart:', error);
+        console.error('Error fetching cart:', error);
         this.error = 'Failed to load cart. Please try again.'
       }
     },
@@ -337,7 +341,6 @@ export default {
       this.isClearing = true; // Встановлюємо стан завантаження
 
       try {
-        console.log('Clearing cart...');
         await cartService.deleteCart();
 
         // Оновлюємо корзину після очищення
@@ -345,8 +348,6 @@ export default {
 
         // Показуємо повідомлення про успіх
         this.showSuccessMessage('Корзину успішно очищено');
-
-        console.log('Cart cleared successfully');
       } catch (error) {
         console.error('Error clearing cart:', error);
         this.error = 'Не вдалося очистити корзину. Спробуйте ще раз.';
@@ -449,13 +450,11 @@ export default {
       }
     },
 
-    applyPromoCode(code) {
+    applyPromoCode() {
       // Implementation for applying promo code
-      console.log(`Applied promo code: ${code}`);
     },
     proceedToCheckout() {
       // Implementation for checkout process
-      console.log('Proceeding to checkout');
     },
 
     showSuccessMessage(message) {
@@ -470,20 +469,16 @@ export default {
     onWishlistItemAdded(productId) {
       if (!this.wishlistItems.includes(productId)) {
         this.wishlistItems.push(productId);
-        console.log(`Cart - Synced add: ${productId}`);
       }
     },
 
     // Обробляє видалення товару з wishlist з ProductGrid
     onWishlistItemRemoved(productId) {
       this.wishlistItems = this.wishlistItems.filter(id => id !== productId);
-      console.log(`Cart - Synced remove: ${productId}`);
     },
 
     // Обробляє додавання товару в корзину з ProductGrid
-    async onCartItemAdded(productId) {
-      console.log(`Cart - Product added to cart from ProductGrid: ${productId}`);
-
+    async onCartItemAdded() {
       // Оновлюємо корзину після додавання товару
       try {
         await this.fetchCart();
@@ -503,32 +498,24 @@ export default {
     // Отримує ID товару з різних форматів
     getProductId(product) {
       const id = product.productId || product.id;
-      // console.log('Cart - getProductId for product:', product, 'result:', id);
       return id;
     },
 
     // Безпечний метод для отримання URL зображення (без асинхронних викликів)
     getProductImageUrlSafe(product) {
       const productId = this.getProductId(product);
-      // console.log('Cart - getProductImageUrlSafe called for:', productId, product);
 
       // Якщо є пряме посилання на зображення, використовуємо його
       if (product.image || product.mainImage || product.imageUrl || product.productImage) {
         const directUrl = product.image || product.mainImage || product.imageUrl || product.productImage;
-        console.log('Cart - Using direct image URL:', directUrl);
         return directUrl;
       }
 
       // Спробуємо створити URL на основі productId та стандартних шляхів
       if (productId) {
-        const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
-        const standardImageUrl = `${apiUrl}/uploads/images/product/${productId}/main.jpg`;
-        console.log('Cart - Trying standard image path:', standardImageUrl);
-
         // Перевіряємо кеш для стандартного URL
         if (this.imageCache.has(`standard_${productId}`)) {
           const cachedStandardUrl = this.imageCache.get(`standard_${productId}`);
-          console.log('Cart - Using cached standard URL:', cachedStandardUrl);
           return cachedStandardUrl;
         }
       }
@@ -536,20 +523,17 @@ export default {
       // Перевіряємо кеш
       if (this.imageCache.has(productId)) {
         const cachedUrl = this.imageCache.get(productId);
-        console.log('Cart - Using cached image URL:', cachedUrl);
         return cachedUrl;
       }
 
       // Запускаємо асинхронне завантаження
       if (productId) {
-        console.log('Cart - Starting async image load for:', productId);
         this.$nextTick(() => {
           this.loadProductImage(productId);
         });
       }
 
       // Fallback на placeholder
-      console.log('Cart - Using placeholder for:', productId);
       return this.placeholderImage;
     },
 
@@ -587,20 +571,15 @@ export default {
 
     // Асинхронно завантажує URL зображення товару
     async loadProductImage(productId) {
-      console.log('Cart - loadProductImage called for:', productId);
-
       // Перевіряємо, чи компонент ще існує
       if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
-        console.log('Cart - Component destroyed, skipping image load');
         return;
       }
 
       if (this.loadingImages.has(productId) || this.imageCache.has(productId)) {
-        console.log('Cart - Image already loading or cached for:', productId);
         return; // Вже завантажується або завантажено
       }
 
-      console.log('Cart - Starting image load for:', productId);
       this.loadingImages.add(productId);
 
       try {
@@ -648,16 +627,13 @@ export default {
 
 
           if (imageUrl && imageUrl !== 'null' && imageUrl !== '') {
-            console.log('Cart - Caching image URL:', imageUrl, 'for product:', productId);
             this.imageCache.set(productId, imageUrl);
             // Примусово оновлюємо компонент для показу нового зображення
             this.$forceUpdate();
           } else {
-            console.log('Cart - No valid image URL found (data.data is null), trying fallback image for:', productId);
             // Спробуємо використати fallback зображення
             const fallbackImageUrl = this.generateFallbackImageUrl(productId);
             if (fallbackImageUrl) {
-              console.log('Cart - Using fallback image:', fallbackImageUrl);
               this.imageCache.set(productId, fallbackImageUrl);
               this.$forceUpdate();
             } else {
@@ -681,14 +657,11 @@ export default {
 
     // Попередньо завантажує зображення для всіх товарів в корзині
     preloadImages() {
-      console.log('Cart - preloadImages called, items count:', this.cartItems?.length || 0);
-
       if (this.cartItems && this.cartItems.length > 0) {
         this.cartItems.forEach(cartItem => {
           const productId = this.getProductId(cartItem);
 
           if (productId && !cartItem.image && !cartItem.mainImage && !cartItem.imageUrl && !cartItem.productImage) {
-            console.log('Cart - Scheduling image load for:', productId);
             // Завантажуємо зображення тільки якщо немає прямого URL
             // Використовуємо setTimeout для безпечного асинхронного виклику
             setTimeout(() => {
@@ -719,8 +692,6 @@ export default {
 
     // Обробляє помилки завантаження зображень
     handleImageError(event) {
-      console.log('Cart - Image error for src:', event.target.src);
-
       if (event.target.src !== this.placeholderImage) {
         // Спробуємо інші fallback варіанти
         const currentSrc = event.target.src;
@@ -764,14 +735,12 @@ export default {
 
     // Обробляє застосування купона
     onCouponApplied(coupon) {
-      console.log('Cart - Coupon applied:', coupon);
       this.appliedCoupon = coupon;
       this.calculateCouponDiscount();
     },
 
     // Обробляє видалення купона
     onCouponRemoved() {
-      console.log('Cart - Coupon removed');
       this.appliedCoupon = null;
       this.couponDiscount = null;
     },
@@ -783,22 +752,33 @@ export default {
         return;
       }
 
-      console.log('Cart - Calculating discount for coupon:', this.appliedCoupon);
-      console.log('Cart - Subtotal for calculation:', this.subtotal);
-
       this.couponDiscount = couponService.calculateDiscount(
         this.appliedCoupon,
         this.subtotal
       );
-
-      console.log('Cart - Coupon discount calculated:', this.couponDiscount);
     },
 
     // Обробляє вибір методу доставки
     onShippingMethodSelected(shippingData) {
-      console.log('Cart - Shipping method selected:', shippingData);
       this.selectedShippingMethod = shippingData.method;
+      this.selectedDeliveryOffice = shippingData.office;
       this.shippingCost = shippingData.cost;
+    },
+
+    // Форматує інформацію про вибране відділення
+    formatDeliveryOfficeInfo() {
+      if (!this.selectedDeliveryOffice) return '';
+
+      const { city, office, service } = this.selectedDeliveryOffice;
+      const cityName = city.name || city.description;
+
+      if (service === 'Нової Пошти') {
+        return `${cityName}, Відділення №${office.number}`;
+      } else if (service === 'Укрпошти') {
+        return `${cityName}, ${office.name}`;
+      }
+
+      return `${cityName}, ${office.name || office.description}`;
     }
   }
 };
@@ -1172,6 +1152,19 @@ export default {
 
 .summary-delivery.free {
   color: #4caf50;
+}
+
+.delivery-office-info {
+  font-size: 14px;
+  color: #666;
+}
+
+.delivery-office-details {
+  font-size: 13px;
+  color: #555;
+  text-align: right;
+  max-width: 200px;
+  word-wrap: break-word;
 }
 
 .summary-divider {
