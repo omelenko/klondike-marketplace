@@ -331,6 +331,9 @@ const isMounted = ref(false);
 const productImageUploader = ref(null);
 const metaImageUploader = ref(null);
 
+// Meta image URL
+const metaImageUrl = ref(null);
+
 // Form data - ініціалізуємо з безпечними значеннями
 const formData = ref({
   name: '',
@@ -877,6 +880,16 @@ const handleSubmit = async () => {
     }
 
     emit('save', result);
+
+    // Add 0.3 second delay and then refresh the page programmatically
+    console.log('Waiting 0.3 seconds before page refresh...');
+    setTimeout(() => {
+      console.log('Refreshing page after successful save...');
+      // Use window.location.href assignment to refresh without confirmation dialog
+      // This doesn't trigger the beforeunload event like reload() does
+      window.location.href = window.location.href.split('?')[0] + '?_t=' + Date.now();
+    }, 300);
+
   } catch (err) {
     console.error('Error saving product:', err);
 

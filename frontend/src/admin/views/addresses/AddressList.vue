@@ -1,36 +1,33 @@
 <template>
-  <div class="address-list">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Address Management</h1>
-        </div>
+  <div class="admin-page-content">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title">
+        <h1 class="admin-page-heading">
+          <i class="fas fa-map-marker-alt"></i>
+          Address Management
+        </h1>
+        <nav class="admin-breadcrumb">
+          <router-link to="/admin" class="admin-breadcrumb-item">Dashboard</router-link>
+          <span class="admin-breadcrumb-separator">/</span>
+          <span class="admin-breadcrumb-item admin-breadcrumb-current">Addresses</span>
+        </nav>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <div class="buttons">
-            <button
-              class="button is-primary"
-              @click="createAddress"
-            >
-              <span class="icon">
-                <i class="fas fa-plus"></i>
-              </span>
-              <span>Add Address</span>
-            </button>
-            <button
-              class="button is-danger"
-              @click="bulkDelete"
-              :disabled="selectedAddresses.length === 0 || actionLoading"
-              v-if="selectedAddresses.length > 0"
-            >
-              <span class="icon">
-                <i class="fas fa-trash"></i>
-              </span>
-              <span>Delete Selected ({{ selectedAddresses.length }})</span>
-            </button>
-          </div>
-        </div>
+      <div class="admin-page-actions">
+        <button
+          class="admin-btn admin-btn-primary admin-btn-sm"
+          @click="createAddress">
+          <i class="fas fa-plus"></i>
+          Add Address
+        </button>
+        <button
+          v-if="selectedAddresses.length > 0"
+          class="admin-btn admin-btn-danger admin-btn-sm"
+          @click="bulkDelete"
+          :disabled="actionLoading">
+          <i class="fas fa-trash"></i>
+          Delete Selected ({{ selectedAddresses.length }})
+        </button>
       </div>
     </div>
 
@@ -68,10 +65,9 @@
     </div>
 
     <!-- Addresses Table -->
-    <div class="card" v-else>
-      <div class="card-content">
-        <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
-          <table class="table is-fullwidth is-hoverable">
+    <div class="admin-table-container" v-else>
+      <div class="table-container" :class="{ 'is-loading': loading && !isFirstLoad }">
+        <table class="admin-table admin-table-striped">
             <thead>
               <tr>
                 <th>
@@ -131,7 +127,7 @@
                       <span>View</span>
                     </button>
                     <button
-                      class="button is-small is-info"
+                      class="button is-small is-warning"
                       @click="editAddress(address.id)"
                       :disabled="actionLoading">
                       <span class="icon">
@@ -155,7 +151,6 @@
           </table>
         </div>
       </div>
-    </div>
 
     <!-- Pagination -->
     <Pagination
@@ -191,7 +186,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { addressesService } from '@/admin/services/addresses';
+import addressesService from '@/admin/services/addresses';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import AddressForm from '@/admin/components/common/AddressForm.vue';
@@ -229,24 +224,40 @@ const editingAddress = ref(null);
 // Filters
 const filters = ref({
   region: '',
+  city: '',
+  postalCode: '',
+  userEmail: '',
+  isActive: '',
   hasUser: ''
 });
 
-const filterFields = ref({
-  region: {
+const filterFields = ref([
+  {
+    key: 'region',
     type: 'text',
     label: 'Region',
     placeholder: 'Filter by region...'
   },
-  hasUser: {
-    type: 'select',
-    label: 'User Status',
-    options: [
-      { value: 'true', label: 'Has User' },
-      { value: 'false', label: 'No User' }
-    ]
-  }
-});
+  {
+    key: 'city',
+    type: 'text',
+    label: 'City',
+    placeholder: 'Filter by city...'
+  },
+  {
+    key: 'postalCode',
+    type: 'text',
+    label: 'Postal Code',
+    placeholder: 'Filter by postal code...'
+  },
+  {
+    key: 'userEmail',
+    type: 'text',
+    label: 'User Email',
+    placeholder: 'Filter by user email...'
+  },
+
+]);
 
 const sortBy = ref('createdAt');
 const sortOrder = ref('desc');
@@ -272,21 +283,53 @@ const fetchAddresses = async () => {
   error.value = null;
 
   try {
-    const params = {
-      filter: searchQuery.value,
-      region: filters.value.region,
-      hasUser: filters.value.hasUser,
-      orderBy: sortBy.value,
-      descending: sortOrder.value === 'desc',
+    const filterParams = {
+      search: searchQuery.value,
+      sortBy: sortBy.value,
+      sortOrder: sortOrder.value,
       page: currentPage.value,
-      pageSize: pageSize.value
+      pageSize: pageSize.value,
+      region: filters.value.region,
+      city: filters.value.city,
+      postalCode: filters.value.postalCode,
+      userEmail: filters.value.userEmail,
+      isActive: filters.value.isActive === '' ? null : filters.value.isActive === 'true'
     };
 
-    const response = await addressesService.getAddresses(params);
-    addresses.value = response.data || [];
-    currentPage.value = response.currentPage || 1;
-    totalPages.value = response.totalPages || 1;
-    totalItems.value = response.totalItems || 0;
+    const response = await addressesService.getAddressesWithFilters(filterParams);
+    console.log('Addresses API response:', response);
+
+    let addressList = [];
+    let totalCount = 0;
+    let currentPageNum = 1;
+    let totalPagesNum = 1;
+
+    // Handle different response structures
+    if (Array.isArray(response)) {
+      // Direct array
+      addressList = response;
+      totalCount = response.length;
+      currentPageNum = 1;
+      totalPagesNum = 1;
+    } else if (response) {
+      // Object response
+      addressList = response.data || response.items || [];
+      totalCount = response.totalCount || response.total || addressList.length;
+      currentPageNum = response.page || response.currentPage || 1;
+      totalPagesNum = response.totalPages || response.lastPage || Math.ceil(totalCount / pageSize.value);
+    }
+
+    // Apply hasUser filter on frontend
+    if (filters.value.hasUser === 'true') {
+      addressList = addressList.filter(addr => addr.userId);
+    } else if (filters.value.hasUser === 'false') {
+      addressList = addressList.filter(addr => !addr.userId);
+    }
+
+    addresses.value = addressList;
+    currentPage.value = currentPageNum;
+    totalPages.value = totalPagesNum;
+    totalItems.value = totalCount;
 
     // Clear selections when data changes
     selectedAddresses.value = [];
@@ -313,6 +356,10 @@ const handleFilterChange = () => {
 const handleResetFilters = () => {
   searchQuery.value = '';
   filters.value.region = '';
+  filters.value.city = '';
+  filters.value.postalCode = '';
+  filters.value.userEmail = '';
+  filters.value.isActive = '';
   filters.value.hasUser = '';
   currentPage.value = 1;
   fetchAddresses();
@@ -406,7 +453,19 @@ const bulkDelete = async () => {
 // Utility methods
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A';
-  return new Date(dateString).toLocaleDateString();
+  return new Date(dateString).toLocaleDateString('uk-UA', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric'
+  });
+};
+
+const getActivityStatus = (address) => {
+  return addressesService.getActivityStatus(address);
+};
+
+const formatLastUsed = (lastUsedAt) => {
+  return addressesService.formatLastUsed(lastUsedAt);
 };
 
 // Lifecycle
@@ -524,4 +583,9 @@ onMounted(() => {
 .modal-card-body {
   background-color: var(--card-bg);
 }
+</style>
+
+<style scoped>
+/* Import admin styles */
+@import '@/assets/css/admin/admin.css';
 </style>

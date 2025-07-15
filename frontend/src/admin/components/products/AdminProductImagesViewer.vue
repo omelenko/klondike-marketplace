@@ -5,7 +5,7 @@
     shadow="default"
   >
     <template #actions>
-      <button 
+      <button
         v-if="editable"
         class="admin-btn admin-btn-xs admin-btn-secondary"
         @click="$emit('edit')"
@@ -16,95 +16,30 @@
     </template>
 
     <div class="admin-images-container">
-      <!-- Main Image -->
-      <div v-if="product?.metaImage" class="admin-main-image-section">
-        <h4 class="admin-image-section-title">
-          <i class="fas fa-image"></i>
-          Main Image
-        </h4>
-        <div class="admin-main-image-container">
-          <div class="admin-image-wrapper">
-            <img 
-              :src="product.metaImage" 
-              :alt="product.name || 'Product image'"
-              class="admin-main-image"
-              @click="openImageModal(product.metaImage)"
-              @error="handleImageError"
-            />
-            <div class="admin-image-overlay">
-              <button 
-                class="admin-image-action"
-                @click="openImageModal(product.metaImage)"
-                title="View full size"
-              >
-                <i class="fas fa-search-plus"></i>
-              </button>
-              <button 
-                class="admin-image-action"
-                @click="downloadImage(product.metaImage, 'main-image')"
-                title="Download image"
-              >
-                <i class="fas fa-download"></i>
-              </button>
-            </div>
-          </div>
-          <div class="admin-image-info">
-            <div class="admin-image-meta">
-              <span class="admin-image-label">URL:</span>
-              <a 
-                :href="product.metaImage" 
-                target="_blank" 
-                class="admin-image-link"
-                rel="noopener noreferrer"
-              >
-                {{ truncateUrl(product.metaImage) }}
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Additional Images (if any) -->
-      <div v-if="additionalImages.length > 0" class="admin-additional-images-section">
+      <!-- Product Images -->
+      <div v-if="allProductImages.length > 0" class="admin-product-images-section">
         <h4 class="admin-image-section-title">
           <i class="fas fa-images"></i>
-          Additional Images ({{ additionalImages.length }})
+          Product Images ({{ allProductImages.length }})
         </h4>
-        <div class="admin-images-grid">
-          <div 
-            v-for="(image, index) in additionalImages" 
-            :key="index"
+        <div class="admin-images-row">
+          <div
+            v-for="(image, index) in allProductImages"
+            :key="image.id || index"
             class="admin-image-item"
+            :class="{ 'admin-image-main': image.isMain }"
           >
             <div class="admin-image-wrapper">
               <img 
                 :src="image.url" 
-                :alt="image.alt || `Product image ${index + 1}`"
+                :alt="image.alt"
                 class="admin-grid-image"
-                @click="openImageModal(image.url)"
+                @click="openImageModal(image.url, image.alt)"
                 @error="handleImageError"
               />
-              <div class="admin-image-overlay">
-                <button 
-                  class="admin-image-action"
-                  @click="openImageModal(image.url)"
-                  title="View full size"
-                >
-                  <i class="fas fa-search-plus"></i>
-                </button>
-                <button 
-                  class="admin-image-action"
-                  @click="downloadImage(image.url, `image-${index + 1}`)"
-                  title="Download image"
-                >
-                  <i class="fas fa-download"></i>
-                </button>
-              </div>
-            </div>
-            <div class="admin-image-info">
-              <div class="admin-image-meta">
-                <span class="admin-image-label">Type:</span>
-                <span class="admin-image-value">{{ image.type || 'Additional' }}</span>
+              <div v-if="image.isMain" class="admin-main-badge">
+                <i class="fas fa-star"></i>
+                Main
               </div>
             </div>
           </div>
@@ -112,7 +47,7 @@
       </div>
 
       <!-- No Images State -->
-      <div v-if="!product?.metaImage && additionalImages.length === 0" class="admin-empty-state">
+      <div v-if="!allProductImages.length && !product?.metaImage" class="admin-empty-state">
         <div class="admin-empty-icon">
           <i class="fas fa-image"></i>
         </div>
@@ -183,7 +118,7 @@ const props = defineProps({
   },
   editable: {
     type: Boolean,
-    default: false
+    default: true
   }
 });
 
@@ -196,29 +131,52 @@ const modalImageUrl = ref('');
 const modalImageTitle = ref('');
 
 // Computed
-const additionalImages = computed(() => {
-  if (!props.product?.images || !Array.isArray(props.product.images)) {
-    return [];
+const allProductImages = computed(() => {
+  let images = [];
+  
+  // Check for images array (new structure)
+  if (props.product?.images && Array.isArray(props.product.images)) {
+    images = props.product.images.map(image => ({
+      id: image.id || image.Id,
+      url: image.image || image.Image || image.imageUrl || image.ImageUrl,
+      alt: image.altText || image.AltText || 'Product image',
+      isMain: image.isMain || image.IsMain || false,
+      order: image.order || image.Order || 0
+    }));
   }
-
-  // Convert API images to display format
-  return props.product.images.map(image => ({
-    id: image.id || image.Id,
-    url: image.image || image.Image || image.imageUrl || image.ImageUrl,
-    alt: image.altText || image.AltText || 'Product image',
-    isMain: image.isMain || image.IsMain || false,
-    order: image.order || image.Order || 0
-  })).sort((a, b) => a.order - b.order);
+  
+  // Check for productImages array (legacy structure)
+  else if (props.product?.productImages && Array.isArray(props.product.productImages)) {
+    images = props.product.productImages.map(image => ({
+      id: image.id || image.Id,
+      url: image.image || image.Image || image.imageUrl || image.ImageUrl,
+      alt: image.altText || image.AltText || 'Product image',
+      isMain: image.isMain || image.IsMain || false,
+      order: image.order || image.Order || 0
+    }));
+  }
+  
+  // Filter out invalid images and sort
+  const validImages = images.filter(img => img.url && img.url.trim() !== '');
+  
+  // Sort by order, but put main image first
+  return validImages.sort((a, b) => {
+    if (a.isMain && !b.isMain) return -1;
+    if (!a.isMain && b.isMain) return 1;
+    return a.order - b.order;
+  });
 });
 
 // Methods
-const openImageModal = (imageUrl) => {
+const openImageModal = (imageUrl, title) => {
   modalImageUrl.value = imageUrl;
-  modalImageTitle.value = props.product?.name || 'Product Image';
+  modalImageTitle.value = title;
   showImageModal.value = true;
 };
 
 const downloadImage = async (imageUrl, filename) => {
+  if (!imageUrl) return;
+  
   try {
     const response = await fetch(imageUrl);
     const blob = await response.blob();
@@ -226,7 +184,7 @@ const downloadImage = async (imageUrl, filename) => {
     
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${filename}.jpg`;
+    link.download = filename || 'image';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -234,250 +192,111 @@ const downloadImage = async (imageUrl, filename) => {
     window.URL.revokeObjectURL(url);
   } catch (error) {
     console.error('Error downloading image:', error);
-    // You could show a toast notification here
   }
 };
 
 const handleImageError = (event) => {
-  event.target.src = '/placeholder-image.jpg'; // Fallback image
-  event.target.alt = 'Image not available';
-};
-
-const truncateUrl = (url) => {
-  if (!url) return '';
-  if (url.length <= 50) return url;
-  return url.substring(0, 47) + '...';
+  console.error('Image failed to load:', event.target.src);
+  event.target.style.display = 'none';
 };
 </script>
 
 <style scoped>
 .admin-images-container {
-  min-height: 200px;
+  padding: 0;
 }
 
-/* Section Titles */
+.admin-product-images-section {
+  margin-bottom: 2rem;
+}
+
 .admin-image-section-title {
-  font-size: var(--admin-text-lg);
-  font-weight: var(--admin-font-semibold);
-  color: var(--admin-text-primary);
-  margin: 0 0 var(--admin-space-md) 0;
   display: flex;
   align-items: center;
-  gap: var(--admin-space-xs);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--admin-text-primary);
 }
 
-.admin-image-section-title i {
-  color: var(--admin-primary);
-}
-
-/* Main Image */
-.admin-main-image-section {
-  margin-bottom: var(--admin-space-xl);
-}
-
-.admin-main-image-container {
+.admin-images-row {
   display: flex;
-  flex-direction: column;
-  gap: var(--admin-space-md);
+  gap: 1rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.admin-image-item {
+  flex-shrink: 0;
+  position: relative;
 }
 
 .admin-image-wrapper {
   position: relative;
-  display: inline-block;
-  border-radius: var(--admin-radius-md);
+  border-radius: 8px;
   overflow: hidden;
-  box-shadow: var(--admin-shadow-md);
-  transition: all var(--admin-transition-base);
-}
-
-.admin-image-wrapper:hover {
-  box-shadow: var(--admin-shadow-lg);
-}
-
-.admin-main-image {
-  width: 100%;
-  max-width: 400px;
-  height: 300px;
-  object-fit: cover;
-  cursor: pointer;
-  transition: transform var(--admin-transition-base);
-}
-
-.admin-main-image:hover {
-  transform: scale(1.02);
-}
-
-/* Image Overlay */
-.admin-image-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--admin-space-sm);
-  opacity: 0;
-  transition: opacity var(--admin-transition-base);
-}
-
-.admin-image-wrapper:hover .admin-image-overlay {
-  opacity: 1;
-}
-
-.admin-image-action {
-  background: var(--admin-bg-primary);
-  border: none;
-  border-radius: var(--admin-radius-sm);
-  padding: var(--admin-space-sm);
-  color: var(--admin-text-primary);
-  cursor: pointer;
-  transition: all var(--admin-transition-base);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-}
-
-.admin-image-action:hover {
-  background: var(--admin-primary);
-  color: var(--admin-text-white);
-  transform: scale(1.1);
-}
-
-/* Image Info */
-.admin-image-info {
-  padding: var(--admin-space-sm);
   background: var(--admin-bg-secondary);
-  border-radius: var(--admin-radius-sm);
-}
-
-.admin-image-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--admin-space-xs);
-  font-size: var(--admin-text-sm);
-}
-
-.admin-image-label {
-  font-weight: var(--admin-font-semibold);
-  color: var(--admin-text-muted);
-}
-
-.admin-image-value {
-  color: var(--admin-text-primary);
-}
-
-.admin-image-link {
-  color: var(--admin-link);
-  text-decoration: none;
-  font-family: var(--admin-font-mono);
-  font-size: var(--admin-text-xs);
-  transition: color var(--admin-transition-base);
-}
-
-.admin-image-link:hover {
-  color: var(--admin-link-hover);
-}
-
-/* Additional Images Grid */
-.admin-additional-images-section {
-  border-top: 1px solid var(--admin-border-light);
-  padding-top: var(--admin-space-lg);
-}
-
-.admin-images-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--admin-space-md);
-}
-
-.admin-image-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--admin-space-sm);
+  border: 2px solid var(--admin-border);
+  transition: all 0.2s ease;
 }
 
 .admin-grid-image {
-  width: 100%;
-  height: 150px;
+  width: 200px;
+  height: 200px;
   object-fit: cover;
   cursor: pointer;
-  transition: transform var(--admin-transition-base);
+  display: block;
 }
 
-.admin-grid-image:hover {
-  transform: scale(1.02);
-}
-
-/* Empty State */
-.admin-empty-state {
+.admin-main-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: var(--admin-success);
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: var(--admin-space-xl);
+  gap: 4px;
+  z-index: 2;
+}
+
+.admin-empty-state {
   text-align: center;
+  padding: 3rem 1rem;
+  color: var(--admin-text-secondary);
 }
 
 .admin-empty-icon {
   font-size: 3rem;
-  color: var(--admin-text-muted);
-  margin-bottom: var(--admin-space-md);
+  margin-bottom: 1rem;
+  opacity: 0.5;
 }
 
 .admin-empty-title {
-  font-size: var(--admin-text-lg);
-  font-weight: var(--admin-font-semibold);
+  margin-bottom: 0.5rem;
   color: var(--admin-text-primary);
-  margin: 0 0 var(--admin-space-sm) 0;
 }
 
 .admin-empty-description {
-  font-size: var(--admin-text-sm);
-  color: var(--admin-text-muted);
-  margin: 0 0 var(--admin-space-lg) 0;
+  margin-bottom: 1.5rem;
   max-width: 300px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
-/* Modal */
 .admin-image-modal-content {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  max-height: 70vh;
-  overflow: hidden;
+  text-align: center;
 }
 
 .admin-modal-image {
   max-width: 100%;
-  max-height: 100%;
+  max-height: 70vh;
   object-fit: contain;
-  border-radius: var(--admin-radius-md);
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .admin-main-image {
-    max-width: 100%;
-    height: 250px;
-  }
-  
-  .admin-images-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--admin-space-sm);
-  }
-  
-  .admin-grid-image {
-    height: 120px;
-  }
-  
-  .admin-image-overlay {
-    opacity: 1;
-    background: rgba(0, 0, 0, 0.5);
-  }
+  border-radius: 8px;
 }
 </style>

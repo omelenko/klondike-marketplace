@@ -25,16 +25,31 @@ public class AdminAddressController : BasicApiController
         [FromQuery] bool descending = false,
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
+        [FromQuery] string? region = null,
+        [FromQuery] string? city = null,
+        [FromQuery] string? postalCode = null,
+        [FromQuery] Guid? userId = null,
+        [FromQuery] string? userEmail = null,
+        [FromQuery] bool? isActive = null,
+        [FromQuery] DateTime? createdAfter = null,
+        [FromQuery] DateTime? createdBefore = null,
         CancellationToken cancellationToken = default)
     {
         // Адміністратор може бачити всі адреси
-        var query = new GetAllAddressQuery(
+        var query = new GetAllAddressesQuery(
             filter,
             orderBy,
             descending,
             page,
             pageSize,
-            null); // null означає, що фільтрація за користувачем не застосовується
+            region,
+            city,
+            postalCode,
+            userId,
+            userEmail,
+            isActive,
+            createdAfter,
+            createdBefore);
         var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(response);
@@ -43,10 +58,17 @@ public class AdminAddressController : BasicApiController
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        var query = new GetAddressQuery(id);
-        var response = await _mediator.Send(query, cancellationToken);
+        try
+        {
+            var query = new GetAddressByIdQuery(id);
+            var response = await _mediator.Send(query, cancellationToken);
 
-        return response != null ? Ok(response) : NotFound();
+            return Ok(response);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound($"Address with ID {id} not found.");
+        }
     }
 
     [HttpPost]
@@ -92,9 +114,17 @@ public class AdminAddressController : BasicApiController
 
             return result ? NoContent() : NotFound();
         }
-        catch (Exception ex)
+        catch (InvalidOperationException ex)
         {
             return BadRequest(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Forbid(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = "An error occurred while deleting the address." });
         }
     }
 
@@ -119,6 +149,65 @@ public class AdminAddressController : BasicApiController
         var response = await _mediator.Send(query, cancellationToken);
 
         return Ok(response);
+    }
+
+    [HttpGet("statistics")]
+    public async Task<IActionResult> GetStatistics(
+        [FromQuery] string? region = null,
+        [FromQuery] string? city = null,
+        [FromQuery] Guid? userId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetAllAddressesQuery(
+            Region: region,
+            City: city,
+            UserId: userId,
+            PageSize: int.MaxValue); // Отримуємо всі записи для статистики
+
+        var response = await _mediator.Send(query, cancellationToken);
+
+        if (!response.Data.Any())
+        {
+            return Ok(new {
+                totalAddresses = 0,
+                activeAddresses = 0,
+                inactiveAddresses = 0,
+                totalOrders = 0,
+                topRegions = new List<object>(),
+                topCities = new List<object>()
+            });
+        }
+
+        var addresses = response.Data;
+        var totalAddresses = addresses.Count();
+        var activeAddresses = addresses.Count(a => a.IsActive);
+        var inactiveAddresses = totalAddresses - activeAddresses;
+        var totalOrders = addresses.Sum(a => a.OrdersCount);
+
+        // Топ регіонів
+        var topRegions = addresses
+            .GroupBy(a => a.Region)
+            .Select(g => new { region = g.Key, count = g.Count(), orders = g.Sum(a => a.OrdersCount) })
+            .OrderByDescending(x => x.count)
+            .Take(10)
+            .ToList();
+
+        // Топ міст
+        var topCities = addresses
+            .GroupBy(a => new { a.Region, a.City })
+            .Select(g => new { region = g.Key.Region, city = g.Key.City, count = g.Count(), orders = g.Sum(a => a.OrdersCount) })
+            .OrderByDescending(x => x.count)
+            .Take(10)
+            .ToList();
+
+        return Ok(new {
+            totalAddresses,
+            activeAddresses,
+            inactiveAddresses,
+            totalOrders,
+            topRegions,
+            topCities
+        });
     }
 
     [HttpPost("bulk-delete")]

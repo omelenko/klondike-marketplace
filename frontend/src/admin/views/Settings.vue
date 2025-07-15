@@ -11,22 +11,50 @@
     </div>
 
     <div v-else>
-      <div class="tabs">
+      <!-- Header with actions -->
+      <div class="level">
+        <div class="level-left">
+          <div class="level-item">
+            <h1 class="title">System Settings</h1>
+          </div>
+        </div>
+        <div class="level-right">
+          <div class="level-item">
+            <div class="buttons">
+              <button class="button is-info" @click="validateAllSettings" :disabled="validating">
+                <span class="icon"><i class="fas fa-check-circle"></i></span>
+                <span>Validate All</span>
+              </button>
+              <button class="button is-warning" @click="downloadBackup" :disabled="loading">
+                <span class="icon"><i class="fas fa-download"></i></span>
+                <span>Backup</span>
+              </button>
+              <button class="button is-success" @click="saveAllSettings" :disabled="saving">
+                <span class="icon"><i class="fas fa-save"></i></span>
+                <span>Save All</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Success/Error Messages -->
+      <div v-if="successMessage" class="notification is-success">
+        <button class="delete" @click="successMessage = null"></button>
+        {{ successMessage }}
+      </div>
+      <div v-if="errorMessage" class="notification is-danger">
+        <button class="delete" @click="errorMessage = null"></button>
+        {{ errorMessage }}
+      </div>
+
+      <div class="tabs is-boxed">
         <ul>
-          <li :class="{ 'is-active': activeTab === 'general' }">
-            <a @click="activeTab = 'general'">General</a>
-          </li>
-          <li :class="{ 'is-active': activeTab === 'payment' }">
-            <a @click="activeTab = 'payment'">Payment</a>
-          </li>
-          <li :class="{ 'is-active': activeTab === 'shipping' }">
-            <a @click="activeTab = 'shipping'">Shipping</a>
-          </li>
-          <li :class="{ 'is-active': activeTab === 'email' }">
-            <a @click="activeTab = 'email'">Email</a>
-          </li>
-          <li :class="{ 'is-active': activeTab === 'api' }">
-            <a @click="activeTab = 'api'">API</a>
+          <li v-for="category in categories" :key="category.key" :class="{ 'is-active': activeTab === category.key }">
+            <a @click="activeTab = category.key">
+              <span class="icon is-small"><i :class="category.icon"></i></span>
+              <span>{{ category.name }}</span>
+            </a>
           </li>
         </ul>
       </div>
@@ -277,12 +305,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { settingsService } from '@/admin/services/settings';
-import { useToast } from '@/composables/useToast';
-
-// Composables
-const { showToast } = useToast();
 
 // Active tab
 const activeTab = ref('general');
@@ -290,6 +314,14 @@ const activeTab = ref('general');
 // Loading states
 const loading = ref(false);
 const saving = ref(false);
+const validating = ref(false);
+
+// Messages
+const successMessage = ref(null);
+const errorMessage = ref(null);
+
+// Categories
+const categories = ref([]);
 
 // Settings data
 const settings = ref({
@@ -375,13 +407,13 @@ const saveSettings = async () => {
     }
 
     if (result.success !== false) {
-      showToast('Settings saved successfully!', 'success');
+      alert('Settings saved successfully!');
     } else {
       throw new Error('Failed to save settings');
     }
   } catch (error) {
     console.error('Error saving settings:', error);
-    showToast('Error saving settings. Please try again.', 'error');
+    alert('Error saving settings. Please try again.');
   } finally {
     saving.value = false;
   }
@@ -390,16 +422,86 @@ const saveSettings = async () => {
 const testEmailSettings = async () => {
   try {
     await settingsService.testEmailSettings(settings.value.email);
-    showToast('Test email sent successfully!', 'success');
+    successMessage.value = 'Test email sent successfully!';
   } catch (error) {
     console.error('Error testing email settings:', error);
-    showToast('Failed to send test email. Please check your settings.', 'error');
+    errorMessage.value = 'Failed to send test email. Please check your settings.';
+  }
+};
+
+const validateAllSettings = async () => {
+  validating.value = true;
+  errorMessage.value = null;
+
+  try {
+    const allSettings = {};
+    Object.keys(settings.value).forEach(category => {
+      Object.assign(allSettings, settings.value[category]);
+    });
+
+    const validation = await settingsService.validateSettings(allSettings);
+
+    const hasErrors = validation.validationResults.some(result => !result.isValid);
+    if (hasErrors) {
+      errorMessage.value = 'Some settings have validation errors. Please check and fix them.';
+    } else {
+      successMessage.value = 'All settings are valid!';
+    }
+  } catch (error) {
+    errorMessage.value = error.message || 'Failed to validate settings';
+  } finally {
+    validating.value = false;
+  }
+};
+
+const saveAllSettings = async () => {
+  saving.value = true;
+  errorMessage.value = null;
+
+  try {
+    const promises = Object.keys(settings.value).map(category => {
+      return settingsService.updateSettingsByCategory ?
+        settingsService.updateSettingsByCategory(category, settings.value[category]) :
+        settingsService[`update${category.charAt(0).toUpperCase() + category.slice(1)}Settings`](settings.value[category]);
+    });
+
+    await Promise.all(promises);
+    successMessage.value = 'All settings saved successfully!';
+  } catch (error) {
+    errorMessage.value = error.message || 'Failed to save settings';
+  } finally {
+    saving.value = false;
+  }
+};
+
+const downloadBackup = async () => {
+  try {
+    await settingsService.downloadBackup();
+    successMessage.value = 'Settings backup downloaded successfully!';
+  } catch (error) {
+    errorMessage.value = error.message || 'Failed to download backup';
+  }
+};
+
+const loadCategories = async () => {
+  try {
+    categories.value = await settingsService.getCategories();
+  } catch (error) {
+    console.error('Error loading categories:', error);
+    // Use default categories
+    categories.value = [
+      { key: 'general', name: 'General', icon: 'fas fa-cog' },
+      { key: 'payment', name: 'Payment', icon: 'fas fa-credit-card' },
+      { key: 'email', name: 'Email', icon: 'fas fa-envelope' },
+      { key: 'api', name: 'API', icon: 'fas fa-code' }
+    ];
   }
 };
 
 // Initialize
-onMounted(() => {
-  loadSettings();
+onMounted(async () => {
+  await loadCategories();
+  await loadSettings();
 });
 </script>
 

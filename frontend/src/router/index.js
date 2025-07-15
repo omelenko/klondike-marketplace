@@ -70,6 +70,8 @@ const AdminReviewDetail = () => import('../admin/views/reviews/ReviewDetail.vue'
 
 // Admin Ratings
 const AdminRatings = () => import('../admin/views/ratings/RatingList.vue');
+const AdminRatingDetail = () => import('../admin/views/ratings/RatingDetail.vue');
+const AdminRatingEdit = () => import('../admin/views/ratings/RatingEdit.vue');
 
 // Admin Chats
 const AdminChats = () => import('../admin/views/chats/ChatList.vue');
@@ -77,6 +79,9 @@ const AdminChatDetail = () => import('../admin/views/chats/ChatDetail.vue');
 
 // Admin Addresses
 const AdminAddresses = () => import('../admin/views/addresses/AddressList.vue');
+const AdminAddressDetail = () => import('../admin/views/addresses/AddressDetail.vue');
+const AdminAddressEdit = () => import('../admin/views/addresses/AddressEdit.vue');
+const AdminAddressCreate = () => import('../admin/views/addresses/AddressCreate.vue');
 
 // Test page
 const ApiTest = () => import('../admin/views/test/ApiTest.vue');
@@ -139,6 +144,11 @@ const routes = [
       {
         path: 'products/:id/view',
         name: 'AdminProductView',
+        component: AdminProductView
+      },
+      {
+        path: 'products/:id',
+        name: 'AdminProductDetail',
         component: AdminProductView
       },
       {
@@ -252,6 +262,16 @@ const routes = [
         component: AdminRatings
       },
       {
+        path: 'ratings/:id',
+        name: 'AdminRatingDetail',
+        component: AdminRatingDetail
+      },
+      {
+        path: 'ratings/:id/edit',
+        name: 'AdminRatingEdit',
+        component: AdminRatingEdit
+      },
+      {
         path: 'chats',
         name: 'AdminChats',
         component: AdminChats
@@ -265,6 +285,21 @@ const routes = [
         path: 'addresses',
         name: 'AdminAddresses',
         component: AdminAddresses
+      },
+      {
+        path: 'addresses/create',
+        name: 'AdminAddressCreate',
+        component: AdminAddressCreate
+      },
+      {
+        path: 'addresses/:id',
+        name: 'AdminAddressDetail',
+        component: AdminAddressDetail
+      },
+      {
+        path: 'addresses/:id/edit',
+        name: 'AdminAddressEdit',
+        component: AdminAddressEdit
       },
       {
         path: 'test',

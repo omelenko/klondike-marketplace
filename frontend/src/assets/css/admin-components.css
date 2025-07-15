@@ -55,7 +55,7 @@
 
 /* Table row hover */
 .table tbody tr:hover {
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: rgba(50, 115, 220, 0.1);
 }
 
 /* Table row spacing */

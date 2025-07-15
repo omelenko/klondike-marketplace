@@ -1,22 +1,40 @@
 <template>
   <div class="rating-detail">
+    <!-- Enhanced Breadcrumbs -->
+    <nav class="breadcrumb has-arrow-separator" aria-label="breadcrumbs">
+      <ul>
+        <li><router-link to="/admin">Dashboard</router-link></li>
+        <li><router-link to="/admin/ratings">Ratings</router-link></li>
+        <li class="is-active">
+          <a aria-current="page">
+            {{ rating.id ? `Rating #${rating.id.substring(0, 8)}...` : 'Rating Details' }}
+          </a>
+        </li>
+      </ul>
+    </nav>
+
     <div class="level">
       <div class="level-left">
         <div class="level-item">
-          <nav class="breadcrumb">
-            <ul>
-              <li><router-link to="/admin/ratings">Ratings</router-link></li>
-              <li class="is-active"><a>Rating Details</a></li>
-            </ul>
-          </nav>
+          <h1 class="title">Rating Details</h1>
         </div>
       </div>
       <div class="level-right">
         <div class="level-item">
-          <button class="button is-primary" @click="fetchRating" :class="{ 'is-loading': loading }">
-            <span class="icon"><i class="fas fa-sync-alt"></i></span>
-            <span>Refresh</span>
-          </button>
+          <div class="buttons">
+            <button
+              v-if="rating.productSlug"
+              class="button is-link"
+              @click="viewProduct"
+              :disabled="actionLoading">
+              <span class="icon"><i class="fas fa-external-link-alt"></i></span>
+              <span>View Product</span>
+            </button>
+            <button class="button is-primary" @click="fetchRating" :class="{ 'is-loading': loading }">
+              <span class="icon"><i class="fas fa-sync-alt"></i></span>
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -297,7 +315,7 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ratingsService } from '@/admin/services/ratings';
+import ratingsService from '@/admin/services/ratings';
 
 const route = useRoute();
 const router = useRouter();
@@ -333,7 +351,7 @@ const isValidRating = computed(() => {
 const fetchRating = async () => {
   loading.value = true;
   error.value = null;
-  
+
   try {
     const response = await ratingsService.getRatingById(route.params.id);
     rating.value = response;
@@ -341,6 +359,13 @@ const fetchRating = async () => {
     error.value = err.message || 'Failed to load rating details';
   } finally {
     loading.value = false;
+  }
+};
+
+const viewProduct = () => {
+  if (rating.value.productSlug) {
+    // Відкриваємо сторінку продукту в новій вкладці
+    window.open(`/products/${rating.value.productSlug}`, '_blank');
   }
 };
 

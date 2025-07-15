@@ -3,11 +3,45 @@ import api from '@/services/api';
 export const securityService = {
   async getLogs(params = {}) {
     try {
-      const response = await api.get('/api/admin/security/logs', { params });
-      return response.data.data;
+      // Очищаємо пусті параметри
+      const cleanParams = Object.fromEntries(
+        Object.entries(params).filter(([_, value]) => value !== null && value !== undefined && value !== '')
+      );
+
+      const response = await api.get('/api/admin/security/logs', { params: cleanParams });
+      return response.data.data || response.data;
     } catch (error) {
       console.error('Error fetching logs:', error);
-      throw new Error(error.response?.data?.message || 'Failed to load security logs');
+      const errorMessage = error.response?.data?.message ||
+                          error.response?.data?.errors?.[0] ||
+                          'Failed to load security logs';
+      throw new Error(errorMessage);
+    }
+  },
+
+  async getLogsWithFilters(filters = {}) {
+    try {
+      const params = {
+        filter: filters.search,
+        orderBy: filters.sortBy || 'Timestamp',
+        descending: filters.sortOrder === 'desc',
+        page: filters.page,
+        pageSize: filters.pageSize,
+        level: filters.level,
+        category: filters.category,
+        userId: filters.userId,
+        userEmail: filters.userEmail,
+        entityId: filters.entityId,
+        entityType: filters.entityType,
+        ipAddress: filters.ipAddress,
+        fromDate: filters.fromDate,
+        toDate: filters.toDate
+      };
+
+      return await this.getLogs(params);
+    } catch (error) {
+      console.error('Error fetching logs with filters:', error);
+      throw error;
     }
   },
 
@@ -132,5 +166,106 @@ export const securityService = {
       console.error('Error fetching security scan results:', error);
       throw new Error(error.response?.data?.message || 'Failed to load security scan results');
     }
+  },
+
+  async getSecurityStatistics(fromDate = null, toDate = null) {
+    try {
+      const params = {};
+      if (fromDate) params.fromDate = fromDate;
+      if (toDate) params.toDate = toDate;
+
+      const response = await api.get('/api/admin/security/statistics', { params });
+      return response.data.data || response.data;
+    } catch (error) {
+      throw this.handleApiError(error, 'Failed to load security statistics');
+    }
+  },
+
+  async exportLogs(filters = {}, format = 'csv') {
+    try {
+      const params = {
+        level: filters.level,
+        category: filters.category,
+        fromDate: filters.fromDate,
+        toDate: filters.toDate,
+        format: format
+      };
+
+      const response = await api.get('/api/admin/security/export-logs', {
+        params,
+        responseType: 'blob'
+      });
+
+      // Створюємо URL для завантаження файлу
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `security-logs-${new Date().toISOString().split('T')[0]}.${format}`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      return { success: true, message: 'Logs exported successfully' };
+    } catch (error) {
+      throw this.handleApiError(error, 'Failed to export logs');
+    }
+  },
+
+  // Покращена обробка помилок
+  handleApiError(error, defaultMessage = 'Operation failed') {
+    console.error('API Error:', error);
+
+    if (error.response) {
+      const message = error.response.data?.message ||
+                     error.response.data?.errors?.[0] ||
+                     `Server error: ${error.response.status}`;
+      return new Error(message);
+    } else if (error.request) {
+      return new Error('Network error: No response from server');
+    } else {
+      return new Error(error.message || defaultMessage);
+    }
+  },
+
+  // Утилітарні методи для роботи з логами
+  getLogLevelColor(level) {
+    switch (level?.toUpperCase()) {
+      case 'ERROR': return 'danger';
+      case 'WARNING': return 'warning';
+      case 'INFO': return 'info';
+      case 'DEBUG': return 'light';
+      default: return 'light';
+    }
+  },
+
+  getLogLevelIcon(level) {
+    switch (level?.toUpperCase()) {
+      case 'ERROR': return 'fas fa-exclamation-triangle';
+      case 'WARNING': return 'fas fa-exclamation-circle';
+      case 'INFO': return 'fas fa-info-circle';
+      case 'DEBUG': return 'fas fa-bug';
+      default: return 'fas fa-file-alt';
+    }
+  },
+
+  formatLogMessage(message, maxLength = 100) {
+    if (!message) return 'No message';
+    if (message.length <= maxLength) return message;
+    return message.substring(0, maxLength) + '...';
+  },
+
+  formatTimestamp(timestamp) {
+    if (!timestamp) return 'N/A';
+
+    const date = new Date(timestamp);
+    return date.toLocaleString('uk-UA', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
   }
 };

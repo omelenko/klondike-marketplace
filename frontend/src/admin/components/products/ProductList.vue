@@ -80,7 +80,7 @@
                   :key="`product-${product.id}`">
                   <td class="image-cell">
                     <figure
-                      class="image is-48x48 product-image-preview"
+                      class="image is-64x64 product-image-preview"
                       @click="openImageViewer(product)"
                       :title="hasImages(product) ? 'Click to view images' : 'No images'"
                     >
@@ -430,6 +430,14 @@ const fetchProducts = async (page = 1, retryCount = 0) => {
           product && typeof product === 'object' && product.id
         );
         console.log('Products loaded:', products.value.length);
+
+        // Log first product structure for debugging
+        if (products.value.length > 0) {
+          console.log('🔍 First product structure:', products.value[0]);
+          console.log('🔍 First product keys:', Object.keys(products.value[0]));
+          console.log('🔍 First product productImages:', products.value[0].productImages);
+          console.log('🔍 First product images:', products.value[0].images);
+        }
       } else {
         products.value = [];
         console.warn('Invalid products data format:', productsData);
@@ -606,33 +614,125 @@ const getStockClass = (stock) => {
 
 // Get image source with fallback
 const getImageSrc = (product) => {
-  // Check for images array (new structure)
-  if (product.images && product.images.length > 0) {
-    // Images are already sorted by order from the API
-    const firstImage = product.images[0];
-    if (firstImage && firstImage.image) {
-      return firstImage.image;
-    }
+  console.log('🚀 getImageSrc function called!', product?.name || 'Unknown product');
+  if (!product) {
+    console.log('❌ No product provided to getImageSrc');
+    return getPlaceholderImage();
   }
 
-  // Check for main image in ProductImages array (legacy structure)
-  if (product.productImages && product.productImages.length > 0) {
-    const mainImage = product.productImages.find(img => img.isMain);
-    if (mainImage && mainImage.image) {
-      return mainImage.image;
+  // Debug: Log for all products to see structure (temporary)
+  console.log('🔍 getImageSrc called for product:', {
+    name: product.name,
+    id: product.id,
+    productImages: product.productImages,
+    images: product.images,
+    image: product.image,
+    metaImage: product.metaImage,
+    allKeys: Object.keys(product)
+  });
+
+  // Log each productImage in detail
+  if (product.productImages && Array.isArray(product.productImages)) {
+    console.log(`📸 Found ${product.productImages.length} productImages for ${product.name}`);
+    product.productImages.forEach((img, index) => {
+      console.log(`🖼️ ProductImage ${index}:`, img);
+      console.log(`🖼️ Keys in image ${index}:`, Object.keys(img));
+    });
+  } else {
+    console.log('❌ No productImages array found for', product.name);
+  }
+
+  // Helper function to extract image URL from various possible field names
+  const extractImageUrl = (imageObj) => {
+    if (!imageObj) return null;
+
+    // Log the image object structure for debugging
+    if (product.name && product.name.toLowerCase().includes('asus')) {
+      console.log('🔍 Extracting URL from image object:', imageObj);
+      console.log('🔍 Available keys:', Object.keys(imageObj));
     }
+
+    const url = imageObj.image || imageObj.Image || imageObj.imageUrl || imageObj.ImageUrl ||
+                imageObj.url || imageObj.Url || imageObj.src || imageObj.Src ||
+                imageObj.path || imageObj.Path || imageObj.filePath || imageObj.FilePath;
+
+    if (product.name && product.name.toLowerCase().includes('asus')) {
+      console.log('🔍 Extracted URL:', url);
+    }
+
+    return url;
+  };
+
+  // Helper function to check if image URL is valid
+  const isValidImageUrl = (url) => {
+    return url && typeof url === 'string' && url.trim() !== '' && !url.toLowerCase().includes('meta');
+  };
+
+  // 1. Check for ProductImages array (most common structure)
+  if (product.productImages && Array.isArray(product.productImages) && product.productImages.length > 0) {
+    console.log('📸 Found productImages:', product.productImages);
+
+    // Look for main image first
+    const mainImage = product.productImages.find(img =>
+      img.isMain === true || img.IsMain === true || img.main === true ||
+      img.isMain === 1 || img.IsMain === 1 || img.main === 1
+    );
+    if (mainImage) {
+      console.log('✅ Found main productImage:', mainImage);
+      const imageUrl = extractImageUrl(mainImage);
+      if (isValidImageUrl(imageUrl)) {
+        console.log('✅ Using main productImage URL:', imageUrl);
+        return imageUrl;
+      }
+    }
+
     // If no main image, use first available image
-    if (product.productImages[0] && product.productImages[0].image) {
-      return product.productImages[0].image;
+    const firstImage = product.productImages[0];
+    const imageUrl = extractImageUrl(firstImage);
+    if (isValidImageUrl(imageUrl)) {
+      console.log('📷 Using first productImage URL:', imageUrl);
+      return imageUrl;
     }
   }
 
-  // Fallback to legacy image field
-  if (product.image && product.image.trim() !== '') {
+  // 2. Check for images array (alternative structure)
+  if (product.images && Array.isArray(product.images) && product.images.length > 0) {
+    // Look for main image first
+    const mainImage = product.images.find(img => img.isMain === true || img.IsMain === true || img.main === true);
+    if (mainImage) {
+      const imageUrl = extractImageUrl(mainImage);
+      if (isValidImageUrl(imageUrl)) {
+        return imageUrl;
+      }
+    }
+
+    // If no main image, use first available image
+    const firstImage = product.images[0];
+    const imageUrl = extractImageUrl(firstImage);
+    if (isValidImageUrl(imageUrl)) {
+      return imageUrl;
+    }
+  }
+
+  // 3. Check for direct image field (legacy)
+  if (isValidImageUrl(product.image)) {
+    console.log('📷 Using direct image field:', product.image);
     return product.image;
   }
 
-  // Return a data URL for a simple gray placeholder
+  // 4. Check for mainImage field
+  if (isValidImageUrl(product.mainImage)) {
+    console.log('📷 Using mainImage field:', product.mainImage);
+    return product.mainImage;
+  }
+
+  // 5. Return placeholder if no image found
+  console.log('❌ No valid image found, using placeholder');
+  return getPlaceholderImage();
+};
+
+// Get placeholder image
+const getPlaceholderImage = () => {
   return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBmaWxsPSIjRjVGNUY1Ii8+CjxwYXRoIGQ9Ik0yNCAzNkMzMC42Mjc0IDM2IDM2IDMwLjYyNzQgMzYgMjRDMzYgMTcuMzcyNiAzMC42Mjc0IDEyIDI0IDEyQzE3LjM3MjYgMTIgMTIgMTcuMzcyNiAxMiAyNEMxMiAzMC42Mjc0IDE3LjM3MjYgMzYgMjQgMzZaIiBzdHJva2U9IiNEMUQxRDEiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIvPgo8cGF0aCBkPSJNMjQgMjhWMjAiIHN0cm9rZT0iI0QxRDFEMSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHA+YXRoIGQ9Ik0yMCAyNEwyOCAyNCIgc3Ryb2tlPSIjRDFEMUQxIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K';
 };
 
@@ -738,4 +838,42 @@ onUnmounted(() => {
 
 <style scoped>
 @import '@/assets/css/admin/pages/products.css';
+
+/* Product image improvements */
+.product-image-preview {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid #e5e7eb;
+}
+
+.product-image-preview:hover {
+  transform: scale(1.05);
+  border-color: #3b82f6;
+}
+
+.product-image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.image-cell {
+  width: 80px;
+  text-align: center;
+}
+
+.image-count-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  border-radius: 12px;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
 </style>

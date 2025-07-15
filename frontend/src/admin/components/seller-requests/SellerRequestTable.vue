@@ -19,7 +19,18 @@
             </td>
             <td class="admin-table-td">
               <div class="admin-user-info">
-                <div class="admin-user-name">{{ request.userName }}</div>
+                <div class="admin-user-avatar">
+                  <img
+                    :src="getUserAvatarUrl(request.user)"
+                    :alt="request.userName || 'User Avatar'"
+                    @error="handleAvatarError($event)"
+                    class="admin-avatar-image"
+                  />
+                </div>
+                <div class="admin-user-details">
+                  <div class="admin-user-name">{{ request.userName }}</div>
+                  <div class="admin-user-email" v-if="request.user?.email">{{ request.user.email }}</div>
+                </div>
               </div>
             </td>
             <td class="admin-table-td">
@@ -111,6 +122,34 @@ const formatDate = (dateString) => {
     minute: '2-digit'
   }).format(date);
 };
+
+// Get user avatar URL with fallback
+const getUserAvatarUrl = (user) => {
+  if (!user) return getDefaultAvatarUrl();
+
+  // Check if user has avatarUrl
+  if (user.avatarUrl && user.avatarUrl.trim() !== '') {
+    return user.avatarUrl;
+  }
+
+  // Check if user has avatar property
+  if (user.avatar && user.avatar.trim() !== '') {
+    return user.avatar;
+  }
+
+  // Return default avatar
+  return getDefaultAvatarUrl();
+};
+
+// Get default avatar URL
+const getDefaultAvatarUrl = () => {
+  return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiNGM0Y0RjYiLz4KPHA+YXRoIGQ9Ik0yMCAyMkM5LjUgMjIgMTEuNSAyOCAxNiAzMEMyMC41IDMyIDI5LjUgMzIgMzQgMzBDMzguNSAyOCA0MC41IDIyIDMwIDIySDIwWiIgZmlsbD0iIzlDQTNBRiIvPgo8Y2lyY2xlIGN4PSIyMCIgY3k9IjE2IiByPSI2IiBmaWxsPSIjOUNBM0FGIi8+Cjwvc3ZnPgo=';
+};
+
+// Handle avatar loading error
+const handleAvatarError = (event) => {
+  event.target.src = getDefaultAvatarUrl();
+};
 </script>
 
 <style scoped>
@@ -139,7 +178,43 @@ const formatDate = (dateString) => {
   color: var(--admin-gray-600);
 }
 
-.admin-user-name,
+.admin-user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-user-avatar {
+  flex-shrink: 0;
+}
+
+.admin-avatar-image {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--admin-border-light);
+}
+
+.admin-user-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-user-name {
+  font-weight: var(--admin-font-medium);
+  color: var(--admin-gray-900);
+  margin-bottom: 2px;
+}
+
+.admin-user-email {
+  font-size: var(--admin-text-sm);
+  color: var(--admin-gray-600);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .admin-business-name {
   font-weight: var(--admin-font-medium);
   color: var(--admin-gray-900);
