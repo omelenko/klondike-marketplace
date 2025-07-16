@@ -1,14 +1,54 @@
-import api from './api.service';
-
 class ShippingService {
+  constructor() {
+    // Статичні методи доставки
+    this.shippingMethods = [
+      {
+        id: 'nova-poshta',
+        name: 0, // NovaPoshta
+        priceAmount: '50',
+        estimatedDays: 2,
+        description: 'Нова Пошта'
+      },
+      {
+        id: 'ukr-poshta',
+        name: 1, // UkrPoshta
+        priceAmount: '40',
+        estimatedDays: 5,
+        description: 'Укрпошта'
+      },
+      {
+        id: 'courier',
+        name: 2, // Courier
+        priceAmount: '100',
+        estimatedDays: 1,
+        description: 'Кур\'єр'
+      },
+      {
+        id: 'self-pickup',
+        name: 3, // SelfPickup
+        priceAmount: '0',
+        estimatedDays: 0,
+        description: 'Самовивіз'
+      }
+    ];
+  }
+
   /**
    * Отримує всі доступні методи доставки
    * @returns {Promise} - Список методів доставки
    */
   async getShippingMethods() {
     try {
-      const response = await api.get('/shipping-methods');
-      return response.data;
+      // Симулюємо асинхронний запит
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      return {
+        success: true,
+        data: {
+          data: this.shippingMethods,
+          total: this.shippingMethods.length
+        }
+      };
     } catch (error) {
       console.error('Error fetching shipping methods:', error);
       throw error;
@@ -22,8 +62,14 @@ class ShippingService {
    */
   async getShippingMethodById(id) {
     try {
-      const response = await api.get(`/shipping-methods/${id}`);
-      return response.data;
+      const method = this.shippingMethods.find(m => m.id === id);
+      if (!method) {
+        throw new Error('Метод доставки не знайдено');
+      }
+      return {
+        success: true,
+        data: method
+      };
     } catch (error) {
       console.error('Error fetching shipping method:', error);
       throw error;
@@ -61,13 +107,20 @@ class ShippingService {
 
   /**
    * Отримує назву методу доставки
-   * @param {number} nameEnum - Enum значення назви
+   * @param {number|string} nameEnum - Enum значення назви або ID
    * @returns {string} - Локалізована назва
    */
   getShippingMethodName(nameEnum) {
+    // Якщо передано ID замість enum
+    if (typeof nameEnum === 'string') {
+      const method = this.shippingMethods.find(m => m.id === nameEnum);
+      return method ? method.description : 'Невідомий метод';
+    }
+
+    // Якщо передано enum
     const names = {
       0: 'Нова Пошта',
-      1: 'Укрпошта', 
+      1: 'Укрпошта',
       2: 'Кур\'єр',
       3: 'Самовивіз'
     };
@@ -76,10 +129,22 @@ class ShippingService {
 
   /**
    * Отримує іконку для методу доставки
-   * @param {number} nameEnum - Enum значення назви
+   * @param {number|string} nameEnum - Enum значення назви або ID
    * @returns {string} - CSS клас іконки
    */
   getShippingMethodIcon(nameEnum) {
+    // Якщо передано ID замість enum
+    if (typeof nameEnum === 'string') {
+      const iconMap = {
+        'nova-poshta': 'fas fa-truck',
+        'ukr-poshta': 'fas fa-envelope',
+        'courier': 'fas fa-motorcycle',
+        'self-pickup': 'fas fa-store'
+      };
+      return iconMap[nameEnum] || 'fas fa-shipping-fast';
+    }
+
+    // Якщо передано enum
     const icons = {
       0: 'fas fa-truck', // Нова Пошта
       1: 'fas fa-envelope', // Укрпошта

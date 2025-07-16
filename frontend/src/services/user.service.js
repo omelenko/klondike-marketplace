@@ -35,6 +35,11 @@ class UserService {
   async getStats() {
     return apiClient.get('/users/stats');
   }
+
+  // Get current user profile
+  async getCurrentUser() {
+    return apiClient.get('/users/me');
+  }
 }
 
 export default new UserService();
