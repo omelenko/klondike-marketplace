@@ -234,6 +234,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
+import { useToast } from '@/composables/useToast';
 import { sellerRequestsService } from '@/admin/services/seller-requests';
 import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
@@ -250,6 +251,9 @@ const debounce = (func, wait) => {
     timeout = setTimeout(later, wait);
   };
 };
+
+// Toast notifications
+const { showToast } = useToast();
 
 // State
 const requests = ref([]);
@@ -474,11 +478,17 @@ const approveRequest = async () => {
       requests.value[index].processing = false;
     }
 
+    // Показуємо успішний тост
+    showToast(`Seller request from "${requestToProcess.value.user?.username}" has been approved`, 'success');
+
     // Close modal
     showApproveModal.value = false;
     requestToProcess.value = null;
   } catch (error) {
     console.error('Error approving seller request:', error);
+
+    // Показуємо помилку в тості
+    showToast(`Failed to approve seller request from "${requestToProcess.value.user?.username}". Please try again.`, 'error');
 
     // Reset processing flag
     if (index !== -1) {
@@ -513,12 +523,18 @@ const rejectRequest = async () => {
       requests.value[index].processing = false;
     }
 
+    // Показуємо успішний тост
+    showToast(`Seller request from "${requestToProcess.value.user?.username}" has been rejected`, 'success');
+
     // Close modal
     showRejectModal.value = false;
     requestToProcess.value = null;
     rejectionReason.value = '';
   } catch (error) {
     console.error('Error rejecting seller request:', error);
+
+    // Показуємо помилку в тості
+    showToast(`Failed to reject seller request from "${requestToProcess.value.user?.username}". Please try again.`, 'error');
 
     // Reset processing flag
     if (index !== -1) {

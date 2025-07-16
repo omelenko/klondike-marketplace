@@ -297,9 +297,25 @@ import { usersService } from '@/admin/services/users';
 import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
 import UploadProgress from '@/admin/components/common/UploadProgress.vue';
 import imageService from '@/services/image.service';
+import { useLogging } from '@/composables/useLogging';
+import { useToast } from '@/composables/useToast';
 
 const route = useRoute();
 const router = useRouter();
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // State
 const loading = ref(false);
@@ -410,6 +426,12 @@ const loadUser = async () => {
   initialLoading.value = true;
   error.value = null;
 
+  // Логуємо завантаження даних користувача для редагування
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, ACTION_TYPES.READ, userId.value, 'User', {
+    action: 'load_user_for_edit',
+    userId: userId.value
+  });
+
   try {
     const user = await usersService.getUserById(userId.value);
 
@@ -434,9 +456,22 @@ const loadUser = async () => {
     form.language = user.language !== null && user.language !== undefined ? user.language.toString() : '';
     form.avatarUrl = user.avatarUrl || null; // Load avatar URL
     form.password = ''; // Always empty for editing
+
+    // Логуємо успішне завантаження
+    await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, 'DATA_LOADED', userId.value, 'User', {
+      action: 'user_data_loaded_successfully',
+      username: user.username,
+      userRole: user.role
+    });
   } catch (err) {
     console.error('Error loading user:', err);
     error.value = 'Failed to load user data. Please try again.';
+
+    // Логуємо помилку завантаження
+    await logError(LOG_CATEGORIES.USER_MANAGEMENT, err, {
+      action: 'load_user_failed',
+      userId: userId.value
+    });
   } finally {
     initialLoading.value = false;
   }
@@ -451,6 +486,24 @@ const saveUser = async () => {
   saving.value = true;
   error.value = null;
   clearErrors();
+
+  const actionType = isEditMode.value ? 'update_user' : 'create_user';
+  const originalUserData = { ...form };
+
+  // Логуємо початок збереження користувача
+  if (isEditMode.value) {
+    await logAdminAction(ACTION_TYPES.UPDATE, 'User', userId.value, {
+      action: 'start_user_update',
+      username: form.username,
+      changes: getChangedFields()
+    });
+  } else {
+    await logAdminAction(ACTION_TYPES.CREATE, 'User', null, {
+      action: 'start_user_creation',
+      username: form.username,
+      role: form.role
+    });
+  }
 
   try {
     const userData = { ...form };
@@ -524,6 +577,29 @@ const saveUser = async () => {
       }
     }
 
+    // Логуємо успішне збереження
+    if (isEditMode.value) {
+      await logAdminAction(ACTION_TYPES.UPDATE, 'User', userId.value, {
+        action: 'user_updated_successfully',
+        username: form.username,
+        changes: getChangedFields()
+      });
+    } else {
+      await logCriticalAction(LOG_CATEGORIES.USER_MANAGEMENT, ACTION_TYPES.CREATE, result?.id, 'User', {
+        action: 'user_created_successfully',
+        username: form.username,
+        role: form.role,
+        newUserId: result?.id
+      });
+    }
+
+    // Показуємо успішний тост
+    if (isEditMode.value) {
+      showToast(`User "${form.username}" has been successfully updated`, 'success');
+    } else {
+      showToast(`User "${form.username}" has been successfully created`, 'success');
+    }
+
     // Redirect to user detail page if created, or back to list
     if (isEditMode.value) {
       router.push(`/admin/users/${userId.value}`);
@@ -534,6 +610,21 @@ const saveUser = async () => {
     }
   } catch (err) {
     console.error('Error saving user:', err);
+
+    // Логуємо помилку збереження
+    if (isEditMode.value) {
+      await logError(LOG_CATEGORIES.USER_MANAGEMENT, err, {
+        action: 'user_update_failed',
+        userId: userId.value,
+        username: form.username
+      });
+    } else {
+      await logError(LOG_CATEGORIES.USER_MANAGEMENT, err, {
+        action: 'user_creation_failed',
+        username: form.username,
+        role: form.role
+      });
+    }
 
     // Handle validation errors from server
     if (err.response && err.response.data && err.response.data.errors) {
@@ -546,16 +637,32 @@ const saveUser = async () => {
     } else {
       error.value = err.response?.data?.message || 'Failed to save user. Please try again.';
     }
+
+    // Показуємо помилку в тості
+    const action = isEditMode.value ? 'update' : 'create';
+    showToast(`Failed to ${action} user "${form.username}". Please try again.`, 'error');
   } finally {
     saving.value = false;
   }
 };
 
-const goBack = () => {
+const goBack = async () => {
+  // Логуємо навігацію назад
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, 'NAVIGATION', userId.value, 'User', {
+    action: 'navigate_back_to_users_list',
+    fromPage: isEditMode.value ? 'user_edit' : 'user_create'
+  });
+
   router.push('/admin/users');
 };
 
-const resetForm = () => {
+const resetForm = async () => {
+  // Логуємо скидання форми
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, 'FORM_RESET', userId.value, 'User', {
+    action: 'reset_user_form',
+    formType: isEditMode.value ? 'edit' : 'create'
+  });
+
   clearErrors();
   pendingAvatarChange.value = null;
   pendingUploads.value = [];
@@ -585,8 +692,32 @@ const resetForm = () => {
   }
 };
 
+// Helper method to track changed fields
+const getChangedFields = () => {
+  if (!isEditMode.value || !originalForm.value) return {};
+
+  const changes = {};
+  Object.keys(form).forEach(key => {
+    if (form[key] !== originalForm.value[key]) {
+      changes[key] = {
+        from: originalForm.value[key],
+        to: form[key]
+      };
+    }
+  });
+
+  return changes;
+};
+
 // Avatar methods
-const handleAvatarUploaded = (data) => {
+const handleAvatarUploaded = async (data) => {
+  // Логуємо завантаження аватара
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, 'AVATAR_UPLOAD', userId.value, 'User', {
+    action: 'avatar_uploaded',
+    fileUrl: data.fileUrl,
+    username: form.username
+  });
+
   // Оновлюємо URL аватара після успішного завантаження
   form.avatarUrl = data.fileUrl;
   pendingAvatarChange.value = null;
@@ -596,7 +727,13 @@ const handleAvatarUploaded = (data) => {
   // toast.success('Аватар успішно завантажено');
 };
 
-const handleAvatarRemoved = () => {
+const handleAvatarRemoved = async () => {
+  // Логуємо видалення аватара
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, 'AVATAR_REMOVE', userId.value, 'User', {
+    action: 'avatar_removed',
+    username: form.username
+  });
+
   // В локальному режимі не змінюємо form.avatarUrl відразу
   // Це буде оброблено при збереженні
   pendingAvatarChange.value = null;
@@ -699,7 +836,24 @@ const cancelUpload = (uploadId) => {
 };
 
 // Lifecycle
-onMounted(() => {
+onMounted(async () => {
+  // Логуємо перегляд сторінки редагування/створення користувача
+  if (isEditMode.value) {
+    await logPageView('User Edit', {
+      userId: userId.value,
+      action: 'edit_user'
+    });
+  } else {
+    await logPageView('User Create', {
+      action: 'create_user'
+    });
+  }
+
+  // Зберігаємо оригінальні дані для відстеження змін
+  if (isEditMode.value) {
+    originalForm.value = { ...form };
+  }
+
   loadUser();
 });
 </script>

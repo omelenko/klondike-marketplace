@@ -18,7 +18,15 @@ public class GetReviewQueryHandler : IRequestHandler<GetReviewQuery, ReviewRespo
 
     public async Task<ReviewResponse> Handle(GetReviewQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
+        var item = await _repository.GetByIdAsync(
+            request.Id,
+            cancellationToken,
+            includes: new System.Linq.Expressions.Expression<Func<Domain.Entities.Review, object>>[] {
+                r => r.Product,
+                r => r.User,
+                r => r.Rating
+            });
+
         if (item == null)
             return null;
 

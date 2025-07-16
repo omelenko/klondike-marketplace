@@ -171,35 +171,28 @@
                   </div>
                 </td>
                 <td>
-                  <div class="buttons is-small">
-
+                  <div class="admin-table-actions">
                     <a
                       v-if="rating.productSlug"
                       :href="`/products/${rating.productSlug}`"
                       target="_blank"
-                      class="button is-small is-link"
+                      class="admin-btn admin-btn-secondary admin-btn-xs"
                       title="View Product">
-                      <span class="icon">
-                        <i class="fas fa-external-link-alt"></i>
-                      </span>
+                      <i class="fas fa-external-link-alt"></i>
                     </a>
                     <button
-                      class="button is-small is-warning"
+                      class="admin-btn admin-btn-primary admin-btn-xs"
                       @click="editRating(rating.id)"
                       :disabled="actionLoading"
                       title="Edit Rating">
-                      <span class="icon">
-                        <i class="fas fa-edit"></i>
-                      </span>
+                      <i class="fas fa-edit"></i>
                     </button>
                     <button
-                      class="button is-small is-danger"
+                      class="admin-btn admin-btn-danger admin-btn-xs"
                       @click="deleteRating(rating.id)"
                       :disabled="actionLoading"
                       title="Delete Rating">
-                      <span class="icon">
-                        <i class="fas fa-trash"></i>
-                      </span>
+                      <i class="fas fa-trash"></i>
                     </button>
                   </div>
                 </td>

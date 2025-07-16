@@ -70,12 +70,7 @@
             <span class="menu-text">Ratings</span>
           </router-link>
         </li>
-        <li>
-          <router-link to="/admin/chats" active-class="is-active">
-            <span class="icon"><i class="fas fa-comments"></i></span>
-            <span class="menu-text">Chats</span>
-          </router-link>
-        </li>
+
         <li class="menu-label">Management</li>
         <li>
           <router-link to="/admin/addresses" active-class="is-active">
@@ -204,7 +199,7 @@ export default {
       if (routeName === 'AdminCompanies') return 'Companies Management';
       if (routeName === 'AdminReviews') return 'Reviews Management';
       if (routeName === 'AdminRatings') return 'Ratings Management';
-      if (routeName === 'AdminChats') return 'Chat Management';
+
       if (routeName === 'AdminAddresses') return 'Address Management';
       if (routeName === 'AdminReports') return 'Reports & Analytics';
       if (routeName === 'AdminSettings') return 'System Settings';

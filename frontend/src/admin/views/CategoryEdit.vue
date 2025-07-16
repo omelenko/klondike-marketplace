@@ -298,10 +298,14 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { categoriesService } from '@/admin/services/categories';
 import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
+import { useToast } from '@/composables/useToast';
 
 // Router
 const route = useRoute();
 const router = useRouter();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Reactive data
 const loading = ref(false);
@@ -502,7 +506,10 @@ const submitForm = async () => {
     await categoriesService.updateCategory(category.value.id, categoryData);
     
     success.value = 'Category updated successfully!';
-    
+
+    // Показуємо успішний тост
+    showToast(`Category "${form.name}" has been updated successfully`, 'success');
+
     // Redirect to category view after a short delay
     setTimeout(() => {
       router.push(`/admin/categories/${category.value.id}`);
@@ -511,6 +518,9 @@ const submitForm = async () => {
   } catch (err) {
     console.error('Error updating category:', err);
     error.value = 'Failed to update category. Please try again.';
+
+    // Показуємо помилку в тості
+    showToast(`Failed to update category "${form.name}". Please try again.`, 'error');
   } finally {
     isSubmitting.value = false;
   }

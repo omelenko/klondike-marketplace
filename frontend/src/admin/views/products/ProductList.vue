@@ -126,7 +126,8 @@
                         :to="`/admin/products/${product.id}`"
                         class="button is-info"
                         title="View Product"
-                        :key="`view-${product.id}`">
+                        :key="`view-${product.id}`"
+                        @click="logViewProduct(product)">
                         <span class="icon is-small">
                           <i class="fas fa-eye"></i>
                         </span>
@@ -135,7 +136,8 @@
                         :to="`/admin/products/${product.id}/edit`"
                         class="button is-primary"
                         title="Edit Product"
-                        :key="`edit-${product.id}`">
+                        :key="`edit-${product.id}`"
+                        @click="logEditProduct(product)">
                         <span class="icon is-small">
                           <i class="fas fa-edit"></i>
                         </span>
@@ -189,6 +191,22 @@ import StatusBadge from '@/admin/components/common/StatusBadge.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
 import SearchAndFilters from '@/admin/components/common/SearchAndFilters.vue';
+import { useLogging } from '@/composables/useLogging';
+import { useToast } from '@/composables/useToast';
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Enhanced state management with caching
 const products = ref([]);
@@ -385,12 +403,26 @@ const filterOptions = computed(() => [
 ]);
 
 // Search and filter handlers
-const handleSearchChange = (searchValue) => {
+const handleSearchChange = async (searchValue) => {
+  // Логуємо пошук продуктів
+  await logUserAction(LOG_CATEGORIES.PRODUCT_MANAGEMENT, ACTION_TYPES.SEARCH, null, 'ProductList', {
+    action: 'search_products',
+    searchTerm: searchValue
+  });
+
   filters.search = searchValue;
   debouncedSearch();
 };
 
-const handleFilterChange = (filterKey, filterValue) => {
+const handleFilterChange = async (filterKey, filterValue) => {
+  // Логуємо зміну фільтру
+  await logUserAction(LOG_CATEGORIES.PRODUCT_MANAGEMENT, ACTION_TYPES.FILTER, null, 'ProductList', {
+    action: 'change_filter',
+    filterKey,
+    filterValue,
+    previousValue: filters[filterKey]
+  });
+
   filters[filterKey] = filterValue;
   fetchProducts(1);
 };
@@ -398,6 +430,14 @@ const handleFilterChange = (filterKey, filterValue) => {
 // Enhanced fetch products with better error handling
 const fetchProducts = async (page = 1, retryCount = 0) => {
   const maxRetries = 2;
+
+  // Логуємо завантаження продуктів
+  await logUserAction(LOG_CATEGORIES.PRODUCT_MANAGEMENT, ACTION_TYPES.READ, null, 'ProductList', {
+    action: 'fetch_products',
+    page,
+    filters: { ...filters },
+    retryCount
+  });
 
   try {
     // Create new abort controller for this request
@@ -563,7 +603,13 @@ const fetchCategories = async (retryCount = 0, forceRefresh = false) => {
 };
 
 // Reset filters
-const resetFilters = () => {
+const resetFilters = async () => {
+  // Логуємо скидання фільтрів
+  await logUserAction(LOG_CATEGORIES.PRODUCT_MANAGEMENT, ACTION_TYPES.FILTER, null, 'ProductList', {
+    action: 'reset_filters',
+    previousFilters: { ...filters }
+  });
+
   filters.search = '';
   filters.categoryId = '';
   filters.status = '';
@@ -760,7 +806,15 @@ const handleImageError = (event, product) => {
 };
 
 // Confirm delete
-const confirmDelete = (product) => {
+const confirmDelete = async (product) => {
+  // Логуємо спробу видалення продукту
+  await logAdminAction(ACTION_TYPES.DELETE, 'Product', product.id, {
+    action: 'confirm_delete_product',
+    productName: product.name,
+    productSku: product.sku,
+    step: 'confirmation_dialog'
+  });
+
   productToDelete.value = product;
   showDeleteModal.value = true;
 };
@@ -768,14 +822,35 @@ const confirmDelete = (product) => {
 // Delete product
 const deleteProduct = async () => {
   if (!productToDelete.value) return;
-  
+
+  const productInfo = {
+    id: productToDelete.value.id,
+    name: productToDelete.value.name,
+    sku: productToDelete.value.sku,
+    price: productToDelete.value.price
+  };
+
   try {
+    // Логуємо критичну дію видалення продукту
+    await logCriticalAction(LOG_CATEGORIES.PRODUCT_MANAGEMENT, ACTION_TYPES.DELETE, productInfo.id, 'Product', {
+      action: 'delete_product',
+      deletedProduct: productInfo,
+      timestamp: new Date().toISOString()
+    });
+
     await productsService.deleteProduct(productToDelete.value.id);
     products.value = products.value.filter(p => p.id !== productToDelete.value.id);
+
+    // Показуємо успішний тост
+    showToast(`Product "${productInfo.name}" has been successfully deleted`, 'success');
+
     showDeleteModal.value = false;
     productToDelete.value = null;
   } catch (error) {
     console.error('Error deleting product:', error);
+
+    // Показуємо помилку в тості
+    showToast(`Failed to delete product "${productInfo.name}". Please try again.`, 'error');
   }
 };
 
@@ -785,9 +860,31 @@ const cancelDelete = () => {
   productToDelete.value = null;
 };
 
+// Navigation logging methods
+const logViewProduct = async (product) => {
+  await logUserAction(LOG_CATEGORIES.PRODUCT_MANAGEMENT, ACTION_TYPES.READ, product.id, 'Product', {
+    action: 'navigate_to_product_details',
+    productName: product.name,
+    productSku: product.sku
+  });
+};
+
+const logEditProduct = async (product) => {
+  await logAdminAction(ACTION_TYPES.UPDATE, 'Product', product.id, {
+    action: 'navigate_to_edit_product',
+    productName: product.name,
+    productSku: product.sku
+  });
+};
+
 // Enhanced lifecycle management
 onMounted(async () => {
   try {
+    // Логуємо перегляд сторінки управління продуктами
+    await logPageView('Products Management', {
+      timestamp: new Date().toISOString()
+    });
+
     // Ensure DOM is ready
     await nextTick();
 

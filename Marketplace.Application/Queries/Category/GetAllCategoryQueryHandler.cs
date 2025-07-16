@@ -32,7 +32,8 @@ public class GetAllCategoryQueryHandler :
 
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.Name.Contains(request.Filter);
+            var filterLower = request.Filter.ToLower();
+            filter = a => a.Name.ToLower().Contains(filterLower);
         }
 
         // Отримуємо пагіновані дані

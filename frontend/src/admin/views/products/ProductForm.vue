@@ -369,9 +369,25 @@ import { productsService } from '@/admin/services/products';
 import { categoriesService } from '@/admin/services/categories';
 import ProductImagesManager from '@/admin/components/products/ProductImagesManager.vue';
 import MetaImageManager from '@/admin/components/products/MetaImageManager.vue';
+import { useLogging } from '@/composables/useLogging';
+import { useToast } from '@/composables/useToast';
 
 const route = useRoute();
 const router = useRouter();
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // State
 const loading = ref(false);
@@ -535,7 +551,22 @@ const removeTag = (index) => {
 const saveProduct = async () => {
   saving.value = true;
   error.value = null;
-  
+
+  // Логуємо спробу збереження продукту
+  await logAdminAction(
+    isEditMode.value ? ACTION_TYPES.UPDATE : ACTION_TYPES.CREATE,
+    'Product',
+    isEditMode.value ? productId.value : null,
+    {
+      action: isEditMode.value ? 'update_product_attempt' : 'create_product_attempt',
+      productName: product.name,
+      productSlug: product.slug,
+      categoryId: product.categoryId,
+      price: product.priceAmount,
+      timestamp: new Date().toISOString()
+    }
+  );
+
   try {
     // Add any remaining tags from input
     if (tagsInput.value.trim()) {
@@ -558,9 +589,27 @@ const saveProduct = async () => {
     if (isEditMode.value) {
       // Update existing product
       savedProduct = await productsService.updateProduct(productId.value, productData);
+
+      // Логуємо успішне оновлення
+      await logCriticalAction(LOG_CATEGORIES.PRODUCT_MANAGEMENT, ACTION_TYPES.UPDATE, productId.value, 'Product', {
+        action: 'product_updated_successfully',
+        productId: productId.value,
+        productName: product.name,
+        productSlug: product.slug,
+        changes: Object.keys(productData)
+      });
     } else {
       // Create new product
       savedProduct = await productsService.createProduct(productData);
+
+      // Логуємо успішне створення
+      await logCriticalAction(LOG_CATEGORIES.PRODUCT_MANAGEMENT, ACTION_TYPES.CREATE, savedProduct.product?.id, 'Product', {
+        action: 'product_created_successfully',
+        productId: savedProduct.product?.id,
+        productName: product.name,
+        productSlug: product.slug,
+        categoryId: product.categoryId
+      });
 
       // Upload pending images and meta image if any
       if (savedProduct.product && savedProduct.product.id) {
@@ -577,19 +626,45 @@ const saveProduct = async () => {
         }
       }
     }
-    
+
+    // Показуємо успішний тост
+    if (isEditMode.value) {
+      showToast(`Product "${product.name}" has been updated successfully`, 'success');
+    } else {
+      showToast(`Product "${product.name}" has been created successfully`, 'success');
+    }
+
     // Redirect to product list
     router.push('/admin/products');
   } catch (err) {
     console.error('Error saving product:', err);
     error.value = 'Failed to save product. Please check your input and try again.';
+
+    // Показуємо помилку в тості
+    const action = isEditMode.value ? 'update' : 'create';
+    showToast(`Failed to ${action} product "${product.name}". Please try again.`, 'error');
+
+    // Логуємо помилку збереження
+    await logError(LOG_CATEGORIES.PRODUCT_MANAGEMENT, err, {
+      action: isEditMode.value ? 'update_product_failed' : 'create_product_failed',
+      productName: product.name,
+      productSlug: product.slug,
+      errorMessage: err.message
+    });
   } finally {
     saving.value = false;
   }
 };
 
 // Lifecycle hooks
-onMounted(() => {
+onMounted(async () => {
+  // Логуємо перегляд сторінки форми продукту
+  await logPageView(isEditMode.value ? 'Edit Product' : 'Create Product', {
+    mode: isEditMode.value ? 'edit' : 'create',
+    productId: isEditMode.value ? productId.value : null,
+    timestamp: new Date().toISOString()
+  });
+
   fetchCategories();
   fetchProduct();
 });

@@ -116,33 +116,27 @@
                 <td>{{ address.addressVO?.postalCode || address.postalCode || 'N/A' }}</td>
                 <td>{{ formatDate(address.createdAt) }}</td>
                 <td>
-                  <div class="buttons">
+                  <div class="admin-table-actions">
                     <button
-                      class="button is-small is-primary"
+                      class="admin-btn admin-btn-primary admin-btn-xs"
                       @click="viewAddress(address.id)"
-                      :disabled="actionLoading">
-                      <span class="icon">
-                        <i class="fas fa-eye"></i>
-                      </span>
-                      <span>View</span>
+                      :disabled="actionLoading"
+                      title="View Address">
+                      <i class="fas fa-eye"></i>
                     </button>
                     <button
-                      class="button is-small is-warning"
+                      class="admin-btn admin-btn-secondary admin-btn-xs"
                       @click="editAddress(address.id)"
-                      :disabled="actionLoading">
-                      <span class="icon">
-                        <i class="fas fa-edit"></i>
-                      </span>
-                      <span>Edit</span>
+                      :disabled="actionLoading"
+                      title="Edit Address">
+                      <i class="fas fa-edit"></i>
                     </button>
                     <button
-                      class="button is-small is-danger"
+                      class="admin-btn admin-btn-danger admin-btn-xs"
                       @click="deleteAddress(address.id)"
-                      :disabled="actionLoading">
-                      <span class="icon">
-                        <i class="fas fa-trash"></i>
-                      </span>
-                      <span>Delete</span>
+                      :disabled="actionLoading"
+                      title="Delete Address">
+                      <i class="fas fa-trash"></i>
                     </button>
                   </div>
                 </td>

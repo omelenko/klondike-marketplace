@@ -30,7 +30,8 @@ public class GetCategoryTreeQueryHandler : IRequestHandler<GetCategoryTreeQuery,
         Expression<Func<Domain.Entities.Category, bool>>? filter = null;
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = c => c.Name.Contains(request.Filter) || c.Slug.Value.Contains(request.Filter);
+            var filterLower = request.Filter.ToLower();
+            filter = c => c.Name.ToLower().Contains(filterLower) || c.Slug.Value.ToLower().Contains(filterLower);
         }
 
         var allCategories = await _categoryRepository.GetAllAsync(filter, cancellationToken: cancellationToken);

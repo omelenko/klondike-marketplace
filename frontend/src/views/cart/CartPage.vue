@@ -164,6 +164,7 @@ import CouponInput from '@/components/cart/CouponInput.vue';
 import CouponSummary from '@/components/cart/CouponSummary.vue';
 import ShippingSelector from '@/components/cart/ShippingSelector.vue';
 import couponService from '@/services/coupon.service';
+import { loggingService, LOG_CATEGORIES, ACTION_TYPES } from '@/services/logging.service';
 
 export default {
   name: 'Cart',
@@ -231,6 +232,11 @@ export default {
     }
   },
   async mounted() {
+    // Логуємо перегляд сторінки кошика
+    await loggingService.logPageView('Cart Page', {
+      timestamp: new Date().toISOString()
+    });
+
     await this.fetchCart();
     await this.fetchWishlist();
 
@@ -318,6 +324,19 @@ export default {
       await this.fetchCart();
     },
     async removeItem(itemId) {
+      // Знаходимо товар для логування
+      const item = this.cartItems.find(item => item.id === itemId);
+
+      // Логуємо видалення товару з кошика
+      await loggingService.info(LOG_CATEGORIES.SHOPPING_CART, 'Item removed from cart', ACTION_TYPES.DELETE, item?.productId, 'Product', {
+        action: 'remove_item_from_cart',
+        itemId,
+        productId: item?.productId,
+        productName: item?.productName,
+        quantity: item?.quantity,
+        timestamp: new Date().toISOString()
+      });
+
       await cartService.deleteItem(itemId);
       await this.fetchCart();
     },
@@ -338,6 +357,15 @@ export default {
 
       try {
         console.log('Clearing cart...');
+
+        // Логуємо очищення кошика
+        await loggingService.warning(LOG_CATEGORIES.SHOPPING_CART, 'Cart cleared by user', ACTION_TYPES.DELETE, null, 'Cart', {
+          action: 'clear_cart',
+          itemsCount: this.cartItems.length,
+          totalAmount: this.finalTotal,
+          timestamp: new Date().toISOString()
+        });
+
         await cartService.deleteCart();
 
         // Оновлюємо корзину після очищення
@@ -349,6 +377,13 @@ export default {
         console.log('Cart cleared successfully');
       } catch (error) {
         console.error('Error clearing cart:', error);
+
+        // Логуємо помилку очищення кошика
+        await loggingService.logError(LOG_CATEGORIES.SHOPPING_CART, error, {
+          action: 'clear_cart_failed',
+          itemsCount: this.cartItems.length
+        });
+
         this.error = 'Не вдалося очистити корзину. Спробуйте ще раз.';
         this.showErrorMessage('Помилка при очищенні корзини');
       } finally {
@@ -453,7 +488,17 @@ export default {
       // Implementation for applying promo code
       console.log(`Applied promo code: ${code}`);
     },
-    proceedToCheckout() {
+    async proceedToCheckout() {
+      // Логуємо початок процесу оформлення замовлення
+      await loggingService.info(LOG_CATEGORIES.CHECKOUT, 'Checkout process started', ACTION_TYPES.CREATE, null, 'Order', {
+        action: 'proceed_to_checkout',
+        cartItemsCount: this.cartItems.length,
+        totalAmount: this.finalTotal,
+        appliedCoupon: this.appliedCoupon?.code || null,
+        shippingMethod: this.selectedShippingMethod?.name || null,
+        timestamp: new Date().toISOString()
+      });
+
       // Implementation for checkout process
       console.log('Proceeding to checkout');
     },

@@ -285,6 +285,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useToast } from '@/composables/useToast';
 import OrderItemsTable from '@/admin/components/orders/OrderItemsTable.vue';
 import OrderStatusUpdate from '@/admin/components/orders/OrderStatusUpdate.vue';
 import ProductSelector from '@/admin/components/orders/ProductSelector.vue';
@@ -308,6 +309,9 @@ import {
 // Router
 const route = useRoute();
 const router = useRouter();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // State
 const order = ref(null);
@@ -433,9 +437,15 @@ const handleUpdateOrderStatus = async (orderId, newStatus) => {
     updateFlags.markOrdersForRefresh();
 
     console.log('Order status updated successfully');
+
+    // Показуємо успішний тост
+    showToast(`Order #${orderId} status has been updated successfully`, 'success');
   } catch (err) {
     console.error('Error updating order status:', err);
     error.value = 'Failed to update order status';
+
+    // Показуємо помилку в тості
+    showToast(`Failed to update order #${orderId} status. Please try again.`, 'error');
   } finally {
     updating.value = false;
   }
@@ -514,11 +524,17 @@ const saveOrder = async () => {
     // Mark orders for refresh in case user navigates to list
     updateFlags.markOrdersForRefresh();
 
+    // Показуємо успішний тост
+    showToast(`Order #${orderId.value} has been saved successfully`, 'success');
+
     // Navigate back to view page
     router.push(`/admin/orders/${orderId.value}/view`);
   } catch (err) {
     console.error('❌ Error saving order:', err);
     error.value = 'Failed to save order changes: ' + (err.message || 'Unknown error');
+
+    // Показуємо помилку в тості
+    showToast(`Failed to save order #${orderId.value}. Please try again.`, 'error');
   } finally {
     saving.value = false;
   }

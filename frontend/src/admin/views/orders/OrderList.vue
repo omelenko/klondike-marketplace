@@ -122,13 +122,15 @@
                     <router-link
                       :to="`/admin/orders/${order.id}/view`"
                       class="admin-btn admin-btn-sm admin-btn-info"
-                      title="View Order">
+                      title="View Order"
+                      @click="logViewOrder(order)">
                       <i class="fas fa-eye"></i>
                     </router-link>
                     <router-link
                       :to="`/admin/orders/${order.id}/edit`"
                       class="admin-btn admin-btn-sm admin-btn-primary"
-                      title="Edit Order">
+                      title="Edit Order"
+                      @click="logEditOrder(order)">
                       <i class="fas fa-edit"></i>
                     </router-link>
                     <button
@@ -247,6 +249,22 @@ import {
   getPaymentStatusClass,
   getCurrencyLocale
 } from '@/admin/utils/orderConstants';
+import { useLogging } from '@/composables/useLogging';
+import { useToast } from '@/composables/useToast';
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Status conversion functions
 const convertStatusNumberToString = (status) => {
@@ -392,6 +410,13 @@ const exportOrders = async () => {
   try {
     exporting.value = true;
 
+    // Логуємо експорт замовлень
+    await logAdminAction(ACTION_TYPES.EXPORT, 'Order', null, {
+      action: 'export_orders',
+      filters: { ...filters },
+      timestamp: new Date().toISOString()
+    });
+
     // Prepare export filters using current filters
     const exportFilters = { ...filters };
 
@@ -403,6 +428,13 @@ const exportOrders = async () => {
     });
 
     const result = await exportService.exportOrdersToExcel(exportFilters, 'orders_export');
+
+    // Логуємо успішний експорт
+    await logAdminAction(ACTION_TYPES.EXPORT, 'Order', null, {
+      action: 'export_orders_success',
+      filename: result.filename,
+      recordCount: result.recordCount || 'unknown'
+    });
 
     // Show success notification
     console.log('Export successful:', result);
@@ -467,8 +499,17 @@ const formatCurrency = (value, currency = 'UAH') => {
 
 
 // Open status modal
-const openStatusModal = (order) => {
+const openStatusModal = async (order) => {
   console.log('Opening status modal for order:', order);
+
+  // Логуємо відкриття модального вікна зміни статусу
+  await logAdminAction(ACTION_TYPES.UPDATE, 'Order', order.id, {
+    action: 'open_status_modal',
+    orderId: order.id,
+    currentStatus: order.status,
+    currentPaymentStatus: order.paymentStatus
+  });
+
   selectedOrder.value = order;
   // Convert to string for dropdown (option values are strings)
   newStatus.value = order.status !== undefined ? order.status.toString() : '0';
@@ -496,14 +537,35 @@ const updateOrderStatus = async () => {
 
   updatingStatus.value = true;
 
+  const orderInfo = {
+    id: selectedOrder.value.id,
+    oldStatus: selectedOrder.value.status,
+    newStatus: newStatus.value,
+    oldPaymentStatus: selectedOrder.value.paymentStatus,
+    newPaymentStatus: newPaymentStatus.value
+  };
+
   try {
-    console.log('Updating order status:', {
-      orderId: selectedOrder.value.id,
-      oldStatus: selectedOrder.value.status,
-      newStatus: newStatus.value,
-      oldPaymentStatus: selectedOrder.value.paymentStatus,
-      newPaymentStatus: newPaymentStatus.value
-    });
+    console.log('Updating order status:', orderInfo);
+
+    // Логуємо початок зміни статусу замовлення
+    const isCriticalChange = (
+      (orderInfo.oldStatus !== 4 && parseInt(orderInfo.newStatus) === 4) || // Скасування
+      (orderInfo.oldPaymentStatus !== 2 && parseInt(orderInfo.newPaymentStatus) === 2) // Повернення коштів
+    );
+
+    if (isCriticalChange) {
+      await logCriticalAction(LOG_CATEGORIES.ORDER_MANAGEMENT, ACTION_TYPES.UPDATE, orderInfo.id, 'Order', {
+        action: 'critical_order_status_change',
+        changes: orderInfo,
+        timestamp: new Date().toISOString()
+      });
+    } else {
+      await logAdminAction(ACTION_TYPES.UPDATE, 'Order', orderInfo.id, {
+        action: 'order_status_change',
+        changes: orderInfo
+      });
+    }
 
     // Update order status and payment status together
     const newStatusNum = parseInt(newStatus.value);
@@ -514,6 +576,13 @@ const updateOrderStatus = async () => {
         status: convertStatusNumberToString(newStatus.value),
         paymentStatus: convertPaymentStatusNumberToString(newPaymentStatus.value)
       });
+
+      // Логуємо успішну зміну статусу
+      await logAdminAction(ACTION_TYPES.UPDATE, 'Order', orderInfo.id, {
+        action: 'order_status_updated_successfully',
+        changes: orderInfo
+      });
+
       console.log('✅ Order status and payment status updated successfully');
     }
 
@@ -526,13 +595,24 @@ const updateOrderStatus = async () => {
       console.log('✅ Order list refreshed after status update');
     }, 100);
 
+    // Показуємо успішний тост
+    showToast(`Order #${selectedOrder.value.id} status has been successfully updated`, 'success');
+
     // Close modal
     closeStatusModal();
     console.log('✅ Status update completed successfully');
   } catch (error) {
     console.error('❌ Error updating order status:', error);
-    // Show user-friendly error message
-    alert('Failed to update order status. Please try again.');
+
+    // Логуємо помилку зміни статусу
+    await logError(LOG_CATEGORIES.ORDER_MANAGEMENT, error, {
+      action: 'order_status_update_failed',
+      orderId: orderInfo.id,
+      changes: orderInfo
+    });
+
+    // Показуємо помилку в тості
+    showToast(`Failed to update order #${selectedOrder.value.id} status. Please try again.`, 'error');
   } finally {
     updatingStatus.value = false;
   }
@@ -542,12 +622,36 @@ const updateOrderStatus = async () => {
 
 
 
+// Navigation logging methods
+const logViewOrder = async (order) => {
+  await logUserAction(LOG_CATEGORIES.ORDER_MANAGEMENT, ACTION_TYPES.READ, order.id, 'Order', {
+    action: 'navigate_to_order_details',
+    orderId: order.id,
+    orderStatus: order.status,
+    totalAmount: order.totalPriceAmount
+  });
+};
+
+const logEditOrder = async (order) => {
+  await logAdminAction(ACTION_TYPES.UPDATE, 'Order', order.id, {
+    action: 'navigate_to_edit_order',
+    orderId: order.id,
+    orderStatus: order.status,
+    totalAmount: order.totalPriceAmount
+  });
+};
+
 // Event listeners
 let unsubscribeOrderUpdated;
 let windowFocusHandler;
 
 // Lifecycle hooks
-onMounted(() => {
+onMounted(async () => {
+  // Логуємо перегляд сторінки управління замовленнями
+  await logPageView('Orders Management', {
+    timestamp: new Date().toISOString()
+  });
+
   // Check if orders need to be refreshed due to changes in other components
   if (updateFlags.shouldRefreshOrders()) {
     console.log('🔄 Orders marked for refresh, loading fresh data...');

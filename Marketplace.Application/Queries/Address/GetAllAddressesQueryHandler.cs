@@ -27,31 +27,35 @@ public class GetAllAddressesQueryHandler : IRequestHandler<GetAllAddressesQuery,
         // Створюємо список умов фільтрації
         var filterConditions = new List<Expression<Func<Domain.Entities.Address, bool>>>();
 
-        // Спрощений текстовий фільтр - тільки по адресі
+        // Спрощений текстовий фільтр - тільки по адресі (нечутливий до регістру)
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filterConditions.Add(a => a.AddressVO.Region.Contains(request.Filter) ||
-                    a.AddressVO.City.Contains(request.Filter) ||
-                    a.AddressVO.Street.Contains(request.Filter) ||
-                    a.AddressVO.PostalCode.Contains(request.Filter));
+            var filterLower = request.Filter.ToLower();
+            filterConditions.Add(a => a.AddressVO.Region.ToLower().Contains(filterLower) ||
+                    a.AddressVO.City.ToLower().Contains(filterLower) ||
+                    a.AddressVO.Street.ToLower().Contains(filterLower) ||
+                    a.AddressVO.PostalCode.ToLower().Contains(filterLower));
         }
 
-        // Фільтр по регіону
+        // Фільтр по регіону (нечутливий до регістру)
         if (!string.IsNullOrEmpty(request.Region))
         {
-            filterConditions.Add(a => a.AddressVO.Region.Contains(request.Region));
+            var regionLower = request.Region.ToLower();
+            filterConditions.Add(a => a.AddressVO.Region.ToLower().Contains(regionLower));
         }
 
-        // Фільтр по місту
+        // Фільтр по місту (нечутливий до регістру)
         if (!string.IsNullOrEmpty(request.City))
         {
-            filterConditions.Add(a => a.AddressVO.City.Contains(request.City));
+            var cityLower = request.City.ToLower();
+            filterConditions.Add(a => a.AddressVO.City.ToLower().Contains(cityLower));
         }
 
-        // Фільтр по поштовому коду
+        // Фільтр по поштовому коду (нечутливий до регістру)
         if (!string.IsNullOrEmpty(request.PostalCode))
         {
-            filterConditions.Add(a => a.AddressVO.PostalCode.Contains(request.PostalCode));
+            var postalCodeLower = request.PostalCode.ToLower();
+            filterConditions.Add(a => a.AddressVO.PostalCode.ToLower().Contains(postalCodeLower));
         }
 
         // Фільтр по користувачу (ID)
@@ -60,10 +64,11 @@ public class GetAllAddressesQueryHandler : IRequestHandler<GetAllAddressesQuery,
             filterConditions.Add(a => a.UserId == request.UserId.Value);
         }
 
-        // Фільтр по користувачу (Email) - спрощений
+        // Фільтр по користувачу (Email) - використовуємо прямий доступ до User.Email
         if (!string.IsNullOrEmpty(request.UserEmail))
         {
-            filterConditions.Add(a => a.UserId != null);
+            var emailLower = request.UserEmail.ToLower();
+            filterConditions.Add(a => a.User != null && a.User.Email.Value.ToLower().Contains(emailLower));
         }
 
         // Фільтр по активності (базується на наявності замовлень)

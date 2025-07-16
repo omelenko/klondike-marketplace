@@ -29,8 +29,9 @@ public class GetAllChatQueryHandler :
 
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = c => c.Seller.Username!.Contains(request.Filter) ||
-                    c.Buyer.Username!.Contains(request.Filter);
+            var filterLower = request.Filter.ToLower();
+            filter = c => (c.Seller.Username != null && c.Seller.Username.ToLower().Contains(filterLower)) ||
+                    (c.Buyer.Username != null && c.Buyer.Username.ToLower().Contains(filterLower));
         }
 
         // Отримуємо пагіновані дані

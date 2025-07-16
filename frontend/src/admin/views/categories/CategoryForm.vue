@@ -268,9 +268,21 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { categoriesService } from '@/admin/services/categories';
+import { useLogging } from '@/composables/useLogging';
 
 const route = useRoute();
 const router = useRouter();
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
 
 // State
 const loading = ref(false);
@@ -416,7 +428,15 @@ const uploadImage = async () => {
 };
 
 // Remove image
-const removeImage = () => {
+const removeImage = async () => {
+  // Логуємо видалення зображення категорії
+  await logAdminAction(ACTION_TYPES.DELETE, 'CategoryImage', categoryId.value, {
+    action: 'remove_category_image',
+    categoryId: categoryId.value,
+    categoryName: category.name,
+    timestamp: new Date().toISOString()
+  });
+
   category.image = '';
   imagePreview.value = null;
   imageFile.value = null;
@@ -431,17 +451,49 @@ const handleImageError = (event) => {
 const saveCategory = async () => {
   saving.value = true;
   error.value = null;
-  
+
+  // Логуємо спробу збереження категорії
+  await logAdminAction(
+    isEditMode.value ? ACTION_TYPES.UPDATE : ACTION_TYPES.CREATE,
+    'Category',
+    isEditMode.value ? categoryId.value : null,
+    {
+      action: isEditMode.value ? 'update_category_attempt' : 'create_category_attempt',
+      categoryName: category.name,
+      categorySlug: category.slug,
+      parentId: category.parentId,
+      timestamp: new Date().toISOString()
+    }
+  );
+
   try {
     let savedCategory;
     
     if (isEditMode.value) {
       // Update existing category
       savedCategory = await categoriesService.updateCategory(categoryId.value, category);
+
+      // Логуємо успішне оновлення
+      await logCriticalAction(LOG_CATEGORIES.CATEGORY_MANAGEMENT, ACTION_TYPES.UPDATE, categoryId.value, 'Category', {
+        action: 'category_updated_successfully',
+        categoryId: categoryId.value,
+        categoryName: category.name,
+        categorySlug: category.slug,
+        parentId: category.parentId
+      });
     } else {
       // Create new category
       savedCategory = await categoriesService.createCategory(category);
-      
+
+      // Логуємо успішне створення
+      await logCriticalAction(LOG_CATEGORIES.CATEGORY_MANAGEMENT, ACTION_TYPES.CREATE, savedCategory.category?.id, 'Category', {
+        action: 'category_created_successfully',
+        categoryId: savedCategory.category?.id,
+        categoryName: category.name,
+        categorySlug: category.slug,
+        parentId: category.parentId
+      });
+
       // Upload image if any
       if (imageFile.value && savedCategory.category && savedCategory.category.id) {
         await categoriesService.uploadCategoryImage(savedCategory.category.id, imageFile.value);
@@ -453,13 +505,28 @@ const saveCategory = async () => {
   } catch (err) {
     console.error('Error saving category:', err);
     error.value = 'Failed to save category. Please check your input and try again.';
+
+    // Логуємо помилку збереження
+    await logError(LOG_CATEGORIES.CATEGORY_MANAGEMENT, err, {
+      action: isEditMode.value ? 'update_category_failed' : 'create_category_failed',
+      categoryName: category.name,
+      categorySlug: category.slug,
+      errorMessage: err.message
+    });
   } finally {
     saving.value = false;
   }
 };
 
 // Lifecycle hooks
-onMounted(() => {
+onMounted(async () => {
+  // Логуємо перегляд сторінки форми категорії
+  await logPageView(isEditMode.value ? 'Edit Category' : 'Create Category', {
+    mode: isEditMode.value ? 'edit' : 'create',
+    categoryId: isEditMode.value ? categoryId.value : null,
+    timestamp: new Date().toISOString()
+  });
+
   fetchAllCategories();
   fetchCategory();
 });

@@ -349,7 +349,7 @@ export function useAdminSearch(options = {}) {
 
     } catch (err) {
       // Ігноруємо скасовані запити
-      if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
+      if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED' || err.message === 'canceled') {
         console.log('🚫 Request was canceled, ignoring error');
         return;
       }

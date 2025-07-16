@@ -1,6 +1,7 @@
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.Repositories;
 using MediatR;
+using SettingTypeEnum = Marketplace.Domain.Enums.SettingType;
 
 namespace Marketplace.Application.Commands.Setting;
 
@@ -21,10 +22,10 @@ public class UpdateSettingsCommandHandler : IRequestHandler<UpdateSettingsComman
             {
                 var settingType = DetermineSettingType(setting.Key, setting.Value);
                 await _settingRepository.UpsertAsync(
-                    setting.Key, 
-                    setting.Value, 
-                    request.Category, 
-                    settingType,
+                    setting.Key,
+                    setting.Value,
+                    request.Category,
+                    (SettingType)settingType,
                     cancellationToken: cancellationToken);
             }
 
@@ -36,30 +37,39 @@ public class UpdateSettingsCommandHandler : IRequestHandler<UpdateSettingsComman
         }
     }
 
-    private SettingType DetermineSettingType(string key, string value)
+    private SettingTypeEnum DetermineSettingType(string key, string value)
     {
         // Determine type based on key patterns and value format
-        if (key.Contains("email") || key.Contains("Email"))
-            return SettingType.Email;
-        
-        if (key.Contains("url") || key.Contains("Url") || key.Contains("link"))
-            return SettingType.Url;
-        
-        if (key.Contains("password") || key.Contains("Password") || key.Contains("secret"))
-            return SettingType.Password;
-        
-        if (key.Contains("enabled") || key.Contains("mode") || value.ToLower() is "true" or "false")
-            return SettingType.Boolean;
-        
-        if (decimal.TryParse(value, out _))
-            return SettingType.Decimal;
-        
+        if (key.Contains("enable") || key.Contains("enabled") || key.Contains("maintenance"))
+        {
+            return SettingTypeEnum.Boolean;
+        }
+
+        if (key.Contains("port") || key.Contains("limit") || key.Contains("per_page"))
+        {
+            return SettingTypeEnum.Integer;
+        }
+
+        if (key.Contains("amount") || key.Contains("rate") || key.Contains("commission"))
+        {
+            return SettingTypeEnum.Decimal;
+        }
+
+        if (bool.TryParse(value, out _))
+        {
+            return SettingTypeEnum.Boolean;
+        }
+
         if (int.TryParse(value, out _))
-            return SettingType.Integer;
-        
-        if (DateTime.TryParse(value, out _))
-            return SettingType.DateTime;
-        
-        return SettingType.String;
+        {
+            return SettingTypeEnum.Integer;
+        }
+
+        if (decimal.TryParse(value, out _))
+        {
+            return SettingTypeEnum.Decimal;
+        }
+
+        return SettingTypeEnum.String;
     }
 }

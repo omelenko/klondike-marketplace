@@ -164,14 +164,16 @@
                     <router-link
                       :to="`/admin/users/${user.id}`"
                       class="admin-btn admin-btn-sm admin-btn-secondary"
-                      title="View Details">
+                      title="View Details"
+                      @click="logViewUserDetails(user)">
                       <i class="fas fa-eye"></i>
                     </router-link>
                     <router-link
                       v-if="canEditUser(user)"
                       :to="`/admin/users/${user.id}/edit`"
                       class="admin-btn admin-btn-sm admin-btn-primary"
-                      title="Edit User">
+                      title="Edit User"
+                      @click="logEditUser(user)">
                       <i class="fas fa-edit"></i>
                     </router-link>
 
@@ -253,7 +255,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useStore } from 'vuex';
 import { usersService } from '@/admin/services/users';
 import { useAdminSearch } from '@/composables/useAdminSearch';
@@ -268,9 +270,25 @@ import {
   ROLE_KEYS,
   ROLE_DISPLAY_NAMES
 } from '@/admin/services/roles';
+import { useLogging } from '@/composables/useLogging';
+import { useToast } from '@/composables/useToast';
 
 // Store
 const store = useStore();
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Use the admin search composable
 const {
@@ -367,21 +385,47 @@ const canEditUser = (user) => {
 };
 
 // Filter methods
-const clearFilters = () => {
+const clearFilters = async () => {
+  // Логуємо очищення фільтрів
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, ACTION_TYPES.FILTER, null, 'UserList', {
+    action: 'clear_filters',
+    previousFilters: { ...filters }
+  });
+
   filters.search = '';
   filters.role = '';
   // fetchData автоматично викличеться через реактивність
 };
 
-const applyFilters = () => {
+const applyFilters = async () => {
+  // Логуємо застосування фільтрів
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, ACTION_TYPES.FILTER, null, 'UserList', {
+    action: 'apply_filters',
+    filters: { ...filters }
+  });
+
   // fetchData автоматично викличеться через реактивність
 };
 
-const handleSearchChange = (searchValue) => {
+const handleSearchChange = async (searchValue) => {
+  // Логуємо пошук користувачів
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, ACTION_TYPES.SEARCH, null, 'UserList', {
+    action: 'search_users',
+    searchTerm: searchValue
+  });
+
   filters.search = searchValue;
 };
 
-const handleFilterChange = (filterKey, filterValue) => {
+const handleFilterChange = async (filterKey, filterValue) => {
+  // Логуємо зміну фільтру
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, ACTION_TYPES.FILTER, null, 'UserList', {
+    action: 'change_filter',
+    filterKey,
+    filterValue,
+    previousValue: filters[filterKey]
+  });
+
   filters[filterKey] = filterValue;
 };
 
@@ -402,7 +446,13 @@ const formatDate = (dateString) => {
 };
 
 // Avatar methods
-const openAvatarViewer = (user) => {
+const openAvatarViewer = async (user) => {
+  // Логуємо перегляд аватара користувача
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, ACTION_TYPES.READ, user.id, 'User', {
+    action: 'view_user_avatar',
+    username: user.username
+  });
+
   selectedUser.value = user;
   showAvatarModal.value = true;
 };
@@ -426,13 +476,29 @@ const handleAvatarError = (event) => {
 
 
 // Confirm delete
-const confirmDelete = (user) => {
+const confirmDelete = async (user) => {
+  // Логуємо спробу видалення користувача (показ модального вікна)
+  await logAdminAction(ACTION_TYPES.DELETE, 'User', user.id, {
+    action: 'confirm_delete_user',
+    username: user.username,
+    userRole: user.role,
+    step: 'confirmation_dialog'
+  });
+
   userToDelete.value = user;
   showDeleteModal.value = true;
 };
 
 // Cancel delete
-const cancelDelete = () => {
+const cancelDelete = async () => {
+  if (userToDelete.value) {
+    // Логуємо скасування видалення
+    await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, 'CANCEL_DELETE', userToDelete.value.id, 'User', {
+      action: 'cancel_delete_user',
+      username: userToDelete.value.username
+    });
+  }
+
   showDeleteModal.value = false;
   userToDelete.value = null;
 };
@@ -441,18 +507,77 @@ const cancelDelete = () => {
 const deleteUser = async () => {
   if (!userToDelete.value) return;
 
+  const userInfo = {
+    id: userToDelete.value.id,
+    username: userToDelete.value.username,
+    email: userToDelete.value.email,
+    role: userToDelete.value.role
+  };
+
   try {
+    // Логуємо критичну дію видалення користувача
+    await logCriticalAction(LOG_CATEGORIES.USER_MANAGEMENT, ACTION_TYPES.DELETE, userInfo.id, 'User', {
+      action: 'delete_user',
+      deletedUser: userInfo,
+      timestamp: new Date().toISOString()
+    });
+
     await usersService.deleteUser(userToDelete.value.id);
+
+    // Логуємо успішне видалення
+    await logCriticalAction(LOG_CATEGORIES.USER_MANAGEMENT, 'DELETE_SUCCESS', userInfo.id, 'User', {
+      action: 'user_deleted_successfully',
+      deletedUser: userInfo
+    });
 
     // Оновлюємо список користувачів
     await fetchData();
+
+    // Показуємо успішний тост
+    showToast(`User "${userInfo.username}" has been successfully deleted`, 'success');
 
     showDeleteModal.value = false;
     userToDelete.value = null;
   } catch (error) {
     console.error('Error deleting user:', error);
+
+    // Логуємо помилку видалення
+    await logError(LOG_CATEGORIES.USER_MANAGEMENT, error, {
+      action: 'delete_user_failed',
+      userId: userInfo.id,
+      username: userInfo.username
+    });
+
+    // Показуємо помилку в тості
+    showToast(`Failed to delete user "${userInfo.username}". Please try again.`, 'error');
   }
 };
+
+// Navigation logging methods
+const logViewUserDetails = async (user) => {
+  await logUserAction(LOG_CATEGORIES.USER_MANAGEMENT, ACTION_TYPES.READ, user.id, 'User', {
+    action: 'navigate_to_user_details',
+    username: user.username,
+    userRole: user.role
+  });
+};
+
+const logEditUser = async (user) => {
+  await logAdminAction(ACTION_TYPES.UPDATE, 'User', user.id, {
+    action: 'navigate_to_edit_user',
+    username: user.username,
+    userRole: user.role
+  });
+};
+
+// Lifecycle hooks
+onMounted(async () => {
+  // Логуємо перегляд сторінки управління користувачами
+  await logPageView('Users Management', {
+    totalUsers: totalItems.value,
+    currentFilters: { ...filters }
+  });
+});
 
 // useAdminSearch автоматично завантажує дані при ініціалізації
 

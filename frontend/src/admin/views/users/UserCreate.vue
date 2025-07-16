@@ -290,8 +290,12 @@ import { usersService } from '@/admin/services/users';
 import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
 import UploadProgress from '@/admin/components/common/UploadProgress.vue';
 import imageService from '@/services/image.service';
+import { useToast } from '@/composables/useToast';
 
 const router = useRouter();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // State
 const saving = ref(false);
@@ -454,6 +458,9 @@ const saveUser = async () => {
       }
     }
 
+    // Показуємо успішний тост
+    showToast(`User "${form.username}" has been created successfully`, 'success');
+
     // Redirect to user detail page if created successfully
     if (result && result.id) {
       router.push(`/admin/users/${result.id}`);
@@ -474,6 +481,9 @@ const saveUser = async () => {
     } else {
       error.value = err.response?.data?.message || 'Failed to create user. Please try again.';
     }
+
+    // Показуємо помилку в тості
+    showToast(`Failed to create user "${form.username}". Please try again.`, 'error');
   } finally {
     saving.value = false;
   }

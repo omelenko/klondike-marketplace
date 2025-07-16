@@ -1,27 +1,27 @@
 <template>
-  <div class="review-list">
-    <div class="level">
-      <div class="level-left">
-        <div class="level-item">
-          <h1 class="title">Reviews Management</h1>
-        </div>
+  <div class="admin-page-content">
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div class="admin-page-title">
+        <h1 class="admin-page-heading">
+          <i class="fas fa-comment-dots"></i>
+          Reviews Management
+        </h1>
+        <nav class="admin-breadcrumb">
+          <router-link to="/admin" class="admin-breadcrumb-item">Dashboard</router-link>
+          <span class="admin-breadcrumb-separator">/</span>
+          <span class="admin-breadcrumb-item admin-breadcrumb-current">Reviews</span>
+        </nav>
       </div>
-      <div class="level-right">
-        <div class="level-item">
-          <div class="buttons">
-            <button
-              class="button is-danger"
-              @click="bulkDelete"
-              :disabled="selectedReviews.length === 0 || actionLoading"
-              v-if="selectedReviews.length > 0"
-            >
-              <span class="icon">
-                <i class="fas fa-trash"></i>
-              </span>
-              <span>Delete Selected ({{ selectedReviews.length }})</span>
-            </button>
-          </div>
-        </div>
+      <div class="admin-page-actions">
+        <button
+          v-if="selectedReviews.length > 0"
+          class="admin-btn admin-btn-danger admin-btn-sm"
+          @click="bulkDelete"
+          :disabled="actionLoading">
+          <i class="fas fa-trash"></i>
+          Delete Selected ({{ selectedReviews.length }})
+        </button>
       </div>
     </div>
 
@@ -143,33 +143,27 @@
                   </div>
                 </td>
                 <td>
-                  <div class="buttons is-small">
+                  <div class="admin-table-actions">
                     <router-link
                       :to="{ name: 'AdminReviewDetail', params: { id: review.id } }"
-                      class="button is-small is-info"
+                      class="admin-btn admin-btn-primary admin-btn-xs"
                       title="View Details">
-                      <span class="icon">
-                        <i class="fas fa-eye"></i>
-                      </span>
+                      <i class="fas fa-eye"></i>
                     </router-link>
                     <a
                       v-if="review.productSlug"
                       :href="`/products/${review.productSlug}`"
                       target="_blank"
-                      class="button is-small is-link"
+                      class="admin-btn admin-btn-secondary admin-btn-xs"
                       title="View Product">
-                      <span class="icon">
-                        <i class="fas fa-external-link-alt"></i>
-                      </span>
+                      <i class="fas fa-external-link-alt"></i>
                     </a>
                     <button
-                      class="button is-small is-danger"
+                      class="admin-btn admin-btn-danger admin-btn-xs"
                       @click="deleteReview(review.id)"
                       :disabled="actionLoading"
                       title="Delete Review">
-                      <span class="icon">
-                        <i class="fas fa-trash"></i>
-                      </span>
+                      <i class="fas fa-trash"></i>
                     </button>
                   </div>
                 </td>
@@ -248,9 +242,7 @@ const filterFields = [
     options: [
       { value: 'CreatedAt', label: 'Date Created' },
       { value: 'UpdatedAt', label: 'Date Updated' },
-      { value: 'AverageRating', label: 'Rating' },
-      { value: 'ProductName', label: 'Product' },
-      { value: 'UserName', label: 'User' }
+      { value: 'Comment', label: 'Comment' }
     ]
   },
   {
@@ -516,11 +508,12 @@ const getAverageRating = (review) => {
 
 .user-name {
   font-weight: 500;
-  color: var(--text-primary);
+  color: #000 !important;
 }
 
 .user-email {
   font-size: 0.85em;
+  color: #666 !important;
 }
 
 .rating-info {
@@ -545,7 +538,7 @@ const getAverageRating = (review) => {
 }
 
 .comment-text {
-  color: var(--text-secondary);
+  color: #000 !important;
   line-height: 1.4;
   word-break: break-word;
 }
@@ -607,4 +600,9 @@ const getAverageRating = (review) => {
     display: none;
   }
 }
+</style>
+
+<style scoped>
+/* Import admin styles */
+@import '@/assets/css/admin/admin.css';
 </style>

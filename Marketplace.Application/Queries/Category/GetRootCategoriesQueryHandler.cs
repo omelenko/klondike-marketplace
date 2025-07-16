@@ -49,10 +49,11 @@ public class GetRootCategoriesQueryHandler :
         // Створюємо фільтр для кореневих категорій
         Expression<Func<Domain.Entities.Category, bool>> filter = c => c.ParentId == null;
 
-        // Додаємо фільтрацію за назвою, якщо вказано
+        // Додаємо фільтрацію за назвою, якщо вказано (нечутливий до регістру)
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = c => c.ParentId == null && c.Name.Contains(request.Filter);
+            var filterLower = request.Filter.ToLower();
+            filter = c => c.ParentId == null && c.Name.ToLower().Contains(filterLower);
         }
 
         // Отримуємо пагіновані дані

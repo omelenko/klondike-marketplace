@@ -151,12 +151,13 @@
               <span class="nav-item-text">Ratings</span>
             </div>
           </a>
-          <a @click.prevent="navigateTo('/admin/chats')"
+          <a v-if="isAdmin"
+             @click.prevent="navigateTo('/admin/addresses')"
              class="nav-item"
-             :class="{ 'active': isActive('/admin/chats') }">
+             :class="{ 'active': isActive('/admin/addresses') }">
             <div class="nav-item-content">
-              <i class="fas fa-comment-dots nav-item-icon"></i>
-              <span class="nav-item-text">Chats</span>
+              <i class="fas fa-map-marker-alt nav-item-icon"></i>
+              <span class="nav-item-text">Addresses</span>
             </div>
           </a>
         </div>
@@ -169,14 +170,7 @@
           <span>System</span>
         </div>
         <div class="nav-items">
-          <a @click.prevent="navigateTo('/admin/addresses')"
-             class="nav-item"
-             :class="{ 'active': isActive('/admin/addresses') }">
-            <div class="nav-item-content">
-              <i class="fas fa-map-marker-alt nav-item-icon"></i>
-              <span class="nav-item-text">Addresses</span>
-            </div>
-          </a>
+
           <a @click.prevent="navigateTo('/admin/settings')"
              class="nav-item"
              :class="{ 'active': isActive('/admin/settings') }">
@@ -286,7 +280,7 @@ const navigateTo = (path) => {
   else if (path === '/admin/companies') routeName = 'AdminCompanies';
   else if (path === '/admin/reviews') routeName = 'AdminReviews';
   else if (path === '/admin/ratings') routeName = 'AdminRatings';
-  else if (path === '/admin/chats') routeName = 'AdminChats';
+
   else if (path === '/admin/addresses') routeName = 'AdminAddresses';
   else if (path === '/admin/settings') routeName = 'AdminSettings';
   else if (path === '/admin/reports') routeName = 'AdminReports';
