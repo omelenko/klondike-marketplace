@@ -174,6 +174,68 @@ class NovaPoshtaService {
   }
 
   /**
+   * Пошук відділень за назвою
+   * @param {string} searchQuery - Пошуковий запит
+   * @param {string} cityRef - Референс міста (опціонально)
+   * @returns {Promise} - Список відділень
+   */
+  async searchWarehouses(searchQuery, cityRef = '') {
+    try {
+      // Спочатку спробуємо реальний API
+      try {
+        const methodProperties = {
+          FindByString: searchQuery,
+          Limit: 20
+        };
+
+        if (cityRef) {
+          methodProperties.CityRef = cityRef;
+        }
+
+        const response = await axios.post(this.baseURL, {
+          apiKey: this.apiKey,
+          modelName: 'Address',
+          calledMethod: 'getWarehouses',
+          methodProperties: methodProperties
+        });
+
+        if (response.data.success && response.data.data) {
+          return response.data.data.map(warehouse => ({
+            ref: warehouse.Ref,
+            description: warehouse.Description,
+            descriptionRu: warehouse.DescriptionRu,
+            shortAddress: warehouse.ShortAddress,
+            phone: warehouse.Phone,
+            typeOfWarehouse: warehouse.TypeOfWarehouse,
+            number: warehouse.Number,
+            cityDescription: warehouse.CityDescription,
+            cityDescriptionRu: warehouse.CityDescriptionRu
+          }));
+        }
+      } catch (apiError) {
+        console.warn('Nova Poshta API search failed, using fallback:', apiError);
+      }
+
+      // Fallback: пошук в демо-даних
+      const demoWarehouses = [
+        { ref: '1ec09d88-e1c2-11e3-8c4a-0050568002cf', description: 'Відділення №1: вул. Хрещатик, 1', shortAddress: 'вул. Хрещатик, 1', cityDescription: 'Київ' },
+        { ref: '2ec09d88-e1c2-11e3-8c4a-0050568002cf', description: 'Відділення №5: вул. Велика Васильківська, 15', shortAddress: 'вул. Велика Васильківська, 15', cityDescription: 'Київ' },
+        { ref: '3ec09d88-e1c2-11e3-8c4a-0050568002cf', description: 'Відділення №12: просп. Перемоги, 25', shortAddress: 'просп. Перемоги, 25', cityDescription: 'Київ' }
+      ];
+
+      return demoWarehouses.filter(warehouse =>
+        warehouse.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        warehouse.shortAddress.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        warehouse.cityDescription.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+    } catch (error) {
+      console.error('Nova Poshta searchWarehouses error:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Розраховує вартість доставки
    * @param {Object} params - Параметри для розрахунку
    * @returns {Promise} - Вартість доставки
@@ -268,7 +330,22 @@ class NovaPoshtaService {
    * @returns {string} - Форматована адреса
    */
   formatWarehouseAddress(warehouse) {
-    return `№${warehouse.number} - ${warehouse.shortAddress}`;
+    const number = warehouse.number || warehouse.Number || '';
+    const address = warehouse.shortAddress || warehouse.ShortAddress || warehouse.description || warehouse.Description || '';
+    const city = warehouse.cityDescription || warehouse.CityDescription || '';
+
+    let formatted = '';
+    if (number) {
+      formatted += `№${number}`;
+    }
+    if (address) {
+      formatted += (formatted ? ' - ' : '') + address;
+    }
+    if (city && !address.includes(city)) {
+      formatted += (formatted ? ', ' : '') + city;
+    }
+
+    return formatted || 'Адреса не вказана';
   }
 
   /**

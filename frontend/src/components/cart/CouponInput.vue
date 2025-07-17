@@ -243,19 +243,19 @@ export default {
 }
 
 .coupon-remove-btn {
-  background: #dc3545;
+  background: #F27318E3;
   color: white;
 }
 
 .coupon-remove-btn:hover {
-  background: #c82333;
+  background: #D85F0FE3;
 }
 
 .coupon-error {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #dc3545;
+  color: #F27318E3;
   font-size: 14px;
   padding: 8px 12px;
   background: #f8d7da;

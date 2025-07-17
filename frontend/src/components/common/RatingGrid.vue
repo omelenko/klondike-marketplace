@@ -20,7 +20,11 @@
     </div>
 
     <!-- Rating List -->
-    <div v-if="displayRatingData && displayRatingData.length > 0" class="rating-list">
+    <div
+      v-if="displayRatingData && displayRatingData.length > 0"
+      class="rating-list rating-list-scrollable"
+      :style="{ maxHeight: scrollHeight }"
+    >
       <div
         v-for="rating in displayRatingData"
         :key="rating.id"
@@ -126,6 +130,11 @@ export default {
     apiEndpoint: {
       type: String,
       default: '/api/rating'
+    },
+    // Scroll height for the rating list
+    scrollHeight: {
+      type: String,
+      default: '600px'
     }
   },
   data() {
@@ -328,6 +337,37 @@ export default {
   gap: 18px;
 }
 
+.rating-list-scrollable {
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+/* Custom scrollbar styling */
+.rating-list-scrollable::-webkit-scrollbar {
+  width: 8px;
+}
+
+.rating-list-scrollable::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.rating-list-scrollable::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+  transition: background 0.3s ease;
+}
+
+.rating-list-scrollable::-webkit-scrollbar-thumb:hover {
+  background: #a1a1a1;
+}
+
+/* Firefox scrollbar styling */
+.rating-list-scrollable {
+  scrollbar-width: thin;
+  scrollbar-color: #c1c1c1 #f1f1f1;
+}
+
 .rating-card {
   background: #fff;
   border-radius: 14px;
@@ -421,6 +461,10 @@ export default {
 
 /* Responsive Design */
 @media (max-width: 768px) {
+  .rating-list-scrollable:not([style*="max-height"]) {
+    max-height: 400px;
+  }
+
   .rating-card {
     padding: 16px;
   }
@@ -444,6 +488,10 @@ export default {
 }
 
 @media (max-width: 480px) {
+  .rating-list-scrollable:not([style*="max-height"]) {
+    max-height: 300px;
+  }
+
   .rating-card-header {
     flex-direction: column;
     align-items: flex-start;

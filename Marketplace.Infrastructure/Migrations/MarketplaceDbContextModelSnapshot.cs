@@ -43,7 +43,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Addresses");
+                    b.ToTable("Addresses", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Cart", b =>
@@ -65,7 +65,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Carts");
+                    b.ToTable("Carts", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.CartItem", b =>
@@ -99,7 +99,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("CartItems");
+                    b.ToTable("CartItems", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Category", b =>
@@ -134,7 +134,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("Categories");
+                    b.ToTable("Categories", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Chat", b =>
@@ -161,7 +161,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("SellerId");
 
-                    b.ToTable("Chats");
+                    b.ToTable("Chats", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Company", b =>
@@ -212,7 +212,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("ApprovedByUserId");
 
-                    b.ToTable("Companies");
+                    b.ToTable("Companies", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.CompanyFinance", b =>
@@ -259,7 +259,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("CompanyId");
 
-                    b.ToTable("CompanyFinances");
+                    b.ToTable("CompanyFinances", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.CompanySchedule", b =>
@@ -288,7 +288,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("CompanyId");
 
-                    b.ToTable("CompanySchedules");
+                    b.ToTable("CompanySchedules", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.CompanyUser", b =>
@@ -313,7 +313,7 @@ namespace Marketplace.Infrastructure.Migrations
                     b.HasIndex("CompanyId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("CompanyUsers");
+                    b.ToTable("CompanyUsers", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Coupon", b =>
@@ -351,7 +351,7 @@ namespace Marketplace.Infrastructure.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("Coupons");
+                    b.ToTable("Coupons", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Favorite", b =>
@@ -378,7 +378,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Favorites");
+                    b.ToTable("Favorites", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Log", b =>
@@ -435,7 +435,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Logs");
+                    b.ToTable("Logs", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Message", b =>
@@ -472,7 +472,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("SenderId");
 
-                    b.ToTable("Messages");
+                    b.ToTable("Messages", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Notification", b =>
@@ -504,7 +504,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Notifications");
+                    b.ToTable("Notifications", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Order", b =>
@@ -555,7 +555,7 @@ namespace Marketplace.Infrastructure.Migrations
                     b.HasIndex("CreatedAt", "Status")
                         .HasDatabaseName("IX_Orders_CreatedAt_Status");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.OrderCoupon", b =>
@@ -576,7 +576,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("OrderId");
 
-                    b.ToTable("OrderCoupons");
+                    b.ToTable("OrderCoupons", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.OrderItem", b =>
@@ -606,7 +606,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderItems");
+                    b.ToTable("OrderItems", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.OrderNote", b =>
@@ -637,7 +637,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("OrderId");
 
-                    b.ToTable("OrderNotes");
+                    b.ToTable("OrderNotes", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Payment", b =>
@@ -667,7 +667,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("OrderId");
 
-                    b.ToTable("Payments");
+                    b.ToTable("Payments", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Product", b =>
@@ -732,7 +732,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("CompanyId");
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.ProductImage", b =>
@@ -772,7 +772,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("ProductId", "Order");
 
-                    b.ToTable("ProductImages");
+                    b.ToTable("ProductImages", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Rating", b =>
@@ -812,7 +812,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Ratings");
+                    b.ToTable("Ratings", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Review", b =>
@@ -852,7 +852,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Reviews");
+                    b.ToTable("Reviews", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.SellerRequest", b =>
@@ -908,7 +908,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("SellerRequests");
+                    b.ToTable("SellerRequests", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Setting", b =>
@@ -957,7 +957,7 @@ namespace Marketplace.Infrastructure.Migrations
                     b.HasIndex("Key")
                         .IsUnique();
 
-                    b.ToTable("Settings");
+                    b.ToTable("Settings", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.ShippingMethod", b =>
@@ -975,7 +975,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ShippingMethods");
+                    b.ToTable("ShippingMethods", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.User", b =>
@@ -1068,7 +1068,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("ApprovedByUserId");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Wishlist", b =>
@@ -1090,7 +1090,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Wishlists");
+                    b.ToTable("Wishlists", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.WishlistItem", b =>
@@ -1111,7 +1111,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                     b.HasIndex("WishlistId");
 
-                    b.ToTable("WishlistItems");
+                    b.ToTable("WishlistItems", (string)null);
                 });
 
             modelBuilder.Entity("Marketplace.Domain.Entities.Address", b =>
@@ -1152,7 +1152,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("AddressId");
 
-                            b1.ToTable("Addresses");
+                            b1.ToTable("Addresses", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("AddressId");
@@ -1220,7 +1220,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("CategoryId");
 
-                            b1.ToTable("Categories");
+                            b1.ToTable("Categories", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("CategoryId");
@@ -1237,7 +1237,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                                     b2.HasKey("MetaCategoryId");
 
-                                    b2.ToTable("Categories");
+                                    b2.ToTable("Categories", (string)null);
 
                                     b2.WithOwner()
                                         .HasForeignKey("MetaCategoryId");
@@ -1310,7 +1310,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("CompanyId");
 
-                            b1.ToTable("Companies");
+                            b1.ToTable("Companies", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("CompanyId");
@@ -1335,7 +1335,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("CompanyId");
 
-                            b1.ToTable("Companies");
+                            b1.ToTable("Companies", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("CompanyId");
@@ -1352,7 +1352,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                                     b2.HasKey("MetaCompanyId");
 
-                                    b2.ToTable("Companies");
+                                    b2.ToTable("Companies", (string)null);
 
                                     b2.WithOwner()
                                         .HasForeignKey("MetaCompanyId");
@@ -1505,7 +1505,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("OrderId");
 
-                            b1.ToTable("Orders");
+                            b1.ToTable("Orders", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("OrderId");
@@ -1568,7 +1568,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("OrderItemId");
 
-                            b1.ToTable("OrderItems");
+                            b1.ToTable("OrderItems", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("OrderItemId");
@@ -1615,7 +1615,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("PaymentId");
 
-                            b1.ToTable("Payments");
+                            b1.ToTable("Payments", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("PaymentId");
@@ -1665,7 +1665,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("ProductId");
 
-                            b1.ToTable("Products");
+                            b1.ToTable("Products", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProductId");
@@ -1682,7 +1682,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                                     b2.HasKey("MetaProductId");
 
-                                    b2.ToTable("Products");
+                                    b2.ToTable("Products", (string)null);
 
                                     b2.WithOwner()
                                         .HasForeignKey("MetaProductId");
@@ -1705,7 +1705,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("ProductId");
 
-                            b1.ToTable("Products");
+                            b1.ToTable("Products", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProductId");
@@ -1722,7 +1722,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("ProductId");
 
-                            b1.ToTable("Products");
+                            b1.ToTable("Products", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProductId");
@@ -1830,7 +1830,7 @@ namespace Marketplace.Infrastructure.Migrations
 
                             b1.HasKey("ShippingMethodId");
 
-                            b1.ToTable("ShippingMethods");
+                            b1.ToTable("ShippingMethods", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("ShippingMethodId");

@@ -44,6 +44,10 @@
 - PUT /api/users/me/addresses/{id}                - Оновити адресу [Buyer, Seller, SellerOwner]
 - DELETE /api/users/me/addresses/{id}             - Видалити адресу [Buyer, Seller, SellerOwner]
 
+## Методи доставки користувача
+- GET /api/users/me/shipping-methods              - Список доступних методів доставки [Buyer, Seller, SellerOwner]
+- GET /api/users/me/shipping-methods/{id}         - Отримати конкретний метод доставки [Buyer, Seller, SellerOwner]
+
 ## Обрані адреси
 - GET /api/users/me/favorites                     - Список обраних адрес [Buyer, Seller, SellerOwner]
 - GET /api/users/me/favorites/{id}                - Отримати конкретну обрану адресу [Buyer, Seller, SellerOwner]

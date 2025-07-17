@@ -18,12 +18,14 @@ public class GetUserAddressesQueryHandler : IRequestHandler<GetUserAddressesQuer
         var addresses = await _addressRepository.GetByUserIdAsync(request.UserId, cancellationToken);
 
         return addresses.Select(address => new AddressResponse(
-            address.Id,
-            address.AddressVO.Region,
-            address.AddressVO.City,
-            address.AddressVO.Street,
-            address.AddressVO.PostalCode,
-            address.UserId
+            id: address.Id,
+            region: address.AddressVO.Region,
+            city: address.AddressVO.City,
+            street: address.AddressVO.Street,
+            postalCode: address.AddressVO.PostalCode,
+            userId: address.UserId,
+            createdAt: address.CreatedAt,
+            updatedAt: address.UpdatedAt
         ));
     }
 }

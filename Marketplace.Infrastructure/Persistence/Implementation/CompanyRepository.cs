@@ -30,6 +30,16 @@ public class CompanyRepository : Repository<Company>, ICompanyRepository
         return companies.FirstOrDefault(c => c.Slug.Value == slug);
     }
 
+    public async Task<Guid?> GetIdBySlugAsync(string slug, CancellationToken cancellationToken = default)
+    {
+        // Більш ефективний метод - завантажуємо тільки ID та Slug
+        var companies = await _context.Companies
+            .Select(c => new { c.Id, c.Slug })
+            .ToListAsync(cancellationToken);
+
+        return companies.FirstOrDefault(c => c.Slug.Value == slug)?.Id;
+    }
+
     public async Task<IEnumerable<Company>> GetApprovedCompaniesAsync(
         string? filter = null,
         string? orderBy = null,

@@ -7,6 +7,8 @@ public interface ICompanyRepository : IRepository<Company>
 {
     Task<Company?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default, params Expression<Func<Company, object>>[] includes);
 
+    Task<Guid?> GetIdBySlugAsync(string slug, CancellationToken cancellationToken = default);
+
     Task<IEnumerable<Company>> GetApprovedCompaniesAsync(
         string? filter = null,
         string? orderBy = null,

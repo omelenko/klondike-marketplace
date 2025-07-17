@@ -96,6 +96,11 @@ public class CheckoutCartCommandHandler : IRequestHandler<CheckoutCartCommand, G
         {
             var product = await _productRepository.GetByIdAsync(item.ProductId, cancellationToken);
 
+            if (product == null)
+            {
+                throw new DomainException($"Товар з ID {item.ProductId} не знайдено при створенні елементу замовлення.");
+            }
+
             // Створюємо елемент замовлення
             var orderItem = new Domain.Entities.OrderItem(
                 order.Id,
@@ -107,7 +112,8 @@ public class CheckoutCartCommandHandler : IRequestHandler<CheckoutCartCommand, G
             await _orderItemRepository.AddAsync(orderItem, cancellationToken);
 
             // Оновлюємо кількість товару на складі
-            product.UpdateStock(product.Stock - item.Quantity);
+            var newStock = product.Stock >= item.Quantity ? product.Stock - item.Quantity : 0;
+            product.UpdateStock(newStock);
             await _productRepository.UpdateAsync(product, cancellationToken);
         }
 

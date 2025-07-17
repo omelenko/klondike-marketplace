@@ -28,9 +28,9 @@ public class GetProductsByCompanySlugQueryHandler :
 
     public async Task<PaginatedResponse<ProductResponse>> Handle(GetProductsByCompanySlugQuery request, CancellationToken cancellationToken)
     {
-        // Отримуємо компанію за slug
-        var company = await _companyRepository.GetBySlugAsync(request.Slug, cancellationToken);
-        if (company == null)
+        // Отримуємо ID компанії за slug (більш ефективно)
+        var companyId = await _companyRepository.GetIdBySlugAsync(request.Slug, cancellationToken);
+        if (companyId == null)
             throw new InvalidOperationException($"Company with slug '{request.Slug}' not found.");
 
         // Визначаємо параметри для включення (includes)
@@ -58,12 +58,12 @@ public class GetProductsByCompanySlugQueryHandler :
         }
 
         // Створюємо фільтр для продуктів компанії
-        Expression<Func<Domain.Entities.Product, bool>> filter = p => p.CompanyId == company.Id;
+        Expression<Func<Domain.Entities.Product, bool>> filter = p => p.CompanyId == companyId.Value;
 
         // Додаємо фільтрацію за текстом, якщо вказано
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = p => p.CompanyId == company.Id &&
+            filter = p => p.CompanyId == companyId.Value &&
                 (p.Name.Contains(request.Filter) || p.Description.Contains(request.Filter));
         }
 

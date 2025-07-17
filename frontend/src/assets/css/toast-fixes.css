@@ -90,11 +90,11 @@
 .toast-error,
 .toast-message.toast-error {
   background-color: #feecf0 !important;
-  border-left: 4px solid #f14668 !important;
+  border-left: 4px solid #F27318E3 !important;
 }
 
 .toast-error .toast-icon {
-  color: #f14668 !important;
+  color: #F27318E3 !important;
 }
 
 .toast-warning,

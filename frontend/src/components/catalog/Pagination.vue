@@ -43,7 +43,7 @@
       v-if="visiblePages.indexOf(totalPages) == -1"
       class="pagination-btn"
       @click="goToPage(1)"
-      :aria-label="`Go to page ${page}`"
+      :aria-label="`Go to page 1`"
     >
     <span>...</span>
     </button>
@@ -51,7 +51,7 @@
       v-if="visiblePages.indexOf(totalPages) == -1"
       class="pagination-btn"
       @click="goToPage(totalPages)"
-      :aria-label="`Go to page ${page}`"
+      :aria-label="`Go to page ${totalPages}`"
     >
     {{ totalPages }}
     </button>

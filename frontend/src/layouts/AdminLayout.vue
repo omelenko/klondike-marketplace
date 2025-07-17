@@ -172,6 +172,9 @@ export default {
 
     // Get sidebar state from localStorage if available
     onMounted(() => {
+      // Set admin attribute for font styling
+      document.body.setAttribute('data-admin', 'true');
+
       const savedState = localStorage.getItem('admin-sidebar-collapsed');
       if (savedState !== null) {
         isSidebarCollapsed.value = savedState === 'true';
@@ -187,6 +190,9 @@ export default {
 
     // Remove event listeners when component is unmounted
     onUnmounted(() => {
+      // Remove admin attribute
+      document.body.removeAttribute('data-admin');
+
       document.removeEventListener('click', handleClickOutside);
       window.removeEventListener('resize', handleResponsiveLayout);
     });

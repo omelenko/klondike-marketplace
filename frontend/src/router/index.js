@@ -9,6 +9,8 @@ import CatalogPage from '../views/catalog/CatalogPage.vue';
 import FiltersSidebar from '../components/catalog/FiltersSidebar.vue';
 import CartPage from '../views/cart/CartPage.vue';
 import ProductPage from '../views/product/ProductPage.vue';
+import CompanyPage from '../views/company/CompanyPage.vue';
+import OrderPage from '../views/order/OrderPage.vue';
 
 // Lazy-loaded components
 const Cart = () => import('../views/cart/CartPage.vue');
@@ -57,7 +59,7 @@ const AdminSellerRequests = () => import('../admin/views/seller-requests/SellerR
 const AdminSellerRequestDetail = () => import('../admin/views/seller-requests/SellerRequestDetail.vue');
 
 // Seller Application
-const SellerApplication = () => import('../views/seller/SellerApplication.vue');
+const SellerApplication = () => import('../views/company/SellerApplication.vue');
 
 // Admin Companies
 const AdminCompanies = () => import('../admin/views/companies/CompanyList.vue');
@@ -97,9 +99,26 @@ const routes = [
   { path: '/dashboard', name: 'Dashboard', component: UserDashboardPage, meta: { requiresAuth: true } },
   { path: '/cart', name: 'Cart', component: CartPage, meta: {requiresAuth: true} },
   { path: '/catalog/:slug([a-zA-Z-0-9]+)', name: 'Catalog', component: CatalogPage, meta: {requiresAuth: false}},
+  { path: '/search', name: 'Search', component: CatalogPage, meta: {requiresAuth: false}},
   { path: '/product/:slug([a-zA-Z-0-9]+)', name: 'Product', component: ProductPage, meta: {requiresAuth: false}},
- { path: '/user/profile', name: 'UserProfile', component: UserProfile, meta: { requiresAuth: true }},
+  { path: '/user/profile', name: 'UserProfile', component: UserProfile, meta: { requiresAuth: true }},
   { path: '/seller/application', name: 'SellerApplication', component: SellerApplication, meta: { requiresAuth: true }},
+  { path: '/company/:slug([a-zA-Z-0-9]+)', name: 'CompanyPage', component: CompanyPage, meta: { requiresAuth: false }},
+  {
+    path: '/order',
+    name: 'OrderPage',
+    component: OrderPage,
+    meta: { requiresAuth: true },
+    beforeEnter: (_, from, next) => {
+      // Дозволяємо доступ тільки з сторінки корзини
+      if (from.name === 'Cart' || from.path === '/cart') {
+        next();
+      } else {
+        // Перенаправляємо на сторінку корзини з повідомленням
+        next('/cart?from=order');
+      }
+    }
+  },
   // Admin routes
   {
     path: '/admin',

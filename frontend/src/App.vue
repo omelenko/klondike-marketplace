@@ -18,8 +18,14 @@
         </div>
 
         <div class="search-container">
-          <input type="text" class="search-input" placeholder="Пошук" />
-          <button class="search-btn">
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Пошук товарів..."
+            v-model="searchQuery"
+            @keyup.enter="performSearch"
+          />
+          <button class="search-btn" @click="performSearch">
             <i class="fas fa-search"></i>
           </button>
         </div>
@@ -180,6 +186,18 @@ export default {
       router.push('/login');
     };
 
+    // Search functionality
+    const searchQuery = ref('');
+
+    const performSearch = () => {
+      if (searchQuery.value.trim()) {
+        router.push({
+          name: 'Search',
+          query: { q: searchQuery.value.trim() }
+        });
+      }
+    };
+
     return {
       isLoggedIn,
       currentUser,
@@ -188,7 +206,9 @@ export default {
       showHeader,
       showFooter,
       isLoading,
-      loadingMessage
+      loadingMessage,
+      searchQuery,
+      performSearch
     };
   }
 };

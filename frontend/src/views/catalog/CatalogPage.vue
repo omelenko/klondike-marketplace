@@ -2,16 +2,20 @@
   <div class="electronics-page">
     <!-- Breadcrumbs -->
     <div class="breadcrumbs">
-      <span class="fas fa-house"></span> 
-      <span class="separator">/</span> 
-      <span v-for="parent in categoryParents" :key="parent.id" >{{ parent.name }}
-      <span class="separator">/</span> 
-      </span>
-      <span v-if="categoryName">{{ categoryName }}</span>
+      <span class="fas fa-house"></span>
+      <span class="separator">/</span>
+      <span v-if="isSearchMode">Пошук</span>
+      <template v-else>
+        <span v-for="parent in categoryParents" :key="parent.id" >{{ parent.name }}
+        <span class="separator">/</span>
+        </span>
+        <span v-if="categoryName">{{ categoryName }}</span>
+      </template>
     </div>
     
     <!-- Page Header -->
-    <h1 v-if="categoryName" class="page-title">{{ categoryName }}</h1>
+    <h1 v-if="isSearchMode" class="page-title">Результати пошуку: "{{ searchQuery }}"</h1>
+    <h1 v-else-if="categoryName" class="page-title">{{ categoryName }}</h1>
     <div class="page-stats">
       <span v-if="filteredCount > 0">
         Знайдено {{ filteredCount }} товарів
@@ -152,15 +156,53 @@ export default
       error: null,
       loading: false,
       randomMode: false,
+      searchQuery: this.$route.query.q || '',
     };
+  },
+  computed: {
+    isSearchMode() {
+      return this.$route.name === 'Search' && this.searchQuery;
+    }
+  },
+  watch: {
+    '$route'(to, from) {
+      // Скидаємо стан при зміні маршруту
+      this.loading = false;
+      this.error = null;
+
+      // Оновлюємо дані при зміні маршруту
+      this.categorySlug = to.params.slug;
+      this.searchQuery = to.query.q || '';
+
+      if (to.name === 'Search' && this.searchQuery) {
+        this.performSearch();
+      } else if (to.name === 'Catalog' && this.categorySlug) {
+        this.fetchProducts();
+        this.fetchAllCount();
+        this.fetchFilters();
+        this.fetchCategoryInfo();
+      }
+    }
   },
   async mounted()
   {
-    await this.fetchProducts();
-    await this.fetchAllCount();
-    await this.fetchFilters();
-    await this.fetchCategoryInfo();
-    await this.fetchRecommendedProducts();
+    // Ініціалізуємо стан
+    this.loading = false;
+    this.error = null;
+
+    if (this.isSearchMode) {
+      await this.performSearch();
+    } else if (this.categorySlug) {
+      await this.fetchProducts();
+      await this.fetchAllCount();
+      await this.fetchFilters();
+      await this.fetchCategoryInfo();
+    }
+
+    // Завантажуємо рекомендовані товари тільки якщо не пошук
+    if (!this.isSearchMode) {
+      await this.fetchRecommendedProducts();
+    }
     //await this.fetchCategoryReviews();
     // if(this.error != null)
     // {
@@ -182,6 +224,10 @@ export default
     },
     async fetchCategoryInfo(params) {
       try {
+        if (!this.categorySlug) {
+          console.log('No categorySlug, skipping category info fetch');
+          return;
+        }
         const response = await categoryService.getBySlug(this.categorySlug, params);
         console.log(response);
         this.categoryName = response.data.name;
@@ -233,6 +279,10 @@ export default
     },
     async fetchFilters() {
       try {
+        if (!this.categorySlug) {
+          console.log('No categorySlug, skipping filters fetch');
+          return;
+        }
         console.log('Fetching filters for category:', this.categorySlug);
         const response = await productService.getFilters(this.categorySlug);
         console.log('Filters API response:', response);
@@ -240,8 +290,7 @@ export default
         console.log('Response data:', response.data);
 
         this.filters = response.data || {};
-        console.log('Filters data assigned:', this.filters);
-        console.log('Filters keys:', Object.keys(this.filters));
+        console.log('Filters loaded:', Object.keys(this.filters));
         this.error = null;
       } catch(error) {
         this.error = 'Failed to load filters. Please try again.';
@@ -271,7 +320,11 @@ export default
     },
     handlePageChange(newPage) {
       this.currentPage = newPage;
-      this.applyFilters();
+      if (this.isSearchMode) {
+        this.performSearch();
+      } else {
+        this.applyFilters();
+      }
     },
 
     handleFilterChange(activeFilters) {
@@ -329,12 +382,25 @@ export default
 
         let productMatches = false;
 
-        if (filterCategory === 'Компанії') {
-          // Спеціальна логіка для компаній
-          productMatches = selectedValues.includes(product.company?.name);
-          console.log(`Company filter: ${product.company?.name} in [${selectedValues.join(', ')}] = ${productMatches}`);
+        // Логіка для різних типів фільтрів
+        if (filterCategory === 'Категорія') {
+          // Отримуємо останню частину категорії
+          const lastCategory = product.categoryName ?
+            product.categoryName.split(' > ').pop().trim() : '';
+          productMatches = selectedValues.includes(lastCategory);
+          console.log(`Category filter: ${lastCategory} in [${selectedValues.join(', ')}] = ${productMatches}`);
+        } else if (filterCategory === 'Компанія' || filterCategory === 'Компанії') {
+          const companyName = product.companyName || product.company?.name;
+          productMatches = selectedValues.includes(companyName);
+          console.log(`Company filter: ${companyName} in [${selectedValues.join(', ')}] = ${productMatches}`);
+        } else if (filterCategory === 'Бренд') {
+          productMatches = selectedValues.includes(product.brand);
+          console.log(`Brand filter: ${product.brand} in [${selectedValues.join(', ')}] = ${productMatches}`);
+        } else if (filterCategory === 'Ціна') {
+          // Ціновий фільтр поки що пропускаємо (потребує окремої логіки)
+          productMatches = true;
         } else {
-          // Загальна логіка для атрибутів
+          // Загальна логіка для атрибутів (для категорій)
           if (product.attributes && product.attributes[filterCategory]) {
             const productValue = product.attributes[filterCategory];
             productMatches = selectedValues.includes(productValue);
@@ -394,6 +460,152 @@ export default
 
     toggleRandomMode() {
       this.randomMode = !this.randomMode;
+    },
+
+    async performSearch() {
+      try {
+        this.loading = true;
+        this.error = null;
+
+        // Завантажуємо всі продукти для пошуку
+        const searchResponse = await productService.searchProducts({
+          query: this.searchQuery,
+          page: 1,
+          pageSize: 1000,
+          status: 1
+        });
+
+        this.allProducts = searchResponse.data.data || [];
+
+        // Завантажуємо фільтри на основі результатів пошуку
+        await this.fetchSearchFilters();
+
+        // Застосовуємо поточні фільтри
+        this.applyFilters();
+
+        // Переконуємося, що помилка очищена після успішного завантаження
+        this.error = null;
+
+        console.log('Search completed:', {
+          allProducts: this.allProducts.length,
+          products: this.products.length,
+          loading: this.loading,
+          error: this.error
+        });
+
+      } catch (error) {
+        this.error = 'Помилка при пошуку товарів. Спробуйте ще раз.';
+        console.error('Search error:', error);
+      } finally {
+        this.loading = false;
+        // Для пошуку завжди скидаємо помилку, якщо дані завантажились
+        if (this.allProducts.length > 0) {
+          this.error = null;
+        }
+      }
+    },
+
+    async fetchSearchFilters() {
+      try {
+        // Для пошуку використовуємо глобальні фільтри
+        // Можемо використати фільтри з будь-якої категорії як базу
+        // або створити спеціальний endpoint для глобальних фільтрів
+
+        // Поки що використовуємо фільтри на основі результатів пошуку
+        // як у оригінальному CatalogPage
+        const filters = this.generateFiltersFromProducts(this.allProducts);
+        this.filters = filters;
+
+      } catch (error) {
+        console.error('Error fetching search filters:', error);
+        this.filters = {};
+      }
+    },
+
+    generateFiltersFromProducts(products) {
+
+
+      const filters = {};
+
+      // Збираємо унікальні категорії (тільки останню частину)
+      const categories = [...new Set(products.map(p => {
+        if (!p.categoryName) return null;
+        // Якщо categoryName містить ієрархію (розділену " > "), беремо останню частину
+        const parts = p.categoryName.split(' > ');
+        return parts[parts.length - 1].trim();
+      }).filter(Boolean))];
+
+      if (categories.length > 0) {
+        filters['Категорія'] = {};
+        categories.forEach(name => {
+          // Рахуємо продукти, які мають цю категорію як останню частину
+          const count = products.filter(p => {
+            if (!p.categoryName) return false;
+            const parts = p.categoryName.split(' > ');
+            const lastCategory = parts[parts.length - 1].trim();
+            return lastCategory === name;
+          }).length;
+          filters['Категорія'][name] = count;
+        });
+      }
+
+      // Збираємо унікальні бренди (якщо є поле brand)
+      const brands = [...new Set(products.map(p => p.brand).filter(Boolean))];
+      if (brands.length > 0) {
+        filters['Бренд'] = {};
+        brands.forEach(name => {
+          filters['Бренд'][name] = products.filter(p => p.brand === name).length;
+        });
+      }
+
+      // Збираємо унікальні компанії
+      const companies = [...new Set(products.map(p => p.companyName).filter(Boolean))];
+      if (companies.length > 0) {
+        filters['Компанія'] = {};
+        companies.forEach(name => {
+          filters['Компанія'][name] = products.filter(p => p.companyName === name).length;
+        });
+      }
+
+      // Збираємо атрибути товарів
+      const attributesMap = {};
+      products.forEach(product => {
+        if (product.attributes && typeof product.attributes === 'object') {
+          Object.entries(product.attributes).forEach(([attrName, attrValue]) => {
+            if (attrValue && attrValue.toString().trim()) {
+              if (!attributesMap[attrName]) {
+                attributesMap[attrName] = {};
+              }
+              if (!attributesMap[attrName][attrValue]) {
+                attributesMap[attrName][attrValue] = 0;
+              }
+              attributesMap[attrName][attrValue]++;
+            }
+          });
+        }
+      });
+
+      // Додаємо атрибути до фільтрів
+      Object.entries(attributesMap).forEach(([attrName, attrValues]) => {
+        if (Object.keys(attrValues).length > 0) {
+          filters[attrName] = attrValues;
+        }
+      });
+
+      // Створюємо ціновий діапазон (поки що пропускаємо, бо потребує спеціальної логіки)
+      // const prices = products.map(p => p.price).filter(p => p > 0);
+      // if (prices.length > 0) {
+      //   const minPrice = Math.min(...prices);
+      //   const maxPrice = Math.max(...prices);
+      //   filters['Ціна'] = {
+      //     min: minPrice,
+      //     max: maxPrice,
+      //     type: 'range'
+      //   };
+      // }
+
+
+      return filters;
     },
 
     handleProductAddedToCart(product) {
@@ -741,4 +953,6 @@ export default
 .random-mode-btn.active:hover {
   box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
 }
+
+
 </style>

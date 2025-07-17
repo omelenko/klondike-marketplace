@@ -104,6 +104,18 @@ class ProductService {
   async getFilters(categorySlug) {
     return await apiClient.get(`/products/filters/${categorySlug}`)
   }
+
+  // Search products
+  async searchProducts(params = {}) {
+    const apiParams = {
+      filter: params.query, // Використовуємо filter замість query
+      page: params.page || 1,
+      pageSize: params.pageSize || 24,
+      status: params.status || 1
+    };
+
+    return await apiClient.get('/products', { params: apiParams });
+  }
 }
 
 export default new ProductService();

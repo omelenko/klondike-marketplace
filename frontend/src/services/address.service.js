@@ -22,7 +22,7 @@ class AddressService {
    */
   async getAddressById(addressId) {
     try {
-      const response = await api.get(`/addresses/${addressId}`);
+      const response = await api.get(`/users/me/addresses/${addressId}`);
       return response.data;
     } catch (error) {
       console.error('Error fetching address:', error);
@@ -37,7 +37,7 @@ class AddressService {
    */
   async createAddress(addressData) {
     try {
-      const response = await api.post('/addresses', addressData);
+      const response = await api.post('/users/me/addresses', addressData);
       return response.data;
     } catch (error) {
       console.error('Error creating address:', error);
@@ -53,7 +53,7 @@ class AddressService {
    */
   async updateAddress(addressId, addressData) {
     try {
-      const response = await api.put(`/addresses/${addressId}`, addressData);
+      const response = await api.put(`/users/me/addresses/${addressId}`, addressData);
       return response.data;
     } catch (error) {
       console.error('Error updating address:', error);
@@ -68,7 +68,7 @@ class AddressService {
    */
   async deleteAddress(addressId) {
     try {
-      const response = await api.delete(`/addresses/${addressId}`);
+      const response = await api.delete(`/users/me/addresses/${addressId}`);
       return response.data;
     } catch (error) {
       console.error('Error deleting address:', error);

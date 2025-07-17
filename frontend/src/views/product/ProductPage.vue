@@ -5,10 +5,11 @@
       <span class="fas fa-house"></span> 
       <span class="separator">/</span> 
       <span>Каталог</span>
-      <span class="separator">/</span> 
-      <span v-if="product.category">{{ product.category.name }} 
+      <span v-if="product.categoryName" v-for="categoryName in formatCategoryNames(product.categoryName)" :key="categoryName">
+        <span class="separator">/</span> 
+        <span>{{ categoryName }}</span>
+      </span>
       <span class="separator">/</span>  
-      </span> 
       <span v-if="product.name">{{ product.name }}</span>
       <span v-else>Завантаження...</span>
     </div>
@@ -79,12 +80,39 @@
         <!-- Product Info -->
         <div class="product-info">
           <h1 class="product-title">{{ product.name }}</h1>
-          
-          <div class="seller-info">
-            <span class="seller-label">Продавець:</span>
-            <router-link :to="`/seller/${product.company?.slug}`" class="seller-link">
-              {{ product.company?.name }}
-            </router-link>
+
+          <!-- Інформація про продавця та компанію (тільки якщо є реальні дані) -->
+          <div class="seller-company-info" v-if="seller || company">
+            <!-- Інформація про продавця -->
+            <div class="seller-info" v-if="seller">
+              <span class="seller-label">Продавець:</span>
+              <span v-if="sellerLoading" class="loading-text">Завантаження...</span>
+              <span
+                v-else
+                class="seller-name"
+              >
+                {{ seller.firstName && seller.lastName ? `${seller.firstName} ${seller.lastName}` : seller.username }}
+              </span>
+            </div>
+
+            <!-- Інформація про компанію -->
+            <div class="company-info" v-if="company">
+              <span class="company-label">Компанія:</span>
+              <span v-if="companyLoading" class="loading-text">Завантаження...</span>
+              <router-link
+                v-else-if="company.slug"
+                :to="`/company/${company.slug}`"
+                class="company-name company-link"
+              >
+                {{ company.name }}
+              </router-link>
+              <span
+                v-else
+                class="company-name"
+              >
+                {{ company.name }}
+              </span>
+            </div>
           </div>
 
           <!-- Product Options -->
@@ -126,10 +154,10 @@
                 :title="isProductInWishlist ? 'Видалити з обраного' : 'Додати в обране'"
               >
               <span v-if="!isProductInWishlist">
-                <i class="fas fa-heart"></i>
+                <i class="far fa-heart"></i>
               </span>
               <span v-if="isProductInWishlist">
-                <i class="far fa-heart"></i>
+                <i class="fas fa-heart"></i>
               </span>
               </button>
             </div>
@@ -164,6 +192,7 @@
                 :show-pagination="true"
                 :page-size="5"
                 :show-user-info="true"
+                :scroll-height="'500px'"
                 empty-message="Поки що немає відгуків про цей товар"
               />
             </div>
@@ -344,6 +373,9 @@ export default {
         this.setDefaultAttributeSelections()
 
         // isFavorite тепер керується через computed властивість isProductInWishlist
+
+        // Встановлюємо реальну інформацію про компанію та продавця
+        this.setRealSellerAndCompanyInfo();
       } catch (err) {
         this.error = 'Не вдалося завантажити товар'
         console.error('Error fetching product:', err)
@@ -393,6 +425,34 @@ export default {
       } catch (err) {
         console.error('Error fetching category:', err)
       }
+    },
+
+    // Встановлює реальну інформацію про продавця та компанію
+    setRealSellerAndCompanyInfo() {
+      console.log('Product data for seller/company info:', this.product);
+
+      // Інформація про компанію - використовуємо companyName з API
+      if (this.product.companyName) {
+        this.company = {
+          id: this.product.companyId,
+          name: this.product.companyName,
+          slug: this.product.companySlug // Використовуємо тільки реальний slug
+        };
+        console.log('Company info set:', this.company);
+        console.log('Company slug available:', !!this.product.companySlug);
+        console.log('Company slug value:', this.product.companySlug);
+      } else {
+        this.company = null; // Не показуємо, якщо немає реальних даних
+        console.log('No company name found');
+      }
+
+      // Інформація про продавця - поки що не маємо реальних даних
+      // Можна буде додати пізніше, коли буде API для отримання продавця
+      this.seller = null;
+
+      // Встановлюємо, що завантаження завершено
+      this.sellerLoading = false;
+      this.companyLoading = false;
     },
     setDefaultAttributeSelections() {
       // Встановлюємо перший варіант як вибраний за замовчуванням для кожного атрибута
@@ -551,7 +611,7 @@ export default {
       try {
         // Використовуємо новий API роут, який повертає весь список зображень
         const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
-        const response = await fetch(`${apiUrl}/api/universal/images/product/${this.product.id}`);
+        const response = await fetch(`${apiUrl}/api/universal/images/product/${this.product.id}/all`);
 
         // Перевіряємо, чи компонент ще існує після асинхронної операції
         if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
@@ -690,7 +750,64 @@ export default {
         this.showToast('Помилка при роботі з обраними', 'error');
       }
     },
+    /**
+     * Форматує рядок з назвами категорій у масив окремих назв
+     *
+     * Приклади використання:
+     * formatCategoryNames("Електроніка > Смартфони > iPhone")
+     * // => ["Електроніка", "Смартфони", "iPhone"]
+     *
+     * formatCategoryNames("Одяг / Чоловічий / Сорочки")
+     * // => ["Одяг", "Чоловічий", "Сорочки"]
+     *
+     * formatCategoryNames("дім і сад > меблі > столи")
+     * // => ["Дім і сад", "Меблі", "Столи"]
+     *
+     * @param {string} categoryName - Рядок з назвами категорій, розділених символами
+     * @returns {Array<string>} - Масив очищених назв категорій
+     */
+    formatCategoryNames(categoryName) {
+      // Перевіряємо, чи є categoryName валідним рядком
+      if (!categoryName || typeof categoryName !== 'string') {
+        return [];
+      }
 
+      // Підтримуємо різні роздільники: '>', ' > ', ' / ', '/'
+      let separator = '>';
+      if (categoryName.includes(' > ')) {
+        separator = ' > ';
+      } else if (categoryName.includes(' / ')) {
+        separator = ' / ';
+      } else if (categoryName.includes('/') && !categoryName.includes('>')) {
+        separator = '/';
+      }
+
+      // Розділяємо по роздільнику та очищаємо пробіли
+      const categoryNamesArray = categoryName
+        .split(separator)
+        .map(name => {
+          // Видаляємо HTML-теги, якщо вони є
+          const cleanName = name.replace(/<[^>]*>/g, '').trim();
+          return cleanName;
+        })
+        .filter(name => name.length > 0) // Видаляємо порожні рядки
+        .map(name => {
+          // Обмежуємо довжину назви категорії (максимум 50 символів)
+          if (name.length > 50) {
+            name = name.substring(0, 47) + '...';
+          }
+
+          // Капіталізуємо першу літеру для кращого відображення, але зберігаємо оригінальний регістр
+          // Це корисно для абревіатур та власних назв
+          if (name.length > 0 && name === name.toLowerCase()) {
+            return name.charAt(0).toUpperCase() + name.slice(1);
+          }
+
+          return name;
+        });
+
+      return categoryNamesArray;
+    }
 
   }
 }
@@ -941,23 +1058,46 @@ export default {
   line-height: 1.3;
 }
 
-.seller-info {
+.seller-company-info {
+  margin-bottom: 16px;
+}
+
+.seller-info,
+.company-info {
   font-size: 14px;
   color: #666;
+  margin-bottom: 8px;
 }
 
-.seller-label {
+.seller-label,
+.company-label {
   margin-right: 8px;
-}
-
-.seller-link {
-  color: #007bff;
-  text-decoration: none;
   font-weight: 500;
 }
 
-.seller-link:hover {
+.seller-name,
+.company-name {
+  color: #007bff;
+  font-weight: 500;
+}
+
+.company-link {
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.company-link:hover {
+  color: #0056b3;
   text-decoration: underline;
+}
+
+.loading-text {
+  color: #999;
+  font-style: italic;
+}
+
+.no-data {
+  color: #999;
 }
 
 /* Product Options */

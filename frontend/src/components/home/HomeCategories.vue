@@ -172,7 +172,7 @@ export default {
 
 .categories-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
   margin: 0 auto;
   max-width: 1200px;
@@ -187,8 +187,8 @@ export default {
 }
 
 .category-icon {
-  width: 80px;
-  height: 80px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -197,13 +197,13 @@ export default {
 }
 
 .category-icon img {
-  width: 40px;
-  height: 40px;
+  width: 100px;
+  height: 100px;
   object-fit: contain;
 }
 
 .category-name {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 500;
   color: black;
   max-width: 120px;

@@ -29,6 +29,8 @@ namespace Marketplace.Application.Mappings
 
             CreateMap<Product, ProductResponse>()
                 .ForMember(dest => dest.CompanyId, opt => opt.MapFrom(src => src.CompanyId))
+                .ForMember(dest => dest.CompanyName, opt => opt.MapFrom(src => src.Company != null ? src.Company.Name : null))
+                .ForMember(dest => dest.CompanySlug, opt => opt.MapFrom(src => src.Company != null ? src.Company.Slug.Value : null))
                 .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
                 .ForMember(dest => dest.Slug, opt => opt.MapFrom(src => src.Slug.Value))
                 .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
@@ -37,7 +39,7 @@ namespace Marketplace.Application.Mappings
                 .ForMember(dest => dest.Stock, opt => opt.MapFrom(src => src.Stock))
                 .ForMember(dest => dest.Sales, opt => opt.MapFrom(src => src.Sales))
                 .ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
-                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : "Unknown"))
+                .ForMember(dest => dest.CategoryName, opt => opt.Ignore()) // Буде заповнено в query handler
                 .ForMember(dest => dest.Attributes, opt => opt.MapFrom(src => src.Attributes))
                 .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status))
                 .ForMember(dest => dest.MetaTitle, opt => opt.MapFrom(src => src.Meta.Title))

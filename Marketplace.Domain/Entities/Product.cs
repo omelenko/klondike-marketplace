@@ -192,7 +192,7 @@ public class Product : IEntity
 
     public void UpdateStock(uint stock)
     {
-        if (stock == 0) throw new ArgumentException("Кількість має бути більшою за 0.", nameof(stock));
+        // Дозволяємо stock = 0 (товар закінчився на складі)
         _stock = stock;
     }
 

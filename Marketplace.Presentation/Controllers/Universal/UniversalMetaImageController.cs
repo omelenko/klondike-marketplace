@@ -12,7 +12,6 @@ namespace Marketplace.Presentation.Controllers.Universal;
 /// </summary>
 [ApiController]
 [Route("api/universal/meta-images")]
-[Authorize(Roles = "Admin,Moderator")]
 public class UniversalMetaImageController : BasicApiController
 {
     private readonly IMediator _mediator;
@@ -163,8 +162,8 @@ public class UniversalMetaImageController : BasicApiController
         try
         {
             var imageUrl = await _imageService.GetImageUrlAsync(entityType, entityId, "meta", null, cancellationToken);
-            
-            return imageUrl != null 
+
+            return imageUrl != null
                 ? Ok(ApiResponse<string>.SuccessWithData(imageUrl))
                 : NotFound(ApiResponse.Failure("Мета-зображення не знайдено."));
         }

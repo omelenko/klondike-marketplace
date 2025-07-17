@@ -5,13 +5,8 @@
       <div class="banner-container">
         <img src="@/assets/images/spring-banner.jpg" alt="Spring Banner" class="banner-image" />
         <div class="banner-text">
-          <h2>ЗУСТРІЧАЙ ВЕШНЮ ПРАВИЛЬНО</h2>
+          <h2>ЗУСТРІЧАЙ ВЕСНУ ПРАВИЛЬНО</h2>
         </div>
-        <button class="banner-nav-btn banner-next">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 18l6-6-6-6"></path>
-          </svg>
-        </button>
       </div>
     </div>
     
@@ -50,14 +45,14 @@
     </section>
 
     <!-- Household Appliances -->
-    <section class="appliances-section">
+    <section class="appliances-section" v-if="categories.length > 0">
       <div class="container">
         <div class="section-header">
           <h2 class="section-title">Побутова техніка</h2>
-          <a href="/catalog/category-460bfd9b" class="view-all">Більше товарів з категорії</a>
+          <a :href="'/catalog/' + getHouseholdSlug()" class="view-all">Більше товарів з категорії</a>
         </div>
         <ProductGrid
-          :fetch-params="{ categorySlug: 'category-460bfd9b', status: 1, pageSize: 8 }"
+          :fetch-params="{ categorySlug: getHouseholdSlug(), status: 1, pageSize: 8 }"
           :grid-columns="4"
           empty-message="Побутова техніка поки що недоступна"
         />
@@ -120,6 +115,10 @@ export default
         this.error = 'Failed to load categories. Please try again.';
         console.error(error);
       }
+    },
+    getHouseholdSlug(){
+      const householdCategory = this.categories.find(category => category.name === 'Побутова техніка');
+      return householdCategory ? householdCategory.slug : 'household-appliances';
     }
   }
 };

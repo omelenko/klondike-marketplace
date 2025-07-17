@@ -37,7 +37,7 @@ internal class Program
         {
             options.AddPolicy("VueCorsPolicy", policy =>
             {
-                policy.WithOrigins("http://localhost:3000", "http://localhost:3001")
+                policy.WithOrigins("http://localhost:3000", "http://localhost:3001", "http://localhost:3002")
                       .AllowAnyHeader()
                       .AllowAnyMethod()
                       .AllowCredentials();

@@ -49,9 +49,7 @@ public class SellerProductController : BasicApiController
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] StoreProductCommand command, CancellationToken cancellationToken)
     {
-        var userId = GetCurrentUserId();
-        var commandWithUserId = command with { SellerId = userId.Value };
-        var response = await _mediator.Send(commandWithUserId, cancellationToken);
+        var response = await _mediator.Send(command, cancellationToken);
 
         return response != null
             ? CreatedAtAction(nameof(GetById), new { id = response }, ApiResponse<Guid>.SuccessWithData(response, "Продукт успішно створено."))

@@ -40,6 +40,11 @@ class UserService {
   async getCurrentUser() {
     return apiClient.get('/users/me');
   }
+
+  // Get public user profile by ID
+  async getUserPublicProfile(userId) {
+    return apiClient.get(`/users/${userId}/public`);
+  }
 }
 
 export default new UserService();

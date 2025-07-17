@@ -134,6 +134,7 @@ import { useToast } from '@/composables/useToast';
 import { useWishlistSync } from '@/composables/useWishlistSync';
 import CategoryService from '@/services/category.service';
 import ProductService from '@/services/product.service';
+import CompanyService from '@/services/company.service';
 
 export default {
   name: 'ProductGrid',
@@ -154,6 +155,11 @@ export default {
     fetchParams: {
       type: Object,
       default: () => ({})
+    },
+    // Company slug for fetching company products
+    companySlug: {
+      type: String,
+      default: null
     },
     // External data (for manual mode)
     products: {
@@ -318,6 +324,15 @@ export default {
         }
       },
       deep: true
+    },
+
+    companySlug: {
+      handler() {
+        if (this.autoFetch) {
+          this.internalCurrentPage = 1; // Reset to first page when company changes
+          this.fetchProducts();
+        }
+      }
     },
 
     // Watcher для wishlistItems для оновлення іконок
@@ -525,7 +540,7 @@ export default {
 
       try {
         const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
-        const response = await fetch(`${apiUrl}/api/universal/images/product/${productId}`);
+        const response = await fetch(`${apiUrl}/api/universal/images/product/${productId}/all`);
 
         // Перевіряємо, чи компонент ще існує після асинхронної операції
         if (!this.$el || this._isDestroyed || this._isBeingDestroyed) {
@@ -700,7 +715,10 @@ export default {
         let response;
 
         // Determine which service to use based on parameters
-        if (params.categorySlug && params.random) {
+        if (this.companySlug) {
+          // Company products
+          response = await CompanyService.getCompanyProducts(this.companySlug, params);
+        } else if (params.categorySlug && params.random) {
           // Random products from category
           response = await CategoryService.getRandomProducts(params.categorySlug, params);
         } else if (params.categorySlug) {
@@ -720,6 +738,10 @@ export default {
           // Random products return a simple array
           this.internalProducts = response.data || [];
           this.internalTotalItems = this.internalProducts.length;
+        } else if (this.companySlug) {
+          // Company products API returns ApiResponse<PaginatedResponse<ProductResponse>>
+          this.internalProducts = response.data.data.data || [];
+          this.internalTotalItems = response.data.data.total || 0;
         } else {
           // Regular paginated response
           this.internalProducts = response.data.data || response.data || [];
@@ -875,7 +897,7 @@ export default {
 .product-image img {
   max-width: 100%;
   max-height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .product-info {
@@ -909,7 +931,7 @@ export default {
 }
 
 .product-unavailability {
-  color: #dc3545;
+  color: #F27318E3;
 }
 
 .availability-icon {
@@ -973,25 +995,25 @@ export default {
 
 .add-to-wishlist-btn {
   background-color: #f8f9fa;
-  color: #dc3545;
-  border: 1px solid #dc3545;
+  color: #F27318E3;
+  border: 1px solid #F27318E3;
   transition: all 0.3s ease;
   position: relative;
   line-height: 1;
 }
 
 .add-to-wishlist-btn:hover {
-  background-color: #dc3545;
+  background-color: #F27318E3;
   color: white;
 }
 
 .add-to-wishlist-btn.active {
-  background-color: #dc3545;
+  background-color: #F27318E3;
   color: white;
 }
 
 .add-to-wishlist-btn.active:hover {
-  background-color: #c82333;
+  background-color: #D85F0FE3;
 }
 
 .add-to-wishlist-btn:focus {
@@ -1039,9 +1061,9 @@ export default {
   color: #6c757d !important;
 }
 
-/* Заповнене серце - червоний колір */
+/* Заповнене серце - оранжевий колір */
 .add-to-wishlist-btn .fas.fa-heart.heart-filled {
-  color: #dc3545 !important;
+  color: #F27318E3 !important;
 }
 
 /* Завантаження - напівпрозорий */

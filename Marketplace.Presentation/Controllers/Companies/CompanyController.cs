@@ -1,4 +1,5 @@
 ﻿using Marketplace.Application.Queries.Company;
+using static Marketplace.Application.Queries.Company.GetCompanyRatingQuery;
 using Marketplace.Application.Queries.CompanySchedule;
 using Marketplace.Application.Queries.Product;
 using Marketplace.Application.Responses;
@@ -119,6 +120,88 @@ public class CompanyController : BasicApiController
 
         var response = await _mediator.Send(query, cancellationToken);
         return Ok(ApiResponse<PaginatedResponse<ProductResponse>>.SuccessWithData(response));
+    }
+
+    [HttpGet("{id}/profile")]
+    public async Task<IActionResult> GetCompanyProfile([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetCompanyQuery(id);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
+    [HttpGet("slug/{slug}/profile")]
+    public async Task<IActionResult> GetCompanyProfileBySlug([FromRoute] string slug, CancellationToken cancellationToken)
+    {
+        var query = new GetCompanyBySlugQuery(slug);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
+    [HttpGet("{id}/stats")]
+    public async Task<IActionResult> GetCompanyStats([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        // Для статистики компанії можемо використати існуючі запити
+        // Отримуємо кількість товарів компанії
+        var productsQuery = new GetProductsByCompanyQuery(id, null, null, false, 1, 1);
+        var productsResponse = await _mediator.Send(productsQuery, cancellationToken);
+
+        var stats = new
+        {
+            ApprovedProducts = productsResponse?.Total ?? 0,
+            MemberSince = "1 січня 2023 року" // Можна додати реальну дату створення компанії
+        };
+
+        return Ok(stats);
+    }
+
+    [HttpGet("slug/{slug}/stats")]
+    public async Task<IActionResult> GetCompanyStatsBySlug([FromRoute] string slug, CancellationToken cancellationToken)
+    {
+        // Спочатку отримуємо компанію за slug
+        var companyQuery = new GetCompanyBySlugQuery(slug);
+        var company = await _mediator.Send(companyQuery, cancellationToken);
+
+        if (company == null)
+            return NotFound();
+
+        // Отримуємо статистику за ID
+        return await GetCompanyStats(company.Id, cancellationToken);
+    }
+
+    [HttpGet("{id}/rating")]
+    public async Task<IActionResult> GetCompanyRating([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetCompanyRatingQuery(id);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
+    [HttpGet("slug/{slug}/rating")]
+    public async Task<IActionResult> GetCompanyRatingBySlug([FromRoute] string slug, CancellationToken cancellationToken)
+    {
+        var query = new GetCompanyRatingBySlugQuery(slug);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        return response != null ? Ok(response) : NotFound();
+    }
+
+    [HttpGet("debug/slugs")]
+    public async Task<IActionResult> GetCompanySlugs(CancellationToken cancellationToken)
+    {
+        var query = new GetApprovedCompaniesQuery(null, null, false, 1, 50);
+        var response = await _mediator.Send(query, cancellationToken);
+
+        var slugs = response.Data.Select(c => new {
+            Id = c.Id,
+            Name = c.Name,
+            Slug = c.Slug
+        }).ToList();
+
+        return Ok(slugs);
     }
 
 

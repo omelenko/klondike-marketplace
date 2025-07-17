@@ -106,12 +106,12 @@
         <!-- Сепаратор перед вартістю доставки, якщо є знижка від купона -->
         <div v-if="couponDiscount && couponDiscount.discountAmount > 0" class="summary-divider"></div>
 
-        <div class="summary-row">
+        <!-- <div class="summary-row">
           <span>Вартість доставки</span>
           <span class="summary-delivery" :class="{ 'free': !shippingCost || shippingCost.cost === 0 }">
             {{ shippingCost ? (shippingCost.cost === 0 ? 'Безкоштовно' : `${Math.round(shippingCost.cost)} ₴`) : 'Не вибрано' }}
           </span>
-        </div>
+        </div> -->
 
         <!-- Інформація про вибране відділення -->
         <div v-if="selectedDeliveryOffice" class="summary-row delivery-office-info">
@@ -126,7 +126,7 @@
           <span class="summary-value">{{ finalTotal }} ₴</span>
         </div>
         <div class="summary-divider"></div>
-        <button class="checkout-btn">Перейти до оформлення</button>
+        <button class="checkout-btn" @click="proceedToCheckout">Перейти до оформлення</button>
 
         <!-- Компонент для введення купона -->
         <div class="coupon-section">
@@ -134,14 +134,6 @@
             :applied-coupon="appliedCoupon"
             @coupon-applied="onCouponApplied"
             @coupon-removed="onCouponRemoved"
-          />
-        </div>
-
-        <!-- Компонент для вибору доставки -->
-        <div class="shipping-section">
-          <ShippingSelector
-            :selected-shipping-method="selectedShippingMethod"
-            @shipping-method-selected="onShippingMethodSelected"
           />
         </div>
       </div>
@@ -242,6 +234,11 @@ export default {
   async mounted() {
     await this.fetchCart();
     await this.fetchWishlist();
+
+    // Перевіряємо, чи користувач був перенаправлений з OrderPage
+    if (this.$route.query.from === 'order') {
+      this.showToast('Для оформлення замовлення спочатку додайте товари до корзини', 'info');
+    }
 
     // Завантажуємо зображення для товарів в корзині
     this.$nextTick(() => {
@@ -454,7 +451,29 @@ export default {
       // Implementation for applying promo code
     },
     proceedToCheckout() {
-      // Implementation for checkout process
+      // Перевіряємо, чи є товари в корзині
+      if (!this.cartItems || this.cartItems.length === 0) {
+        this.showToast('Ваша корзина порожня', 'error');
+        return;
+      }
+
+      // Зберігаємо інформацію про купон в sessionStorage для передачі в OrderPage
+      const orderData = {
+        appliedCoupon: this.appliedCoupon,
+        couponDiscount: this.couponDiscount,
+        cartSummary: {
+          totalItems: this.totalItems,
+          originalTotal: this.originalTotal,
+          subtotal: this.subtotal,
+          finalTotal: this.finalTotal,
+          discount: this.discount
+        }
+      };
+
+      sessionStorage.setItem('orderData', JSON.stringify(orderData));
+
+      // Перенаправляємо на сторінку оформлення замовлення
+      this.$router.push('/order');
     },
 
     showSuccessMessage(message) {
@@ -586,7 +605,7 @@ export default {
         const apiUrl = import.meta.env.VUE_APP_API_URL || 'http://localhost:5296';
 
         // Спробуємо кілька варіантів API endpoints
-        const imageEndpoint =  `${apiUrl}/api/universal/images/product/${productId}`;
+        const imageEndpoint =  `${apiUrl}/api/universal/images/product/${productId}/all`;
 
         let response = await fetch(imageEndpoint);
 
@@ -757,29 +776,6 @@ export default {
         this.subtotal
       );
     },
-
-    // Обробляє вибір методу доставки
-    onShippingMethodSelected(shippingData) {
-      this.selectedShippingMethod = shippingData.method;
-      this.selectedDeliveryOffice = shippingData.office;
-      this.shippingCost = shippingData.cost;
-    },
-
-    // Форматує інформацію про вибране відділення
-    formatDeliveryOfficeInfo() {
-      if (!this.selectedDeliveryOffice) return '';
-
-      const { city, office, service } = this.selectedDeliveryOffice;
-      const cityName = city.name || city.description;
-
-      if (service === 'Нової Пошти') {
-        return `${cityName}, Відділення №${office.number}`;
-      } else if (service === 'Укрпошти') {
-        return `${cityName}, ${office.name}`;
-      }
-
-      return `${cityName}, ${office.name || office.description}`;
-    }
   }
 };
 </script>
@@ -853,7 +849,7 @@ export default {
 
 .clear-cart-btn:hover:not(:disabled) {
   background: #f5f5f5;
-  color: #dc3545;
+  color: #F27318E3;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
@@ -992,15 +988,15 @@ export default {
 }
 
 .add-to-favorites:hover {
-  color: #dc3545;
+  color: #F27318E3;
 }
 
 .add-to-favorites.active {
-  color: #dc3545;
+  color: #F27318E3;
 }
 
 .add-to-favorites.active .fas.fa-heart {
-  color: #dc3545;
+  color: #F27318E3;
 }
 
 .add-to-favorites .far.fa-heart {

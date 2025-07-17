@@ -453,7 +453,7 @@ export default {
 }
 
 .input-wrapper.has-error {
-  border-color: #e74c3c;
+  border-color: #F27318E3;
 }
 
 .input-wrapper.is-valid {
@@ -481,7 +481,7 @@ export default {
 }
 
 .error-icon {
-  color: #e74c3c;
+  color: #F27318E3;
 }
 
 .valid-icon {
@@ -504,7 +504,7 @@ export default {
 }
 
 .error-feedback {
-  color: #e74c3c;
+  color: #F27318E3;
   font-size: 12px;
   margin-top: 5px;
 }
@@ -556,8 +556,8 @@ export default {
 }
 
 .requirements-list li i.fa-times {
-  color: #e74c3c;
-  border: 1px solid #e74c3c;
+  color: #F27318E3;
+  border: 1px solid #F27318E3;
 }
 
 .requirements-list li i.fa-check {

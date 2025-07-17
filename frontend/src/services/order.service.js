@@ -36,6 +36,54 @@ class OrderService {
     return apiClient.get('/orders/stats');
   }
 
+  // User checkout methods
+  async checkout(orderData) {
+    return apiClient.post('/users/me/cart/checkout', orderData);
+  }
+
+  // Apply coupon to order
+  async applyCoupon(orderId, couponCode) {
+    return apiClient.post('/users/me/coupons/apply', {
+      orderId,
+      couponCode
+    });
+  }
+
+  // Initiate payment
+  async initiatePayment(userId, orderId, paymentMethod) {
+    // Mapping frontend payment method to backend PaymentMethod enum
+    const paymentMethodMapping = {
+      'card': 0,           // PaymentMethod.Card
+      'paypal': 1,         // PaymentMethod.PayPal
+      'bank': 2,           // PaymentMethod.BankTransfer
+      'cash': 2,           // PaymentMethod.BankTransfer for cash
+      'on-delivery': 2,    // PaymentMethod.BankTransfer for cash on delivery
+      'prepaid': 0         // PaymentMethod.Card for prepaid
+    };
+
+    const backendPaymentMethod = paymentMethodMapping[paymentMethod] !== undefined
+      ? paymentMethodMapping[paymentMethod]
+      : 0; // Default to Card
+
+    console.log('Payment method mapping:', {
+      frontend: paymentMethod,
+      backend: backendPaymentMethod
+    });
+
+    return apiClient.post('/users/me/payments', {
+      userId,
+      orderId,
+      paymentMethod: backendPaymentMethod,
+      amountCurrency: 'UAH', // Default currency
+      amountAmount: 0 // Will be calculated on backend
+    });
+  }
+
+  // Get user orders
+  async getUserOrders(userId, params = {}) {
+    return apiClient.get(`/api/users/me/orders`, { params: { userId, ...params } });
+  }
+
   // Admin methods
   async getAllAdmin(params = {}) {
     return apiClient.get('/admin/orders', { params });

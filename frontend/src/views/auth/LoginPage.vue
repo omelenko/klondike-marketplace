@@ -221,7 +221,7 @@ export default {
           redirectPath = '/admin/dashboard';
         } else {
           // Default to regular dashboard
-          redirectPath = '/dashboard';
+          redirectPath = '/';
         }
 
         console.log('Redirecting to:', redirectPath);
@@ -373,7 +373,7 @@ export default {
           } else if (store.getters['auth/isAdminOrModerator']) {
             redirectPath = '/admin/dashboard';
           } else {
-            redirectPath = '/dashboard';
+            redirectPath = '/';
           }
 
           console.log('Google login successful, redirecting to:', redirectPath);
@@ -500,7 +500,7 @@ export default {
 }
 
 .input-wrapper.has-error {
-  border-color: #e74c3c;
+  border-color: #F27318E3;
 }
 
 .input-wrapper.is-valid {
@@ -528,7 +528,7 @@ export default {
 }
 
 .error-icon {
-  color: #e74c3c;
+  color: #F27318E3;
 }
 
 .valid-icon {
@@ -551,7 +551,7 @@ export default {
 }
 
 .error-feedback {
-  color: #e74c3c;
+  color: #F27318E3;
   font-size: 12px;
   margin-top: 5px;
 }

@@ -11,7 +11,7 @@ namespace Marketplace.Presentation.Controllers.UserPayments;
 
 [ApiController]
 [Route("api/users/me/payments")]
-[Authorize(Roles = "Buyer,Seller,SellerOwner")]
+[Authorize(Roles = "Buyer,Seller,SellerOwner,Admin,Moderator")]
 public class UserPaymentController : BasicApiController
 {
     private readonly IMediator _mediator;
@@ -61,7 +61,7 @@ public class UserPaymentController : BasicApiController
     }
 
     [HttpPost]
-    [Authorize(Roles = "Buyer")]
+    [Authorize(Roles = "Buyer,Seller,SellerOwner,Moderator,Admin")]
     public async Task<IActionResult> Create([FromBody] InitiatePaymentCommand command, CancellationToken cancellationToken)
     {
         var userId = GetCurrentUserId().Value;

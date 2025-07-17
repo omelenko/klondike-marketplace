@@ -282,7 +282,7 @@ public class ImageService : IImageService
                             Type = "main"
                         });
                     }
-                    if (category.Meta.Image != null)
+                    if (category.Meta?.Image != null)
                     {
                         images.Add(new
                         {
@@ -302,16 +302,19 @@ public class ImageService : IImageService
                 var company = await _companyRepository.GetByIdAsync(entityId, cancellationToken);
                 if (company != null)
                 {
-                    images.Add(new
+                    if (company.Image != null)
                     {
-                        Id = Guid.Empty,
-                        Url = company.Image.Value,
-                        Order = 0,
-                        IsMain = true,
-                        AltText = "Company image",
-                        CreatedAt = DateTime.MinValue,
-                        Type = "main"
-                    });
+                        images.Add(new
+                        {
+                            Id = Guid.Empty,
+                            Url = company.Image.Value,
+                            Order = 0,
+                            IsMain = true,
+                            AltText = "Company image",
+                            CreatedAt = DateTime.MinValue,
+                            Type = "main"
+                        });
+                    }
                     if (company.Meta?.Image != null)
                     {
                         images.Add(new

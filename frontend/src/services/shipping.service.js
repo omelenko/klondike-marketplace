@@ -1,6 +1,8 @@
+import apiClient from './api.service';
+
 class ShippingService {
   constructor() {
-    // Статичні методи доставки
+    // Статичні методи доставки (fallback)
     this.shippingMethods = [
       {
         id: 'nova-poshta',
@@ -34,14 +36,18 @@ class ShippingService {
   }
 
   /**
-   * Отримує всі доступні методи доставки
+   * Отримує всі доступні методи доставки з API
    * @returns {Promise} - Список методів доставки
    */
   async getShippingMethods() {
     try {
-      // Симулюємо асинхронний запит
-      await new Promise(resolve => setTimeout(resolve, 300));
+      // Спочатку пробуємо отримати з API
+      const response = await apiClient.get('/users/me/shipping-methods');
+      return response.data;
+    } catch (error) {
+      console.warn('Failed to fetch shipping methods from API, using fallback:', error);
 
+      // Fallback до статичних даних
       return {
         success: true,
         data: {
@@ -49,9 +55,71 @@ class ShippingService {
           total: this.shippingMethods.length
         }
       };
+    }
+  }
+
+  /**
+   * Створює тестові методи доставки (admin only)
+   * @returns {Promise} - Результат створення
+   */
+  async createTestShippingMethods() {
+    try {
+      console.log('Calling create shipping methods API...');
+
+      // Використовуємо існуючий endpoint для створення методів доставки
+      const response = await apiClient.post('/users/me/coupons/create-shipping-methods');
+      console.log('Create shipping methods response:', response);
+      return response.data;
     } catch (error) {
-      console.error('Error fetching shipping methods:', error);
+      console.error('Error creating test shipping methods:', error);
+      console.error('Error details:', error.response?.data);
       throw error;
+    }
+  }
+
+  /**
+   * Знаходить метод доставки за назвою
+   * @param {string} methodName - Назва методу доставки
+   * @returns {Promise} - Знайдений метод доставки
+   */
+  async findShippingMethodByName(methodName) {
+    try {
+      const response = await this.getShippingMethods();
+      const methods = response.data?.data || response.data || [];
+
+      // Mapping frontend method names to backend Name enum
+      const nameMapping = {
+        'nova-poshta-courier': 'Courier',
+        'nova-poshta-branch': 'NovaPoshta',
+        'ukrposhta': 'UkrPoshta',
+        'pickup': 'SelfPickup'
+      };
+
+      const backendName = nameMapping[methodName] || methodName;
+
+      // Шукаємо метод за назвою (string) або за enum значенням
+      const method = methods.find(m => {
+        // Перевіряємо string значення
+        if (typeof m.name === 'string' && m.name === backendName) {
+          return true;
+        }
+        // Перевіряємо enum значення (число)
+        if (typeof m.name === 'number') {
+          const enumToString = {
+            0: 'NovaPoshta',
+            1: 'UkrPoshta',
+            2: 'Courier',
+            3: 'SelfPickup'
+          };
+          return enumToString[m.name] === backendName;
+        }
+        return false;
+      });
+
+      return method;
+    } catch (error) {
+      console.error('Error finding shipping method:', error);
+      return null;
     }
   }
 

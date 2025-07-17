@@ -12,7 +12,6 @@ namespace Marketplace.Presentation.Controllers.Universal;
 /// </summary>
 [ApiController]
 [Route("api/universal/images")]
-[Authorize(Roles = "Admin,Moderator")]
 public class UniversalImageController : BasicApiController
 {
     private readonly IMediator _mediator;
@@ -198,7 +197,7 @@ public class UniversalImageController : BasicApiController
     /// <param name="entityId">ID сутності</param>
     /// <param name="cancellationToken">Токен скасування</param>
     /// <returns>Список зображень</returns>
-    [HttpGet("{entityType}/{entityId}")]
+    [HttpGet("{entityType}/{entityId}/all")]
     [AllowAnonymous]
     public async Task<IActionResult> GetAllImages(
         [FromRoute] string entityType,
@@ -237,8 +236,8 @@ public class UniversalImageController : BasicApiController
         try
         {
             var imageUrl = await _imageService.GetImageUrlAsync(entityType, entityId, imageType, imageId, cancellationToken);
-            
-            return imageUrl != null 
+
+            return imageUrl != null
                 ? Ok(ApiResponse<string>.SuccessWithData(imageUrl))
                 : NotFound(ApiResponse.Failure("Зображення не знайдено."));
         }

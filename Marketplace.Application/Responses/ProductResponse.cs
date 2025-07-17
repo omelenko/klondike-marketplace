@@ -5,6 +5,8 @@ public class ProductResponse
 {
     public Guid Id { get; set; }
     public Guid CompanyId { get; set; }
+    public string CompanyName { get; set; }
+    public string CompanySlug { get; set; }
     public string Name { get; set; }
     public string Slug { get; set; }
     public string Description { get; set; }
@@ -26,6 +28,8 @@ public class ProductResponse
     public ProductResponse(
         Guid id,
         Guid companyId,
+        string companyName,
+        string companySlug,
         string name,
         string slug,
         string description,
@@ -46,6 +50,8 @@ public class ProductResponse
     {
         Id = id;
         CompanyId = companyId;
+        CompanyName = companyName;
+        CompanySlug = companySlug;
         Name = name;
         Slug = slug;
         Description = description;

@@ -1,6 +1,6 @@
 /* Global styles */
 body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: 'Rubik', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background-color: #f8f9fa;
 }
 
@@ -20,7 +20,7 @@ body {
 }
 
 .error-feedback {
-  color: #dc3545;
+  color: #F27318E3;
   font-size: 0.875rem;
   margin-top: 0.25rem;
 }
