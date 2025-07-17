@@ -4,7 +4,6 @@ using Marketplace.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
-using AutoMapper;
 
 namespace Marketplace.Application.Queries.Address;
 

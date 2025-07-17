@@ -1019,11 +1019,12 @@ export default {
 }
 
 .commission-card {
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   padding: 24px;
   transition: all 0.2s;
+  color: white;
 }
 
 .commission-card:hover {
@@ -1034,14 +1035,14 @@ export default {
 .commission-header h4 {
   font-size: 1.125rem;
   font-weight: 600;
-  color: #374151;
+  color: white;
   margin: 0 0 16px 0;
 }
 
 .commission-amount {
   font-size: 2.5rem;
   font-weight: 700;
-  color: #111827;
+  color: white;
   margin-bottom: 16px;
   line-height: 1;
 }
@@ -1066,12 +1067,12 @@ export default {
 
 .detail-label {
   font-size: 0.875rem;
-  color: #6b7280;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .detail-value {
   font-weight: 600;
-  color: #374151;
+  color: white;
 }
 
 @media (max-width: 768px) {

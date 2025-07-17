@@ -2,6 +2,12 @@ using ClosedXML.Excel;
 using Marketplace.Application.Queries.Reports;
 using Microsoft.Extensions.Logging;
 using System.Text;
+using iText.Kernel.Pdf;
+using iText.Layout;
+using iText.Layout.Element;
+using iText.Layout.Properties;
+using iText.Kernel.Font;
+using iText.IO.Font.Constants;
 
 namespace Marketplace.Application.Services
 {
@@ -9,6 +15,7 @@ namespace Marketplace.Application.Services
     {
         Task<byte[]> ExportToExcelAsync(ReportResult reportData, string reportType);
         Task<byte[]> ExportToCsvAsync(ReportResult reportData, string reportType);
+        Task<byte[]> ExportToPdfAsync(ReportResult reportData, string reportType);
     }
 
     public class ExportService : IExportService
@@ -375,7 +382,7 @@ namespace Marketplace.Application.Services
         private string FormatMetricValue(MetricItem metric)
         {
             if (metric.Value == null) return "N/A";
-            
+
             return metric.Type?.ToLower() switch
             {
                 "currency" => $"${metric.Value:N2}",
@@ -383,6 +390,118 @@ namespace Marketplace.Application.Services
                 "number" => Convert.ToDecimal(metric.Value) >= 1000 ? $"{metric.Value:N0}" : metric.Value.ToString(),
                 _ => metric.Value.ToString()
             };
+        }
+
+        public async Task<byte[]> ExportToPdfAsync(ReportResult reportData, string reportType)
+        {
+            try
+            {
+                _logger.LogInformation("Starting PDF export for {ReportType}", reportType);
+
+                using var stream = new MemoryStream();
+                using var writer = new PdfWriter(stream);
+                using var pdf = new PdfDocument(writer);
+                using var document = new Document(pdf);
+
+                // Add title
+                var boldFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
+                document.Add(new Paragraph($"{reportType.ToUpper()} Report")
+                    .SetFontSize(20)
+                    .SetFont(boldFont)
+                    .SetTextAlignment(TextAlignment.CENTER));
+
+                // Add report info
+                document.Add(new Paragraph($"Generated: {reportData.Summary?.GeneratedAt:yyyy-MM-dd HH:mm:ss}")
+                    .SetFontSize(10)
+                    .SetTextAlignment(TextAlignment.RIGHT));
+
+                document.Add(new Paragraph($"Period: {reportData.Summary?.Description}")
+                    .SetFontSize(10)
+                    .SetTextAlignment(TextAlignment.RIGHT));
+
+                document.Add(new Paragraph("\n"));
+
+                // Add metrics section
+                if (reportData.Metrics?.Items?.Any() == true)
+                {
+                    document.Add(new Paragraph("Key Metrics")
+                        .SetFontSize(16)
+                        .SetFont(boldFont));
+
+                    var metricsTable = new Table(3);
+                    metricsTable.AddHeaderCell("Metric");
+                    metricsTable.AddHeaderCell("Value");
+                    metricsTable.AddHeaderCell("Type");
+
+                    foreach (var metric in reportData.Metrics.Items)
+                    {
+                        metricsTable.AddCell(metric.Label);
+                        metricsTable.AddCell(FormatMetricValue(metric));
+                        metricsTable.AddCell(metric.Type);
+                    }
+
+                    document.Add(metricsTable);
+                    document.Add(new Paragraph("\n"));
+                }
+
+                // Add table data
+                if (reportData.Table?.Data?.Any() == true)
+                {
+                    document.Add(new Paragraph("Detailed Data")
+                        .SetFontSize(16)
+                        .SetFont(boldFont));
+
+                    var columns = reportData.Table.Columns;
+                    if (columns?.Any() == true)
+                    {
+                        var dataTable = new Table(columns.Count);
+
+                        // Add headers
+                        foreach (var column in columns)
+                        {
+                            dataTable.AddHeaderCell(column.Label);
+                        }
+
+                        // Add rows (limit to 50 for PDF)
+                        foreach (var row in reportData.Table.Data.Take(50))
+                        {
+                            if (row is IDictionary<string, object> dict)
+                            {
+                                foreach (var column in columns)
+                                {
+                                    var value = dict.ContainsKey(column.Key) ? dict[column.Key]?.ToString() : "";
+                                    dataTable.AddCell(value ?? "");
+                                }
+                            }
+                        }
+
+                        document.Add(dataTable);
+                    }
+                }
+
+                // Add insights
+                if (reportData.Insights?.Any() == true)
+                {
+                    document.Add(new Paragraph("\n"));
+                    document.Add(new Paragraph("Insights")
+                        .SetFontSize(16)
+                        .SetFont(boldFont));
+
+                    foreach (var insight in reportData.Insights)
+                    {
+                        document.Add(new Paragraph($"• {insight.Title}: {insight.Description}")
+                            .SetFontSize(12));
+                    }
+                }
+
+                document.Close();
+                return stream.ToArray();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error exporting to PDF for {ReportType}", reportType);
+                throw;
+            }
         }
     }
 }

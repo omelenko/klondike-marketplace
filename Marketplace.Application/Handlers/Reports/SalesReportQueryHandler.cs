@@ -14,15 +14,28 @@ public class GetSalesReportQueryHandler : BaseReportResultHandler<GetSalesReport
 
     protected override async Task<ReportResult> GenerateReportAsync(GetSalesReportQuery request, CancellationToken cancellationToken)
     {
-        // Get orders and order items data using base class methods
-        var orders = await GetOrdersInRangeAsync(request.StartDate, request.EndDate, cancellationToken);
-        var orderIds = orders.Select(o => o.Id).ToList();
+        // Get only delivered orders with completed payments for sales calculation
+        var allOrders = await GetOrdersInRangeAsync(request.StartDate, request.EndDate, cancellationToken);
+
+        // Filter for successful sales (Delivered orders with Completed payments)
+        var deliveredOrders = allOrders.Where(o => o.Status == Domain.Entities.OrderStatus.Delivered).ToList();
+
+        // Get payments for delivered orders to check payment status
+        var deliveredOrderIds = deliveredOrders.Select(o => o.Id).ToList();
+        var payments = await _context.Payments
+            .Where(p => deliveredOrderIds.Contains(p.OrderId) && p.Status == Domain.Entities.PaymentStatus.Completed)
+            .ToListAsync(cancellationToken);
+
+        var completedPaymentOrderIds = payments.Select(p => p.OrderId).ToHashSet();
+        var successfulOrders = deliveredOrders.Where(o => completedPaymentOrderIds.Contains(o.Id)).ToList();
+
+        var orderIds = successfulOrders.Select(o => o.Id).ToList();
         var orderItems = await GetOrderItemsAsync(orderIds, cancellationToken);
 
-        // Calculate metrics
+        // Calculate metrics based on successful sales only
         var totalSales = orderItems.Sum(oi => oi.Quantity);
-        var totalRevenue = orders.Sum(o => o.TotalPrice.Amount);
-        var totalOrders = orders.Count;
+        var totalRevenue = successfulOrders.Sum(o => o.TotalPrice.Amount);
+        var totalOrders = successfulOrders.Count;
         var averageOrderValue = SafeAverage(totalRevenue, totalOrders);
 
             // Get top selling products
@@ -51,6 +64,31 @@ public class GetSalesReportQueryHandler : BaseReportResultHandler<GetSalesReport
             }
         };
 
+            // Create table data with more detailed product information
+            var topProductIds = topProducts
+                .OrderByDescending(tp => tp.TotalSold)
+                .Take(10)
+                .Select(tp => tp.ProductId)
+                .ToList();
+
+            var detailedProducts = await _context.Products
+                .Where(p => topProductIds.Contains(p.Id))
+                .Include(p => p.Category)
+                .ToListAsync(cancellationToken);
+
+            var detailedProductsWithSales = detailedProducts.Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.Price,
+                Category = p.Category?.Name ?? "Uncategorized",
+                Views = 0, // Placeholder - would need view tracking
+                Sales = topProducts.FirstOrDefault(tp => tp.ProductId == p.Id)?.TotalSold ?? 0,
+                Revenue = topProducts.FirstOrDefault(tp => tp.ProductId == p.Id)?.Revenue ?? 0m,
+                Rating = 0.0, // Placeholder - would need rating calculation
+                Stock = p.Stock
+            }).OrderByDescending(p => p.Sales).ToList();
+
             // Create charts
             var charts = new ReportCharts
             {
@@ -60,13 +98,13 @@ public class GetSalesReportQueryHandler : BaseReportResultHandler<GetSalesReport
                     Type = "bar",
                     Data = new ChartDataset
                     {
-                        Labels = topProducts.Select(p => p.ProductName).ToList(),
+                        Labels = detailedProductsWithSales.Take(10).Select(p => p.Name).ToList(),
                         Datasets = new List<ChartSeries>
                         {
                             new ChartSeries
                             {
                                 Label = "Units Sold",
-                                Data = topProducts.Select(p => (decimal)p.TotalSold).ToList(),
+                                Data = detailedProductsWithSales.Take(10).Select(p => (decimal)p.Sales).ToList(),
                                 BackgroundColor = "#3B82F6",
                                 BorderColor = "#1E40AF"
                             }
@@ -75,36 +113,43 @@ public class GetSalesReportQueryHandler : BaseReportResultHandler<GetSalesReport
                 }
             };
 
-            // Create table data
             var table = new ReportTable
             {
                 Title = "Product Sales Details",
                 Columns = new List<TableColumn>
                 {
                     new TableColumn { Key = "product_name", Label = "Product", Type = "text" },
-                    new TableColumn { Key = "units_sold", Label = "Units Sold", Type = "number" },
-                    new TableColumn { Key = "revenue", Label = "Revenue", Type = "currency" }
+                    new TableColumn { Key = "category", Label = "Category", Type = "text" },
+                    new TableColumn { Key = "views", Label = "Views", Type = "number" },
+                    new TableColumn { Key = "sales", Label = "Sales", Type = "number" },
+                    new TableColumn { Key = "revenue", Label = "Revenue", Type = "currency" },
+                    new TableColumn { Key = "rating", Label = "Rating", Type = "text" },
+                    new TableColumn { Key = "stock", Label = "Stock", Type = "number" }
                 },
-                Data = topProducts.Select(p => new Dictionary<string, object>
+                Data = detailedProductsWithSales.Select(p => new Dictionary<string, object>
                 {
-                    ["product_name"] = p.ProductName,
-                    ["units_sold"] = p.TotalSold,
-                    ["revenue"] = p.Revenue
+                    ["product_name"] = p.Name,
+                    ["category"] = p.Category,
+                    ["views"] = p.Views,
+                    ["sales"] = p.Sales,
+                    ["revenue"] = p.Revenue,
+                    ["rating"] = "N/A", // Placeholder
+                    ["stock"] = p.Stock
                 }).ToList(),
-                TotalCount = topProducts.Count,
+                TotalCount = detailedProductsWithSales.Count,
                 Page = request.Page,
                 PageSize = request.PageSize
             };
 
             // Create insights
             var insights = new List<ReportInsight>();
-            if (topProducts.Any())
+            if (detailedProductsWithSales.Any())
             {
-                var bestProduct = topProducts.First();
+                var bestProduct = detailedProductsWithSales.First();
                 insights.Add(new ReportInsight
                 {
                     Title = "Best Selling Product",
-                    Description = $"{bestProduct.ProductName} sold {bestProduct.TotalSold} units",
+                    Description = $"{bestProduct.Name} sold {bestProduct.Sales} units",
                     Type = "positive",
                     Icon = "fas fa-trophy",
                     Priority = 5
@@ -117,7 +162,7 @@ public class GetSalesReportQueryHandler : BaseReportResultHandler<GetSalesReport
             $"Sales analysis from {request.StartDate:yyyy-MM-dd} to {request.EndDate:yyyy-MM-dd}",
             new Dictionary<string, object>
             {
-                ["total_products"] = topProducts.Count,
+                ["total_products"] = detailedProductsWithSales.Count,
                 ["date_range"] = $"{request.StartDate:yyyy-MM-dd} to {request.EndDate:yyyy-MM-dd}"
             });
 

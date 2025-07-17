@@ -23,8 +23,8 @@
 
     <!-- Enhanced Navigation -->
     <nav class="sidebar-nav">
-      <!-- Dashboard Section -->
-      <div class="nav-section">
+      <!-- Dashboard Section - only for admins -->
+      <div v-if="isAdmin" class="nav-section">
         <div class="nav-section-header">
           <i class="fas fa-tachometer-alt"></i>
           <span>Overview</span>
@@ -48,7 +48,7 @@
           <span>User Management</span>
         </div>
         <div class="nav-items">
-          <a v-if="isAdmin"
+          <a v-if="isAdminOrModerator"
              @click.prevent="navigateTo('/admin/users')"
              class="nav-item"
              :class="{ 'active': isActive('/admin/users') }">
@@ -57,7 +57,8 @@
               <span class="nav-item-text">Users</span>
             </div>
           </a>
-          <a @click.prevent="navigateTo('/admin/seller-requests')"
+          <a v-if="isAdminOrModerator"
+             @click.prevent="navigateTo('/admin/seller-requests')"
              class="nav-item"
              :class="{ 'active': isActive('/admin/seller-requests') }">
             <div class="nav-item-content">
@@ -65,7 +66,8 @@
               <span class="nav-item-text">Seller Applications</span>
             </div>
           </a>
-          <a @click.prevent="navigateTo('/admin/companies')"
+          <a v-if="isAdminOrModerator"
+             @click.prevent="navigateTo('/admin/companies')"
              class="nav-item"
              :class="{ 'active': isActive('/admin/companies') }">
             <div class="nav-item-content">
@@ -76,8 +78,8 @@
         </div>
       </div>
 
-      <!-- Catalog Section - only for admins -->
-      <div v-if="isAdmin" class="nav-section">
+      <!-- Catalog Section - for admins and moderators -->
+      <div v-if="isAdminOrModerator" class="nav-section">
         <div class="nav-section-header">
           <i class="fas fa-box"></i>
           <span>Catalog</span>
@@ -102,8 +104,8 @@
         </div>
       </div>
 
-      <!-- Sales Section - only for admins -->
-      <div v-if="isAdmin" class="nav-section">
+      <!-- Sales Section - for admins and moderators -->
+      <div v-if="isAdminOrModerator" class="nav-section">
         <div class="nav-section-header">
           <i class="fas fa-shopping-cart"></i>
           <span>Sales</span>
@@ -117,7 +119,8 @@
               <span class="nav-item-text">Orders</span>
             </div>
           </a>
-          <a @click.prevent="navigateTo('/admin/reports')"
+          <a v-if="isAdmin"
+             @click.prevent="navigateTo('/admin/reports')"
              class="nav-item"
              :class="{ 'active': isActive('/admin/reports') }">
             <div class="nav-item-content">
@@ -129,7 +132,7 @@
       </div>
 
       <!-- Communication Section -->
-      <div class="nav-section">
+      <div v-if="isAdminOrModerator" class="nav-section">
         <div class="nav-section-header">
           <i class="fas fa-comments"></i>
           <span>Communication</span>
@@ -151,7 +154,7 @@
               <span class="nav-item-text">Ratings</span>
             </div>
           </a>
-          <a v-if="isAdmin"
+          <a v-if="isAdminOrModerator"
              @click.prevent="navigateTo('/admin/addresses')"
              class="nav-item"
              :class="{ 'active': isActive('/admin/addresses') }">

@@ -332,6 +332,59 @@
           </div>
         </div>
 
+        <!-- Working Schedule -->
+        <div class="admin-form-section">
+          <div class="admin-form-section-header">
+            <h3 class="admin-form-section-title">
+              <i class="fas fa-clock"></i>
+              Working Schedule
+            </h3>
+            <p class="admin-form-section-subtitle">Set business hours for this company</p>
+          </div>
+          <div class="admin-form-section-content">
+            <div class="schedule-grid">
+              <div
+                v-for="(day, index) in weekDays"
+                :key="index"
+                class="schedule-day"
+              >
+                <div class="schedule-day-header">
+                  <label class="admin-form-label">{{ day.name }}</label>
+                  <div class="admin-form-checkbox">
+                    <input
+                      type="checkbox"
+                      :id="`closed-${index}`"
+                      v-model="day.isClosed"
+                      class="admin-form-checkbox-input"
+                    />
+                    <label :for="`closed-${index}`" class="admin-form-checkbox-label">
+                      Closed
+                    </label>
+                  </div>
+                </div>
+                <div v-if="!day.isClosed" class="schedule-day-times">
+                  <div class="admin-form-group">
+                    <label class="admin-form-label-small">Open</label>
+                    <input
+                      type="time"
+                      v-model="day.openTime"
+                      class="admin-form-control admin-form-control-small"
+                    />
+                  </div>
+                  <div class="admin-form-group">
+                    <label class="admin-form-label-small">Close</label>
+                    <input
+                      type="time"
+                      v-model="day.closeTime"
+                      class="admin-form-control admin-form-control-small"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Form Actions -->
         <div class="admin-form-actions">
           <router-link 
@@ -407,6 +460,17 @@ const form = reactive({
   }
 });
 
+// Working schedule data
+const weekDays = ref([
+  { name: 'Monday', day: 0, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Tuesday', day: 1, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Wednesday', day: 2, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Thursday', day: 3, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Friday', day: 4, openTime: '09:00', closeTime: '18:00', isClosed: false },
+  { name: 'Saturday', day: 5, openTime: '10:00', closeTime: '16:00', isClosed: false },
+  { name: 'Sunday', day: 6, openTime: '10:00', closeTime: '16:00', isClosed: true }
+]);
+
 // Image handling
 const pendingImageFile = ref(null);
 const pendingMetaImageFile = ref(null);
@@ -470,6 +534,21 @@ const populateForm = (data) => {
       bankCode: data.finance.bankCode || '',
       taxId: data.finance.taxId || '',
       paymentDetails: data.finance.paymentDetails || ''
+    });
+  }
+
+  // Schedule data
+  if (data.schedule && data.schedule.length > 0) {
+    data.schedule.forEach(scheduleItem => {
+      const dayIndex = scheduleItem.day;
+      if (dayIndex >= 0 && dayIndex < weekDays.value.length) {
+        weekDays.value[dayIndex] = {
+          ...weekDays.value[dayIndex],
+          openTime: scheduleItem.openTime || '09:00',
+          closeTime: scheduleItem.closeTime || '18:00',
+          isClosed: scheduleItem.isClosed || false
+        };
+      }
     });
   }
 };
@@ -732,7 +811,12 @@ const saveCompany = async () => {
     const updateData = {
       company: companyData, // Вкладена структура, як очікує бекенд
       finance: form.finance,
-      schedule: form.schedule || []
+      schedule: weekDays.value.map(day => ({
+        day: day.day,
+        openTime: day.openTime,
+        closeTime: day.closeTime,
+        isClosed: day.isClosed
+      }))
     };
 
     console.log('Sending updateData to backend:', updateData);
@@ -917,5 +1001,74 @@ textarea.admin-form-control {
 .form-saved:focus {
   border-color: var(--admin-success);
   box-shadow: 0 0 0 3px rgba(72, 199, 116, 0.1);
+}
+
+/* Working Schedule Styles */
+.schedule-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+.schedule-day {
+  padding: 1rem;
+  border: 1px solid #e1e5e9;
+  border-radius: 8px;
+  background: #f8f9fa;
+}
+
+.schedule-day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.schedule-day-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.admin-form-label-small {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.25rem;
+  display: block;
+}
+
+.admin-form-control-small {
+  padding: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.admin-form-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-form-checkbox-input {
+  width: 1rem;
+  height: 1rem;
+}
+
+.admin-form-checkbox-label {
+  font-size: 0.875rem;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .schedule-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .schedule-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 </style>

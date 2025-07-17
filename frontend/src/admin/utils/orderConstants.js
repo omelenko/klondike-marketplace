@@ -71,29 +71,29 @@ export const PAYMENT_STATUS_TEXT = {
 
 // CSS Class Mappings for status display
 export const ORDER_STATUS_CLASSES = {
-  [ORDER_STATUS.PROCESSING]: 'is-info',
-  [ORDER_STATUS.PENDING]: 'is-warning',
-  [ORDER_STATUS.SHIPPED]: 'is-primary',
-  [ORDER_STATUS.DELIVERED]: 'is-success',
-  [ORDER_STATUS.CANCELLED]: 'is-danger',
+  [ORDER_STATUS.PROCESSING]: 'admin-badge-info',
+  [ORDER_STATUS.PENDING]: 'admin-badge-warning',
+  [ORDER_STATUS.SHIPPED]: 'admin-badge-primary',
+  [ORDER_STATUS.DELIVERED]: 'admin-badge-success',
+  [ORDER_STATUS.CANCELLED]: 'admin-badge-danger',
   // String fallbacks
-  'Processing': 'is-info',
-  'Pending': 'is-warning',
-  'Shipped': 'is-primary',
-  'Delivered': 'is-success',
-  'Cancelled': 'is-danger'
+  'Processing': 'admin-badge-info',
+  'Pending': 'admin-badge-warning',
+  'Shipped': 'admin-badge-primary',
+  'Delivered': 'admin-badge-success',
+  'Cancelled': 'admin-badge-danger'
 };
 
 export const PAYMENT_STATUS_CLASSES = {
-  [PAYMENT_STATUS.PENDING]: 'is-warning',
-  [PAYMENT_STATUS.COMPLETED]: 'is-success',
-  [PAYMENT_STATUS.REFUNDED]: 'is-info',
-  [PAYMENT_STATUS.FAILED]: 'is-danger',
+  [PAYMENT_STATUS.PENDING]: 'admin-badge-warning',
+  [PAYMENT_STATUS.COMPLETED]: 'admin-badge-success',
+  [PAYMENT_STATUS.REFUNDED]: 'admin-badge-info',
+  [PAYMENT_STATUS.FAILED]: 'admin-badge-danger',
   // String fallbacks
-  'Pending': 'is-warning',
-  'Completed': 'is-success',
-  'Refunded': 'is-info',
-  'Failed': 'is-danger'
+  'Pending': 'admin-badge-warning',
+  'Completed': 'admin-badge-success',
+  'Refunded': 'admin-badge-info',
+  'Failed': 'admin-badge-danger'
 };
 
 // Currency mappings

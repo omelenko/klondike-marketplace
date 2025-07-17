@@ -140,32 +140,7 @@
       </h3>
       
       <div class="analytics-grid">
-        <!-- Conversion Funnel -->
-        <div class="analytics-card">
-          <div class="analytics-header">
-            <h4>Conversion Funnel</h4>
-            <i class="fas fa-funnel-dollar"></i>
-          </div>
-          <div class="funnel-steps">
-            <div 
-              v-for="step in conversionFunnel" 
-              :key="step.name"
-              class="funnel-step"
-            >
-              <div class="step-bar">
-                <div 
-                  class="step-fill" 
-                  :style="{ width: step.percentage + '%' }"
-                ></div>
-              </div>
-              <div class="step-info">
-                <span class="step-name">{{ step.name }}</span>
-                <span class="step-value">{{ formatNumber(step.value) }}</span>
-                <span class="step-percentage">{{ step.percentage.toFixed(1) }}%</span>
-              </div>
-            </div>
-          </div>
-        </div>
+
 
         <!-- Price Analysis -->
         <div class="analytics-card">
@@ -303,10 +278,6 @@
                 Category
                 <i class="fas fa-sort sort-icon"></i>
               </th>
-              <th @click="sortBy('views')" class="sortable">
-                Views
-                <i class="fas fa-sort sort-icon"></i>
-              </th>
               <th @click="sortBy('sales')" class="sortable">
                 Sales
                 <i class="fas fa-sort sort-icon"></i>
@@ -330,7 +301,6 @@
             <tr v-for="product in paginatedProducts" :key="product.id" class="product-row">
               <td>
                 <div class="product-cell">
-                  <img :src="product.image || '/placeholder-product.jpg'" :alt="product.name" class="product-thumbnail" />
                   <div class="product-details">
                     <div class="product-name">{{ product.name }}</div>
                     <div class="product-sku">{{ product.sku }}</div>
@@ -339,9 +309,6 @@
               </td>
               <td>
                 <span class="category-badge">{{ product.category }}</span>
-              </td>
-              <td>
-                <span class="views-count">{{ formatNumber(product.views) }}</span>
               </td>
               <td>
                 <span class="sales-count">{{ formatNumber(product.sales) }}</span>
@@ -485,19 +452,7 @@ export default {
         .slice(0, 6)
     })
 
-    const conversionFunnel = computed(() => {
-      const totalViews = productsData.value.reduce((sum, p) => sum + (p.views || 0), 0)
-      const totalAddToCart = Math.floor(totalViews * 0.15) // 15% conversion to cart
-      const totalPurchases = productsData.value.reduce((sum, p) => sum + (p.sales || 0), 0)
 
-      const steps = [
-        { name: 'Product Views', value: totalViews, percentage: 100 },
-        { name: 'Add to Cart', value: totalAddToCart, percentage: totalViews > 0 ? (totalAddToCart / totalViews) * 100 : 0 },
-        { name: 'Purchases', value: totalPurchases, percentage: totalViews > 0 ? (totalPurchases / totalViews) * 100 : 0 }
-      ]
-
-      return steps
-    })
 
     const priceRanges = computed(() => {
       const ranges = [
@@ -844,7 +799,6 @@ export default {
       productInsights,
       categories,
       topProductsByTab,
-      conversionFunnel,
       priceRanges,
       stockStatus,
       filteredProducts,
@@ -1089,19 +1043,21 @@ export default {
 
 .products-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 24px;
+  margin-top: 20px;
 }
 
 .product-card {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
-  padding: 20px;
-  background: #f9fafb;
+  padding: 24px;
+  background: #ffffff;
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border-radius: 12px;
   transition: all 0.2s;
+  min-height: 120px;
 }
 
 .product-card:hover {
@@ -1157,18 +1113,21 @@ export default {
 
 .product-info {
   flex: 1;
+  min-width: 0;
 }
 
 .product-name {
   font-weight: 600;
   color: #111827;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  font-size: 1rem;
+  line-height: 1.4;
 }
 
 .product-category {
   font-size: 0.875rem;
   color: #6b7280;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .product-sku {
@@ -1180,8 +1139,9 @@ export default {
 .product-stats {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-width: 100px;
+  gap: 12px;
+  min-width: 120px;
+  align-items: flex-end;
 }
 
 .stat-item {
@@ -1287,37 +1247,7 @@ export default {
   color: #667eea;
 }
 
-/* Conversion Funnel */
-.funnel-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 
-.funnel-step {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.step-bar {
-  height: 8px;
-  background: #e5e7eb;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.step-fill {
-  height: 100%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  transition: width 0.3s ease;
-}
-
-.step-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
 
 .step-name {
   font-weight: 500;

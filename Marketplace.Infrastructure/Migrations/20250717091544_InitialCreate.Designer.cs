@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Marketplace.Infrastructure.Migrations
 {
     [DbContext(typeof(MarketplaceDbContext))]
-    [Migration("20250715104645_InitialCreate")]
+    [Migration("20250717091544_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />

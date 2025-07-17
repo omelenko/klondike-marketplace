@@ -290,6 +290,37 @@
   box-shadow: 0 2px 4px rgba(108, 117, 125, 0.3);
 }
 
+/* Status Badge Colors */
+.admin-badge-success {
+  background: var(--admin-success);
+  color: white;
+}
+
+.admin-badge-warning {
+  background: var(--admin-warning);
+  color: var(--admin-gray-900);
+}
+
+.admin-badge-danger {
+  background: var(--admin-danger);
+  color: white;
+}
+
+.admin-badge-info {
+  background: var(--admin-info);
+  color: white;
+}
+
+.admin-badge-primary {
+  background: var(--admin-primary);
+  color: white;
+}
+
+.admin-badge-secondary {
+  background: var(--admin-gray-500);
+  color: white;
+}
+
 /* ===== USER ID TRUNCATION ===== */
 .admin-user-id {
   font-family: var(--admin-font-mono);

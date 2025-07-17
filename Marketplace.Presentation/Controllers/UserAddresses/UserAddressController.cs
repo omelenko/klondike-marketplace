@@ -4,14 +4,15 @@ using Microsoft.AspNetCore.Mvc;
 using Marketplace.Application.Commands.Address;
 using Marketplace.Application.Queries.Address;
 using Marketplace.Application.Responses;
-using Marketplace.Presentation.Controllers.Base;
+using Marketplace.Presentation.Controllers;
+using Marketplace.Presentation.Responses;
 
 namespace Marketplace.Presentation.Controllers.UserAddresses;
 
 [ApiController]
 [Route("api/users/me/addresses")]
 [Authorize]
-public class UserAddressController : BaseController
+public class UserAddressController : BasicApiController
 {
     private readonly IMediator _mediator;
 
@@ -29,7 +30,7 @@ public class UserAddressController : BaseController
         var userId = GetCurrentUserId();
         if (!userId.HasValue)
         {
-            return Unauthorized(ApiResponse<object>.Error("Користувач не авторизований."));
+            return Unauthorized(ApiResponse<object>.Failure("Користувач не авторизований."));
         }
 
         try
@@ -43,7 +44,7 @@ public class UserAddressController : BaseController
         }
         catch (Exception ex)
         {
-            return BadRequest(ApiResponse<object>.Error($"Помилка отримання адрес: {ex.Message}"));
+            return BadRequest(ApiResponse<object>.Failure($"Помилка отримання адрес: {ex.Message}"));
         }
     }
 
@@ -56,7 +57,7 @@ public class UserAddressController : BaseController
         var userId = GetCurrentUserId();
         if (!userId.HasValue)
         {
-            return Unauthorized(ApiResponse<object>.Error("Користувач не авторизований."));
+            return Unauthorized(ApiResponse<object>.Failure("Користувач не авторизований."));
         }
 
         try
@@ -70,7 +71,7 @@ public class UserAddressController : BaseController
         }
         catch (Exception ex)
         {
-            return BadRequest(ApiResponse<object>.Error($"Помилка створення адреси: {ex.Message}"));
+            return BadRequest(ApiResponse<object>.Failure($"Помилка створення адреси: {ex.Message}"));
         }
     }
 
@@ -83,19 +84,19 @@ public class UserAddressController : BaseController
         var userId = GetCurrentUserId();
         if (!userId.HasValue)
         {
-            return Unauthorized(ApiResponse<object>.Error("Користувач не авторизований."));
+            return Unauthorized(ApiResponse<object>.Failure("Користувач не авторизований."));
         }
 
         try
         {
-            var commandWithIds = command with { AddressId = addressId, UserId = userId.Value };
+            var commandWithIds = command with { Id = addressId, UserId = userId.Value };
             await _mediator.Send(commandWithIds, cancellationToken);
 
-            return Ok(ApiResponse<object>.Success("Адресу оновлено успішно."));
+            return Ok(ApiResponse<object>.SuccessWithMessage("Адресу оновлено успішно."));
         }
         catch (Exception ex)
         {
-            return BadRequest(ApiResponse<object>.Error($"Помилка оновлення адреси: {ex.Message}"));
+            return BadRequest(ApiResponse<object>.Failure($"Помилка оновлення адреси: {ex.Message}"));
         }
     }
 
@@ -108,7 +109,7 @@ public class UserAddressController : BaseController
         var userId = GetCurrentUserId();
         if (!userId.HasValue)
         {
-            return Unauthorized(ApiResponse<object>.Error("Користувач не авторизований."));
+            return Unauthorized(ApiResponse<object>.Failure("Користувач не авторизований."));
         }
 
         try
@@ -116,11 +117,11 @@ public class UserAddressController : BaseController
             var command = new DeleteAddressCommand(addressId, userId.Value);
             await _mediator.Send(command, cancellationToken);
 
-            return Ok(ApiResponse<object>.Success("Адресу видалено успішно."));
+            return Ok(ApiResponse<object>.SuccessWithMessage("Адресу видалено успішно."));
         }
         catch (Exception ex)
         {
-            return BadRequest(ApiResponse<object>.Error($"Помилка видалення адреси: {ex.Message}"));
+            return BadRequest(ApiResponse<object>.Failure($"Помилка видалення адреси: {ex.Message}"));
         }
     }
 }

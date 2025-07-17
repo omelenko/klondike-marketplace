@@ -331,6 +331,21 @@ export const companiesService = {
     });
   },
 
+  // Add user to company
+  async addUserToCompany(companyId, userData) {
+    try {
+      const response = await api.post(`/api/admin/companies/${companyId}/users`, userData);
+
+      // Очищаємо кеш для користувачів цієї компанії
+      clearCache(`/api/admin/companies/${companyId}/users`);
+
+      return response.data;
+    } catch (error) {
+      console.error('Error adding user to company:', error);
+      throw new Error(error.response?.data?.message || 'Failed to add user to company');
+    }
+  },
+
   // Функція для очищення кешу
   clearCache(pattern) {
     clearCache(pattern);

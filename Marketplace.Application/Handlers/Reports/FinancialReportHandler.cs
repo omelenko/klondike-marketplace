@@ -33,9 +33,9 @@ public class GetFinancialReportQueryHandler : BaseReportResultHandler<GetFinanci
             var totalProfit = totalRevenue * 0.15m;
 
             // Get previous period data for comparison
-            var previousPeriodStart = request.StartDate.AddDays(-(request.EndDate - request.StartDate).Days);
-            var previousPeriodEnd = request.StartDate;
-            
+            var previousPeriodStart = DateTime.SpecifyKind(request.StartDate.AddDays(-(request.EndDate - request.StartDate).Days), DateTimeKind.Utc);
+            var previousPeriodEnd = DateTime.SpecifyKind(request.StartDate, DateTimeKind.Utc);
+
             var previousOrders = await _context.Orders
                 .Where(o => o.CreatedAt >= previousPeriodStart && o.CreatedAt < previousPeriodEnd)
                 .ToListAsync(cancellationToken);
@@ -181,16 +181,20 @@ public class GetFinancialReportQueryHandler : BaseReportResultHandler<GetFinanci
                 {
                     new TableColumn { Key = "id", Label = "Order ID", Type = "text" },
                     new TableColumn { Key = "date", Label = "Date", Type = "date" },
+                    new TableColumn { Key = "orderNumber", Label = "Order #", Type = "text" },
                     new TableColumn { Key = "amount", Label = "Amount", Type = "currency" },
-                    new TableColumn { Key = "profit", Label = "Profit", Type = "currency" },
+                    new TableColumn { Key = "commission", Label = "Commission", Type = "currency" },
+                    new TableColumn { Key = "paymentMethod", Label = "Payment Method", Type = "text" },
                     new TableColumn { Key = "status", Label = "Status", Type = "status" }
                 },
                 Data = orders.Select(o => new Dictionary<string, object>
                 {
                     ["id"] = o.Id,
-                    ["date"] = o.CreatedAt,
+                    ["date"] = DateTime.SpecifyKind(o.CreatedAt, DateTimeKind.Utc),
+                    ["orderNumber"] = $"ORD-{o.Id.ToString().Substring(0, 8).ToUpper()}",
                     ["amount"] = o.TotalPrice.Amount,
-                    ["profit"] = o.TotalPrice.Amount * 0.15m,
+                    ["commission"] = o.TotalPrice.Amount * 0.15m,
+                    ["paymentMethod"] = "Credit Card", // Default for now
                     ["status"] = o.Status.ToString()
                 }).ToList(),
                 TotalCount = orders.Count,
