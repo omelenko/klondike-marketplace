@@ -248,10 +248,14 @@ import EnhancedCategorySelector from '@/admin/components/products/EnhancedCatego
 import CategoryImageUploader from '@/admin/components/category/CategoryImageUploader.vue';
 import UploadProgress from '@/admin/components/common/UploadProgress.vue';
 import imageService from '@/services/image.service';
+import { useToast } from '@/composables/useToast';
 
 // Router
 const route = useRoute();
 const router = useRouter();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Reactive data
 const saving = ref(false);
@@ -398,6 +402,9 @@ const submitForm = async () => {
 
       success.value = 'Category created successfully!';
 
+      // Показуємо успішний тост
+      showToast(`Category "${form.name}" has been created successfully`, 'success');
+
       // Redirect to the new category's detail page
       setTimeout(() => {
         router.push(`/admin/categories/${newCategoryId}`);
@@ -413,6 +420,9 @@ const submitForm = async () => {
     } else {
       error.value = 'Failed to create category. Please try again.';
     }
+
+    // Показуємо помилку в тості
+    showToast(`Failed to create category "${form.name}". Please try again.`, 'error');
   } finally {
     saving.value = false;
   }

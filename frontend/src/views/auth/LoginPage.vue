@@ -74,7 +74,7 @@
       <!-- Hidden Google Sign-In button (rendered by Google API) -->
       <div id="google-signin-direct" style="display: none;"></div>
 
-      <div class="register-link">
+      <div class="register-link" v-if="registrationEnabled">
         <span>Немає облікового запису?</span>
         <router-link to="/register">Зареєструйтесь зараз</router-link>
       </div>
@@ -101,6 +101,8 @@ import { useStore } from 'vuex';
 import { useRouter, useRoute } from 'vue-router';
 import { useField } from 'vee-validate';
 import { initializeGoogleSignIn } from '@/config/google-auth';
+import publicSettingsService from '@/services/public-settings.service';
+import { useLogging } from '@/composables/useLogging';
 
 export default {
   name: 'Login',
@@ -114,10 +116,21 @@ export default {
     const router = useRouter();
     const route = useRoute();
 
+    // Logging
+    const {
+      logPageView,
+      logUserAction,
+      logError,
+      logCriticalAction,
+      LOG_CATEGORIES,
+      ACTION_TYPES
+    } = useLogging();
+
     const loading = ref(false);
     const message = ref('');
     const successful = ref(false);
     const showPassword = ref(false);
+    const registrationEnabled = ref(true);
 
     const { errorMessage: usernameError, value: usernameValue } = useField('username');
     const { errorMessage: passwordError, value: passwordValue } = useField('password');
@@ -164,10 +177,24 @@ export default {
       message.value = '';
       successful.value = false;
 
+      // Логуємо спробу входу
+      await logUserAction(LOG_CATEGORIES.AUTHENTICATION, ACTION_TYPES.LOGIN, null, 'User', {
+        action: 'login_attempt',
+        email: user.username,
+        timestamp: new Date().toISOString()
+      });
+
       try {
         // Validate input before sending to server
         if (!user.username || !user.password) {
           message.value = 'Введіть електронну пошту та пароль';
+
+          // Логуємо помилку валідації
+          await logError(LOG_CATEGORIES.AUTHENTICATION, new Error('Missing credentials'), {
+            action: 'login_validation_failed',
+            email: user.username
+          });
+
           return;
         }
 
@@ -224,11 +251,30 @@ export default {
           redirectPath = '/';
         }
 
+        // Логуємо успішний вхід
+        await logUserAction(LOG_CATEGORIES.AUTHENTICATION, ACTION_TYPES.LOGIN, userData?.id, 'User', {
+          action: 'login_success',
+          email: user.username,
+          userId: userData?.id,
+          userRole: userData?.role,
+          redirectPath,
+          timestamp: new Date().toISOString()
+        });
+
         console.log('Redirecting to:', redirectPath);
         router.push(redirectPath);
       } catch (error) {
         successful.value = false;
         console.error('Login error:', error);
+
+        // Логуємо невдалу спробу входу
+        await logCriticalAction(LOG_CATEGORIES.AUTHENTICATION, ACTION_TYPES.LOGIN_FAILED, null, 'User', {
+          action: 'login_failed',
+          email: user.username,
+          errorMessage: error.message,
+          errorCode: error.response?.data?.code,
+          timestamp: new Date().toISOString()
+        });
 
         // Extract error message from response if available
         if (error.response && error.response.data) {
@@ -266,6 +312,15 @@ export default {
 
     onMounted(async () => {
       try {
+        // Логуємо перегляд сторінки входу
+        await logPageView('Login Page', {
+          timestamp: new Date().toISOString(),
+          referrer: document.referrer
+        });
+
+        // Check if registration is enabled
+        registrationEnabled.value = await publicSettingsService.isRegistrationEnabled();
+
         console.log('Initializing Google Sign-In...');
 
         // Initialize Google Sign-In with our callback
@@ -295,10 +350,17 @@ export default {
     });
 
     // Handle custom Google button click
-    const handleCustomGoogleLogin = () => {
+    const handleCustomGoogleLogin = async () => {
       if (loading.value) {
         return; // Prevent multiple clicks
       }
+
+      // Логуємо спробу входу через Google
+      await logUserAction(LOG_CATEGORIES.AUTHENTICATION, ACTION_TYPES.LOGIN, null, 'User', {
+        action: 'google_login_attempt',
+        method: 'google_oauth',
+        timestamp: new Date().toISOString()
+      });
 
       console.log('Custom Google button clicked');
       loading.value = true;
@@ -434,7 +496,8 @@ export default {
       isFieldValid,
       togglePasswordVisibility,
       showPassword,
-      handleCustomGoogleLogin
+      handleCustomGoogleLogin,
+      registrationEnabled
     };
   }
 };

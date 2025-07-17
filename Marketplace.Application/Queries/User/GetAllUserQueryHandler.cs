@@ -29,9 +29,10 @@ public class GetAllUserQueryHandler :
 
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.Username!.Contains(request.Filter) ||
-                    a.Email.Value.Contains(request.Filter) ||
-                    a.Birthday.ToString()!.Contains(request.Filter);
+            var filterLower = request.Filter.ToLower();
+            filter = a => (a.Username != null && a.Username.ToLower().Contains(filterLower)) ||
+                    a.Email.Value.ToLower().Contains(filterLower) ||
+                    a.Birthday.ToString()!.ToLower().Contains(filterLower);
         }
 
         // Отримуємо пагіновані дані

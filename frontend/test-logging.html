@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Logging</title>
+</head>
+<body>
+    <h1>Test Logging API</h1>
+    <button onclick="testLogging()">Test Log Creation</button>
+    <div id="result"></div>
+
+    <script>
+        async function testLogging() {
+            try {
+                const response = await fetch('/api/admin/logs', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        level: 'INFO',
+                        category: 'TEST',
+                        message: 'Test log message from browser',
+                        actionType: 'TEST_ACTION',
+                        additionalData: JSON.stringify({ test: true })
+                    })
+                });
+
+                const result = await response.json();
+                document.getElementById('result').innerHTML = `
+                    <h3>Response:</h3>
+                    <pre>${JSON.stringify(result, null, 2)}</pre>
+                    <p>Status: ${response.status}</p>
+                `;
+            } catch (error) {
+                document.getElementById('result').innerHTML = `
+                    <h3>Error:</h3>
+                    <pre>${error.message}</pre>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

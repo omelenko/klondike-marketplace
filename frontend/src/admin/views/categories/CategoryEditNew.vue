@@ -292,10 +292,14 @@ import EnhancedCategorySelector from '@/admin/components/products/EnhancedCatego
 import CategoryImageUploader from '@/admin/components/category/CategoryImageUploader.vue';
 import UploadProgress from '@/admin/components/common/UploadProgress.vue';
 import imageService from '@/services/image.service';
+import { useToast } from '@/composables/useToast';
 
 // Router
 const route = useRoute();
 const router = useRouter();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Reactive data
 const loading = ref(false);
@@ -484,6 +488,9 @@ const submitForm = async () => {
 
     success.value = 'Category updated successfully!';
 
+    // Показуємо успішний тост
+    showToast(`Category "${form.name}" has been updated successfully`, 'success');
+
     // Refresh category data
     await fetchCategory(categoryId.value);
 
@@ -502,6 +509,9 @@ const submitForm = async () => {
     } else {
       error.value = 'Failed to update category. Please try again.';
     }
+
+    // Показуємо помилку в тості
+    showToast(`Failed to update category "${form.name}". Please try again.`, 'error');
   } finally {
     saving.value = false;
   }

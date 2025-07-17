@@ -235,6 +235,7 @@ import ProductGrid from '@/components/common/ProductGrid.vue';
 import ReviewGrid from '@/components/common/RatingGrid.vue';
 import imageService from '@/services/image.service';
 import { useToast } from '@/composables/useToast';
+import { loggingService, LOG_CATEGORIES, ACTION_TYPES } from '@/services/logging.service';
 
 export default {
   name: 'ProductPage',
@@ -328,6 +329,12 @@ export default {
     }
   },
   async mounted() {
+    // Логуємо перегляд сторінки продукту
+    await loggingService.logPageView('Product Page', {
+      productSlug: this.$route.params.slug,
+      timestamp: new Date().toISOString()
+    });
+
     await this.loadWishlistItems();
     await this.fetchProduct();
 
@@ -353,11 +360,27 @@ export default {
         this.error = null
 
         const slug = this.$route.params.slug
+
+        // Логуємо завантаження продукту
+        await loggingService.info(LOG_CATEGORIES.PRODUCT_CATALOG, 'Loading product details', ACTION_TYPES.READ, null, 'Product', {
+          action: 'fetch_product',
+          productSlug: slug
+        });
+
         const response = await productService.getBySlug(slug)
 
         console.log(response);
 
         this.product = response.data
+
+        // Логуємо успішне завантаження продукту
+        await loggingService.info(LOG_CATEGORIES.PRODUCT_CATALOG, 'Product details loaded successfully', 'PRODUCT_LOADED', this.product.id, 'Product', {
+          action: 'product_loaded',
+          productId: this.product.id,
+          productName: this.product.name,
+          productSlug: slug,
+          categoryId: this.product.categoryId
+        });
 
         // Завантажуємо зображення продукту
         this.$nextTick(() => {
@@ -379,6 +402,12 @@ export default {
       } catch (err) {
         this.error = 'Не вдалося завантажити товар'
         console.error('Error fetching product:', err)
+
+        // Логуємо помилку завантаження продукту
+        await loggingService.logError(LOG_CATEGORIES.PRODUCT_CATALOG, err, {
+          action: 'fetch_product_failed',
+          productSlug: this.$route.params.slug
+        });
       } finally {
         this.loading = false
       }
@@ -707,11 +736,30 @@ export default {
           ? this.selectedAttributes
           : null;
 
+        // Логуємо додавання товару в кошик
+        await loggingService.info(LOG_CATEGORIES.SHOPPING_CART, 'Product added to cart', ACTION_TYPES.CREATE, this.product.id, 'Product', {
+          action: 'add_to_cart',
+          productId: this.product.id,
+          productName: this.product.name,
+          productPrice: this.product.priceAmount,
+          quantity: 1,
+          attributes,
+          timestamp: new Date().toISOString()
+        });
+
         await cartService.addToCart(this.product.id, 1, attributes);
         this.showToast('Товар додано до корзини', 'success');
         this.$router.push('/cart');
       } catch (error) {
         console.error('Error adding to cart:', error);
+
+        // Логуємо помилку додавання в кошик
+        await loggingService.logError(LOG_CATEGORIES.SHOPPING_CART, error, {
+          action: 'add_to_cart_failed',
+          productId: this.product.id,
+          productName: this.product.name
+        });
+
         this.showToast('Помилка при додаванні до корзини', 'error');
       }
       console.log('Adding to cart:', {

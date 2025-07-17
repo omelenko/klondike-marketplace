@@ -29,7 +29,8 @@ public class GetAllMessageQueryHandler :
 
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.MessageText.Contains(request.Filter);
+            var filterLower = request.Filter.ToLower();
+            filter = a => a.MessageText.ToLower().Contains(filterLower);
         }
 
         // Отримуємо пагіновані дані

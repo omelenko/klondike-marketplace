@@ -27,17 +27,17 @@ public class GetApprovedCompaniesQueryHandler :
         // Створюємо фільтр для схвалених компаній
         Expression<Func<Domain.Entities.Company, bool>> filter = c => c.ApprovedAt != null;
 
-        // Додаємо додатковий фільтр, якщо він є
+        // Додаємо додатковий фільтр, якщо він є (нечутливий до регістру)
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            var searchTerm = request.Filter;
+            var searchTerm = request.Filter.ToLower();
             Expression<Func<Domain.Entities.Company, bool>> textFilter = c =>
-                c.Name.Contains(searchTerm) ||
-                c.Description.Contains(searchTerm) ||
-                c.Address.City.Contains(searchTerm) ||
-                c.Address.Region.Contains(searchTerm) ||
-                c.Address.Street.Contains(searchTerm) ||
-                c.Address.PostalCode.Contains(searchTerm);
+                c.Name.ToLower().Contains(searchTerm) ||
+                c.Description.ToLower().Contains(searchTerm) ||
+                c.Address.City.ToLower().Contains(searchTerm) ||
+                c.Address.Region.ToLower().Contains(searchTerm) ||
+                c.Address.Street.ToLower().Contains(searchTerm) ||
+                c.Address.PostalCode.ToLower().Contains(searchTerm);
 
             filter = CombineFilters(filter, textFilter);
         }

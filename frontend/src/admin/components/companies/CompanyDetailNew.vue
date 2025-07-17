@@ -355,6 +355,7 @@
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { companiesService } from '@/admin/services/companies';
+import { useLogging } from '@/composables/useLogging';
 
 // Import components
 import CompanyInfoCard from '@/admin/components/companies/CompanyInfoCard.vue';
@@ -364,6 +365,17 @@ import CompanyUsersTable from '@/admin/components/companies/CompanyUsersTable.vu
 import CompanyProductsTable from '@/admin/components/companies/CompanyProductsTable.vue';
 
 const route = useRoute();
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
 
 // Reactive data
 const company = ref({});
@@ -395,11 +407,35 @@ const fetchCompany = async () => {
 
 const approveCompany = async () => {
   actionLoading.value = true;
+
+  // Логуємо спробу схвалення компанії
+  await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, ACTION_TYPES.UPDATE, company.value.id, 'Company', {
+    action: 'approve_company_attempt',
+    companyId: company.value.id,
+    companyName: company.value.name,
+    timestamp: new Date().toISOString()
+  });
+
   try {
     await companiesService.approveCompany(company.value.id);
+
+    // Логуємо успішне схвалення
+    await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, 'APPROVE_SUCCESS', company.value.id, 'Company', {
+      action: 'company_approved_successfully',
+      companyId: company.value.id,
+      companyName: company.value.name
+    });
+
     await fetchCompany(); // Refresh data
   } catch (err) {
     error.value = err.message || 'Failed to approve company';
+
+    // Логуємо помилку схвалення
+    await logError(LOG_CATEGORIES.SELLER_MANAGEMENT, err, {
+      action: 'approve_company_failed',
+      companyId: company.value.id,
+      companyName: company.value.name
+    });
   } finally {
     actionLoading.value = false;
   }
@@ -412,13 +448,40 @@ const rejectCompany = async () => {
   }
 
   actionLoading.value = true;
+
+  // Логуємо спробу відхилення компанії
+  await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, ACTION_TYPES.UPDATE, company.value.id, 'Company', {
+    action: 'reject_company_attempt',
+    companyId: company.value.id,
+    companyName: company.value.name,
+    reason: rejectionReason.value,
+    timestamp: new Date().toISOString()
+  });
+
   try {
     await companiesService.rejectCompany(company.value.id, rejectionReason.value);
+
+    // Логуємо успішне відхилення
+    await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, 'REJECT_SUCCESS', company.value.id, 'Company', {
+      action: 'company_rejected_successfully',
+      companyId: company.value.id,
+      companyName: company.value.name,
+      reason: rejectionReason.value
+    });
+
     showRejectModal.value = false;
     rejectionReason.value = '';
     await fetchCompany(); // Refresh data
   } catch (err) {
     error.value = err.message || 'Failed to reject company';
+
+    // Логуємо помилку відхилення
+    await logError(LOG_CATEGORIES.SELLER_MANAGEMENT, err, {
+      action: 'reject_company_failed',
+      companyId: company.value.id,
+      companyName: company.value.name,
+      reason: rejectionReason.value
+    });
   } finally {
     actionLoading.value = false;
   }

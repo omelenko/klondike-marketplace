@@ -18,10 +18,30 @@ public class GetRatingQueryHandler : IRequestHandler<GetRatingQuery, RatingRespo
 
     public async Task<RatingResponse> Handle(GetRatingQuery request, CancellationToken cancellationToken)
     {
-        var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
-        if (item == null)
-            return null;
+        try
+        {
+            var item = await _repository.GetByIdAsync(
+                request.Id,
+                cancellationToken,
+                includes: new System.Linq.Expressions.Expression<Func<Domain.Entities.Rating, object>>[] {
+                    r => r.Product,
+                    r => r.User
+                });
 
-        return _mapper.Map<RatingResponse>(item);
+            if (item == null)
+            {
+                Console.WriteLine($"Rating with ID {request.Id} not found");
+                return null;
+            }
+
+            var response = _mapper.Map<RatingResponse>(item);
+            Console.WriteLine($"Rating found: {response.Id}");
+            return response;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error in GetRatingQueryHandler: {ex.Message}");
+            throw;
+        }
     }
 }

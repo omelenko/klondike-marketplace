@@ -198,7 +198,8 @@ namespace Marketplace.Presentation.Controllers.Admin
                     return File(csvData, "text/csv", $"{filename}.csv");
 
                 case "pdf":
-                    throw new NotSupportedException("PDF export is not currently supported");
+                    var pdfData = await _exportService.ExportToPdfAsync((ReportResult)(object)data, reportType);
+                    return File(pdfData, "application/pdf", $"{filename}.pdf");
 
                 case "excel":
                 case "xlsx":

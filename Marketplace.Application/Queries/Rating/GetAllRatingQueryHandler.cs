@@ -24,115 +24,103 @@ public class GetAllRatingQueryHandler :
 
     public async Task<PaginatedResponse<RatingResponse>> Handle(GetAllRatingQuery request, CancellationToken cancellationToken)
     {
-        // Створюємо фільтр
+        // Створюємо базовий фільтр
         Expression<Func<Domain.Entities.Rating, bool>>? filter = null;
 
-        // Створюємо список умов фільтрації
-        var filterConditions = new List<Expression<Func<Domain.Entities.Rating, bool>>>();
-
-        // Загальний текстовий фільтр
+        // Спрощений текстовий фільтр - тільки по коментарю (нечутливий до регістру)
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filterConditions.Add(a => a.Product.Slug.Value.Contains(request.Filter) ||
-                    a.Product.Name.Contains(request.Filter) ||
-                    a.Product.Status.ToString().Contains(request.Filter) ||
-                    a.Product.Description.Contains(request.Filter) ||
-                    a.Product.Company.Name.Contains(request.Filter) ||
-                    a.Product.Company.Slug.Value.Contains(request.Filter) ||
-                    a.Product.Company.Address.City.Contains(request.Filter) ||
-                    a.Product.Company.Address.Region.Contains(request.Filter) ||
-                    a.Product.Company.Address.Street.Contains(request.Filter) ||
-                    a.Product.Company.Address.PostalCode.Contains(request.Filter) ||
-                    a.Product.Company.ContactEmail.Value.Contains(request.Filter) ||
-                    a.Product.Company.ContactPhone.Value.Contains(request.Filter) ||
-                    a.Product.Company.Description.Contains(request.Filter) ||
-                    a.Product.Category.Name.Contains(request.Filter) ||
-                    a.Product.Category.Slug.Value.Contains(request.Filter) ||
-                    a.Accuracy.ToString().Contains(request.Filter) ||
-                    a.DeliveryTime.ToString().Contains(request.Filter) ||
-                    a.Service.ToString().Contains(request.Filter) ||
-                    a.Comment!.Contains(request.Filter) ||
-                    a.User.Email.Value.Contains(request.Filter) ||
-                    a.User.FirstName.Contains(request.Filter) ||
-                    a.User.LastName.Contains(request.Filter));
+            var filterLower = request.Filter.ToLower();
+            filter = a => a.Comment != null && a.Comment.ToLower().Contains(filterLower);
         }
 
-        // Фільтр по середньому рейтингу
+        // Фільтри по рейтингах - застосовуємо на рівні БД
         if (request.MinRating.HasValue)
         {
-            filterConditions.Add(a => (a.Service + a.DeliveryTime + a.Accuracy) / 3.0 >= request.MinRating.Value);
+            if (filter == null)
+                filter = a => (a.Service + a.DeliveryTime + a.Accuracy) / 3.0 >= request.MinRating.Value;
+            else
+                filter = CombineFilters(filter, a => (a.Service + a.DeliveryTime + a.Accuracy) / 3.0 >= request.MinRating.Value);
         }
 
         if (request.MaxRating.HasValue)
         {
-            filterConditions.Add(a => (a.Service + a.DeliveryTime + a.Accuracy) / 3.0 <= request.MaxRating.Value);
+            if (filter == null)
+                filter = a => (a.Service + a.DeliveryTime + a.Accuracy) / 3.0 <= request.MaxRating.Value;
+            else
+                filter = CombineFilters(filter, a => (a.Service + a.DeliveryTime + a.Accuracy) / 3.0 <= request.MaxRating.Value);
         }
 
         // Фільтри по окремих рейтингах
         if (request.MinService.HasValue)
         {
-            filterConditions.Add(a => a.Service >= request.MinService.Value);
+            if (filter == null)
+                filter = a => a.Service >= request.MinService.Value;
+            else
+                filter = CombineFilters(filter, a => a.Service >= request.MinService.Value);
         }
 
         if (request.MaxService.HasValue)
         {
-            filterConditions.Add(a => a.Service <= request.MaxService.Value);
+            if (filter == null)
+                filter = a => a.Service <= request.MaxService.Value;
+            else
+                filter = CombineFilters(filter, a => a.Service <= request.MaxService.Value);
         }
 
         if (request.MinDeliveryTime.HasValue)
         {
-            filterConditions.Add(a => a.DeliveryTime >= request.MinDeliveryTime.Value);
+            if (filter == null)
+                filter = a => a.DeliveryTime >= request.MinDeliveryTime.Value;
+            else
+                filter = CombineFilters(filter, a => a.DeliveryTime >= request.MinDeliveryTime.Value);
         }
 
         if (request.MaxDeliveryTime.HasValue)
         {
-            filterConditions.Add(a => a.DeliveryTime <= request.MaxDeliveryTime.Value);
+            if (filter == null)
+                filter = a => a.DeliveryTime <= request.MaxDeliveryTime.Value;
+            else
+                filter = CombineFilters(filter, a => a.DeliveryTime <= request.MaxDeliveryTime.Value);
         }
 
         if (request.MinAccuracy.HasValue)
         {
-            filterConditions.Add(a => a.Accuracy >= request.MinAccuracy.Value);
+            if (filter == null)
+                filter = a => a.Accuracy >= request.MinAccuracy.Value;
+            else
+                filter = CombineFilters(filter, a => a.Accuracy >= request.MinAccuracy.Value);
         }
 
         if (request.MaxAccuracy.HasValue)
         {
-            filterConditions.Add(a => a.Accuracy <= request.MaxAccuracy.Value);
+            if (filter == null)
+                filter = a => a.Accuracy <= request.MaxAccuracy.Value;
+            else
+                filter = CombineFilters(filter, a => a.Accuracy <= request.MaxAccuracy.Value);
         }
 
         // Фільтр по продукту (ID)
         if (request.ProductId.HasValue)
         {
-            filterConditions.Add(a => a.ProductId == request.ProductId.Value);
-        }
-
-        // Фільтр по продукту (Slug)
-        if (!string.IsNullOrEmpty(request.ProductSlug))
-        {
-            filterConditions.Add(a => a.Product.Slug.Value == request.ProductSlug);
+            var productId = request.ProductId.Value;
+            if (filter == null)
+                filter = a => a.ProductId == productId;
+            else
+                filter = CombineFilters(filter, a => a.ProductId == productId);
         }
 
         // Фільтр по користувачу (ID)
         if (request.UserId.HasValue)
         {
-            filterConditions.Add(a => a.UserId == request.UserId.Value);
+            var userId = request.UserId.Value;
+            if (filter == null)
+                filter = a => a.UserId == userId;
+            else
+                filter = CombineFilters(filter, a => a.UserId == userId);
         }
 
-        // Фільтр по користувачу (Email)
-        if (!string.IsNullOrEmpty(request.UserEmail))
-        {
-            filterConditions.Add(a => a.User.Email.Value == request.UserEmail);
-        }
-
-        // Об'єднуємо всі умови через AND
-        if (filterConditions.Any())
-        {
-            filter = filterConditions.Aggregate((expr1, expr2) =>
-                Expression.Lambda<Func<Domain.Entities.Rating, bool>>(
-                    Expression.AndAlso(expr1.Body, expr2.Body),
-                    expr1.Parameters));
-        }
-
-        // Отримуємо пагіновані дані
+        // Отримуємо пагіновані дані з includes
         var pagedResult = await _repository.GetPagedAsync(
             filter: filter,
             orderBy: request.OrderBy,
@@ -148,7 +136,49 @@ public class GetAllRatingQueryHandler :
             }
         );
 
+        // Якщо є додаткові фільтри, застосовуємо їх на клієнті
+        var filteredData = pagedResult.Items.AsQueryable();
+
+        // Фільтр по продукту (Slug) - на клієнті
+        if (!string.IsNullOrEmpty(request.ProductSlug))
+        {
+            var slugLower = request.ProductSlug.ToLower();
+            filteredData = filteredData.Where(a => a.Product != null &&
+                a.Product.Slug.Value.ToLower().Contains(slugLower));
+        }
+
+        // Фільтр по користувачу (Email) - на клієнті
+        if (!string.IsNullOrEmpty(request.UserEmail))
+        {
+            var emailLower = request.UserEmail.ToLower();
+            filteredData = filteredData.Where(a => a.User != null &&
+                a.User.Email.Value.ToLower().Contains(emailLower));
+        }
+
+        // Оновлюємо результат з відфільтрованими даними
+        var filteredList = filteredData.ToList();
+
+        // Створюємо новий PagedResult з відфільтрованими даними
+        var filteredPagedResult = new Domain.Repositories.PagedResult<Domain.Entities.Rating>
+        {
+            Items = filteredList,
+            TotalCount = filteredList.Count,
+            Page = pagedResult.Page,
+            PageSize = pagedResult.PageSize
+        };
+
         // Створюємо пагіновану відповідь
-        return CreatePaginatedResponse(request, pagedResult, "ratings");
+        return CreatePaginatedResponse(request, filteredPagedResult, "ratings");
+    }
+
+    private static Expression<Func<Domain.Entities.Rating, bool>> CombineFilters(
+        Expression<Func<Domain.Entities.Rating, bool>> filter1,
+        Expression<Func<Domain.Entities.Rating, bool>> filter2)
+    {
+        var parameter = Expression.Parameter(typeof(Domain.Entities.Rating), "a");
+        var body1 = Expression.Invoke(filter1, parameter);
+        var body2 = Expression.Invoke(filter2, parameter);
+        var combined = Expression.AndAlso(body1, body2);
+        return Expression.Lambda<Func<Domain.Entities.Rating, bool>>(combined, parameter);
     }
 }

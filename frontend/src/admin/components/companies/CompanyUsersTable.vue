@@ -6,6 +6,10 @@
         Company Users
       </h3>
       <div class="admin-card-actions">
+        <button class="admin-btn admin-btn-sm admin-btn-primary" @click="showCreateUserModal" :disabled="loading">
+          <i class="fas fa-plus"></i>
+          Add User
+        </button>
         <button class="admin-btn admin-btn-sm admin-btn-secondary" @click="fetchUsers" :disabled="loading">
           <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
         </button>
@@ -132,12 +136,23 @@
       </div>
 
     </div>
+
+    <!-- User Form Modal -->
+    <UserFormModal
+      v-if="isUserModalOpen"
+      :is-open="isUserModalOpen"
+      @close="closeUserModal"
+      @save="saveUser"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { companiesService } from '@/admin/services/companies';
+import { usersService } from '@/admin/services/users';
+import UserFormModal from '@/admin/components/users/UserFormModal.vue';
+import { useToast } from '@/composables/useToast';
 
 // Debounce функція для оптимізації пошуку
 const debounce = (func, wait) => {
@@ -163,6 +178,12 @@ const props = defineProps({
 const users = ref([]);
 const loading = ref(false);
 const error = ref(null);
+
+// Modal state
+const isUserModalOpen = ref(false);
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Computed properties
 const activeUsersCount = computed(() => {
@@ -290,6 +311,55 @@ const searchUsers = (searchTerm) => {
     fetchUsers();
   } else {
     debouncedSearch(searchTerm);
+  }
+};
+
+// Modal functions
+const showCreateUserModal = () => {
+  isUserModalOpen.value = true;
+};
+
+const closeUserModal = () => {
+  isUserModalOpen.value = false;
+};
+
+const saveUser = async (userData) => {
+  try {
+    loading.value = true;
+
+    // Створюємо користувача з роллю Seller
+    const userToCreate = {
+      ...userData,
+      role: 'Seller'
+    };
+
+    // Створюємо користувача
+    const response = await usersService.createUser(userToCreate);
+
+    if (response && response.success && response.data) {
+      const newUserId = response.data.id;
+
+      // Додаємо користувача до компанії
+      await companiesService.addUserToCompany(props.companyId, {
+        userId: newUserId,
+        isOwner: false
+      });
+
+      showToast(`User "${userData.username}" has been created and added to the company`, 'success');
+
+      // Оновлюємо список користувачів
+      await fetchUsers();
+
+      // Закриваємо модальне вікно
+      closeUserModal();
+    } else {
+      throw new Error('Failed to create user');
+    }
+  } catch (err) {
+    console.error('Error creating user:', err);
+    showToast(`Failed to create user "${userData.username}". Please try again.`, 'error');
+  } finally {
+    loading.value = false;
   }
 };
 

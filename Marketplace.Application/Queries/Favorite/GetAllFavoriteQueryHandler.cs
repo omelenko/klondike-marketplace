@@ -33,11 +33,12 @@ public class GetAllFavoriteQueryHandler :
             if (!string.IsNullOrEmpty(request.Filter))
             {
                 var userId = request.UserId.Value; // Зберігаємо значення для використання в замиканні
+                var filterLower = request.Filter.ToLower();
                 filter = f => f.UserId == userId && (
-                    f.Product.Name.Contains(request.Filter) ||
-                    f.Product.Slug.Value.Contains(request.Filter) ||
-                    f.Product.Description.Contains(request.Filter) ||
-                    f.Product.Company.Name.Contains(request.Filter)
+                    f.Product.Name.ToLower().Contains(filterLower) ||
+                    f.Product.Slug.Value.ToLower().Contains(filterLower) ||
+                    f.Product.Description.ToLower().Contains(filterLower) ||
+                    f.Product.Company.Name.ToLower().Contains(filterLower)
                 );
             }
             else
@@ -45,14 +46,15 @@ public class GetAllFavoriteQueryHandler :
                 filter = f => f.UserId == request.UserId.Value;
             }
         }
-        // Якщо UserId не вказано, але є текстовий фільтр
+        // Якщо UserId не вказано, але є текстовий фільтр (нечутливий до регістру)
         else if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = f => f.Product.Name.Contains(request.Filter) ||
-                f.Product.Slug.Value.Contains(request.Filter) ||
-                f.Product.Description.Contains(request.Filter) ||
-                f.Product.Company.Name.Contains(request.Filter) ||
-                f.User.Username!.Contains(request.Filter);
+            var filterLower = request.Filter.ToLower();
+            filter = f => f.Product.Name.ToLower().Contains(filterLower) ||
+                f.Product.Slug.Value.ToLower().Contains(filterLower) ||
+                f.Product.Description.ToLower().Contains(filterLower) ||
+                f.Product.Company.Name.ToLower().Contains(filterLower) ||
+                (f.User.Username != null && f.User.Username.ToLower().Contains(filterLower));
         }
 
         // Отримуємо пагіновані дані

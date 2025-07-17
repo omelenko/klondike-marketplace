@@ -3,9 +3,9 @@
     <h1 class="title">Reports & Analytics</h1>
     
     <!-- Date Range Selector -->
-    <div class="box">
-      <div class="columns">
-        <div class="column is-3">
+    <div class="box reports-controls">
+      <div class="columns is-multiline">
+        <div class="column is-12-mobile is-6-tablet is-3-desktop">
           <div class="field">
             <label class="label">Start Date</label>
             <div class="control">
@@ -13,7 +13,7 @@
             </div>
           </div>
         </div>
-        <div class="column is-3">
+        <div class="column is-12-mobile is-6-tablet is-3-desktop">
           <div class="field">
             <label class="label">End Date</label>
             <div class="control">
@@ -21,7 +21,7 @@
             </div>
           </div>
         </div>
-        <div class="column is-3">
+        <div class="column is-12-mobile is-6-tablet is-3-desktop">
           <div class="field">
             <label class="label">Report Type</label>
             <div class="control">
@@ -35,7 +35,7 @@
             </div>
           </div>
         </div>
-        <div class="column is-3">
+        <div class="column is-12-mobile is-6-tablet is-3-desktop">
           <div class="field">
             <label class="label">&nbsp;</label>
             <div class="control">
@@ -495,5 +495,59 @@ onMounted(() => {
 
 .mt-4 {
   margin-top: 1.5rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .admin-reports {
+    padding: 0.5rem;
+  }
+
+  .reports-controls {
+    padding: 1rem;
+  }
+
+  .chart-container {
+    height: 250px;
+  }
+
+  .summary-box {
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .summary-item {
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .title {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-reports {
+    padding: 0.25rem;
+  }
+
+  .reports-controls {
+    padding: 0.75rem;
+  }
+
+  .chart-container {
+    height: 200px;
+  }
+
+  .summary-box {
+    padding: 0.75rem;
+  }
+
+  .title {
+    font-size: 1.25rem;
+    text-align: center;
+  }
 }
 </style>

@@ -83,6 +83,7 @@ import ReviewGrid from '@/components/common/RatingGrid.vue';
 import HomeCategories from '@/components/home/HomeCategories.vue';
 import RandomProducts from '@/components/home/RandomProducts.vue';
 import TopProductsGrid from '@/components/products/TopProductsGrid.vue';
+import { loggingService, LOG_CATEGORIES, ACTION_TYPES } from '@/services/logging.service';
 
 export default
 {
@@ -102,18 +103,42 @@ export default
   },
   async mounted()
   {
+    // Логуємо перегляд головної сторінки
+    await loggingService.logPageView('Home Page', {
+      timestamp: new Date().toISOString(),
+      userAgent: navigator.userAgent
+    });
+
     await this.fetchCategories();
   },
   methods: {
     async fetchCategories(params = {pageSize: 18}) {
       try {
+        // Логуємо завантаження категорій на головній сторінці
+        await loggingService.info(LOG_CATEGORIES.PRODUCT_CATALOG, 'Loading home page categories', ACTION_TYPES.READ, null, 'Category', {
+          action: 'fetch_home_categories',
+          params
+        });
+
         const response = await CategoryService.getAllRootCategories(params);
         console.log(response);
         this.categories = response.data.data;
         this.error = null;
+
+        // Логуємо успішне завантаження
+        await loggingService.info(LOG_CATEGORIES.PRODUCT_CATALOG, 'Home page categories loaded successfully', 'CATEGORIES_LOADED', null, 'Category', {
+          action: 'home_categories_loaded',
+          categoriesCount: this.categories.length
+        });
       } catch (error) {
         this.error = 'Failed to load categories. Please try again.';
         console.error(error);
+
+        // Логуємо помилку завантаження категорій
+        await loggingService.logError(LOG_CATEGORIES.PRODUCT_CATALOG, error, {
+          action: 'fetch_home_categories_failed',
+          params
+        });
       }
     },
     getHouseholdSlug(){

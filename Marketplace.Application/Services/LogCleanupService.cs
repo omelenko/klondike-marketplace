@@ -11,7 +11,7 @@ public class LogCleanupService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<LogCleanupService> _logger;
-    private readonly TimeSpan _period = TimeSpan.FromHours(24); // Запускається щодня
+    private readonly TimeSpan _period = TimeSpan.FromHours(24); // Запускається щодня для перевірки
 
     public LogCleanupService(IServiceProvider serviceProvider, ILogger<LogCleanupService> logger)
     {
@@ -43,21 +43,40 @@ public class LogCleanupService : BackgroundService
 
         try
         {
-            var cutoffDate = DateTime.UtcNow.AddDays(-90); // Зберігаємо логи за останні 90 днів
-            var criticalCutoffDate = DateTime.UtcNow.AddDays(-365); // Critical логи зберігаємо рік
+            // INFO логи видаляємо щомісяця (30 днів)
+            var infoCutoffDate = DateTime.UtcNow.AddDays(-30);
 
-            // Видаляємо старі логи (крім критичних)
-            var deletedCount = await context.Logs
-                .Where(l => l.Timestamp < cutoffDate && l.Level != Domain.Entities.LogLevel.Critical)
+            // WARNING логи зберігаємо 90 днів
+            var warningCutoffDate = DateTime.UtcNow.AddDays(-90);
+
+            // ERROR логи зберігаємо 180 днів
+            var errorCutoffDate = DateTime.UtcNow.AddDays(-180);
+
+            // CRITICAL логи зберігаємо рік
+            var criticalCutoffDate = DateTime.UtcNow.AddDays(-365);
+
+            // Видаляємо старі INFO логи (щомісяця)
+            var deletedInfoCount = await context.Logs
+                .Where(l => l.Timestamp < infoCutoffDate && l.Level == Domain.Entities.LogLevel.Info)
                 .ExecuteDeleteAsync();
 
-            // Видаляємо дуже старі критичні логи
+            // Видаляємо старі WARNING логи
+            var deletedWarningCount = await context.Logs
+                .Where(l => l.Timestamp < warningCutoffDate && l.Level == Domain.Entities.LogLevel.Warning)
+                .ExecuteDeleteAsync();
+
+            // Видаляємо старі ERROR логи
+            var deletedErrorCount = await context.Logs
+                .Where(l => l.Timestamp < errorCutoffDate && l.Level == Domain.Entities.LogLevel.Error)
+                .ExecuteDeleteAsync();
+
+            // Видаляємо дуже старі CRITICAL логи
             var deletedCriticalCount = await context.Logs
                 .Where(l => l.Timestamp < criticalCutoffDate && l.Level == Domain.Entities.LogLevel.Critical)
                 .ExecuteDeleteAsync();
 
-            _logger.LogInformation("Log cleanup completed. Deleted {DeletedCount} regular logs and {DeletedCriticalCount} critical logs", 
-                deletedCount, deletedCriticalCount);
+            _logger.LogInformation("Log cleanup completed. Deleted {InfoCount} INFO logs (30+ days), {WarningCount} WARNING logs (90+ days), {ErrorCount} ERROR logs (180+ days), {CriticalCount} CRITICAL logs (365+ days)",
+                deletedInfoCount, deletedWarningCount, deletedErrorCount, deletedCriticalCount);
 
             // Оптимізуємо таблицю після видалення
             await OptimizeLogTableAsync(context);

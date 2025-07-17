@@ -44,6 +44,9 @@ internal class Program
             });
         });
 
+        // Add Memory Cache
+        builder.Services.AddMemoryCache();
+
         builder.Services.AddControllers(options =>
         {
             options.Filters.Add<ApiExceptionFilterAttribute>();
@@ -98,8 +101,9 @@ internal class Program
         // Register Reports Services
         builder.Services.AddScoped<Marketplace.Application.Services.MockReportsService>();
 
-        // Реєстрація background service для скидання статистики відвідувань
+        // Реєстрація background services
         builder.Services.AddHostedService<Marketplace.Presentation.Services.CategoryVisitsResetService>();
+        builder.Services.AddHostedService<Marketplace.Application.Services.LogCleanupService>();
 
         // Реєстрація валідаторів презентаційного рівня
         builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
@@ -145,11 +149,8 @@ internal class Program
 
         app.UseGlobalExceptionHandling();
 
-        // Add request logging middleware for debugging
-        if (app.Environment.IsDevelopment())
-        {
-            app.UseMiddleware<Marketplace.Presentation.Middleware.RequestLoggingMiddleware>();
-        }
+        // Add request logging middleware - працює завжди для аудиту
+        app.UseMiddleware<Marketplace.Presentation.Middleware.RequestLoggingMiddleware>();
 
         if (app.Environment.IsDevelopment())
         {

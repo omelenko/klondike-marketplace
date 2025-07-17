@@ -1,4 +1,6 @@
 using Marketplace.Application.Queries.Log;
+using Marketplace.Application.Commands.Log;
+using Marketplace.Application.DTOs.Log;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Entities;
 using Marketplace.Presentation.Responses;
@@ -44,6 +46,33 @@ public class AdminLogController : BasicApiController
         return Ok(ApiResponse<PagedResponse<LogResponse>>.SuccessWithData(result));
     }
 
+
+
+    [HttpPost]
+    [AllowAnonymous] // Дозволяємо анонімні запити для логування з frontend
+    public async Task<IActionResult> CreateLog([FromBody] CreateLogRequest request, CancellationToken cancellationToken)
+    {
+        // Отримуємо IP адресу з запиту
+        var ipAddress = request.IpAddress ?? GetClientIpAddress();
+        var userAgent = request.UserAgent ?? Request.Headers["User-Agent"].ToString();
+
+        var command = new CreateLogCommand(
+            request.Level,
+            request.Category,
+            request.Message,
+            request.ActionType,
+            request.UserId,
+            request.EntityId,
+            request.EntityType,
+            request.AdditionalData,
+            ipAddress,
+            userAgent
+        );
+
+        var logId = await _mediator.Send(command, cancellationToken);
+        return Ok(ApiResponse<Guid>.SuccessWithData(logId, "Log created successfully"));
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetLogById(Guid id, CancellationToken cancellationToken)
     {
@@ -51,7 +80,7 @@ public class AdminLogController : BasicApiController
         // In a real application, you might want to create a specific query for this
         var query = new GetLogsQuery(Page: 1, PageSize: 1);
         var result = await _mediator.Send(query, cancellationToken);
-        
+
         var log = result.Data.FirstOrDefault(l => l.Id == id);
         if (log == null)
         {
@@ -62,6 +91,7 @@ public class AdminLogController : BasicApiController
     }
 
     [HttpGet("categories")]
+    [AllowAnonymous] // Дозволяємо анонімні запити для dropdown списків
     public IActionResult GetLogCategories()
     {
         var categories = new[]
@@ -82,6 +112,7 @@ public class AdminLogController : BasicApiController
     }
 
     [HttpGet("levels")]
+    [AllowAnonymous] // Дозволяємо анонімні запити для dropdown списків
     public IActionResult GetLogLevels()
     {
         var levels = Enum.GetNames<DomainLogLevel>();
@@ -119,5 +150,21 @@ public class AdminLogController : BasicApiController
         };
 
         return Ok(ApiResponse<object>.SuccessWithData(stats));
+    }
+
+    private string GetClientIpAddress()
+    {
+        // Спробуємо отримати IP з різних заголовків
+        var ipAddress = HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+        if (string.IsNullOrEmpty(ipAddress))
+        {
+            ipAddress = HttpContext.Request.Headers["X-Real-IP"].FirstOrDefault();
+        }
+        if (string.IsNullOrEmpty(ipAddress))
+        {
+            ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        }
+
+        return ipAddress ?? "Unknown";
     }
 }

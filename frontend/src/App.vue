@@ -9,7 +9,7 @@
 
         <div class="logo-container">
           <router-link to="/">
-            <img src="/logo.svg" alt="Klondike" class="logo" />
+            <img src="/logo.svg" :alt="siteInfo.name" class="logo" />
           </router-link>
         </div>
         
@@ -100,7 +100,7 @@
       </div>
 
       <div class="copyright">
-        Всі права захищені
+        © {{ new Date().getFullYear() }} {{ siteInfo.name }}. Всі права захищені
       </div>
     </footer>
 
@@ -110,13 +110,14 @@
 </template>
 
 <script>
-import { computed, ref } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { useStore } from 'vuex';
 import { useRouter, useRoute } from 'vue-router';
 import GlobalLoading from '@/components/GlobalLoading.vue';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
 import CategoryMenuButton from '@/components/common/CategoryMenuButton.vue';
 import Toast from '@/components/common/Toast.vue';
+import publicSettingsService from '@/services/public-settings.service';
 
 export default {
   name: 'App',
@@ -137,6 +138,13 @@ export default {
     // Global loading state
     const isLoading = computed(() => store.getters['loading/isLoading']);
     const loadingMessage = computed(() => store.getters['loading/loadingMessage']);
+
+    // Site settings from public API
+    const siteInfo = ref({
+      name: 'Klondike Marketplace',
+      description: 'Your trusted online marketplace',
+      contactEmail: 'contact@klondike.com'
+    });
 
     // Determine if header and footer should be shown based on the route
     const showHeader = computed(() => {
@@ -186,6 +194,19 @@ export default {
       router.push('/login');
     };
 
+    // Load site settings on mount
+    const loadSiteSettings = async () => {
+      try {
+        const settings = await publicSettingsService.getSiteInfo();
+        siteInfo.value = settings;
+
+        // Update document title
+        document.title = settings.name;
+      } catch (error) {
+        console.error('Failed to load site settings:', error);
+      }
+    };
+
     // Search functionality
     const searchQuery = ref('');
 
@@ -198,6 +219,10 @@ export default {
       }
     };
 
+    onMounted(() => {
+      loadSiteSettings();
+    });
+
     return {
       isLoggedIn,
       currentUser,
@@ -209,6 +234,8 @@ export default {
       loadingMessage,
       searchQuery,
       performSearch
+      loadingMessage,
+      siteInfo
     };
   }
 };

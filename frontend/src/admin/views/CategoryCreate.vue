@@ -261,10 +261,14 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { categoriesService } from '@/admin/services/categories';
 import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
+import { useToast } from '@/composables/useToast';
 
 // Router
 const route = useRoute();
 const router = useRouter();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Reactive data
 const error = ref('');
@@ -427,7 +431,10 @@ const submitForm = async () => {
     }
 
     success.value = 'Category created successfully!';
-    
+
+    // Показуємо успішний тост
+    showToast(`Category "${form.name}" has been created successfully`, 'success');
+
     // Redirect to categories list after a short delay
     setTimeout(() => {
       router.push('/admin/categories');
@@ -436,6 +443,9 @@ const submitForm = async () => {
   } catch (err) {
     console.error('Error creating category:', err);
     error.value = 'Failed to create category. Please try again.';
+
+    // Показуємо помилку в тості
+    showToast(`Failed to create category "${form.name}". Please try again.`, 'error');
   } finally {
     isSubmitting.value = false;
   }

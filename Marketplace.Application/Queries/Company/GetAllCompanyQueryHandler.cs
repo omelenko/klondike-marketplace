@@ -27,24 +27,26 @@ public class GetAllCompanyQueryHandler :
         // Створюємо фільтр
         Expression<Func<Domain.Entities.Company, bool>>? filter = null;
 
-        // Створюємо комбінований фільтр
+        // Створюємо комбінований фільтр (нечутливий до регістру)
+        var filterLower = request.Filter?.ToLower();
+
         if (!string.IsNullOrEmpty(request.Filter) && request.IsApproved.HasValue && request.IsFeatured.HasValue)
         {
             // Всі три фільтри
-            filter = a => (a.Name.Contains(request.Filter) || a.Description.Contains(request.Filter))
+            filter = a => (a.Name.ToLower().Contains(filterLower!) || a.Description.ToLower().Contains(filterLower!))
                          && (request.IsApproved.Value ? a.ApprovedAt != null : a.ApprovedAt == null)
                          && a.IsFeatured == request.IsFeatured.Value;
         }
         else if (!string.IsNullOrEmpty(request.Filter) && request.IsApproved.HasValue)
         {
             // Текстовий пошук + статус
-            filter = a => (a.Name.Contains(request.Filter) || a.Description.Contains(request.Filter))
+            filter = a => (a.Name.ToLower().Contains(filterLower!) || a.Description.ToLower().Contains(filterLower!))
                          && (request.IsApproved.Value ? a.ApprovedAt != null : a.ApprovedAt == null);
         }
         else if (!string.IsNullOrEmpty(request.Filter) && request.IsFeatured.HasValue)
         {
             // Текстовий пошук + featured
-            filter = a => (a.Name.Contains(request.Filter) || a.Description.Contains(request.Filter))
+            filter = a => (a.Name.ToLower().Contains(filterLower!) || a.Description.ToLower().Contains(filterLower!))
                          && a.IsFeatured == request.IsFeatured.Value;
         }
         else if (request.IsApproved.HasValue && request.IsFeatured.HasValue)
@@ -55,7 +57,7 @@ public class GetAllCompanyQueryHandler :
         else if (!string.IsNullOrEmpty(request.Filter))
         {
             // Тільки текстовий пошук
-            filter = a => a.Name.Contains(request.Filter) || a.Description.Contains(request.Filter);
+            filter = a => a.Name.ToLower().Contains(filterLower!) || a.Description.ToLower().Contains(filterLower!);
         }
         else if (request.IsApproved.HasValue)
         {

@@ -15,7 +15,7 @@
         <div class="admin-dashboard__actions">
           <button
             class="admin-dashboard__refresh-btn"
-            @click="fetchDashboardData"
+            @click="handleRefreshClick"
             :disabled="loading"
             :class="{ 'admin-dashboard__refresh-btn--loading': loading }"
           >
@@ -80,7 +80,7 @@
             <li>Data is still being processed</li>
           </ul>
         </div>
-        <button class="admin-dashboard__empty-retry" @click="fetchDashboardData">
+        <button class="admin-dashboard__empty-retry" @click="handleEmptyRetryClick">
           <i class="fas fa-sync-alt"></i>
           <span>Try Again</span>
         </button>
@@ -506,9 +506,28 @@ import { ref, onMounted, onUnmounted, computed, defineAsyncComponent } from 'vue
 import { useRouter } from 'vue-router';
 import { dashboardService } from '@/admin/services/dashboard';
 import RecentOrdersOptimized from '@/admin/components/dashboard/RecentOrdersOptimized.vue';
+import { useLogging } from '@/composables/useLogging';
+import { useToast } from '@/composables/useToast';
 
 // Router
 const router = useRouter();
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  logPerformance,
+  withErrorLogging,
+  withPerformanceLogging,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Lazy loaded components
 const SalesChart = defineAsyncComponent(() => import('@/admin/components/dashboard/SalesChart.vue'));
@@ -752,7 +771,7 @@ const getGrowthClass = () => {
 
 // Data fetching methods
 let fetchDataTimeout = null;
-const fetchDashboardData = async () => {
+const fetchDashboardData = withPerformanceLogging(async () => {
   if (fetchDataTimeout) {
     clearTimeout(fetchDataTimeout);
   }
@@ -765,6 +784,12 @@ const fetchDashboardData = async () => {
   loading.value = true;
   error.value = null;
   loadingTime.value = 0;
+
+  // Логуємо початок завантаження dashboard
+  await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, ACTION_TYPES.READ, null, 'Dashboard', {
+    action: 'fetch_dashboard_data',
+    timestamp: new Date().toISOString()
+  });
 
   loadingTimer.value = setInterval(() => {
     loadingTime.value++;
@@ -847,11 +872,41 @@ const fetchDashboardData = async () => {
 
       if (noData.value) {
         console.warn('Dashboard data is empty');
+        await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, 'DATA_WARNING', null, 'Dashboard', {
+          message: 'Dashboard data is empty',
+          stats: stats.value
+        });
+      } else {
+        // Логуємо успішне завантаження
+        await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, 'DATA_LOADED', null, 'Dashboard', {
+          stats: stats.value,
+          dataTypes: {
+            hasStats: !!data.stats,
+            hasSalesData: salesData.value.length > 0,
+            hasOrdersByStatus: ordersByStatus.value.length > 0,
+            hasRecentOrders: recentOrders.value.length > 0,
+            hasSellerRequests: sellerRequests.value.length > 0
+          }
+        });
+
+        // Показуємо успішний тост тільки при першому завантаженні
+        if (loadingTime.value > 2) {
+          showToast('Dashboard data loaded successfully', 'success');
+        }
       }
     } catch (err) {
       if (!err.message?.includes('canceled') && !err.message?.includes('aborted')) {
         console.error('Error fetching dashboard data:', err);
         error.value = `Failed to load dashboard data: ${err.message}. Please try again later.`;
+
+        // Логуємо помилку завантаження
+        await logError(LOG_CATEGORIES.ADMIN_DASHBOARD, err, {
+          action: 'fetch_dashboard_data',
+          loadingTime: loadingTime.value
+        });
+
+        // Показуємо помилку в тості
+        showToast('Failed to load dashboard data. Please try again.', 'error');
       }
     } finally {
       if (loadingTimer.value) {
@@ -863,7 +918,7 @@ const fetchDashboardData = async () => {
       fetchDataTimeout = null;
     }
   }, 100);
-};
+}, 'Dashboard Data Fetch');
 
 const cancelAndRetry = () => {
   if (fetchDataTimeout) {
@@ -894,14 +949,33 @@ const handlePeriodChange = async (event) => {
   const period = event.target ? event.target.value : event;
   selectedPeriod.value = period;
 
+  // Логуємо зміну періоду
+  await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, ACTION_TYPES.FILTER, null, 'SalesChart', {
+    action: 'change_sales_period',
+    period: period,
+    previousPeriod: selectedPeriod.value
+  });
+
   periodChangeTimeout = setTimeout(async () => {
     try {
       const data = await dashboardService.getSalesData(period);
       salesData.value = data;
+
+      // Логуємо успішне завантаження даних для нового періоду
+      await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, 'CHART_DATA_LOADED', null, 'SalesChart', {
+        period: period,
+        dataPoints: data.length
+      });
     } catch (err) {
       if (!err.message?.includes('canceled') && !err.message?.includes('aborted')) {
         console.error('Error fetching sales data:', err);
         error.value = err.message || `Failed to load sales data for period: ${period}`;
+
+        // Логуємо помилку завантаження даних графіку
+        await logError(LOG_CATEGORIES.ADMIN_DASHBOARD, err, {
+          action: 'fetch_sales_data',
+          period: period
+        });
       }
     } finally {
       periodChangeTimeout = null;
@@ -918,14 +992,34 @@ const handleProfitPeriodChange = async (event) => {
   const period = event.target ? event.target.value : event;
   selectedProfitPeriod.value = period;
 
+  // Логуємо зміну періоду для графіку прибутку
+  await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, ACTION_TYPES.FILTER, null, 'ProfitChart', {
+    action: 'change_profit_period',
+    period: period,
+    previousPeriod: selectedProfitPeriod.value
+  });
+
   profitPeriodChangeTimeout = setTimeout(async () => {
     try {
       const profitData = await dashboardService.getSiteProfitData(period);
       siteProfitData.value = profitData;
+
+      // Логуємо успішне завантаження даних прибутку
+      await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, 'CHART_DATA_LOADED', null, 'ProfitChart', {
+        period: period,
+        dataPoints: profitData.length,
+        totalProfit: profitData.reduce((sum, item) => sum + (item.value || 0), 0)
+      });
     } catch (err) {
       if (!err.message?.includes('canceled') && !err.message?.includes('aborted')) {
         console.error('Error fetching profit data:', err);
         error.value = err.message || `Failed to load profit data for period: ${period}`;
+
+        // Логуємо помилку завантаження даних прибутку
+        await logError(LOG_CATEGORIES.ADMIN_DASHBOARD, err, {
+          action: 'fetch_profit_data',
+          period: period
+        });
       }
     } finally {
       profitPeriodChangeTimeout = null;
@@ -934,31 +1028,88 @@ const handleProfitPeriodChange = async (event) => {
 };
 
 // Event handlers for optimized components
-const handleProcessOrder = (orderId) => {
+const handleProcessOrder = async (orderId) => {
   console.log('Processing order:', orderId);
+
+  // Логуємо дію обробки замовлення з dashboard
+  await logAdminAction(ACTION_TYPES.UPDATE, 'Order', orderId, {
+    action: 'process_order_from_dashboard',
+    source: 'dashboard_recent_orders'
+  });
+
   // Here you would typically call an API to process the order
   // For now, just show a notification or redirect
 };
 
-const handleApproveRequest = (requestId) => {
+const handleApproveRequest = async (requestId) => {
   console.log('Approving seller request:', requestId);
+
+  // Логуємо критичну дію схвалення заявки продавця
+  await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, ACTION_TYPES.UPDATE, requestId, 'SellerRequest', {
+    action: 'approve_seller_request',
+    source: 'dashboard_pending_requests',
+    decision: 'approved'
+  });
+
   // Here you would typically call an API to approve the request
   // For now, just show a notification
 };
 
-const handleRejectRequest = (requestId) => {
+const handleRejectRequest = async (requestId) => {
   console.log('Rejecting seller request:', requestId);
+
+  // Логуємо критичну дію відхилення заявки продавця
+  await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, ACTION_TYPES.UPDATE, requestId, 'SellerRequest', {
+    action: 'reject_seller_request',
+    source: 'dashboard_pending_requests',
+    decision: 'rejected'
+  });
+
   // Here you would typically call an API to reject the request
   // For now, just show a notification
 };
 
+// Refresh handler
+const handleRefreshClick = async () => {
+  // Логуємо ручне оновлення dashboard
+  await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, ACTION_TYPES.READ, null, 'Dashboard', {
+    action: 'manual_refresh',
+    trigger: 'refresh_button'
+  });
+
+  fetchDashboardData();
+};
+
+// Empty state retry handler
+const handleEmptyRetryClick = async () => {
+  // Логуємо спробу повторного завантаження з empty state
+  await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, ACTION_TYPES.READ, null, 'Dashboard', {
+    action: 'retry_from_empty_state',
+    trigger: 'empty_retry_button'
+  });
+
+  fetchDashboardData();
+};
+
 // Navigation methods
-const viewOrder = (orderId) => {
+const viewOrder = async (orderId) => {
+  // Логуємо навігацію до деталей замовлення
+  await logUserAction(LOG_CATEGORIES.ADMIN_DASHBOARD, ACTION_TYPES.READ, orderId, 'Order', {
+    action: 'navigate_to_order_details',
+    source: 'dashboard'
+  });
+
   router.push(`/admin/orders/${orderId}`);
 };
 
 // Lifecycle hooks
-onMounted(() => {
+onMounted(async () => {
+  // Логуємо перегляд сторінки dashboard
+  await logPageView('Admin Dashboard', {
+    userAgent: navigator.userAgent,
+    timestamp: new Date().toISOString()
+  });
+
   fetchDashboardData();
 });
 

@@ -14,7 +14,7 @@
                 <button
                   class="button"
                   :class="{ 'is-primary': viewMode === 'grid' }"
-                  @click="viewMode = 'grid'">
+                  @click="changeViewMode('grid')">
                   <span class="icon">
                     <i class="fas fa-th"></i>
                   </span>
@@ -25,7 +25,7 @@
                 <button
                   class="button"
                   :class="{ 'is-primary': viewMode === 'hierarchy' }"
-                  @click="viewMode = 'hierarchy'">
+                  @click="changeViewMode('hierarchy')">
                   <span class="icon">
                     <i class="fas fa-sitemap"></i>
                   </span>
@@ -353,8 +353,24 @@ import { categoriesService } from '@/admin/services/categories';
 import ConfirmDialog from '@/admin/components/common/ConfirmDialog.vue';
 import CategorySkeleton from '@/admin/components/categories/CategorySkeleton.vue';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
+import { useLogging } from '@/composables/useLogging';
+import { useToast } from '@/composables/useToast';
 
 
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Error boundary
 const errorBoundary = inject('errorBoundary', {
@@ -382,7 +398,13 @@ const filters = reactive({
 });
 
 // Debounced search
-const debouncedSearch = () => {
+const debouncedSearch = async () => {
+  // Логуємо пошук категорій
+  await logUserAction(LOG_CATEGORIES.CATEGORY_MANAGEMENT, ACTION_TYPES.SEARCH, null, 'CategoryList', {
+    action: 'search_categories',
+    searchTerm: filters.search
+  });
+
   // Clear any existing timeout
   if (searchTimeout.value) {
     clearTimeout(searchTimeout.value);
@@ -442,10 +464,30 @@ const fetchCategories = async () => {
 
 
 // Reset filters
-const resetFilters = () => {
+const resetFilters = async () => {
+  // Логуємо скидання фільтрів
+  await logUserAction(LOG_CATEGORIES.CATEGORY_MANAGEMENT, ACTION_TYPES.FILTER, null, 'CategoryList', {
+    action: 'reset_filters',
+    previousFilters: { ...filters }
+  });
+
   filters.search = '';
   filters.status = '';
   fetchCategories();
+};
+
+// Change view mode
+const changeViewMode = async (mode) => {
+  const previousMode = viewMode.value;
+
+  // Логуємо зміну режиму перегляду
+  await logUserAction(LOG_CATEGORIES.CATEGORY_MANAGEMENT, 'VIEW_MODE_CHANGE', null, 'CategoryList', {
+    action: 'change_view_mode',
+    fromMode: previousMode,
+    toMode: mode
+  });
+
+  viewMode.value = mode;
 };
 
 // Get product count for category
@@ -475,7 +517,16 @@ const closeImageViewer = () => {
 
 
 // Confirm delete
-const confirmDelete = (category) => {
+const confirmDelete = async (category) => {
+  // Логуємо спробу видалення категорії
+  await logAdminAction(ACTION_TYPES.DELETE, 'Category', category.id, {
+    action: 'confirm_delete_category',
+    categoryName: category.name,
+    categorySlug: category.slug,
+    hasSubcategories: category.children && category.children.length > 0,
+    step: 'confirmation_dialog'
+  });
+
   categoryToDelete.value = category;
   showDeleteModal.value = true;
 };
@@ -484,26 +535,68 @@ const confirmDelete = (category) => {
 const deleteCategory = async () => {
   if (!categoryToDelete.value) return;
 
+  const categoryInfo = {
+    id: categoryToDelete.value.id,
+    name: categoryToDelete.value.name,
+    slug: categoryToDelete.value.slug,
+    hasSubcategories: categoryToDelete.value.children && categoryToDelete.value.children.length > 0
+  };
+
   try {
     // Clear any error
     errorBoundary.clearError();
 
+    // Логуємо критичну дію видалення категорії
+    await logCriticalAction(LOG_CATEGORIES.CATEGORY_MANAGEMENT, ACTION_TYPES.DELETE, categoryInfo.id, 'Category', {
+      action: 'delete_category',
+      deletedCategory: categoryInfo,
+      timestamp: new Date().toISOString()
+    });
+
     // Delete category using service
     await categoriesService.deleteCategory(categoryToDelete.value.id);
 
+    // Логуємо успішне видалення
+    await logCriticalAction(LOG_CATEGORIES.CATEGORY_MANAGEMENT, 'DELETE_SUCCESS', categoryInfo.id, 'Category', {
+      action: 'category_deleted_successfully',
+      deletedCategory: categoryInfo
+    });
+
     // Remove from local list
     categories.value = categories.value.filter(c => c.id !== categoryToDelete.value.id);
+
+    // Показуємо успішний тост
+    showToast(`Category "${categoryInfo.name}" has been successfully deleted`, 'success');
 
     showDeleteModal.value = false;
     categoryToDelete.value = null;
   } catch (error) {
     console.error('Error deleting category:', error);
+
+    // Логуємо помилку видалення
+    await logError(LOG_CATEGORIES.CATEGORY_MANAGEMENT, error, {
+      action: 'delete_category_failed',
+      categoryId: categoryInfo.id,
+      categoryName: categoryInfo.name
+    });
+
+    // Показуємо помилку в тості
+    showToast(`Failed to delete category "${categoryInfo.name}". Please try again.`, 'error');
+
     errorBoundary.setError(error);
   }
 };
 
 // Cancel delete
-const cancelDelete = () => {
+const cancelDelete = async () => {
+  if (categoryToDelete.value) {
+    // Логуємо скасування видалення
+    await logUserAction(LOG_CATEGORIES.CATEGORY_MANAGEMENT, 'CANCEL_DELETE', categoryToDelete.value.id, 'Category', {
+      action: 'cancel_delete_category',
+      categoryName: categoryToDelete.value.name
+    });
+  }
+
   showDeleteModal.value = false;
   categoryToDelete.value = null;
 };
@@ -524,7 +617,13 @@ const toggleExpand = (category) => {
 };
 
 // Lifecycle hooks
-onMounted(() => {
+onMounted(async () => {
+  // Логуємо перегляд сторінки управління категоріями
+  await logPageView('Categories Management', {
+    viewMode: viewMode.value,
+    timestamp: new Date().toISOString()
+  });
+
   // Fetch initial data
   fetchCategories();
 });

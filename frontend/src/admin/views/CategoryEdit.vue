@@ -46,6 +46,16 @@
         <div class="level-right">
           <div class="level-item">
             <div class="buttons">
+              <button
+                @click="submitForm"
+                class="button is-primary"
+                :class="{ 'is-loading': loading }"
+                :disabled="loading">
+                <span class="icon">
+                  <i class="fas fa-save"></i>
+                </span>
+                <span>Save Changes</span>
+              </button>
               <router-link :to="`/admin/categories/${category.id}`" class="button is-light">
                 <span class="icon">
                   <i class="fas fa-eye"></i>
@@ -298,10 +308,14 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { categoriesService } from '@/admin/services/categories';
 import EntityImageManager from '@/admin/components/common/EntityImageManager.vue';
+import { useToast } from '@/composables/useToast';
 
 // Router
 const route = useRoute();
 const router = useRouter();
+
+// Toast notifications
+const { showToast } = useToast();
 
 // Reactive data
 const loading = ref(false);
@@ -333,13 +347,37 @@ const selectedParentCategory = ref(null);
 
 // Computed properties
 const filteredParentCategories = computed(() => {
-  // Exclude self to prevent circular references
-  const available = categories.value.filter(cat => cat.id !== category.value?.id);
-  
+  if (!category.value?.id) {
+    return categories.value;
+  }
+
+  // Get all descendant IDs to exclude (prevent circular references)
+  const getDescendantIds = (parentId, allCategories) => {
+    const descendants = new Set();
+    const addDescendants = (id) => {
+      const children = allCategories.filter(cat => cat.parentId === id);
+      children.forEach(child => {
+        if (!descendants.has(child.id)) {
+          descendants.add(child.id);
+          addDescendants(child.id);
+        }
+      });
+    };
+    addDescendants(parentId);
+    return descendants;
+  };
+
+  const descendantIds = getDescendantIds(category.value.id, categories.value);
+
+  // Exclude self and all descendants to prevent circular references
+  const available = categories.value.filter(cat =>
+    cat.id !== category.value.id && !descendantIds.has(cat.id)
+  );
+
   if (!parentSearchQuery.value.trim()) {
     return available;
   }
-  
+
   const query = parentSearchQuery.value.toLowerCase().trim();
   return available.filter(cat => {
     return (
@@ -502,7 +540,10 @@ const submitForm = async () => {
     await categoriesService.updateCategory(category.value.id, categoryData);
     
     success.value = 'Category updated successfully!';
-    
+
+    // Показуємо успішний тост
+    showToast(`Category "${form.name}" has been updated successfully`, 'success');
+
     // Redirect to category view after a short delay
     setTimeout(() => {
       router.push(`/admin/categories/${category.value.id}`);
@@ -511,6 +552,9 @@ const submitForm = async () => {
   } catch (err) {
     console.error('Error updating category:', err);
     error.value = 'Failed to update category. Please try again.';
+
+    // Показуємо помилку в тості
+    showToast(`Failed to update category "${form.name}". Please try again.`, 'error');
   } finally {
     isSubmitting.value = false;
   }
@@ -542,37 +586,64 @@ onMounted(async () => {
 
 .dropdown {
   width: 100%;
+  display: block;
+}
+
+.dropdown-trigger {
+  width: 100%;
 }
 
 .dropdown-menu {
   width: 100%;
   max-height: 300px;
   overflow-y: auto;
+  padding-top: 0;
+  border-radius: 4px;
+  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+}
+
+.dropdown-content {
+  padding: 0.5rem 0;
+}
+
+.dropdown-item {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  border: none;
+  display: block;
+  width: 100%;
+  text-align: left;
 }
 
 .category-item {
-  padding: 0.25rem 0;
+  padding: 0;
+  width: 100%;
 }
 
 .category-name {
   font-weight: 500;
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
 
 .category-slug {
   margin-top: 0.125rem;
+  font-size: 0.8rem;
+  color: #666;
 }
 
 .dropdown-item:hover {
-  background-color: #f5f5f5;
+  background-color: #f8f9fa;
 }
 
 .dropdown-item.is-active {
-  background-color: #3273dc;
+  background-color: #007bff;
   color: white;
 }
 
 .dropdown-item.is-active .category-slug {
-  color: #e8e8e8;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .fa-rotate-180 {

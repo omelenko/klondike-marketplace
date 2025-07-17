@@ -377,7 +377,8 @@ const fetchCategories = async () => {
 
     // Add parent filter
     if (filters.value.parentId === 'root') {
-      params.parentId = null;
+      // For root categories only, we need to filter on frontend
+      // because backend doesn't support null parentId filtering properly
     } else if (filters.value.parentId) {
       // Don't send parentId to backend, we'll filter on frontend
       // to include all descendants of the selected root category
@@ -417,12 +418,15 @@ const fetchCategories = async () => {
 
       // Get all descendants of the selected root category using allCategories
       const addDescendants = (parentId) => {
-        const children = allCategories.value.filter(cat => cat.parentId === parentId);
+        // Convert parentId to string for comparison
+        const parentIdStr = String(parentId);
+        const children = allCategories.value.filter(cat => String(cat.parentId) === parentIdStr);
         console.log(`🔍 Found ${children.length} children for parent ${parentId}`);
 
         children.forEach(cat => {
-          if (!descendantIds.has(cat.id)) {
-            descendantIds.add(cat.id);
+          const catIdStr = String(cat.id);
+          if (!descendantIds.has(catIdStr)) {
+            descendantIds.add(catIdStr);
             console.log(`➕ Added descendant: ${cat.name} (${cat.id})`);
             addDescendants(cat.id); // Recursively add children
           }
@@ -430,7 +434,8 @@ const fetchCategories = async () => {
       };
 
       // Add the root category itself and all its descendants
-      descendantIds.add(selectedRootId);
+      const selectedRootIdStr = String(selectedRootId);
+      descendantIds.add(selectedRootIdStr);
       console.log(`➕ Added root category: ${selectedRootId}`);
       addDescendants(selectedRootId);
 
@@ -438,10 +443,21 @@ const fetchCategories = async () => {
       console.log('📊 Descendant IDs:', Array.from(descendantIds));
 
       // Filter to show only categories that belong to this root
-      categoriesData = categoriesData.filter(cat => descendantIds.has(cat.id));
+      categoriesData = categoriesData.filter(cat => descendantIds.has(String(cat.id)));
 
       console.log('📊 Categories after filter:', categoriesData.length);
       console.log('📊 Filtered categories:', categoriesData.map(cat => `${cat.name} (${cat.id})`));
+    }
+
+    // Apply "Root Categories Only" filter
+    if (filters.value.parentId === 'root') {
+      console.log('🔍 Filtering for root categories only');
+      console.log('📊 Categories before root filter:', categoriesData.length);
+
+      categoriesData = categoriesData.filter(cat => !cat.parentId || cat.parentId === null || cat.parentId === '');
+
+      console.log('📊 Categories after root filter:', categoriesData.length);
+      console.log('📊 Root categories:', categoriesData.map(cat => `${cat.name} (${cat.id}) - parentId: ${cat.parentId}`));
     }
 
     // Apply frontend filters

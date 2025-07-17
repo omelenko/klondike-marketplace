@@ -132,6 +132,29 @@
                 </div>
               </div>
             </div>
+
+            <div class="admin-form-row">
+              <div class="admin-form-col admin-form-col--half">
+                <label class="admin-form-label">Product Status</label>
+                <select
+                  v-model="formData.status"
+                  class="admin-form-select"
+                  :class="{ 'admin-form-select--error': errors.status }"
+                >
+                  <option value="0">Draft</option>
+                  <option value="1">Pending Review</option>
+                  <option value="2">Approved</option>
+                  <option value="3">Rejected</option>
+                </select>
+                <div v-if="errors.status" class="admin-form-error">
+                  <i class="fas fa-exclamation-triangle"></i>
+                  {{ errors.status }}
+                </div>
+                <div class="admin-form-help">
+                  Current approval status of the product
+                </div>
+              </div>
+            </div>
           </AdminFormSection>
 
           <!-- Pricing & Inventory Section -->
@@ -873,22 +896,21 @@ const handleSubmit = async () => {
       try {
         await refreshProductData();
       } catch (error) {
-        console.error('Failed to refresh data, reloading page:', error);
-        // If refresh fails, reload the page to ensure data consistency
-        window.location.reload();
+        console.error('Failed to refresh data:', error);
+        // Show error message instead of reloading
+        if (isMounted.value) {
+          error.value = 'Product saved but failed to refresh data. Please refresh the page manually if needed.';
+        }
       }
     }
 
     emit('save', result);
 
-    // Add 0.3 second delay and then refresh the page programmatically
-    console.log('Waiting 0.3 seconds before page refresh...');
+    // Reload page after successful save
+    console.log('Product saved successfully, reloading page...');
     setTimeout(() => {
-      console.log('Refreshing page after successful save...');
-      // Use window.location.href assignment to refresh without confirmation dialog
-      // This doesn't trigger the beforeunload event like reload() does
-      window.location.href = window.location.href.split('?')[0] + '?_t=' + Date.now();
-    }, 300);
+      window.location.reload();
+    }, 500);
 
   } catch (err) {
     console.error('Error saving product:', err);
@@ -1041,8 +1063,7 @@ onMounted(async () => {
 
     await loadProduct();
 
-    // Add beforeunload listener
-    window.addEventListener('beforeunload', beforeUnload);
+    // Removed beforeunload listener to prevent warning dialog
   } catch (error) {
     console.error('Error in ProductEdit onMounted:', error);
     // У випадку помилки, переконуємося, що formData має правильну структуру
@@ -1062,13 +1083,7 @@ watch(() => route.params.id, async (newId) => {
 
 
 
-// Warn about unsaved changes
-const beforeUnload = (event) => {
-  if (hasChanges.value && !saving.value) {
-    event.preventDefault();
-    event.returnValue = '';
-  }
-};
+// Removed beforeUnload function to prevent warning dialog
 
 onBeforeUnmount(() => {
   isMounted.value = false;
@@ -1084,7 +1099,7 @@ onBeforeUnmount(() => {
 });
 
 onUnmounted(() => {
-  window.removeEventListener('beforeunload', beforeUnload);
+  // Removed beforeunload listener cleanup
 
   // Final cleanup
   try {

@@ -47,6 +47,18 @@ import SellerRequestTable from '@/admin/components/seller-requests/SellerRequest
 import SellerRequestDetailsModal from '@/admin/components/seller-requests/SellerRequestDetailsModal.vue';
 import Pagination from '@/admin/components/common/Pagination.vue';
 import { sellerRequestsService } from '@/admin/services/sellerRequests';
+import { useLogging } from '@/composables/useLogging';
+
+// Logging
+const {
+  logPageView,
+  logUserAction,
+  logError,
+  logCriticalAction,
+  logAdminAction,
+  LOG_CATEGORIES,
+  ACTION_TYPES
+} = useLogging();
 
 // State
 const sellerRequests = ref([]);
@@ -90,12 +102,35 @@ const applyFilters = (newFilters) => {
 // View request details
 const viewRequestDetails = async (requestId) => {
   loading.value = true;
+
+  // Логуємо перегляд деталей заявки
+  await logUserAction(LOG_CATEGORIES.SELLER_MANAGEMENT, ACTION_TYPES.READ, requestId, 'SellerRequest', {
+    action: 'view_seller_request_details',
+    requestId
+  });
+
   try {
     const requestDetails = await sellerRequestsService.getSellerRequestById(requestId);
+
+    // Логуємо успішне завантаження деталей
+    await logUserAction(LOG_CATEGORIES.SELLER_MANAGEMENT, 'DETAILS_LOADED', requestId, 'SellerRequest', {
+      action: 'seller_request_details_loaded',
+      requestId,
+      userName: requestDetails.userName || 'Unknown',
+      companyName: requestDetails.companyName || 'Unknown',
+      status: requestDetails.status
+    });
+
     selectedRequest.value = requestDetails;
     isRequestDetailsModalOpen.value = true;
   } catch (error) {
     console.error('Error fetching seller request details:', error);
+
+    // Логуємо помилку завантаження деталей
+    await logError(LOG_CATEGORIES.SELLER_MANAGEMENT, error, {
+      action: 'fetch_seller_request_details_failed',
+      requestId
+    });
   } finally {
     loading.value = false;
   }
@@ -110,8 +145,30 @@ const closeRequestDetailsModal = () => {
 // Approve seller request
 const approveRequest = async (requestId) => {
   loading.value = true;
+
+  // Знаходимо заявку для логування
+  const request = sellerRequests.value.find(r => r.id === requestId);
+
   try {
+    // Логуємо критичну дію схвалення заявки продавця
+    await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, ACTION_TYPES.UPDATE, requestId, 'SellerRequest', {
+      action: 'approve_seller_request',
+      requestId,
+      userName: request?.userName || 'Unknown',
+      companyName: request?.companyName || 'Unknown',
+      timestamp: new Date().toISOString()
+    });
+
     await sellerRequestsService.approveSellerRequest(requestId);
+
+    // Логуємо успішне схвалення
+    await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, 'APPROVE_SUCCESS', requestId, 'SellerRequest', {
+      action: 'seller_request_approved_successfully',
+      requestId,
+      userName: request?.userName || 'Unknown',
+      companyName: request?.companyName || 'Unknown'
+    });
+
     fetchSellerRequests();
 
     // Close the modal if it's open
@@ -120,6 +177,13 @@ const approveRequest = async (requestId) => {
     }
   } catch (error) {
     console.error('Error approving seller request:', error);
+
+    // Логуємо помилку схвалення
+    await logError(LOG_CATEGORIES.SELLER_MANAGEMENT, error, {
+      action: 'approve_seller_request_failed',
+      requestId,
+      userName: request?.userName || 'Unknown'
+    });
   } finally {
     loading.value = false;
   }
@@ -128,8 +192,32 @@ const approveRequest = async (requestId) => {
 // Reject seller request
 const rejectRequest = async (requestId, reason) => {
   loading.value = true;
+
+  // Знаходимо заявку для логування
+  const request = sellerRequests.value.find(r => r.id === requestId);
+
   try {
+    // Логуємо критичну дію відхилення заявки продавця
+    await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, ACTION_TYPES.UPDATE, requestId, 'SellerRequest', {
+      action: 'reject_seller_request',
+      requestId,
+      userName: request?.userName || 'Unknown',
+      companyName: request?.companyName || 'Unknown',
+      reason: reason || 'No reason provided',
+      timestamp: new Date().toISOString()
+    });
+
     await sellerRequestsService.rejectSellerRequest(requestId, reason);
+
+    // Логуємо успішне відхилення
+    await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, 'REJECT_SUCCESS', requestId, 'SellerRequest', {
+      action: 'seller_request_rejected_successfully',
+      requestId,
+      userName: request?.userName || 'Unknown',
+      companyName: request?.companyName || 'Unknown',
+      reason: reason || 'No reason provided'
+    });
+
     fetchSellerRequests();
 
     // Close the modal if it's open
@@ -138,12 +226,25 @@ const rejectRequest = async (requestId, reason) => {
     }
   } catch (error) {
     console.error('Error rejecting seller request:', error);
+
+    // Логуємо помилку відхилення
+    await logError(LOG_CATEGORIES.SELLER_MANAGEMENT, error, {
+      action: 'reject_seller_request_failed',
+      requestId,
+      userName: request?.userName || 'Unknown',
+      reason: reason || 'No reason provided'
+    });
   } finally {
     loading.value = false;
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
+  // Логуємо перегляд сторінки заявок продавців
+  await logPageView('Seller Applications', {
+    timestamp: new Date().toISOString()
+  });
+
   fetchSellerRequests();
 });
 </script>

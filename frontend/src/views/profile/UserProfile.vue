@@ -499,6 +499,7 @@ import ProductGrid from '../../components/common/ProductGrid.vue';
 import ReviewGrid from '../../components/common/RatingGrid.vue';
 import cartService from '../../services/cart.service';
 import router from '../../router';
+import { loggingService, LOG_CATEGORIES, ACTION_TYPES } from '@/services/logging.service';
 
 const store = useStore();
 const route = useRoute();
@@ -664,7 +665,14 @@ async function onPageSizeChanged(newPageSize) {
 }
 
 // Завантажуємо дані при монтуванні компонента
-onMounted(() => {
+onMounted(async () => {
+  // Логуємо перегляд сторінки профілю
+  await loggingService.logPageView('User Profile', {
+    activeTab: activeTab.value,
+    userId: authUser.value?.id,
+    timestamp: new Date().toISOString()
+  });
+
   // Змінюємо фон body на білий для цієї сторінки
   document.body.style.backgroundColor = '#fff';
 
@@ -1039,15 +1047,41 @@ const handleAvatarUpload = async (event) => {
   const file = event.target.files[0];
   if (!file) return;
 
+  // Логуємо спробу зміни аватара
+  await loggingService.info(LOG_CATEGORIES.USER_PROFILE, 'Avatar upload started', ACTION_TYPES.UPDATE, authUser.value?.id, 'User', {
+    action: 'avatar_upload_attempt',
+    userId: authUser.value?.id,
+    fileName: file.name,
+    fileSize: file.size,
+    fileType: file.type,
+    timestamp: new Date().toISOString()
+  });
+
   // Перевірка типу файлу
   if (!file.type.startsWith('image/')) {
     alert('Будь ласка, оберіть файл зображення');
+
+    // Логуємо помилку валідації
+    await loggingService.warning(LOG_CATEGORIES.USER_PROFILE, 'Avatar upload validation failed', 'VALIDATION_ERROR', authUser.value?.id, 'User', {
+      action: 'avatar_upload_validation_failed',
+      error: 'Invalid file type',
+      fileType: file.type
+    });
+
     return;
   }
 
   // Перевірка розміру файлу (максимум 5MB)
   if (file.size > 5 * 1024 * 1024) {
     alert('Розмір файлу не повинен перевищувати 5MB');
+
+    // Логуємо помилку валідації
+    await loggingService.warning(LOG_CATEGORIES.USER_PROFILE, 'Avatar upload validation failed', 'VALIDATION_ERROR', authUser.value?.id, 'User', {
+      action: 'avatar_upload_validation_failed',
+      error: 'File too large',
+      fileSize: file.size
+    });
+
     return;
   }
 
@@ -1078,17 +1112,45 @@ const handleAvatarUpload = async (event) => {
       if (avatarUrl) {
         // Оновлюємо URL аватарки в локальному стані
         user.avatarUrl = avatarUrl;
+
+        // Логуємо успішну зміну аватара
+        await loggingService.info(LOG_CATEGORIES.USER_PROFILE, 'Avatar uploaded successfully', ACTION_TYPES.UPDATE, authUser.value?.id, 'User', {
+          action: 'avatar_upload_success',
+          userId: authUser.value?.id,
+          newAvatarUrl: avatarUrl,
+          timestamp: new Date().toISOString()
+        });
+
         alert('Аватарку успішно оновлено!');
       } else {
         alert('Помилка при отриманні URL завантаженого файлу');
+
+        // Логуємо помилку отримання URL
+        await loggingService.error(LOG_CATEGORIES.USER_PROFILE, new Error('No avatar URL in response'), {
+          action: 'avatar_upload_no_url',
+          userId: authUser.value?.id
+        });
       }
     } else {
       const errorData = await uploadResponse.json().catch(() => ({}));
       alert('Помилка завантаження файлу: ' + (errorData.message || 'Невідома помилка'));
+
+      // Логуємо помилку завантаження
+      await loggingService.error(LOG_CATEGORIES.USER_PROFILE, new Error(errorData.message || 'Upload failed'), {
+        action: 'avatar_upload_failed',
+        userId: authUser.value?.id,
+        statusCode: uploadResponse.status
+      });
     }
   } catch (error) {
     console.error('Помилка завантаження аватарки:', error);
     alert('Помилка завантаження аватарки');
+
+    // Логуємо критичну помилку
+    await loggingService.logError(LOG_CATEGORIES.USER_PROFILE, error, {
+      action: 'avatar_upload_critical_error',
+      userId: authUser.value?.id
+    });
   }
 };
 
@@ -1201,10 +1263,24 @@ function getPaymentStatusText(status) {
 
 async function logout() {
   try {
+    // Логуємо вихід користувача
+    await loggingService.info(LOG_CATEGORIES.AUTHENTICATION, 'User logout', ACTION_TYPES.LOGOUT, authUser.value?.id, 'User', {
+      action: 'user_logout',
+      userId: authUser.value?.id,
+      username: authUser.value?.username,
+      timestamp: new Date().toISOString()
+    });
+
     await store.dispatch('auth/logout');
     router.push('/login');
   } catch(error) {
     console.error('Помилка під час спроби виходу: ', error);
+
+    // Логуємо помилку виходу
+    await loggingService.logError(LOG_CATEGORIES.AUTHENTICATION, error, {
+      action: 'logout_failed',
+      userId: authUser.value?.id
+    });
   }
 }
 function openProduct(product) {

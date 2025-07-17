@@ -56,230 +56,223 @@
     </div>
 
     <!-- Review Details -->
-    <div v-else-if="review.id">
-      <div class="columns">
-        <!-- Main Info -->
-        <div class="column is-8">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">Review Information</p>
-            </div>
-            <div class="card-content">
-              <div class="columns">
-                <div class="column is-6">
-                  <div class="field">
-                    <label class="label">Product</label>
-                    <div class="info-value">
-                      <div class="product-info">
-                        <router-link
-                          :to="{ name: 'AdminProductDetail', params: { id: review.productId } }"
-                          class="product-link">
-                          {{ review.productName }}
-                        </router-link>
-                        <div v-if="review.productSlug" class="product-slug">
-                          <small class="has-text-grey">Slug: {{ review.productSlug }}</small>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label class="label">User</label>
-                    <div class="info-value">
-                      <div class="user-info">
-                        <router-link
-                          :to="{ name: 'AdminUserDetail', params: { id: review.userId } }"
-                          class="user-link">
-                          {{ review.userName }}
-                        </router-link>
-                        <div v-if="review.userEmail" class="user-email">
-                          <small class="has-text-grey">{{ review.userEmail }}</small>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label class="label">Overall Rating</label>
-                    <div class="info-value">
-                      <div class="rating-display">
-                        <div class="stars">
-                          <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= Math.round(review.averageRating || 0) }">
-                            ★
-                          </span>
-                          <span class="ml-2 rating-text">
-                            {{ review.averageRating ? review.averageRating.toFixed(1) : '0.0' }}/5
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="column is-6">
-                  <div class="field">
-                    <label class="label">Review ID</label>
-                    <p class="info-value">
-                      <code class="review-id">{{ review.id }}</code>
-                    </p>
-                  </div>
-                  <div class="field">
-                    <label class="label">Created At</label>
-                    <p class="info-value">{{ formatDateTime(review.createdAt) }}</p>
-                  </div>
-                  <div class="field" v-if="review.updatedAt && review.updatedAt !== review.createdAt">
-                    <label class="label">Updated At</label>
-                    <p class="info-value">{{ formatDateTime(review.updatedAt) }}</p>
-                  </div>
-                  <div class="field" v-if="review.parentId">
-                    <label class="label">Parent Review</label>
-                    <p class="info-value">
-                      <router-link
-                        :to="{ name: 'AdminReviewDetail', params: { id: review.parentId } }"
-                        class="parent-link">
-                        View Parent Review
-                      </router-link>
-                    </p>
-                  </div>
-                </div>
-              </div>
-              
-              <div class="field" v-if="review.comment">
-                <label class="label">Comment</label>
-                <div class="content">
-                  <p>{{ review.comment }}</p>
-                </div>
-              </div>
-            </div>
+    <div v-else-if="review.id" class="admin-content-grid">
+      <!-- Main Content -->
+      <div class="admin-main-content">
+        <!-- Review Information Card -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-comment-dots"></i>
+              Review Information
+            </h3>
           </div>
-
-          <!-- Detailed Rating Breakdown -->
-          <div class="card mt-4" v-if="review.serviceRating || review.deliveryTimeRating || review.accuracyRating">
-            <div class="card-header">
-              <p class="card-header-title">
-                <span class="icon"><i class="fas fa-star"></i></span>
-                <span>Detailed Rating Breakdown</span>
-              </p>
-            </div>
-            <div class="card-content">
-              <div class="columns">
-                <div class="column is-4">
-                  <div class="rating-category">
-                    <label class="label">Service Quality</label>
-                    <div class="rating-display">
-                      <div class="stars">
-                        <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= (review.serviceRating || 0) }">
-                          ★
-                        </span>
-                      </div>
-                      <div class="rating-value">{{ review.serviceRating || 'N/A' }}/5</div>
-                    </div>
-                  </div>
-                </div>
-                <div class="column is-4">
-                  <div class="rating-category">
-                    <label class="label">Delivery Time</label>
-                    <div class="rating-display">
-                      <div class="stars">
-                        <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= (review.deliveryTimeRating || 0) }">
-                          ★
-                        </span>
-                      </div>
-                      <div class="rating-value">{{ review.deliveryTimeRating || 'N/A' }}/5</div>
-                    </div>
-                  </div>
-                </div>
-                <div class="column is-4">
-                  <div class="rating-category">
-                    <label class="label">Product Accuracy</label>
-                    <div class="rating-display">
-                      <div class="stars">
-                        <span v-for="i in 5" :key="i" class="star" :class="{ 'is-filled': i <= (review.accuracyRating || 0) }">
-                          ★
-                        </span>
-                      </div>
-                      <div class="rating-value">{{ review.accuracyRating || 'N/A' }}/5</div>
+          <div class="admin-card-content">
+            <div class="admin-info-grid">
+              <div class="admin-info-item">
+                <label class="admin-info-label">Product</label>
+                <div class="admin-info-value">
+                  <div class="admin-link-group">
+                    <router-link
+                      :to="{ name: 'AdminProductDetail', params: { id: review.productId } }"
+                      class="admin-link admin-link--primary">
+                      <i class="fas fa-box"></i>
+                      {{ review.productName }}
+                    </router-link>
+                    <div v-if="review.productSlug" class="admin-meta-text">
+                      Slug: {{ review.productSlug }}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Average calculation display -->
-              <div class="has-text-centered mt-4 pt-4" style="border-top: 1px solid var(--border-color);">
-                <div class="average-calculation">
-                  <span class="has-text-grey">Average: </span>
-                  <span class="has-text-weight-bold">
-                    ({{ review.serviceRating || 0 }} + {{ review.deliveryTimeRating || 0 }} + {{ review.accuracyRating || 0 }}) ÷ 3 =
-                    {{ review.averageRating ? review.averageRating.toFixed(1) : '0.0' }}
-                  </span>
+              <div class="admin-info-item">
+                <label class="admin-info-label">User</label>
+                <div class="admin-info-value">
+                  <div class="admin-link-group">
+                    <router-link
+                      :to="{ name: 'AdminUserDetail', params: { id: review.userId } }"
+                      class="admin-link admin-link--primary">
+                      <i class="fas fa-user"></i>
+                      {{ review.userName }}
+                    </router-link>
+                    <div v-if="review.userEmail" class="admin-meta-text">
+                      {{ review.userEmail }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="admin-info-item">
+                <label class="admin-info-label">Overall Rating</label>
+                <div class="admin-info-value">
+                  <div class="admin-rating-display">
+                    <div class="admin-stars">
+                      <span v-for="i in 5" :key="i" class="admin-star" :class="{ 'admin-star--filled': i <= Math.round(review.averageRating || 0) }">
+                        ★
+                      </span>
+                    </div>
+                    <span class="admin-rating-text">
+                      {{ review.averageRating ? review.averageRating.toFixed(1) : '0.0' }}/5
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="admin-info-item">
+                <label class="admin-info-label">Review ID</label>
+                <div class="admin-info-value">
+                  <code class="admin-code">{{ review.id }}</code>
+                </div>
+              </div>
+
+              <div class="admin-info-item">
+                <label class="admin-info-label">Created At</label>
+                <div class="admin-info-value">
+                  <span class="admin-date">{{ formatDateTime(review.createdAt) }}</span>
+                </div>
+              </div>
+
+              <div class="admin-info-item" v-if="review.updatedAt && review.updatedAt !== review.createdAt">
+                <label class="admin-info-label">Updated At</label>
+                <div class="admin-info-value">
+                  <span class="admin-date">{{ formatDateTime(review.updatedAt) }}</span>
+                </div>
+              </div>
+
+              <div class="admin-info-item" v-if="review.parentId">
+                <label class="admin-info-label">Parent Review</label>
+                <div class="admin-info-value">
+                  <router-link
+                    :to="{ name: 'AdminReviewDetail', params: { id: review.parentId } }"
+                    class="admin-link admin-link--secondary">
+                    <i class="fas fa-reply"></i>
+                    View Parent Review
+                  </router-link>
+                </div>
+              </div>
+            </div>
+            
+            <div class="admin-info-item admin-info-item--full" v-if="review.comment">
+              <label class="admin-info-label">Comment</label>
+              <div class="admin-info-value">
+                <div class="admin-comment-box">
+                  {{ review.comment }}
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Actions -->
-        <div class="column is-4">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">
-                <span class="icon"><i class="fas fa-cogs"></i></span>
-                <span>Actions</span>
-              </p>
+        <!-- Detailed Rating Breakdown -->
+        <div class="admin-card" v-if="review.serviceRating || review.deliveryTimeRating || review.accuracyRating">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-star"></i>
+              Detailed Rating Breakdown
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-rating-grid">
+              <div class="admin-rating-item">
+                <label class="admin-rating-label">Service Quality</label>
+                <div class="admin-rating-display">
+                  <div class="admin-stars">
+                    <span v-for="i in 5" :key="i" class="admin-star" :class="{ 'admin-star--filled': i <= (review.serviceRating || 0) }">
+                      ★
+                    </span>
+                  </div>
+                  <div class="admin-rating-value">{{ review.serviceRating || 'N/A' }}/5</div>
+                </div>
+              </div>
+
+              <div class="admin-rating-item">
+                <label class="admin-rating-label">Delivery Time</label>
+                <div class="admin-rating-display">
+                  <div class="admin-stars">
+                    <span v-for="i in 5" :key="i" class="admin-star" :class="{ 'admin-star--filled': i <= (review.deliveryTimeRating || 0) }">
+                      ★
+                    </span>
+                  </div>
+                  <div class="admin-rating-value">{{ review.deliveryTimeRating || 'N/A' }}/5</div>
+                </div>
+              </div>
+
+              <div class="admin-rating-item">
+                <label class="admin-rating-label">Product Accuracy</label>
+                <div class="admin-rating-display">
+                  <div class="admin-stars">
+                    <span v-for="i in 5" :key="i" class="admin-star" :class="{ 'admin-star--filled': i <= (review.accuracyRating || 0) }">
+                      ★
+                    </span>
+                  </div>
+                  <div class="admin-rating-value">{{ review.accuracyRating || 'N/A' }}/5</div>
+                </div>
+              </div>
             </div>
-            <div class="card-content">
-              <div class="buttons is-fullwidth">
-                <button
-                  v-if="review.productSlug"
-                  class="button is-link is-fullwidth"
-                  @click="viewProduct"
-                  :disabled="actionLoading">
-                  <span class="icon"><i class="fas fa-external-link-alt"></i></span>
-                  <span>View Product Page</span>
-                </button>
-                <router-link
-                  v-if="review.productId"
-                  :to="{ name: 'AdminProductDetail', params: { id: review.productId } }"
-                  class="button is-info is-fullwidth">
-                  <span class="icon"><i class="fas fa-box"></i></span>
-                  <span>Product Admin</span>
-                </router-link>
-                <router-link
-                  v-if="review.userId"
-                  :to="{ name: 'AdminUserDetail', params: { id: review.userId } }"
-                  class="button is-warning is-fullwidth">
-                  <span class="icon"><i class="fas fa-user"></i></span>
-                  <span>User Profile</span>
-                </router-link>
-                <button
-                  class="button is-primary is-fullwidth"
-                  @click="showEditModal = true"
-                  :disabled="actionLoading">
-                  <span class="icon"><i class="fas fa-edit"></i></span>
-                  <span>Edit Comment</span>
-                </button>
-                <button
-                  class="button is-danger is-fullwidth"
-                  @click="showDeleteModal = true"
-                  :disabled="actionLoading">
-                  <span class="icon"><i class="fas fa-trash"></i></span>
-                  <span>Delete Review</span>
-                </button>
+
+            <!-- Average calculation display -->
+            <div class="admin-rating-summary">
+              <div class="admin-calculation">
+                <span class="admin-calculation-label">Average: </span>
+                <span class="admin-calculation-formula">
+                  ({{ review.serviceRating || 0 }} + {{ review.deliveryTimeRating || 0 }} + {{ review.accuracyRating || 0 }}) ÷ 3 =
+                  {{ review.averageRating ? review.averageRating.toFixed(1) : '0.0' }}
+                </span>
               </div>
             </div>
           </div>
+        </div>
+      </div>
 
-          <!-- Review Stats -->
-          <div class="card mt-4">
-            <div class="card-header">
-              <p class="card-header-title">Statistics</p>
-            </div>
-            <div class="card-content">
-              <div class="field">
-                <label class="label">Helpful Votes</label>
-                <p class="info-value">{{ review.helpfulVotes || 0 }}</p>
-              </div>
-              <div class="field">
-                <label class="label">Total Votes</label>
-                <p class="info-value">{{ review.totalVotes || 0 }}</p>
-              </div>
+      <!-- Sidebar -->
+      <div class="admin-sidebar">
+        <!-- Actions Card -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-cogs"></i>
+              Actions
+            </h3>
+          </div>
+          <div class="admin-card-content">
+            <div class="admin-action-list">
+              <button
+                v-if="review.productSlug"
+                class="admin-btn admin-btn-secondary admin-btn-block"
+                @click="viewProduct"
+                :disabled="actionLoading">
+                <i class="fas fa-external-link-alt"></i>
+                View Product Page
+              </button>
+              <router-link
+                v-if="review.productId"
+                :to="{ name: 'AdminProductDetail', params: { id: review.productId } }"
+                class="admin-btn admin-btn-primary admin-btn-block">
+                <i class="fas fa-box"></i>
+                Product Admin
+              </router-link>
+              <router-link
+                v-if="review.userId"
+                :to="{ name: 'AdminUserDetail', params: { id: review.userId } }"
+                class="admin-btn admin-btn-secondary admin-btn-block">
+                <i class="fas fa-user"></i>
+                User Profile
+              </router-link>
+              <button
+                class="admin-btn admin-btn-primary admin-btn-block"
+                @click="showEditModal = true"
+                :disabled="actionLoading">
+                <i class="fas fa-edit"></i>
+                Edit Comment
+              </button>
+              <button
+                class="admin-btn admin-btn-danger admin-btn-block"
+                @click="showDeleteModal = true"
+                :disabled="actionLoading">
+                <i class="fas fa-trash"></i>
+                Delete Review
+              </button>
             </div>
           </div>
         </div>
@@ -366,28 +359,59 @@ const editedComment = ref('');
 
 // Methods
 const fetchReview = async () => {
+  const reviewId = route.params.id;
+
+  // Перевіряємо валідність ID
+  if (!reviewId || reviewId === 'undefined') {
+    error.value = 'Invalid review ID';
+    loading.value = false;
+    return;
+  }
+
   loading.value = true;
   error.value = null;
-  
+
   try {
-    const response = await reviewsService.getReviewById(route.params.id);
-    review.value = response;
+    const response = await reviewsService.getReviewById(reviewId);
+    review.value = response || {};
   } catch (err) {
+    console.error('Error fetching review:', err);
+    if (err.message === 'canceled') {
+      // Ігноруємо скасовані запити
+      return;
+    }
     error.value = err.message || 'Failed to load review details';
   } finally {
     loading.value = false;
   }
 };
 
+const viewProduct = () => {
+  if (review.value.productSlug) {
+    window.open(`/products/${review.value.productSlug}`, '_blank');
+  }
+};
+
+const closeEditModal = () => {
+  showEditModal.value = false;
+  editedComment.value = '';
+};
+
 const updateReview = async () => {
+  if (!editedComment.value.trim()) return;
+
   actionLoading.value = true;
   try {
-    await reviewsService.updateReview(review.value.id, { comment: editedComment.value });
-    // Refresh review data
-    await fetchReview();
+    await reviewsService.updateReview(review.value.id, {
+      comment: editedComment.value.trim()
+    });
+
+    review.value.comment = editedComment.value.trim();
     closeEditModal();
+    alert('Review updated successfully');
   } catch (err) {
-    error.value = err.message || 'Failed to update review';
+    console.error('Error updating review:', err);
+    alert('Failed to update review');
   } finally {
     actionLoading.value = false;
   }
@@ -397,232 +421,158 @@ const deleteReview = async () => {
   actionLoading.value = true;
   try {
     await reviewsService.deleteReview(review.value.id);
+    alert('Review deleted successfully');
     router.push({ name: 'AdminReviews' });
   } catch (err) {
-    error.value = err.message || 'Failed to delete review';
+    console.error('Error deleting review:', err);
+    alert('Failed to delete review');
   } finally {
     actionLoading.value = false;
     showDeleteModal.value = false;
   }
 };
 
-const closeEditModal = () => {
-  showEditModal.value = false;
-  editedComment.value = review.value.comment || '';
-};
-
-const viewProduct = () => {
-  if (review.value.productSlug) {
-    // Відкриваємо сторінку продукту в новій вкладці
-    window.open(`/products/${review.value.productSlug}`, '_blank');
-  }
-};
-
-// Utility methods
 const formatDateTime = (dateString) => {
   if (!dateString) return 'N/A';
-  return new Date(dateString).toLocaleString('uk-UA', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  return new Date(dateString).toLocaleString();
 };
+
+// Watch for route changes
+watch(() => route.params.id, () => {
+  if (route.params.id) {
+    fetchReview();
+  }
+}, { immediate: true });
 
 // Lifecycle
 onMounted(() => {
-  fetchReview();
+  if (route.params.id) {
+    fetchReview();
+  }
 });
 
-// Watch for review changes to update editedComment
-watch(() => review.value.comment, (newComment) => {
-  if (newComment && !showEditModal.value) {
-    editedComment.value = newComment;
+// Watch for edit modal
+watch(showEditModal, (newValue) => {
+  if (newValue) {
+    editedComment.value = review.value.comment || '';
   }
-}, { immediate: true });
+});
 </script>
 
 <style scoped>
-.review-detail {
+/* Additional styles for review detail */
+.admin-content-grid {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.admin-main-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.admin-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.admin-info-item--full {
+  grid-column: 1 / -1;
+}
+
+.admin-comment-box {
+  background: var(--admin-bg-secondary);
+  border: 1px solid var(--admin-border-color);
+  border-radius: 6px;
   padding: 1rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
-/* Breadcrumbs */
-.breadcrumb {
-  margin-bottom: 1.5rem;
+.admin-rating-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.5rem;
 }
 
-.breadcrumb a {
-  color: var(--link-color);
-}
-
-.breadcrumb li.is-active a {
-  color: var(--text-primary);
-}
-
-/* Info values */
-.info-value {
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.product-info, .user-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.product-link, .user-link {
-  color: var(--link-color);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.product-link:hover, .user-link:hover {
-  color: var(--link-color-dark);
-  text-decoration: underline;
-}
-
-.product-slug, .user-email {
-  font-size: 0.9em;
-}
-
-.review-id {
-  background-color: var(--darker-bg);
-  color: var(--text-primary);
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 0.85em;
-  word-break: break-all;
-}
-
-.parent-link {
-  color: var(--info-color);
-  text-decoration: none;
-}
-
-.parent-link:hover {
-  text-decoration: underline;
-}
-
-/* Rating displays */
-.rating-display {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.stars {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.star {
-  color: #ddd;
-  font-size: 1.2em;
-  transition: color 0.2s ease;
-}
-
-.star.is-filled {
-  color: #ffd700;
-}
-
-.rating-text, .rating-value {
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.rating-category {
+.admin-rating-item {
   text-align: center;
   padding: 1rem;
-  background-color: var(--darker-bg);
+  background: var(--admin-bg-secondary);
   border-radius: 8px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--admin-border-color);
 }
 
-.rating-category .label {
+.admin-rating-label {
+  display: block;
+  font-weight: 600;
+  color: var(--admin-text-primary);
   margin-bottom: 0.5rem;
-  font-size: 0.9em;
-  color: var(--text-secondary);
+  font-size: 0.9rem;
 }
 
-.average-calculation {
-  font-size: 1.1em;
-  padding: 0.5rem;
-  background-color: var(--darker-bg);
+.admin-rating-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-rating-value {
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  font-size: 1.1rem;
+}
+
+.admin-rating-summary {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--admin-border-color);
+  text-align: center;
+}
+
+.admin-calculation {
+  background: var(--admin-bg-secondary);
+  padding: 1rem;
   border-radius: 6px;
-  display: inline-block;
+  border: 1px solid var(--admin-border-color);
 }
 
-/* Cards */
-.card {
-  background-color: var(--card-bg);
-  border: 1px solid var(--border-color);
+.admin-calculation-label {
+  color: var(--admin-text-secondary);
+  font-size: 0.9rem;
 }
 
-.card-header {
-  background-color: var(--darker-bg);
-  border-bottom: 1px solid var(--border-color);
+.admin-calculation-formula {
+  font-weight: 600;
+  color: var(--admin-text-primary);
+  font-family: 'Courier New', monospace;
 }
 
-.card-header-title {
-  color: var(--text-primary);
+.admin-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
-/* Buttons */
-.button.is-link {
-  background-color: var(--link-color);
-  border-color: var(--link-color);
-  color: white;
-}
-
-.button.is-link:hover {
-  background-color: var(--link-color-dark);
-}
-
-.button.is-warning {
-  background-color: var(--warning-color);
-  border-color: var(--warning-color);
-  color: white;
-}
-
-.button.is-warning:hover {
-  background-color: var(--warning-color-dark);
-}
-
-/* Content */
-.content p {
-  white-space: pre-wrap;
-  line-height: 1.6;
-  color: var(--text-primary);
-}
-
-/* Responsive */
 @media (max-width: 768px) {
-  .review-detail {
-    padding: 0.5rem;
+  .admin-content-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
   }
 
-  .level {
-    display: block;
+  .admin-info-grid {
+    grid-template-columns: 1fr;
   }
 
-  .level-right {
-    margin-top: 1rem;
-  }
-
-  .buttons {
-    flex-wrap: wrap;
-  }
-
-  .rating-category {
-    padding: 0.5rem;
-  }
-
-  .star {
-    font-size: 1em;
+  .admin-rating-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

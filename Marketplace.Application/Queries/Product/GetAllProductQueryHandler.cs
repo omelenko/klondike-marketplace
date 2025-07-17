@@ -56,11 +56,11 @@ public class GetAllProductQueryHandler :
                 (request.Stock == "in-stock" && p.Stock > 10) ||
                 (request.Stock == "low-stock" && p.Stock > 0 && p.Stock <= 10) ||
                 (request.Stock == "out-of-stock" && p.Stock == 0)) &&
-            // Простий текстовий пошук тільки по полях Product
+            // Простий текстовий пошук тільки по полях Product (нечутливий до регістру)
             (string.IsNullOrEmpty(request.Filter) ||
-                p.Name.Contains(request.Filter) ||
-                p.Description.Contains(request.Filter) ||
-                p.Slug.Value.Contains(request.Filter));
+                p.Name.ToLower().Contains(request.Filter.ToLower()) ||
+                p.Description.ToLower().Contains(request.Filter.ToLower()) ||
+                p.Slug.Value.ToLower().Contains(request.Filter.ToLower()));
 
         // Отримуємо пагіновані дані з ієрархією категорій
         var pagedResult = await _repository.GetPagedWithCategoryHierarchyAsync(

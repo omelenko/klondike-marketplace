@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Marketplace.Application.Commands.Address;
 using Marketplace.Application.Queries.Address;
 using Marketplace.Application.Responses;
+using Marketplace.Presentation.Controllers;
 using Marketplace.Presentation.Responses;
 
 namespace Marketplace.Presentation.Controllers.UserAddresses;
@@ -89,9 +90,9 @@ public class UserAddressController : BasicApiController
         try
         {
             var commandWithIds = command with { Id = addressId, UserId = userId.Value };
-            var result = await _mediator.Send(commandWithIds, cancellationToken);
+            await _mediator.Send(commandWithIds, cancellationToken);
 
-            return Ok(ApiResponse<object>.SuccessWithData(result, "Адресу оновлено успішно."));
+            return Ok(ApiResponse<object>.SuccessWithMessage("Адресу оновлено успішно."));
         }
         catch (Exception ex)
         {
@@ -116,14 +117,7 @@ public class UserAddressController : BasicApiController
             var command = new DeleteAddressCommand(addressId, userId.Value);
             var result = await _mediator.Send(command, cancellationToken);
 
-            if (result)
-            {
-                return Ok(ApiResponse<object>.SuccessWithMessage("Адресу видалено успішно."));
-            }
-            else
-            {
-                return NotFound(ApiResponse<object>.Failure("Адресу не знайдено."));
-            }
+            return Ok(ApiResponse<object>.SuccessWithMessage("Адресу видалено успішно."));
         }
         catch (Exception ex)
         {

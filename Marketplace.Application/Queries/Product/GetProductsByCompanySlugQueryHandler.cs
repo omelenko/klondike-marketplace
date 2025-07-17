@@ -60,11 +60,12 @@ public class GetProductsByCompanySlugQueryHandler :
         // Створюємо фільтр для продуктів компанії
         Expression<Func<Domain.Entities.Product, bool>> filter = p => p.CompanyId == companyId.Value;
 
-        // Додаємо фільтрацію за текстом, якщо вказано
+        // Додаємо фільтрацію за текстом, якщо вказано (нечутливий до регістру)
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = p => p.CompanyId == companyId.Value &&
-                (p.Name.Contains(request.Filter) || p.Description.Contains(request.Filter));
+            var filterLower = request.Filter.ToLower();
+            filter = p => p.CompanyId == company.Id &&
+                (p.Name.ToLower().Contains(filterLower) || p.Description.ToLower().Contains(filterLower));
         }
 
         // Отримуємо пагіновані дані

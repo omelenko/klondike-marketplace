@@ -29,9 +29,10 @@ public class GetAllShippingMethodQueryHandler :
 
         if (!string.IsNullOrEmpty(request.Filter))
         {
-            filter = a => a.Price.Amount.ToString().Contains(request.Filter) ||
-                    a.Name.ToString().Contains(request.Filter) ||
-                    a.EstimatedDays.ToString().Contains(request.Filter);
+            var filterLower = request.Filter.ToLower();
+            filter = a => a.Price.Amount.ToString().ToLower().Contains(filterLower) ||
+                    a.Name.ToString().ToLower().Contains(filterLower) ||
+                    a.EstimatedDays.ToString().ToLower().Contains(filterLower);
         }
 
         // Отримуємо пагіновані дані

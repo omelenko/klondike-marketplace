@@ -184,13 +184,21 @@ public class CategoryRepository : Repository<Category>, ICategoryRepository
         var current = category;
 
         // Збираємо ієрархію від поточної категорії до кореневої
-        while (current != null)
+        while (current != null && !cancellationToken.IsCancellationRequested)
         {
             hierarchy.Insert(0, current.Name); // Вставляємо на початок для правильного порядку
 
             if (current.ParentId.HasValue)
             {
-                current = await _dbSet.FirstOrDefaultAsync(c => c.Id == current.ParentId.Value, cancellationToken);
+                try
+                {
+                    current = await _dbSet.FirstOrDefaultAsync(c => c.Id == current.ParentId.Value, cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Якщо операція скасована, повертаємо те, що вже зібрали
+                    break;
+                }
             }
             else
             {

@@ -222,17 +222,7 @@ const filterFields = [
       { value: 'false', label: 'Regular Only' }
     ]
   },
-  {
-    key: 'hasImage',
-    label: 'Logo',
-    type: 'select',
-    columnClass: 'is-2',
-    options: [
-      { value: 'all', label: 'All' },
-      { value: 'true', label: 'With Logo' },
-      { value: 'false', label: 'No Logo' }
-    ]
-  },
+
   {
     key: 'sortBy',
     label: 'Sort By',

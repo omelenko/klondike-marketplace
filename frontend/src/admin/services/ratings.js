@@ -12,6 +12,12 @@ const ratingsService = {
       return response.data.data;
     } catch (error) {
       console.error('Error fetching ratings:', error);
+
+      // Ігноруємо скасовані запити
+      if (error.message === 'canceled' || error.name === 'CanceledError') {
+        throw error; // Передаємо далі без обробки
+      }
+
       const errorMessage = error.response?.data?.message ||
                           error.response?.data?.errors?.[0] ||
                           'Failed to load ratings';

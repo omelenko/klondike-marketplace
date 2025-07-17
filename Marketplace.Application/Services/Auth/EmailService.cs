@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
 using MimeKit;
+using Marketplace.Domain.Repositories;
 
 namespace Marketplace.Application.Services.Auth;
 
@@ -11,28 +12,41 @@ public interface IEmailService
 public class EmailService : IEmailService
 {
     private readonly IConfiguration _configuration;
+    private readonly ISettingRepository _settingRepository;
 
-    public EmailService(IConfiguration configuration)
+    public EmailService(IConfiguration configuration, ISettingRepository settingRepository)
     {
         _configuration = configuration;
+        _settingRepository = settingRepository;
     }
 
     public async Task SendEmailAsync(string toEmail, string subject, string body, CancellationToken cancellationToken)
     {
         try
         {
-            var smtpHost = _configuration["Email:SmtpHost"]
+            // Try to get settings from database first, fallback to configuration
+            var smtpHost = await GetSettingValueAsync("smtp_host", cancellationToken)
+                ?? _configuration["Email:SmtpHost"]
                 ?? throw new InvalidOperationException("SMTP Host is not configured.");
-            var smtpPort = int.TryParse(_configuration["Email:SmtpPort"], out var port)
+
+            var smtpPortStr = await GetSettingValueAsync("smtp_port", cancellationToken)
+                ?? _configuration["Email:SmtpPort"];
+            var smtpPort = int.TryParse(smtpPortStr, out var port)
                 ? port
                 : throw new InvalidOperationException("SMTP Port is not configured.");
+
             var smtpUsername = _configuration["Email:SmtpUsername"]
                 ?? throw new InvalidOperationException("SMTP Username is not configured.");
             var smtpPassword = _configuration["Email:SmtpPassword"]
                 ?? throw new InvalidOperationException("SMTP Password is not configured.");
-            var senderEmail = _configuration["Email:SenderEmail"]
+
+            var senderEmail = await GetSettingValueAsync("from_email", cancellationToken)
+                ?? _configuration["Email:SenderEmail"]
                 ?? throw new InvalidOperationException("Sender Email is not configured.");
-            var senderName = _configuration["Email:SenderName"] ?? "Cineflow";
+
+            var senderName = await GetSettingValueAsync("from_name", cancellationToken)
+                ?? _configuration["Email:SenderName"]
+                ?? "Klondike Marketplace";
 
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(senderName, senderEmail));
@@ -51,6 +65,20 @@ public class EmailService : IEmailService
         catch (Exception ex)
         {
             throw new InvalidOperationException($"Failed to send email: {ex.Message}", ex);
+        }
+    }
+
+    private async Task<string?> GetSettingValueAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var setting = await _settingRepository.GetByKeyAsync(key, cancellationToken);
+            return setting?.Value;
+        }
+        catch
+        {
+            // If database is not available or setting doesn't exist, return null
+            return null;
         }
     }
 }

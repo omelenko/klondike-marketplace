@@ -3,6 +3,7 @@ using Marketplace.Application.Queries.Reports;
 using Marketplace.Application.Services;
 using Microsoft.Extensions.Logging;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Marketplace.Presentation.Controllers.Admin
 {
@@ -11,6 +12,7 @@ namespace Marketplace.Presentation.Controllers.Admin
     /// </summary>
     [ApiController]
     [Route("api/admin/reports")]
+    [Authorize(Roles = "Admin,Moderator")]
     public class ReportsController : BaseReportController
     {
         private readonly IReportService _reportService;
@@ -267,29 +269,6 @@ namespace Marketplace.Presentation.Controllers.Admin
         }
 
 
-        /// <summary>
-        /// Get dashboard summary with key metrics from all reports
-        /// </summary>
-        /// <returns>Dashboard summary</returns>
-        [HttpGet("dashboard")]
-        public async Task<IActionResult> GetDashboardSummary()
-        {
-            try
-            {
-                // This could be implemented as a separate query or aggregate multiple reports
-                var summary = new
-                {
-                    timestamp = DateTime.UtcNow,
-                    message = "Dashboard summary endpoint - implement based on business requirements"
-                };
 
-                return Ok(summary);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting dashboard summary");
-                return StatusCode(500, new { message = "Internal server error" });
-            }
-        }
     }
 }

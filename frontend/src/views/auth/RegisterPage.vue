@@ -127,6 +127,7 @@ import { useStore } from 'vuex';
 import { useRouter, useRoute } from 'vue-router';
 import { useField } from 'vee-validate';
 import { initializeGoogleSignIn } from '@/config/google-auth';
+import { useLogging } from '@/composables/useLogging';
 
 export default {
   name: 'Register',
@@ -139,6 +140,16 @@ export default {
     const store = useStore();
     const router = useRouter();
     const route = useRoute();
+
+    // Logging
+    const {
+      logPageView,
+      logUserAction,
+      logError,
+      logCriticalAction,
+      LOG_CATEGORIES,
+      ACTION_TYPES
+    } = useLogging();
 
     const loading = ref(false);
     const message = ref('');
@@ -188,6 +199,12 @@ export default {
     // Google Sign-In initialization
     onMounted(async () => {
       try {
+        // Логуємо перегляд сторінки реєстрації
+        await logPageView('Register Page', {
+          timestamp: new Date().toISOString(),
+          referrer: document.referrer
+        });
+
         console.log('Initializing Google Sign-In...');
 
         // Initialize Google Sign-In with our callback
@@ -325,6 +342,13 @@ export default {
       loading.value = true;
       message.value = '';
 
+      // Логуємо спробу реєстрації
+      await logUserAction(LOG_CATEGORIES.AUTHENTICATION, 'REGISTER_ATTEMPT', null, 'User', {
+        action: 'register_attempt',
+        email: user.email,
+        timestamp: new Date().toISOString()
+      });
+
       try {
         console.log('Submitting registration form with data:', user);
 
@@ -338,6 +362,14 @@ export default {
         const response = await store.dispatch('auth/register', user);
         console.log('Registration response:', response);
 
+        // Логуємо успішну реєстрацію
+        await logCriticalAction(LOG_CATEGORIES.AUTHENTICATION, 'REGISTER_SUCCESS', null, 'User', {
+          action: 'register_success',
+          email: user.email,
+          username: user.username,
+          timestamp: new Date().toISOString()
+        });
+
         successful.value = true;
         message.value = 'Registration successful! Please check your email to verify your account.';
       } catch (error) {
@@ -346,6 +378,15 @@ export default {
           console.error('Error response:', error.response);
           console.error('Error response data:', error.response.data);
         }
+
+        // Логуємо невдалу реєстрацію
+        await logError(LOG_CATEGORIES.AUTHENTICATION, error, {
+          action: 'register_failed',
+          email: user.email,
+          username: user.username,
+          errorMessage: error.message,
+          errorCode: error.response?.data?.code
+        });
 
         successful.value = false;
 

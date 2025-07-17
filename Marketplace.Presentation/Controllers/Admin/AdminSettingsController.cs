@@ -172,6 +172,70 @@ public class AdminSettingsController : BasicApiController
         }
     }
 
+    [HttpPost("seed")]
+    public async Task<IActionResult> SeedDefaultSettings(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var defaultSettings = new Dictionary<string, Dictionary<string, string>>
+            {
+                ["general"] = new()
+                {
+                    ["site_name"] = "Klondike Marketplace",
+                    ["site_description"] = "Your trusted online marketplace for buying and selling products",
+                    ["contact_email"] = "contact@klondike.com",
+                    ["maintenance_mode"] = "false",
+                    ["timezone"] = "Europe/Kiev",
+                    ["date_format"] = "DD/MM/YYYY",
+                    ["enable_registration"] = "true",
+                    ["enable_seller_registration"] = "true",
+                    ["products_per_page"] = "20"
+                },
+                ["payment"] = new()
+                {
+                    ["default_currency"] = "UAH",
+                    ["commission_rate"] = "5.0",
+                    ["stripe_enabled"] = "true",
+                    ["paypal_enabled"] = "true",
+                    ["min_order_amount"] = "10.0",
+                    ["max_order_amount"] = "50000.0"
+                },
+                ["email"] = new()
+                {
+                    ["from_email"] = "noreply@klondike.com",
+                    ["from_name"] = "Klondike Marketplace",
+                    ["smtp_host"] = "smtp.gmail.com",
+                    ["smtp_port"] = "587",
+                    ["smtp_encryption"] = "tls",
+                    ["email_notifications_enabled"] = "true",
+                    ["welcome_email_enabled"] = "true",
+                    ["order_confirmation_enabled"] = "true"
+                },
+                ["api"] = new()
+                {
+                    ["rate_limit"] = "60",
+                    ["enabled"] = "true",
+                    ["api_version"] = "v1",
+                    ["cors_enabled"] = "true",
+                    ["api_documentation_enabled"] = "true",
+                    ["api_key_required"] = "false"
+                }
+            };
+
+            foreach (var category in defaultSettings)
+            {
+                var command = new UpdateSettingsCommand(category.Key, category.Value);
+                await _mediator.Send(command, cancellationToken);
+            }
+
+            return Ok(ApiResponse.SuccessResponse("Default settings seeded successfully."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Failure($"Failed to seed settings: {ex.Message}"));
+        }
+    }
+
     private (bool IsValid, List<string> Errors) ValidateSetting(string key, string value)
     {
         var errors = new List<string>();

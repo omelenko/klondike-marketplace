@@ -104,29 +104,7 @@
           </div>
         </div>
 
-        <!-- Location Distribution -->
-        <div class="demographic-card">
-          <div class="demographic-header">
-            <h4>Top Locations</h4>
-            <i class="fas fa-map-marker-alt"></i>
-          </div>
-          <div class="locations-list">
-            <div 
-              v-for="location in topLocations" 
-              :key="location.city"
-              class="location-item"
-            >
-              <div class="location-info">
-                <div class="location-name">{{ location.city }}</div>
-                <div class="location-region">{{ location.region }}</div>
-              </div>
-              <div class="location-stats">
-                <div class="location-count">{{ formatNumber(location.users) }}</div>
-                <div class="location-percentage">{{ location.percentage.toFixed(1) }}%</div>
-              </div>
-            </div>
-          </div>
-        </div>
+
 
         <!-- User Types -->
         <div class="demographic-card">
@@ -513,29 +491,7 @@ export default {
       })
     })
 
-    const topLocations = computed(() => {
-      const locationCounts = {}
 
-      usersData.value.forEach(user => {
-        const location = user.location || 'Unknown'
-        locationCounts[location] = (locationCounts[location] || 0) + 1
-      })
-
-      const total = usersData.value.length
-
-      return Object.entries(locationCounts)
-        .map(([location, count]) => {
-          const [city, region] = location.split(', ')
-          return {
-            city: city || location,
-            region: region || '',
-            users: count,
-            percentage: total > 0 ? (count / total) * 100 : 0
-          }
-        })
-        .sort((a, b) => b.users - a.users)
-        .slice(0, 5)
-    })
 
     const userTypes = computed(() => {
       const types = [
@@ -906,7 +862,6 @@ export default {
       userMetrics,
       userInsights,
       ageGroups,
-      topLocations,
       userTypes,
       averageSessionDuration,
       desktopSessionDuration,
@@ -1134,5 +1089,258 @@ export default {
   .metric-value {
     font-size: 1.5rem;
   }
+}
+
+/* Users Table Styles */
+.users-table-section {
+  margin-top: 32px;
+}
+
+.table-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  gap: 16px;
+}
+
+.search-box {
+  position: relative;
+  flex: 1;
+  max-width: 300px;
+}
+
+.search-box i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 12px 8px 36px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.filter-controls {
+  display: flex;
+  gap: 12px;
+}
+
+.filter-select {
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  background: white;
+}
+
+.table-container {
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.users-table th {
+  background: #f9fafb;
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: #374151;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.875rem;
+}
+
+.users-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.users-table th.sortable:hover {
+  background: #f3f4f6;
+}
+
+.sort-icon {
+  margin-left: 4px;
+  opacity: 0.5;
+}
+
+.users-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: middle;
+}
+
+.user-row:hover {
+  background: #f9fafb;
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.user-details {
+  flex: 1;
+}
+
+.user-name {
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 2px;
+}
+
+.user-id {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+}
+
+.user-email {
+  color: #374151;
+  font-size: 0.875rem;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.role-badge.buyer {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.role-badge.seller {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.role-badge.admin {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.date-text {
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.orders-count,
+.spent-amount {
+  font-weight: 600;
+  color: #111827;
+}
+
+.status-indicator {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-indicator.active {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.status-indicator.inactive {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.status-indicator.suspended {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.action-btn {
+  padding: 6px 8px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+}
+
+.view-btn {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.view-btn:hover {
+  background: #c7d2fe;
+}
+
+.edit-btn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.edit-btn:hover {
+  background: #fde68a;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 16px;
+}
+
+.pagination-btn {
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  margin: 0 16px;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
 }
 </style>
