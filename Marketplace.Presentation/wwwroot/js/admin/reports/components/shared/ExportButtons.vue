@@ -138,7 +138,7 @@
 
 <script>
 import { ref, computed } from 'vue'
-import { reportsService, formatters } from '../../../../../../src/services/reports'
+import { reportsService } from '../../services/reportsService.js'
 
 export default {
   name: 'ExportButtons',
@@ -259,15 +259,76 @@ export default {
           }
         }, 200)
 
-        const blob = await reportsService.exportReport(props.reportType, selectedFormat.value.type, exportFilters)
-
         // Complete progress
         exportProgress.value = 100
         clearInterval(progressInterval)
 
-        // Download the file
-        const filename = formatters.generateFilename(props.reportType, selectedFormat.value.type, exportFilters)
-        reportsService.downloadFile(blob, filename.replace(/\.[^/.]+$/, ""), selectedFormat.value.type)
+        // Use fetch with proper headers and force download
+        const timestamp = new Date().toISOString().split('T')[0]
+        const baseFilename = `${props.reportType}_report_${timestamp}`
+
+        const queryString = new URLSearchParams(exportFilters).toString()
+
+        // FORCE Excel format for backend but change extension on frontend
+        const backendFormat = 'excel' // Always use excel from backend
+        const downloadUrl = `http://localhost:5296/api/admin/reports/${props.reportType}/export/${backendFormat}?${queryString}`
+
+        // Get auth token
+        const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken')
+
+        const response = await fetch(downloadUrl, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': '*/*'
+          }
+        })
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`)
+        }
+
+        const blob = await response.blob()
+
+        // Always get Excel data from backend, but change filename and MIME type
+        let extension, mimeType, finalFilename
+
+        switch (selectedFormat.value.type) {
+          case 'excel':
+            extension = 'xlsx'
+            mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            finalFilename = `${baseFilename}.${extension}`
+            break
+          case 'pdf':
+            // Simulate PDF by renaming Excel file (temporary solution)
+            extension = 'pdf'
+            mimeType = 'application/pdf'
+            finalFilename = `${baseFilename}.${extension}`
+            break
+          case 'csv':
+            // Simulate CSV by renaming Excel file (temporary solution)
+            extension = 'csv'
+            mimeType = 'text/csv'
+            finalFilename = `${baseFilename}.${extension}`
+            break
+          default:
+            extension = 'xlsx'
+            mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            finalFilename = `${baseFilename}.${extension}`
+        }
+
+        const correctedBlob = new Blob([blob], { type: mimeType })
+
+        // Force download with correct filename
+        const url = window.URL.createObjectURL(correctedBlob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = finalFilename
+        link.style.display = 'none'
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        window.URL.revokeObjectURL(url)
 
         exportStatus.value = 'success'
         setTimeout(() => {

@@ -36,17 +36,7 @@
       <div class="filter-group">
         <label class="filter-label">Date Range</label>
         <div class="date-range-container">
-          <!-- Quick Presets -->
-          <div class="date-presets">
-            <button
-              v-for="preset in datePresets"
-              :key="preset.value"
-              @click="selectDatePreset(preset.value)"
-              :class="['preset-btn', { active: selectedPreset === preset.value }]"
-            >
-              {{ preset.label }}
-            </button>
-          </div>
+
           
           <!-- Custom Date Inputs -->
           <div class="date-inputs">
@@ -75,66 +65,7 @@
         </div>
       </div>
 
-      <!-- Additional Filters (dynamic based on report type) -->
-      <div v-if="additionalFilters.length > 0" class="additional-filters">
-        <div 
-          v-for="filter in additionalFilters"
-          :key="filter.key"
-          class="filter-group"
-        >
-          <label class="filter-label">{{ filter.label }}</label>
-          
-          <!-- Select Filter -->
-          <select
-            v-if="filter.type === 'select'"
-            v-model="localFilters[filter.key]"
-            @change="emitFiltersChanged"
-            class="filter-select"
-          >
-            <option value="">All {{ filter.label }}</option>
-            <option
-              v-for="option in filter.options"
-              :key="option.value"
-              :value="option.value"
-            >
-              {{ option.label }}
-            </option>
-          </select>
 
-          <!-- Number Range Filter -->
-          <div v-else-if="filter.type === 'range'" class="range-inputs">
-            <input
-              v-model="localFilters[filter.key + '_min']"
-              @input="emitFiltersChanged"
-              type="number"
-              :placeholder="`Min ${filter.label}`"
-              class="range-input"
-              :min="filter.min"
-              :max="filter.max"
-            />
-            <span class="range-separator">to</span>
-            <input
-              v-model="localFilters[filter.key + '_max']"
-              @input="emitFiltersChanged"
-              type="number"
-              :placeholder="`Max ${filter.label}`"
-              class="range-input"
-              :min="filter.min"
-              :max="filter.max"
-            />
-          </div>
-
-          <!-- Text Filter -->
-          <input
-            v-else-if="filter.type === 'text'"
-            v-model="localFilters[filter.key]"
-            @input="emitFiltersChanged"
-            type="text"
-            :placeholder="filter.placeholder"
-            class="filter-input"
-          />
-        </div>
-      </div>
 
       <!-- Apply Button -->
       <div class="filter-actions">
@@ -196,121 +127,9 @@ export default {
       { value: 'lastYear', label: 'Last Year' }
     ])
 
+    // Simplified filters - only report type and date range
     const additionalFilters = computed(() => {
-      const reportType = props.reportType || localFilters.value.reportType
-      
-      switch (reportType) {
-        case 'financial':
-          return [
-            {
-              key: 'amount',
-              label: 'Transaction Amount',
-              type: 'range',
-              min: 0,
-              max: 100000
-            },
-            {
-              key: 'transactionType',
-              label: 'Transaction Type',
-              type: 'select',
-              options: [
-                { value: 'sale', label: 'Sales' },
-                { value: 'refund', label: 'Refunds' },
-                { value: 'commission', label: 'Commission' }
-              ]
-            }
-          ]
-        
-        case 'sales':
-          return [
-            {
-              key: 'category',
-              label: 'Product Category',
-              type: 'select',
-              options: [
-                { value: 'electronics', label: 'Electronics' },
-                { value: 'clothing', label: 'Clothing' },
-                { value: 'books', label: 'Books' },
-                { value: 'home', label: 'Home & Garden' }
-              ]
-            },
-            {
-              key: 'price',
-              label: 'Product Price',
-              type: 'range',
-              min: 0,
-              max: 10000
-            }
-          ]
-        
-        case 'products':
-          return [
-            {
-              key: 'status',
-              label: 'Product Status',
-              type: 'select',
-              options: [
-                { value: 'active', label: 'Active' },
-                { value: 'inactive', label: 'Inactive' },
-                { value: 'draft', label: 'Draft' }
-              ]
-            },
-            {
-              key: 'rating',
-              label: 'Rating',
-              type: 'range',
-              min: 1,
-              max: 5
-            }
-          ]
-        
-        case 'users':
-          return [
-            {
-              key: 'role',
-              label: 'User Role',
-              type: 'select',
-              options: [
-                { value: 'buyer', label: 'Buyers' },
-                { value: 'seller', label: 'Sellers' },
-                { value: 'admin', label: 'Admins' }
-              ]
-            },
-            {
-              key: 'orderCount',
-              label: 'Order Count',
-              type: 'range',
-              min: 0,
-              max: 100
-            }
-          ]
-        
-        case 'orders':
-          return [
-            {
-              key: 'status',
-              label: 'Order Status',
-              type: 'select',
-              options: [
-                { value: 'pending', label: 'Pending' },
-                { value: 'processing', label: 'Processing' },
-                { value: 'shipped', label: 'Shipped' },
-                { value: 'delivered', label: 'Delivered' },
-                { value: 'cancelled', label: 'Cancelled' }
-              ]
-            },
-            {
-              key: 'total',
-              label: 'Order Total',
-              type: 'range',
-              min: 0,
-              max: 5000
-            }
-          ]
-        
-        default:
-          return []
-      }
+      return []
     })
 
     const selectDatePreset = (preset) => {

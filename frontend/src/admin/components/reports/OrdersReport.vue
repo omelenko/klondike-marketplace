@@ -319,8 +319,8 @@
         <table class="orders-table">
           <thead>
             <tr>
-              <th @click="sortBy('orderNumber')" class="sortable">
-                Order #
+              <th @click="sortBy('id')" class="sortable">
+                Order ID
                 <i class="fas fa-sort sort-icon"></i>
               </th>
               <th @click="sortBy('customer')" class="sortable">
@@ -350,7 +350,7 @@
           <tbody>
             <tr v-for="order in paginatedOrders" :key="order.id" class="order-row">
               <td>
-                <span class="order-number">{{ order.orderNumber }}</span>
+                <span class="order-id">{{ order.id }}</span>
               </td>
               <td>
                 <div class="customer-cell">

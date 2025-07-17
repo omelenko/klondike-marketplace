@@ -158,6 +158,11 @@ class ReportsService {
     }
     return response
   }
+
+  // Download file helper - delegate to unified service
+  downloadFile(blob, filename, format) {
+    return this.unifiedService.downloadFile(blob, filename, format)
+  }
 }
 
 // Create and export singleton instance

@@ -190,8 +190,8 @@ class ReportsService {
    */
   async exportFinancialReport(format = 'excel', params = {}) {
     const blob = await this.exportReport('financial', format, params)
-    const filename = `financial-report-${this._formatDate(new Date())}.${format === 'excel' ? 'xlsx' : 'csv'}`
-    this.downloadFile(blob, filename)
+    const filename = `financial-report-${this._formatDate(new Date())}`
+    this.downloadFile(blob, filename, format)
   }
 
   /**
@@ -201,8 +201,8 @@ class ReportsService {
    */
   async exportSalesReport(format = 'excel', params = {}) {
     const blob = await this.exportReport('sales', format, params)
-    const filename = `sales-report-${this._formatDate(new Date())}.${format === 'excel' ? 'xlsx' : 'csv'}`
-    this.downloadFile(blob, filename)
+    const filename = `sales-report-${this._formatDate(new Date())}`
+    this.downloadFile(blob, filename, format)
   }
 
   /**
@@ -212,8 +212,8 @@ class ReportsService {
    */
   async exportProductsReport(format = 'excel', params = {}) {
     const blob = await this.exportReport('products', format, params)
-    const filename = `products-report-${this._formatDate(new Date())}.${format === 'excel' ? 'xlsx' : 'csv'}`
-    this.downloadFile(blob, filename)
+    const filename = `products-report-${this._formatDate(new Date())}`
+    this.downloadFile(blob, filename, format)
   }
 
   /**
@@ -223,8 +223,8 @@ class ReportsService {
    */
   async exportUsersReport(format = 'excel', params = {}) {
     const blob = await this.exportReport('users', format, params)
-    const filename = `users-report-${this._formatDate(new Date())}.${format === 'excel' ? 'xlsx' : 'csv'}`
-    this.downloadFile(blob, filename)
+    const filename = `users-report-${this._formatDate(new Date())}`
+    this.downloadFile(blob, filename, format)
   }
 
   /**
@@ -234,8 +234,8 @@ class ReportsService {
    */
   async exportOrdersReport(format = 'excel', params = {}) {
     const blob = await this.exportReport('orders', format, params)
-    const filename = `orders-report-${this._formatDate(new Date())}.${format === 'excel' ? 'xlsx' : 'csv'}`
-    this.downloadFile(blob, filename)
+    const filename = `orders-report-${this._formatDate(new Date())}`
+    this.downloadFile(blob, filename, format)
   }
 
   /**

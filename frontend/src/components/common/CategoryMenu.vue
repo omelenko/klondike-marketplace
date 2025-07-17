@@ -49,7 +49,6 @@
 <script>
 import { ref, computed, onMounted } from 'vue';
 import categoryService from '@/services/category.service';
-import mockCategories from '@/mock/categories';
 
 export default {
   name: 'CategoryMenu',
@@ -84,14 +83,8 @@ export default {
           selectedCategory.value = categories.value[0];
         }
       } catch (err) {
-        // Use mock data as fallback if API call fails
-        console.warn('Using mock category data as fallback:', err);
-        categories.value = mockCategories;
-        
-        // Select the first category by default
-        if (categories.value.length > 0 && !selectedCategory.value) {
-          selectedCategory.value = categories.value[0];
-        }
+        console.error('Failed to load categories:', err);
+        categories.value = [];
         
         error.value = null; // Clear error since we're using fallback data
       } finally {

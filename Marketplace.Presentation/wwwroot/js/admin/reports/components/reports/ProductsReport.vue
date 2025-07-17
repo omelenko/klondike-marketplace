@@ -212,7 +212,7 @@
 
 <script>
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
-import { reportsService, formatters } from '../../../../../src/services/reports'
+import { reportsService } from '../../services/reportsService.js'
 import { Chart } from 'chart.js'
 import ReportFilters from '../shared/ReportFilters.vue'
 import MetricCard from '../shared/MetricCard.vue'

@@ -4,6 +4,7 @@ using Marketplace.Application.Services;
 using Microsoft.Extensions.Logging;
 using Marketplace.Application.Queries.Reports;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Marketplace.Presentation.Controllers.Admin
 {
@@ -218,6 +219,7 @@ namespace Marketplace.Presentation.Controllers.Admin
         /// </summary>
         /// <returns>Health status</returns>
         [HttpGet("health")]
+        [AllowAnonymous]
         public IActionResult HealthCheck()
         {
             try

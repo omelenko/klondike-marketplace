@@ -184,8 +184,8 @@
                   Date
                   <i class="fas fa-sort sort-icon"></i>
                 </th>
-                <th @click="sortBy('orderNumber')" class="sortable">
-                  Order #
+                <th @click="sortBy('id')" class="sortable">
+                  Order ID
                   <i class="fas fa-sort sort-icon"></i>
                 </th>
                 <th @click="sortBy('amount')" class="sortable">

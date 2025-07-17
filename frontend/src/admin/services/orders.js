@@ -766,36 +766,7 @@ export const ordersService = {
         return null; // Return null for not found
       }
 
-      // Return mock data for other errors
-      return {
-        id,
-        customerId: '1',
-        customerName: 'John Doe',
-        customerEmail: 'john.doe@example.com',
-        total: 156.78,
-        totalPriceAmount: 156.78,
-        subtotal: 149.99,
-        tax: 0,
-        shipping: 0,
-        discount: 0,
-        status: 0, // Processing
-        paymentStatus: 1, // Completed
-        paymentStatusText: 'Paid',
-        paymentMethod: 'Credit Card',
-        paymentMethodText: 'Credit Card',
-        shippingMethod: 'Standard',
-        shippingMethodName: 'Standard',
-        shippingAddress: {
-          firstName: 'John',
-          lastName: 'Doe',
-          address1: '123 Main St',
-          address2: 'Apt 4B',
-          city: 'New York',
-          state: 'NY',
-          postalCode: '10001',
-          country: 'USA',
-          phone: '555-123-4567'
-        },
+      throw error;
         billingAddress: {
           firstName: 'John',
           lastName: 'Doe',
@@ -1075,18 +1046,7 @@ export const ordersService = {
       return response.data;
     } catch (error) {
       console.error('Error exporting orders:', error);
-      // Create a mock CSV file for demo purposes
-      const headers = 'Order ID,Customer,Email,Date,Total,Status,Payment Status\n';
-      const rows = [
-        'ORD-1001,John Doe,john.doe@example.com,2023-01-01,156.78,Processing,Paid',
-        'ORD-1002,Jane Smith,jane.smith@example.com,2023-01-02,89.99,Pending,Pending',
-        'ORD-1003,Robert Johnson,robert.johnson@example.com,2023-01-03,245.50,Shipped,Paid',
-        'ORD-1004,Emily Davis,emily.davis@example.com,2023-01-04,78.25,Delivered,Paid',
-        'ORD-1005,Michael Wilson,michael.wilson@example.com,2023-01-05,189.99,Cancelled,Refunded'
-      ].join('\n');
-
-      const csvContent = headers + rows;
-      return new Blob([csvContent], { type: 'text/csv' });
+      throw error;
     }
   },
 
@@ -1096,26 +1056,7 @@ export const ordersService = {
       return response.data;
     } catch (error) {
       console.error('Error fetching order stats:', error);
-      // Return mock data
-      return {
-        total: 356,
-        totalRevenue: 28456.78,
-        averageOrderValue: 79.93,
-        byStatus: {
-          'Pending': 45,
-          'Processing': 32,
-          'Shipped': 18,
-          'Delivered': 256,
-          'Cancelled': 5
-        },
-        byPeriod: [
-          { date: '2023-01-01', count: 12, revenue: 956.78 },
-          { date: '2023-01-02', count: 15, revenue: 1245.50 },
-          { date: '2023-01-03', count: 8, revenue: 678.25 },
-          { date: '2023-01-04', count: 20, revenue: 1789.99 },
-          { date: '2023-01-05', count: 18, revenue: 1456.78 }
-        ]
-      };
+      throw error;
     }
   },
 

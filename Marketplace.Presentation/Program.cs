@@ -98,8 +98,7 @@ internal class Program
 
         builder.Services.AddApplication();
 
-        // Register Reports Services
-        builder.Services.AddScoped<Marketplace.Application.Services.MockReportsService>();
+
 
         // Реєстрація background services
         builder.Services.AddHostedService<Marketplace.Presentation.Services.CategoryVisitsResetService>();
