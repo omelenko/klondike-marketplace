@@ -767,39 +767,6 @@ export const ordersService = {
       }
 
       throw error;
-        billingAddress: {
-          firstName: 'John',
-          lastName: 'Doe',
-          address1: '123 Main St',
-          address2: 'Apt 4B',
-          city: 'New York',
-          state: 'NY',
-          postalCode: '10001',
-          country: 'USA',
-          phone: '555-123-4567'
-        },
-        items: [
-          {
-            id: '1',
-            productId: '1',
-            productName: 'Smartphone X',
-            quantity: 1,
-            price: 99.99,
-            total: 99.99
-          },
-          {
-            id: '2',
-            productId: '2',
-            productName: 'Wireless Headphones',
-            quantity: 1,
-            price: 49.99,
-            total: 49.99
-          }
-        ],
-        notes: '', // Changed from array to string
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2),
-        updatedAt: new Date(Date.now() - 1000 * 60 * 30)
-      };
     }
   },
 
