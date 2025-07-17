@@ -1,7 +1,0 @@
-<svg width="300" height="300" viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="300" height="300" fill="#f8f9fa"/>
-  <rect x="75" y="75" width="150" height="150" rx="8" fill="#e9ecef"/>
-  <circle cx="125" cy="125" r="15" fill="#dee2e6"/>
-  <path d="M110 140 L125 155 L140 140" stroke="#dee2e6" stroke-width="2" fill="none"/>
-  <text x="150" y="260" text-anchor="middle" fill="#6c757d" font-family="Arial, sans-serif" font-size="14">Зображення товару</text>
-</svg>

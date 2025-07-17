@@ -1,9 +1,8 @@
-﻿﻿using AutoMapper;
+﻿using AutoMapper;
 using Marketplace.Application.Queries.Common;
 using Marketplace.Application.Responses;
 using Marketplace.Domain.Repositories;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System.Linq.Expressions;
 
@@ -64,7 +63,7 @@ public class GetProductsByCompanySlugQueryHandler :
         if (!string.IsNullOrEmpty(request.Filter))
         {
             var filterLower = request.Filter.ToLower();
-            filter = p => p.CompanyId == company.Id &&
+            filter = p => p.CompanyId == p.Id &&
                 (p.Name.ToLower().Contains(filterLower) || p.Description.ToLower().Contains(filterLower));
         }
 

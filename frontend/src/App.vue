@@ -233,7 +233,7 @@ export default {
       isLoading,
       loadingMessage,
       searchQuery,
-      performSearch
+      performSearch,
       loadingMessage,
       siteInfo
     };
