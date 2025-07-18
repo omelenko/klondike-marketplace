@@ -642,11 +642,14 @@ export const ordersService = {
         items: transformedItems
       };
 
-      // Remove null/undefined fields to avoid backend issues
+      // Remove null/undefined fields to avoid backend issues, but keep empty strings for notes
       const cleanedRequestData = {};
       Object.keys(requestData).forEach(key => {
         if (requestData[key] !== null && requestData[key] !== undefined) {
           cleanedRequestData[key] = requestData[key];
+        } else if (key === 'notes' && requestData[key] === '') {
+          // Keep empty string for notes to allow clearing them
+          cleanedRequestData[key] = '';
         }
       });
 
@@ -731,7 +734,7 @@ export const ordersService = {
             country: orderData.shippingCountry || 'N/A'
           },
           items: [], // Will be populated by separate API call
-          notes: '', // Changed from array to string
+          notes: orderData.notes || '', // Use notes from API or empty string
           createdAt: orderData.createdAt,
           updatedAt: orderData.createdAt
         };
@@ -797,6 +800,11 @@ export const ordersService = {
         timestamp: Date.now(),
         requestId: Math.random().toString(36).substr(2, 9)
       };
+
+      // Add notes if provided
+      if (typeof status === 'object' && status !== null && status.notes) {
+        requestBody.notes = status.notes;
+      }
       console.log('Request body:', JSON.stringify(requestBody, null, 2));
 
       // Use retry mechanism for status update
@@ -1185,19 +1193,16 @@ export const ordersService = {
 
   async addOrderItem(orderId, itemData) {
     try {
+      console.log('🔥 Adding item to order:', orderId, itemData);
       const response = await api.post(`/api/admin/orders/${orderId}/items`, itemData);
+      console.log('✅ Add item response:', response.data);
       return response.data;
     } catch (error) {
-      console.error(`Error adding item to order ${orderId}:`, error);
-      // Return mock success response
-      return {
-        success: true,
-        item: {
-          id: Math.floor(Math.random() * 1000).toString(),
-          ...itemData,
-          createdAt: new Date()
-        }
-      };
+      console.error(`❌ Error adding item to order ${orderId}:`, error);
+      console.error('❌ Error response data:', error.response?.data);
+      console.error('❌ Error response status:', error.response?.status);
+      console.error('❌ Error response headers:', error.response?.headers);
+      throw error; // Пробрасываем ошибку вместо возврата mock response
     }
   },
 

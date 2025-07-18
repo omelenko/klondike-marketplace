@@ -1,5 +1,10 @@
 <template>
-  <div class="admin-modal" :class="{ 'admin-modal-active': isOpen }">
+  <Teleport to="body" :disabled="false">
+    <div
+      v-if="isOpen"
+      class="admin-modal admin-modal-active"
+      @click.self="$emit('close')"
+    >
     <div class="admin-modal-background" @click="$emit('close')"></div>
     <div class="admin-modal-content">
       <div class="admin-modal-header">
@@ -63,29 +68,7 @@
               required>
           </div>
 
-          <!-- Role and Status -->
-          <div class="admin-form-row">
-            <div class="admin-form-group">
-              <label class="admin-form-label">Role</label>
-              <select class="admin-form-select" v-model="form.role" required>
-                <option
-                  v-for="role in availableRoles"
-                  :key="role.value"
-                  :value="role.value">
-                  {{ role.label }}
-                </option>
-              </select>
-            </div>
-            <div class="admin-form-group">
-              <label class="admin-form-label">Status</label>
-              <select class="admin-form-select" v-model="form.status" required>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="pending">Pending</option>
-                <option value="banned">Banned</option>
-              </select>
-            </div>
-          </div>
+
 
           <!-- Phone and Address -->
           <div class="admin-form-group">
@@ -97,14 +80,7 @@
               v-model="form.phone">
           </div>
 
-          <div class="admin-form-group">
-            <label class="admin-form-label">Address</label>
-            <textarea
-              class="admin-form-textarea"
-              placeholder="Address"
-              v-model="form.address"
-              rows="2"></textarea>
-          </div>
+
         </form>
       </div>
       <div class="admin-modal-footer">
@@ -118,11 +94,12 @@
         <button class="admin-btn admin-btn-secondary" @click="$emit('close')">Cancel</button>
       </div>
     </div>
-  </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
-import { ref, reactive, watch, computed } from 'vue';
+import { ref, reactive, watch, computed, onUnmounted } from 'vue';
 import { useStore } from 'vuex';
 
 const props = defineProps({
@@ -141,30 +118,7 @@ const emit = defineEmits(['close', 'save']);
 // Store
 const store = useStore();
 
-// Computed properties
-const isAdmin = computed(() => store.getters['auth/isAdmin']);
-const isModerator = computed(() => store.getters['auth/isModerator']);
-
-// Available roles based on current user's role
-const availableRoles = computed(() => {
-  if (isAdmin.value) {
-    return [
-      { value: 'Admin', label: 'Admin' },
-      { value: 'Moderator', label: 'Moderator' },
-      { value: 'Seller', label: 'Seller' },
-      { value: 'Customer', label: 'Customer' }
-    ];
-  } else if (isModerator.value) {
-    return [
-      { value: 'Seller', label: 'Seller' },
-      { value: 'Customer', label: 'Customer' }
-    ];
-  } else {
-    return [
-      { value: 'Customer', label: 'Customer' }
-    ];
-  }
-});
+// Computed properties - видалили availableRoles, оскільки роль автоматично "seller"
 
 // Form state
 const form = reactive({
@@ -174,10 +128,7 @@ const form = reactive({
   email: '',
   username: '',
   password: '',
-  role: 'Customer',
-  status: 'active',
-  phone: '',
-  address: ''
+  phone: ''
 });
 
 // Submission state
@@ -188,14 +139,18 @@ const submitForm = async () => {
   isSubmitting.value = true;
   
   try {
-    // Create a clean form object
-    const userData = { ...form };
-    
+    // Create a clean form object with automatic seller role
+    const userData = {
+      ...form,
+      role: 'seller',  // Автоматично встановлюємо роль seller для користувачів компанії
+      status: 'active' // Автоматично встановлюємо статус active
+    };
+
     // Remove password if editing user
     if (props.user && !userData.password) {
       delete userData.password;
     }
-    
+
     emit('save', userData);
   } catch (error) {
     console.error('Error submitting form:', error);
@@ -212,10 +167,7 @@ const resetForm = () => {
   form.email = '';
   form.username = '';
   form.password = '';
-  form.role = 'Customer';
-  form.status = 'active';
   form.phone = '';
-  form.address = '';
 };
 
 // Watch for user changes to update form
@@ -234,32 +186,46 @@ watch(() => props.user, (newUser) => {
 
 // Watch for modal open/close
 watch(() => props.isOpen, (isOpen) => {
-  if (!isOpen) {
+  if (isOpen) {
+    // Prevent body scroll when modal is open
+    document.body.classList.add('modal-open');
+  } else {
+    // Allow body scroll when modal is closed
+    document.body.classList.remove('modal-open');
     resetForm();
   }
+});
+
+// Cleanup on unmount
+onUnmounted(() => {
+  document.body.classList.remove('modal-open');
 });
 </script>
 
 <style scoped>
 .admin-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  opacity: 0;
-  visibility: hidden;
-  transition: all 0.3s ease;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: rgba(0, 0, 0, 0.6) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 999999 !important;
+  backdrop-filter: blur(2px);
+  animation: fadeIn 0.3s ease;
+  pointer-events: auto !important;
 }
 
-.admin-modal.admin-modal-active {
-  opacity: 1;
-  visibility: visible;
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .admin-modal-background {
@@ -272,20 +238,29 @@ watch(() => props.isOpen, (isOpen) => {
 }
 
 .admin-modal-content {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-  max-width: 600px;
-  width: 90%;
-  max-height: 90vh;
-  overflow-y: auto;
-  position: relative;
-  transform: scale(0.9);
-  transition: transform 0.3s ease;
+  background: white !important;
+  border-radius: 12px !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3) !important;
+  max-width: 600px !important;
+  width: 90% !important;
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+  position: relative !important;
+  z-index: 1000000 !important;
+  margin: 2rem !important;
+  animation: slideIn 0.3s ease;
+  pointer-events: auto !important;
 }
 
-.admin-modal.admin-modal-active .admin-modal-content {
-  transform: scale(1);
+@keyframes slideIn {
+  from {
+    transform: scale(0.9) translateY(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
 }
 
 .admin-modal-header {
@@ -323,6 +298,8 @@ watch(() => props.isOpen, (isOpen) => {
 
 .admin-modal-body {
   padding: 2rem;
+  background: white;
+  border-radius: 0 0 12px 12px;
 }
 
 .admin-user-form {
@@ -412,10 +389,94 @@ watch(() => props.isOpen, (isOpen) => {
   cursor: not-allowed;
 }
 
+/* Ensure modal is always on top */
+body.modal-open {
+  overflow: hidden !important;
+}
+
+/* Prevent parent containers from clipping modal */
+body.modal-open .admin-layout,
+body.modal-open .admin-company-content,
+body.modal-open .admin-company-layout,
+body.modal-open .admin-company-section,
+body.modal-open .admin-card,
+body.modal-open .users-table-wrapper {
+  overflow: visible !important;
+}
+
+/* Reset any conflicting styles */
+.admin-modal * {
+  box-sizing: border-box;
+}
+
+.admin-modal {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Ensure modal portal is not affected by parent transforms */
+.admin-modal {
+  transform: none !important;
+  contain: none !important;
+  isolation: isolate !important;
+}
+
+/* Prevent any parent container from affecting modal positioning */
+body > .admin-modal {
+  position: fixed !important;
+  inset: 0 !important;
+}
+
+/* Ensure modal content is properly centered regardless of parent layout */
+.admin-modal-content {
+  position: relative !important;
+  transform: none !important;
+  margin: auto !important;
+}
+
+.admin-modal * {
+  box-sizing: border-box;
+}
+
+/* Better form styling */
+.admin-form-input:invalid {
+  border-color: #ef4444;
+}
+
+.admin-form-input:valid {
+  border-color: #10b981;
+}
+
+/* Loading state for submit button */
+.admin-btn.loading {
+  position: relative;
+  color: transparent;
+}
+
+.admin-btn.loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  border: 2px solid transparent;
+  border-top: 2px solid currentColor;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  color: white;
+}
+
+@keyframes spin {
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
 @media (max-width: 768px) {
   .admin-modal-content {
     width: 95%;
     margin: 1rem;
+    max-height: 95vh;
   }
 
   .admin-modal-header,

@@ -214,9 +214,12 @@ public class AdminSecurityController : BasicApiController
         [FromQuery] DateTime? toDate = null,
         CancellationToken cancellationToken = default)
     {
+        var from = fromDate ?? DateTime.UtcNow.AddDays(-7);
+        var to = toDate ?? DateTime.UtcNow;
+
         var query = new GetLogsQuery(
-            FromDate: fromDate,
-            ToDate: toDate,
+            FromDate: from,
+            ToDate: to,
             PageSize: int.MaxValue);
 
         var response = await _mediator.Send(query, cancellationToken);
@@ -232,17 +235,47 @@ public class AdminSecurityController : BasicApiController
                 uniqueUsers = 0,
                 uniqueIpAddresses = 0,
                 topCategories = new List<object>(),
-                recentErrors = new List<object>()
+                recentErrors = new List<object>(),
+                logsByLevel = new Dictionary<string, int>(),
+                logsByCategory = new Dictionary<string, int>(),
+                logsByDay = new Dictionary<string, int>(),
+                logsByHour = new Dictionary<string, int>(),
+                dateRange = new { from = from, to = to },
+                lastUpdated = DateTime.UtcNow
             }));
         }
 
         var logs = response.Data;
         var totalLogs = logs.Count();
-        var errorCount = logs.Count(l => l.Level == "ERROR");
-        var warningCount = logs.Count(l => l.Level == "WARNING");
-        var infoCount = logs.Count(l => l.Level == "INFO");
+        var errorCount = logs.Count(l => l.Level == "Error" || l.Level == "Critical");
+        var warningCount = logs.Count(l => l.Level == "Warning");
+        var infoCount = logs.Count(l => l.Level == "Info");
         var uniqueUsers = logs.Where(l => l.UserId.HasValue).Select(l => l.UserId).Distinct().Count();
         var uniqueIpAddresses = logs.Where(l => !string.IsNullOrEmpty(l.IpAddress)).Select(l => l.IpAddress).Distinct().Count();
+
+        // Статистика за рівнями логів
+        var logsByLevel = logs
+            .GroupBy(l => l.Level)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        // Статистика за категоріями
+        var logsByCategory = logs
+            .GroupBy(l => l.Category)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        // Статистика за днями
+        var logsByDay = logs
+            .GroupBy(l => l.Timestamp.Date)
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key.ToString("yyyy-MM-dd"), g => g.Count());
+
+        // Статистика за годинами (останні 24 години)
+        var last24Hours = DateTime.UtcNow.AddHours(-24);
+        var logsByHour = logs
+            .Where(l => l.Timestamp >= last24Hours)
+            .GroupBy(l => l.Timestamp.Hour)
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key.ToString("00") + ":00", g => g.Count());
 
         var topCategories = logs
             .GroupBy(l => l.Category)
@@ -252,7 +285,7 @@ public class AdminSecurityController : BasicApiController
             .ToList();
 
         var recentErrors = logs
-            .Where(l => l.Level == "ERROR")
+            .Where(l => l.Level == "Error" || l.Level == "Critical")
             .OrderByDescending(l => l.Timestamp)
             .Take(5)
             .Select(l => new { l.Message, l.Category, l.Timestamp, l.IpAddress })
@@ -267,7 +300,13 @@ public class AdminSecurityController : BasicApiController
             uniqueUsers,
             uniqueIpAddresses,
             topCategories,
-            recentErrors
+            recentErrors,
+            logsByLevel,
+            logsByCategory,
+            logsByDay,
+            logsByHour,
+            dateRange = new { from = from, to = to },
+            lastUpdated = DateTime.UtcNow
         }));
     }
 

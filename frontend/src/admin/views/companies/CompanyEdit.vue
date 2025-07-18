@@ -21,11 +21,11 @@
               Edit
             </span>
           </nav>
-          <h1 class="admin-page-title">
-            <i class="fas fa-edit"></i>
+          <h1 class="admin-page-title" style="color: white;">
+            <i class="fas fa-edit" style="color: white;"></i>
             Edit Company
           </h1>
-          <p class="admin-page-subtitle">
+          <p class="admin-page-subtitle" style="color: white;">
             Update company information, financial details, and settings
           </p>
         </div>

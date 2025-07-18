@@ -3,11 +3,11 @@
     <!-- Page Header -->
     <div class="admin-page-header">
       <div class="admin-page-title-section">
-        <h1 class="admin-page-title">
-          <i class="fas fa-tags admin-page-icon"></i>
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-tags admin-page-icon" style="color: white;"></i>
           Categories Management
         </h1>
-        <p class="admin-page-subtitle">Manage category hierarchy and product organization</p>
+        <p class="admin-page-subtitle" style="color: white;">Manage category hierarchy and product organization</p>
       </div>
       <div class="admin-page-actions">
         <router-link
@@ -71,7 +71,7 @@
     </div>
 
     <!-- Search and Filters - Horizontal Layout -->
-    <div class="categories-filters-horizontal">
+    <div v-if="!showHierarchy" class="categories-filters-horizontal">
       <div class="filters-header">
         <h3 class="filters-title">
           <i class="fas fa-search"></i>
@@ -377,11 +377,11 @@ const fetchCategories = async () => {
 
     // Add parent filter
     if (filters.value.parentId === 'root') {
-      // For root categories only, we need to filter on frontend
-      // because backend doesn't support null parentId filtering properly
+      // For root categories only
+      params.rootOnly = true;
     } else if (filters.value.parentId) {
-      // Don't send parentId to backend, we'll filter on frontend
-      // to include all descendants of the selected root category
+      // For specific parent category - get all descendants
+      params.parentId = filters.value.parentId;
     }
 
     // Note: Product count filter is applied on frontend after data is received

@@ -3,10 +3,10 @@
     <!-- Enhanced Breadcrumbs -->
     <nav class="breadcrumb has-arrow-separator" aria-label="breadcrumbs">
       <ul>
-        <li><router-link to="/admin">Dashboard</router-link></li>
-        <li><router-link to="/admin/ratings">Ratings</router-link></li>
+        <li><router-link to="/admin" style="color: white;">Dashboard</router-link></li>
+        <li><router-link to="/admin/ratings" style="color: white;">Ratings</router-link></li>
         <li class="is-active">
-          <a aria-current="page">
+          <a aria-current="page" style="color: white;">
             {{ rating.id ? `Rating #${rating.id.substring(0, 8)}...` : 'Rating Details' }}
           </a>
         </li>

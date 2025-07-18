@@ -123,6 +123,12 @@ public class UpdateOrderCommandHandler : IRequestHandler<UpdateOrderCommand, Upd
                 }
             }
 
+            // Update order notes if provided
+            if (!string.IsNullOrEmpty(command.Notes))
+            {
+                item.UpdateNotes(command.Notes);
+            }
+
             await _repository.UpdateAsync(item, cancellationToken);
 
             // Update product sales if order is delivered and payment is completed

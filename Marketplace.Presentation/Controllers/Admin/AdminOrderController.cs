@@ -1,4 +1,5 @@
 using Marketplace.Application.Commands.Order;
+using Marketplace.Application.Commands.OrderItem;
 using Marketplace.Application.Queries.Order;
 using Marketplace.Application.Queries.OrderNote;
 using Marketplace.Application.Queries.OrderItem;
@@ -9,6 +10,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Marketplace.Domain.Entities;
+using Marketplace.Domain.ValueObjects;
 
 namespace Marketplace.Presentation.Controllers.Admin;
 
@@ -84,6 +86,40 @@ public class AdminOrderController : BasicApiController
             : NotFound(ApiResponse.Failure("Замовлення не знайдено."));
     }
 
+    [HttpPost("{id}/items")]
+    public async Task<IActionResult> AddOrderItem(
+        [FromRoute] Guid id,
+        [FromBody] AddOrderItemRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Parse currency
+            if (!Enum.TryParse<Currency>(request.PriceCurrency, true, out var currency))
+            {
+                return BadRequest(ApiResponse.Failure($"Invalid currency: {request.PriceCurrency}"));
+            }
+
+            var command = new StoreOrderItemCommand(
+                id,
+                request.ProductId,
+                (uint)request.Quantity,
+                currency,
+                request.PriceAmount
+            );
+
+            var itemId = await _mediator.Send(command, cancellationToken);
+
+            return Created(
+                $"/api/admin/orders/{id}/items/{itemId}",
+                ApiResponse<object>.SuccessWithData(new { id = itemId }, "Товар успішно додано до замовлення."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Failure($"Помилка при додаванні товару: {ex.Message}"));
+        }
+    }
+
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateOrder(
         [FromRoute] Guid id,
@@ -157,10 +193,40 @@ public class AdminOrderController : BasicApiController
         [FromBody] UpdateOrderStatusRequest request,
         CancellationToken cancellationToken)
     {
+        // Parse OrderStatus if provided
+        OrderStatus? orderStatus = null;
+        if (!string.IsNullOrEmpty(request.Status))
+        {
+            if (Enum.TryParse<OrderStatus>(request.Status, true, out var parsedOrderStatus))
+            {
+                orderStatus = parsedOrderStatus;
+            }
+            else
+            {
+                return BadRequest(ApiResponse.Failure($"Invalid order status: {request.Status}"));
+            }
+        }
+
+        // Parse PaymentStatus if provided
+        PaymentStatus? paymentStatus = null;
+        if (!string.IsNullOrEmpty(request.PaymentStatus))
+        {
+            if (Enum.TryParse<PaymentStatus>(request.PaymentStatus, true, out var parsedPaymentStatus))
+            {
+                paymentStatus = parsedPaymentStatus;
+            }
+            else
+            {
+                return BadRequest(ApiResponse.Failure($"Invalid payment status: {request.PaymentStatus}"));
+            }
+        }
+
         var command = new UpdateOrderCommand
         {
             Id = id,
-            Status = !string.IsNullOrEmpty(request.Status) && Enum.TryParse<OrderStatus>(request.Status, out var status) ? status : null
+            Status = orderStatus,
+            PaymentStatus = paymentStatus,
+            Notes = request.Notes
         };
 
         var response = await _mediator.Send(command, cancellationToken);

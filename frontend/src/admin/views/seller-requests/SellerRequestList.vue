@@ -460,40 +460,78 @@ const handleEscapeKey = (event) => {
 
 // Approve request
 const approveRequest = async () => {
-  if (!requestToProcess.value) return;
+  if (!requestToProcess.value) {
+    console.warn('No request to process');
+    return;
+  }
+
+  const requestId = requestToProcess.value.id;
+  const username = requestToProcess.value.user?.username || 'Unknown User';
 
   // Set processing flag
-  const index = requests.value.findIndex(r => r.id === requestToProcess.value.id);
+  const index = requests.value.findIndex(r => r.id === requestId);
   if (index !== -1) {
     requests.value[index].processing = true;
   }
 
   try {
-    await sellerRequestsService.approveSellerRequest(requestToProcess.value.id);
+    console.log(`Starting approval process for seller request ${requestId}`);
 
-    // Update request in list
-    if (index !== -1) {
-      requests.value[index].status = 1; // Approved
-      requests.value[index].updatedAt = new Date();
-      requests.value[index].processing = false;
+    const result = await sellerRequestsService.approveSellerRequest(requestId);
+
+    if (result.success) {
+      // Update request in list
+      if (index !== -1) {
+        requests.value[index].status = 1; // Approved
+        requests.value[index].updatedAt = new Date();
+        requests.value[index].processing = false;
+      }
+
+      // Показуємо успішний тост з детальним повідомленням
+      const successMessage = result.message || `Seller request from "${username}" has been approved successfully`;
+      showToast(successMessage, 'success');
+
+      console.log(`✅ Successfully approved seller request ${requestId}`);
+
+      // Close modal
+      showApproveModal.value = false;
+      requestToProcess.value = null;
+
+      // Refresh the list to get updated data
+      await loadRequests();
+    } else {
+      throw new Error(result.message || 'Approval failed');
+    }
+  } catch (error) {
+    console.error(`❌ Error approving seller request ${requestId}:`, error);
+
+    // Детальна обробка помилок з різними повідомленнями
+    let errorMessage;
+    const errorText = error.message || 'Unknown error occurred';
+
+    if (errorText.includes('not found')) {
+      errorMessage = `Seller request not found. It may have been already processed.`;
+    } else if (errorText.includes('cannot be approved')) {
+      errorMessage = `This seller request cannot be approved. It may have already been processed or is missing required data.`;
+    } else if (errorText.includes('Unauthorized')) {
+      errorMessage = `You are not authorized to approve seller requests. Please log in again.`;
+    } else if (errorText.includes('Forbidden')) {
+      errorMessage = `You do not have permission to approve seller requests.`;
+    } else if (errorText.includes('Network error')) {
+      errorMessage = `Network error: Unable to reach server. Please check your connection and try again.`;
+    } else {
+      errorMessage = `Failed to approve seller request: ${errorText}`;
     }
 
-    // Показуємо успішний тост
-    showToast(`Seller request from "${requestToProcess.value.user?.username}" has been approved`, 'success');
-
-    // Close modal
-    showApproveModal.value = false;
-    requestToProcess.value = null;
-  } catch (error) {
-    console.error('Error approving seller request:', error);
-
-    // Показуємо помилку в тості
-    showToast(`Failed to approve seller request from "${requestToProcess.value.user?.username}". Please try again.`, 'error');
+    // Показуємо детальну помилку в тості
+    showToast(errorMessage, 'error');
 
     // Reset processing flag
     if (index !== -1) {
       requests.value[index].processing = false;
     }
+
+    // Don't close modal on error so user can try again
   }
 };
 

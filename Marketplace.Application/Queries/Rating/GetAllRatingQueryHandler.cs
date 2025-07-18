@@ -120,10 +120,24 @@ public class GetAllRatingQueryHandler :
                 filter = CombineFilters(filter, a => a.UserId == userId);
         }
 
+        // Визначаємо правильне поле для сортування
+        string? actualOrderBy = request.OrderBy;
+        if (!string.IsNullOrEmpty(request.OrderBy))
+        {
+            actualOrderBy = request.OrderBy switch
+            {
+                "AverageRating" => null, // Будемо сортувати в пам'яті
+                "ProductName" => null,   // Будемо сортувати в пам'яті
+                "Username" => null,      // Будемо сортувати в пам'яті
+                "UserName" => null,      // Будемо сортувати в пам'яті
+                _ => request.OrderBy
+            };
+        }
+
         // Отримуємо пагіновані дані з includes
         var pagedResult = await _repository.GetPagedAsync(
             filter: filter,
-            orderBy: request.OrderBy,
+            orderBy: actualOrderBy,
             descending: request.Descending,
             page: request.Page ?? 1,
             pageSize: request.PageSize ?? 15,
@@ -157,6 +171,24 @@ public class GetAllRatingQueryHandler :
 
         // Оновлюємо результат з відфільтрованими даними
         var filteredList = filteredData.ToList();
+
+        // Застосовуємо сортування в пам'яті для обчислюваних полів
+        if (!string.IsNullOrEmpty(request.OrderBy))
+        {
+            filteredList = request.OrderBy switch
+            {
+                "AverageRating" => request.Descending
+                    ? filteredList.OrderByDescending(r => (r.Service + r.DeliveryTime + r.Accuracy) / 3.0).ToList()
+                    : filteredList.OrderBy(r => (r.Service + r.DeliveryTime + r.Accuracy) / 3.0).ToList(),
+                "ProductName" => request.Descending
+                    ? filteredList.OrderByDescending(r => r.Product?.Name ?? "").ToList()
+                    : filteredList.OrderBy(r => r.Product?.Name ?? "").ToList(),
+                "Username" or "UserName" => request.Descending
+                    ? filteredList.OrderByDescending(r => r.User?.FirstName ?? "").ToList()
+                    : filteredList.OrderBy(r => r.User?.FirstName ?? "").ToList(),
+                _ => filteredList
+            };
+        }
 
         // Створюємо новий PagedResult з відфільтрованими даними
         var filteredPagedResult = new Domain.Repositories.PagedResult<Domain.Entities.Rating>

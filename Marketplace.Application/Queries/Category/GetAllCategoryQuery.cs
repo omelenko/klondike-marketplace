@@ -8,5 +8,7 @@ public record GetAllCategoryQuery(
     string? OrderBy = null,
     bool Descending = false,
     int? Page = null,
-    int? PageSize = null
+    int? PageSize = null,
+    Guid? ParentId = null,
+    bool? RootOnly = null
     ) : PaginatedQuery<CategoryResponse>(Filter, OrderBy, Descending, Page, PageSize);

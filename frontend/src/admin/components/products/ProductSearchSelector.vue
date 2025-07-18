@@ -66,7 +66,7 @@
           <div class="product-info">
             <h5 class="product-name">{{ product.name }}</h5>
             <p class="product-sku" v-if="product.sku">SKU: {{ product.sku }}</p>
-            <p class="product-price">{{ formatCurrency(product.price) }}</p>
+            <p class="product-price">{{ formatCurrency(product.priceAmount || product.price || 0) }}</p>
             <p class="product-stock" :class="getStockClass(product.stock)">
               Stock: {{ product.stock || 0 }}
             </p>
@@ -121,7 +121,7 @@
         <div class="product-info">
           <h5 class="product-name">{{ selectedProduct.name }}</h5>
           <p class="product-sku" v-if="selectedProduct.sku">SKU: {{ selectedProduct.sku }}</p>
-          <p class="product-price">{{ formatCurrency(selectedProduct.price) }}</p>
+          <p class="product-price">{{ formatCurrency(selectedProduct.priceAmount || selectedProduct.price || 0) }}</p>
         </div>
         
         <button class="remove-btn" @click="clearSelection" title="Remove selection">
@@ -133,7 +133,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { productsService } from '@/admin/services/products';
 
 // Props
@@ -178,15 +178,15 @@ const performSearch = async (page = 1) => {
 
   searching.value = true;
   try {
-    const response = await productsService.searchProducts({
-      query: searchQuery.value.trim(),
+    const response = await productsService.getProducts({
+      search: searchQuery.value.trim(),
       page: page,
       pageSize: pageSize
     });
 
     searchResults.value = response.data || [];
-    currentPage.value = response.currentPage || 1;
-    totalPages.value = response.totalPages || 1;
+    currentPage.value = response.pagination?.page || 1;
+    totalPages.value = response.pagination?.totalPages || 1;
 
   } catch (error) {
     console.error('Error searching products:', error);
@@ -252,6 +252,32 @@ const handleClickOutside = (event) => {
     showResults.value = false;
   }
 };
+
+// Load initial products
+const loadInitialProducts = async () => {
+  searching.value = true;
+  try {
+    const response = await productsService.getProducts({
+      pageSize: pageSize
+    });
+
+    searchResults.value = response.data || [];
+    currentPage.value = response.pagination?.page || 1;
+    totalPages.value = response.pagination?.totalPages || 1;
+    showResults.value = true;
+
+  } catch (error) {
+    console.error('Error loading initial products:', error);
+    searchResults.value = [];
+  } finally {
+    searching.value = false;
+  }
+};
+
+// Lifecycle
+onMounted(() => {
+  loadInitialProducts();
+});
 
 // Add event listener for clicking outside
 if (typeof window !== 'undefined') {

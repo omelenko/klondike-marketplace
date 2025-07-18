@@ -30,10 +30,36 @@ public class GetAllCategoryQueryHandler :
         // Створюємо фільтр
         Expression<Func<Domain.Entities.Category, bool>>? filter = null;
 
+        // Фільтр за назвою
         if (!string.IsNullOrEmpty(request.Filter))
         {
             var filterLower = request.Filter.ToLower();
             filter = a => a.Name.ToLower().Contains(filterLower);
+        }
+
+        // Фільтр за parentId
+        if (request.RootOnly == true)
+        {
+            // Тільки кореневі категорії (parentId == null)
+            if (filter == null)
+                filter = a => a.ParentId == null;
+            else
+                filter = filter.And(a => a.ParentId == null);
+        }
+        else if (request.ParentId.HasValue)
+        {
+            // Категорії з конкретним parentId або всі їх нащадки
+            var parentId = request.ParentId.Value;
+
+            // Спочатку отримуємо всі категорії для побудови ієрархії
+            var allCategories = await _repository.GetAllAsync(cancellationToken: cancellationToken);
+            var descendantIds = GetAllDescendantIds(allCategories, parentId);
+            descendantIds.Add(parentId); // Включаємо саму батьківську категорію
+
+            if (filter == null)
+                filter = a => descendantIds.Contains(a.Id);
+            else
+                filter = filter.And(a => descendantIds.Contains(a.Id));
         }
 
         // Отримуємо пагіновані дані
@@ -95,5 +121,38 @@ public class GetAllCategoryQueryHandler :
             To = to,
             Data = categoryResponses
         };
+    }
+
+    private HashSet<Guid> GetAllDescendantIds(IEnumerable<Domain.Entities.Category> allCategories, Guid parentId)
+    {
+        var descendantIds = new HashSet<Guid>();
+        var categoryList = allCategories.ToList();
+
+        void CollectDescendants(Guid currentParentId)
+        {
+            var children = categoryList.Where(c => c.ParentId == currentParentId);
+            foreach (var child in children)
+            {
+                descendantIds.Add(child.Id);
+                CollectDescendants(child.Id); // Рекурсивно збираємо нащадків
+            }
+        }
+
+        CollectDescendants(parentId);
+        return descendantIds;
+    }
+}
+
+// Extension method for combining expressions
+public static class ExpressionExtensions
+{
+    public static Expression<Func<T, bool>> And<T>(this Expression<Func<T, bool>> expr1, Expression<Func<T, bool>> expr2)
+    {
+        var parameter = Expression.Parameter(typeof(T));
+        var body = Expression.AndAlso(
+            Expression.Invoke(expr1, parameter),
+            Expression.Invoke(expr2, parameter)
+        );
+        return Expression.Lambda<Func<T, bool>>(body, parameter);
     }
 }

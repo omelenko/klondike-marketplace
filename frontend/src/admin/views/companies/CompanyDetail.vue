@@ -14,8 +14,8 @@
               {{ company.name || 'Company Details' }}
             </span>
           </nav>
-          <h1 class="admin-page-title">
-            <i class="fas fa-building"></i>
+          <h1 class="admin-page-title" style="color: white;">
+            <i class="fas fa-building" style="color: white;"></i>
             {{ company.name || 'Company Details' }}
           </h1>
         </div>

@@ -3,16 +3,16 @@
     <!-- Page Header -->
     <div class="admin-page-header">
       <div class="admin-page-title">
-        <h1 class="admin-page-heading">
-          <i class="fas fa-star"></i>
+        <h1 class="admin-page-heading" style="color: white;">
+          <i class="fas fa-star" style="color: white;"></i>
           Edit Rating
         </h1>
         <nav class="admin-breadcrumb">
-          <router-link to="/admin" class="admin-breadcrumb-item">Dashboard</router-link>
-          <span class="admin-breadcrumb-separator">/</span>
-          <router-link to="/admin/ratings" class="admin-breadcrumb-item">Ratings</router-link>
-          <span class="admin-breadcrumb-separator">/</span>
-          <span class="admin-breadcrumb-item admin-breadcrumb-current">
+          <router-link to="/admin" class="admin-breadcrumb-item" style="color: white;">Dashboard</router-link>
+          <span class="admin-breadcrumb-separator" style="color: white;">/</span>
+          <router-link to="/admin/ratings" class="admin-breadcrumb-item" style="color: white;">Ratings</router-link>
+          <span class="admin-breadcrumb-separator" style="color: white;">/</span>
+          <span class="admin-breadcrumb-item admin-breadcrumb-current" style="color: white;">
             {{ rating?.id ? `Rating #${rating.id.substring(0, 8)}...` : 'Edit Rating' }}
           </span>
         </nav>

@@ -1,40 +1,36 @@
 <template>
-  <div class="modal" :class="{ 'is-active': isOpen }">
-    <div class="modal-background" @click="closeModal"></div>
-    <div class="modal-card">
-      <header class="modal-card-head">
-        <p class="modal-card-title">
-          <span class="icon">
-            <i class="fas fa-search"></i>
-          </span>
+  <div class="product-selector-modal" :class="{ 'modal-active': isOpen }">
+    <div class="modal-backdrop" @click="closeModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas fa-search"></i>
           Select Product
-        </p>
-        <button class="delete" @click="closeModal"></button>
-      </header>
-      
-      <section class="modal-card-body">
+        </h3>
+        <button class="modal-close" @click="closeModal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
         <!-- Search Input -->
-        <div class="field">
-          <div class="control has-icons-left">
-            <input 
-              class="input" 
-              type="text" 
+        <div class="search-section">
+          <div class="search-input-group">
+            <input
+              class="search-input"
+              type="text"
               placeholder="Search products..."
               v-model="searchQuery"
               @input="searchProducts"
             >
-            <span class="icon is-small is-left">
-              <i class="fas fa-search"></i>
-            </span>
+            <i class="fas fa-search search-icon"></i>
           </div>
         </div>
 
         <!-- Loading State -->
-        <div v-if="loading" class="has-text-centered py-4">
-          <span class="icon is-large">
-            <i class="fas fa-spinner fa-pulse fa-2x"></i>
-          </span>
-          <p class="mt-2">Loading products...</p>
+        <div v-if="loading" class="loading-state">
+          <i class="fas fa-spinner fa-pulse fa-2x"></i>
+          <p>Loading products...</p>
         </div>
 
         <!-- Products List -->
@@ -83,17 +79,15 @@
         </div>
 
         <!-- Initial State -->
-        <div v-else class="has-text-centered py-4">
-          <span class="icon is-large has-text-grey-light">
-            <i class="fas fa-box fa-2x"></i>
-          </span>
-          <p class="has-text-grey">Start typing to search for products</p>
+        <div v-else class="empty-state">
+          <i class="fas fa-box fa-2x"></i>
+          <p>Start typing to search for products</p>
         </div>
-      </section>
-      
-      <footer class="modal-card-foot">
-        <button class="button" @click="closeModal">Cancel</button>
-      </footer>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" @click="closeModal">Cancel</button>
+      </div>
     </div>
   </div>
 </template>
@@ -147,12 +141,12 @@ const searchProducts = async () => {
   searchTimeout.value = setTimeout(async () => {
     loading.value = true;
     try {
-      const response = await productsService.getAll({
+      const response = await productsService.getProducts({
         search: searchQuery.value,
         pageSize: 20
       });
       
-      if (response.success && response.data) {
+      if (response && response.data) {
         products.value = response.data;
       } else {
         products.value = [];
@@ -185,9 +179,33 @@ const handleImageError = (event) => {
   event.target.parentElement.innerHTML = '<div class="placeholder-image"><i class="fas fa-image"></i></div>';
 };
 
+// Load initial products when modal opens
+const loadInitialProducts = async () => {
+  loading.value = true;
+  try {
+    const response = await productsService.getProducts({
+      pageSize: 20
+    });
+
+    if (response && response.data) {
+      products.value = response.data;
+    } else {
+      products.value = [];
+    }
+  } catch (error) {
+    console.error('Error loading initial products:', error);
+    products.value = [];
+  } finally {
+    loading.value = false;
+  }
+};
+
 // Watch for modal open/close
 watch(() => props.isOpen, (newValue) => {
-  if (!newValue) {
+  if (newValue) {
+    // Load initial products when modal opens
+    loadInitialProducts();
+  } else {
     searchQuery.value = '';
     products.value = [];
   }
@@ -195,34 +213,196 @@ watch(() => props.isOpen, (newValue) => {
 </script>
 
 <style scoped>
+/* Modal */
+.product-selector-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+
+.modal-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+  position: relative;
+  background: white;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 600px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  cursor: pointer;
+  color: #666;
+  padding: 0.25rem;
+}
+
+.modal-close:hover {
+  color: #333;
+}
+
+.modal-body {
+  padding: 1.5rem;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.search-section {
+  margin-bottom: 1rem;
+}
+
+.search-input-group {
+  position: relative;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.75rem 2.5rem 0.75rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.search-icon {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #666;
+}
+
+.loading-state, .empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+}
+
+.loading-state i, .empty-state i {
+  margin-bottom: 1rem;
+  color: #999;
+}
+
 .products-list {
   max-height: 400px;
   overflow-y: auto;
 }
 
 .product-item {
-  padding: 0.75rem;
-  border: 1px solid #dbdbdb;
-  border-radius: 4px;
-  margin-bottom: 0.5rem;
+  padding: 1rem;
+  border-bottom: 1px solid #e0e0e0;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 .product-item:hover {
   background-color: #f5f5f5;
-  border-color: #3273dc;
+}
+
+.product-item:last-child {
+  border-bottom: none;
+}
+
+.product-name {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.product-price {
+  color: #28a745;
+  font-weight: 600;
+}
+
+.product-stock {
+  font-size: 0.875rem;
+  color: #666;
 }
 
 .placeholder-image {
   width: 48px;
   height: 48px;
   background-color: #f5f5f5;
-  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #dbdbdb;
+  color: #999;
+  border-radius: 4px;
+}
+
+.modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e0e0e0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.btn-secondary {
+  color: #666;
+}
+
+.btn-secondary:hover {
+  background-color: #f8f9fa;
 }
 
 .media-content {

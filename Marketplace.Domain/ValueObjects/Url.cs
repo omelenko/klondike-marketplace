@@ -14,11 +14,34 @@ public record Url
         // Нормалізуємо URL перед валідацією
         var normalizedValue = NormalizeUrl(value);
 
-        if (!Uri.TryCreate(normalizedValue, UriKind.Absolute, out var uriResult) ||
-            (uriResult.Scheme != Uri.UriSchemeHttp && uriResult.Scheme != Uri.UriSchemeHttps))
-            throw new DomainException("Must be a valid HTTP/HTTPS URL.");
+        // Більш гнучка валідація для локальних файлів
+        if (IsLocalPath(value))
+        {
+            // Для локальних шляхів просто перевіряємо, що вони не порожні
+            Value = normalizedValue;
+        }
+        else
+        {
+            // Для зовнішніх URL перевіряємо повну валідність
+            if (!Uri.TryCreate(normalizedValue, UriKind.Absolute, out var uriResult) ||
+                (uriResult.Scheme != Uri.UriSchemeHttp && uriResult.Scheme != Uri.UriSchemeHttps))
+                throw new DomainException($"Must be a valid HTTP/HTTPS URL. Provided: {value}");
+        }
 
         Value = normalizedValue;
+    }
+
+    private static bool IsLocalPath(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return false;
+
+        // Перевіряємо, чи це локальний шлях
+        return url.StartsWith("/") ||
+               url.StartsWith("./") ||
+               url.StartsWith("../") ||
+               (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
     }
 
     private static string NormalizeUrl(string url)

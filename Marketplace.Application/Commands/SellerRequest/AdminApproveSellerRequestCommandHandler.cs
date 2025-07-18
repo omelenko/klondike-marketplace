@@ -58,6 +58,9 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
                 return false;
             }
 
+            _logger.LogDebug("Found seller request {RequestId} with status {Status}",
+                request.RequestId, sellerRequest.Status);
+
             if (!CanApproveRequest(sellerRequest))
             {
                 _logger.LogWarning("Seller request {RequestId} cannot be approved. Current status: {Status}",
@@ -71,6 +74,28 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
             {
                 _logger.LogWarning("User {UserId} not found for seller request {RequestId}",
                     sellerRequest.UserId, request.RequestId);
+                return false;
+            }
+
+            _logger.LogDebug("Found user {UserId} for seller request {RequestId}",
+                sellerRequest.UserId, request.RequestId);
+
+            // Валідуємо наявність необхідних даних
+            if (sellerRequest.CompanyRequestData == null)
+            {
+                _logger.LogError("CompanyRequestData is null for seller request {RequestId}", request.RequestId);
+                return false;
+            }
+
+            if (sellerRequest.FinanceRequestData == null)
+            {
+                _logger.LogError("FinanceRequestData is null for seller request {RequestId}", request.RequestId);
+                return false;
+            }
+
+            if (sellerRequest.ScheduleRequestData == null)
+            {
+                _logger.LogError("ScheduleRequestData is null for seller request {RequestId}", request.RequestId);
                 return false;
             }
 
@@ -91,9 +116,22 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
             await CreateCompanyFinanceFromRequest(company.Id, sellerRequest.FinanceRequestData, cancellationToken);
             await CreateCompanyScheduleFromRequest(company.Id, sellerRequest.ScheduleRequestData, cancellationToken);
 
-            // Переміщуємо файли з тимчасової папки до папки компанії
-            var moveFilesCommand = new MoveSellerRequestFilesToCompanyCommand(request.RequestId, company.Id);
-            await _mediator.Send(moveFilesCommand, cancellationToken);
+            // Переміщуємо файли з тимчасової папки до папки компанії (не критично для схвалення)
+            try
+            {
+                var moveFilesCommand = new MoveSellerRequestFilesToCompanyCommand(request.RequestId, company.Id);
+                var filesMovedSuccessfully = await _mediator.Send(moveFilesCommand, cancellationToken);
+                if (!filesMovedSuccessfully)
+                {
+                    _logger.LogWarning("Failed to move files for seller request {RequestId}, but continuing with approval",
+                        request.RequestId);
+                }
+            }
+            catch (Exception fileEx)
+            {
+                _logger.LogWarning(fileEx, "Error moving files for seller request {RequestId}, but continuing with approval",
+                    request.RequestId);
+            }
 
             // Оновлюємо роль користувача та схвалюємо запит
             user.UpdateRole(Domain.Entities.Role.Seller);
@@ -147,8 +185,33 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
                 return null;
             }
 
+            _logger.LogDebug("Creating company from seller request {RequestId} with name: {CompanyName}",
+                sellerRequest.Id, companyData.Name);
+
             // Генеруємо валідний слаг з назви компанії
             var validSlug = SlugGenerator.GenerateSlug(companyData.Name);
+            _logger.LogDebug("Generated slug: {Slug} for company: {CompanyName}", validSlug, companyData.Name);
+
+            // Валідуємо дані перед створенням Value Objects
+            if (string.IsNullOrWhiteSpace(companyData.ImageUrl))
+            {
+                _logger.LogWarning("ImageUrl is empty for seller request {RequestId}, using default", sellerRequest.Id);
+                companyData = new Domain.ValueObjects.CompanyRequestData(
+                    companyData.Name,
+                    companyData.Slug,
+                    companyData.Description,
+                    "/images/default-company.png", // Default image
+                    companyData.ContactEmail,
+                    companyData.ContactPhone,
+                    companyData.AddressRegion,
+                    companyData.AddressCity,
+                    companyData.AddressStreet,
+                    companyData.AddressPostalCode,
+                    companyData.MetaTitle,
+                    companyData.MetaDescription,
+                    companyData.MetaImageUrl
+                );
+            }
 
             var company = new Domain.Entities.Company(
                 companyData.Name,
@@ -170,15 +233,20 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
                 )
             );
 
+            _logger.LogDebug("Successfully created company entity for seller request {RequestId}", sellerRequest.Id);
+
             // Схвалюємо компанію одразу при створенні
             company.Approve(adminId);
             await _dbContext.Companies.AddAsync(company, cancellationToken);
+
+            _logger.LogDebug("Added company to database context for seller request {RequestId}", sellerRequest.Id);
 
             return company;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error creating company from seller request {RequestId}", sellerRequest.Id);
+            _logger.LogError(ex, "Error creating company from seller request {RequestId}. Error details: {ErrorMessage}",
+                sellerRequest.Id, ex.Message);
             return null;
         }
     }
@@ -193,6 +261,8 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
     {
         try
         {
+            _logger.LogDebug("Creating company finance for company {CompanyId}", companyId);
+
             var companyFinance = new Domain.Entities.CompanyFinance(
                 companyId,
                 financeRequestData.BankAccount,
@@ -203,10 +273,12 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
             );
 
             await _dbContext.CompanyFinances.AddAsync(companyFinance, cancellationToken);
+            _logger.LogDebug("Successfully created company finance for company {CompanyId}", companyId);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to create company finance for company {CompanyId}", companyId);
+            _logger.LogWarning(ex, "Failed to create company finance for company {CompanyId}. Error: {ErrorMessage}",
+                companyId, ex.Message);
         }
     }
 
@@ -220,6 +292,9 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
     {
         try
         {
+            _logger.LogDebug("Creating company schedule for company {CompanyId} with {ScheduleCount} day schedules",
+                companyId, scheduleRequestData.DaySchedules.Count);
+
             foreach (var daySchedule in scheduleRequestData.DaySchedules)
             {
                 var schedule = new Domain.Entities.CompanySchedule(
@@ -232,10 +307,13 @@ public class AdminApproveSellerRequestCommandHandler : IRequestHandler<AdminAppr
 
                 await _dbContext.CompanySchedules.AddAsync(schedule, cancellationToken);
             }
+
+            _logger.LogDebug("Successfully created company schedule for company {CompanyId}", companyId);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to create company schedule for company {CompanyId}", companyId);
+            _logger.LogWarning(ex, "Failed to create company schedule for company {CompanyId}. Error: {ErrorMessage}",
+                companyId, ex.Message);
         }
     }
 

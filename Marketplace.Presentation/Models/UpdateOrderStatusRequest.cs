@@ -5,7 +5,12 @@ namespace Marketplace.Presentation.Models;
 
 public class UpdateOrderStatusRequest
 {
-    [Required]
     [JsonPropertyName("status")]
-    public string Status { get; set; } = string.Empty;
+    public string? Status { get; set; }
+
+    [JsonPropertyName("paymentStatus")]
+    public string? PaymentStatus { get; set; }
+
+    [JsonPropertyName("notes")]
+    public string? Notes { get; set; }
 }

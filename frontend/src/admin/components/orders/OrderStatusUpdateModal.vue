@@ -1,15 +1,13 @@
 <template>
-  <div class="order-status-modal" :class="{ 'modal-active': isOpen }">
-    <div class="modal-backdrop" @click="closeModal"></div>
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 class="modal-title">Update Order Status</h3>
-        <button class="modal-close" @click="closeModal">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      
-      <div class="modal-body">
+  <div class="modal order-status-modal" :class="{ 'is-active': isOpen }" style="z-index: 9999;">
+    <div class="modal-background" @click="closeModal"></div>
+    <div class="modal-card">
+      <header class="modal-card-head">
+        <p class="modal-card-title">Update Order Status</p>
+        <button class="delete" @click="closeModal"></button>
+      </header>
+
+      <section class="modal-card-body">
         <!-- Order Info -->
         <div class="order-info" v-if="order">
           <div class="info-row">
@@ -86,27 +84,28 @@
             </div>
           </div>
         </form>
-      </div>
+      </section>
 
-      <div class="modal-footer">
+      <footer class="modal-card-foot">
         <button
           type="button"
-          class="action-btn action-btn-primary"
+          class="button is-primary"
           @click="updateStatus"
           :disabled="updating || !hasChanges"
-          :class="{ 'action-btn-loading': updating }">
-          <i class="fas fa-spinner fa-spin" v-if="updating"></i>
-          <i class="fas fa-save" v-else></i>
-          {{ updating ? 'Updating...' : 'Update Status' }}
+          :class="{ 'is-loading': updating }">
+          <span class="icon">
+            <i class="fas fa-save"></i>
+          </span>
+          <span>{{ updating ? 'Updating...' : 'Update Status' }}</span>
         </button>
-        <button 
+        <button
           type="button"
-          class="action-btn action-btn-secondary" 
+          class="button"
           @click="closeModal"
           :disabled="updating">
           Cancel
         </button>
-      </div>
+      </footer>
     </div>
   </div>
 </template>

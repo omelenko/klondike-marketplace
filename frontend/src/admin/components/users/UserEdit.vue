@@ -7,11 +7,11 @@
           <i class="fas fa-arrow-left"></i>
           Back to Users
         </button>
-        <h1 class="admin-page-title">
-          <i class="fas fa-user-edit admin-page-icon"></i>
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-user-edit admin-page-icon" style="color: white;"></i>
           {{ isEditMode ? 'Edit User' : 'Add User' }}
         </h1>
-        <p class="admin-page-subtitle">{{ isEditMode ? 'Update user information and settings' : 'Create a new user account' }}</p>
+        <p class="admin-page-subtitle" style="color: white;">{{ isEditMode ? 'Update user information and settings' : 'Create a new user account' }}</p>
       </div>
       <div class="admin-page-actions">
         <button @click="resetForm" class="admin-btn admin-btn-secondary">

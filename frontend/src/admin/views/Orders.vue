@@ -2,11 +2,11 @@
   <div class="admin-orders">
     <div class="admin-page-header">
       <div class="admin-page-title-section">
-        <h1 class="admin-page-title">
-          <i class="fas fa-shopping-cart admin-page-icon"></i>
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-shopping-cart admin-page-icon" style="color: white;"></i>
           Orders Management
         </h1>
-        <p class="admin-page-subtitle">Track and manage customer orders</p>
+        <p class="admin-page-subtitle" style="color: white;">Track and manage customer orders</p>
       </div>
     </div>
 
@@ -59,7 +59,7 @@
     <div v-else class="admin-order-table">
       <div class="admin-table-container" :class="{ 'admin-table-loading': loading && !isFirstLoad }">
         <order-table
-          v-memo="[items, loading, currentPage, totalItems]"
+          :key="`orders-stable-${currentPage}-${totalItems}`"
           :orders="items"
           :loading="loading"
           @view="viewOrderDetails"
@@ -320,15 +320,31 @@ let unsubscribeOrderStatusChanged;
 
 // Lifecycle hooks
 onMounted(() => {
-  // Subscribe to order update events
+  let refreshTimeout;
+
+  // Subscribe to order update events with debounce
   unsubscribeOrderUpdated = eventBus.on(EVENTS.ORDER_UPDATED, () => {
     console.log('Order updated event received, refreshing orders list');
-    fetchData(currentPage.value);
+
+    if (refreshTimeout) {
+      clearTimeout(refreshTimeout);
+    }
+
+    refreshTimeout = setTimeout(() => {
+      fetchData(currentPage.value);
+    }, 100);
   });
 
   unsubscribeOrderStatusChanged = eventBus.on(EVENTS.ORDER_STATUS_CHANGED, () => {
     console.log('Order status changed event received, refreshing orders list');
-    fetchData(currentPage.value);
+
+    if (refreshTimeout) {
+      clearTimeout(refreshTimeout);
+    }
+
+    refreshTimeout = setTimeout(() => {
+      fetchData(currentPage.value);
+    }, 100);
   });
 
   // Check if orders need to be refreshed due to persistent flag

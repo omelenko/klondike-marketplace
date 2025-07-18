@@ -52,13 +52,7 @@
           <p class="edit-subtitle">Update order information and manage items</p>
         </div>
         <div class="header-actions">
-          <button
-            type="button"
-            class="action-btn action-btn-primary"
-            @click.prevent="openUpdateStatusModal">
-            <i class="fas fa-edit"></i>
-            Update Status
-          </button>
+
           <router-link :to="`/admin/orders/${order.id}`" class="action-btn action-btn-secondary">
             <i class="fas fa-eye"></i>
             View Order
@@ -425,16 +419,14 @@
     </div>
 
     <!-- Add Product Modal -->
-    <div class="modal" :class="{ 'modal-active': showAddProductModal }">
-      <div class="modal-backdrop" @click="closeAddProductModal"></div>
-      <div class="modal-content modal-content-large">
-        <div class="modal-header">
-          <h3 class="modal-title">Add Product to Order</h3>
-          <button class="modal-close" @click="closeAddProductModal">
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
-        <div class="modal-body">
+    <div class="modal" :class="{ 'is-active': showAddProductModal }" style="z-index: 10000;">
+      <div class="modal-background" @click="closeAddProductModal"></div>
+      <div class="modal-card" style="width: 90%; max-width: 800px;">
+        <header class="modal-card-head">
+          <p class="modal-card-title">Add Product to Order</p>
+          <button class="delete" @click="closeAddProductModal"></button>
+        </header>
+        <section class="modal-card-body">
           <ProductSearchSelector
             v-model="selectedProduct"
             @product-selected="handleProductSelected"
@@ -448,7 +440,7 @@
               </div>
               <div class="product-details">
                 <h5>{{ selectedProduct.name }}</h5>
-                <p>Price: {{ formatCurrency(selectedProduct.price) }}</p>
+                <p>Price: {{ formatCurrency(selectedProduct.priceAmount || selectedProduct.price || 0) }}</p>
               </div>
             </div>
             
@@ -462,64 +454,23 @@
                 placeholder="1">
             </div>
           </div>
-        </div>
-        <div class="modal-footer">
+        </section>
+        <footer class="modal-card-foot">
           <button
-            class="action-btn action-btn-primary"
+            class="button is-primary"
             @click="addProductToOrder"
             :disabled="!selectedProduct || !newItemQuantity">
-            <i class="fas fa-plus"></i>
-            Add to Order
+            <span class="icon">
+              <i class="fas fa-plus"></i>
+            </span>
+            <span>Add to Order</span>
           </button>
-          <button class="action-btn action-btn-secondary" @click="closeAddProductModal">Cancel</button>
-        </div>
+          <button class="button" @click="closeAddProductModal">Cancel</button>
+        </footer>
       </div>
     </div>
 
-    <!-- Update Status Modal -->
-    <div class="modal" :class="{ 'modal-active': showUpdateStatusModal }">
-      <div class="modal-backdrop" @click="closeUpdateStatusModal"></div>
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3 class="modal-title">Update Order Status</h3>
-          <button class="modal-close" @click="closeUpdateStatusModal">
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
-        <div class="modal-body">
-          <div class="form-field">
-            <label class="form-label">Order Status</label>
-            <select v-model="statusForm.status" class="form-select">
-              <option value="processing">Processing</option>
-              <option value="pending">Pending</option>
-              <option value="shipped">Shipped</option>
-              <option value="delivered">Delivered</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
-          </div>
 
-          <div class="form-field">
-            <label class="form-label">Payment Status</label>
-            <select v-model="statusForm.paymentStatus" class="form-select">
-              <option value="pending">Pending</option>
-              <option value="completed">Completed</option>
-              <option value="refunded">Refunded</option>
-              <option value="failed">Failed</option>
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button
-            class="action-btn action-btn-primary"
-            @click="updateOrderStatus"
-            :disabled="updatingStatus">
-            <i class="fas fa-save" :class="{ 'fa-spinner fa-pulse': updatingStatus }"></i>
-            Update Status
-          </button>
-          <button class="action-btn action-btn-secondary" @click="closeUpdateStatusModal">Cancel</button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -552,10 +503,8 @@ const shippingMethods = ref([]);
 
 // UI state
 const showAddProductModal = ref(false);
-const showUpdateStatusModal = ref(false);
 const selectedProduct = ref(null);
 const newItemQuantity = ref(1);
-const updatingStatus = ref(false);
 
 // Form data
 const form = reactive({
@@ -700,18 +649,36 @@ const handleProductSelected = (product) => {
   newItemQuantity.value = 1;
 };
 
+// Функція для генерації GUID
+const generateGUID = () => {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0;
+    const v = c == 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+};
+
 const addProductToOrder = () => {
   if (!selectedProduct.value || !newItemQuantity.value) return;
 
-  const itemPrice = selectedProduct.value.price || 0;
+  // Правильно отримуємо ціну з API response (priceAmount)
+  const itemPrice = selectedProduct.value.priceAmount || selectedProduct.value.price || 0;
+  console.log('🔥 Adding product to order:', {
+    product: selectedProduct.value,
+    priceAmount: selectedProduct.value.priceAmount,
+    price: selectedProduct.value.price,
+    finalPrice: itemPrice
+  });
+
   const newItem = {
-    id: Date.now(), // Temporary ID for new items
+    id: generateGUID(), // Генеруємо правильний GUID для нових товарів
     productId: selectedProduct.value.id,
     productName: selectedProduct.value.name,
     price: itemPrice,
     priceAmount: itemPrice,
     quantity: newItemQuantity.value,
-    total: itemPrice * newItemQuantity.value
+    total: itemPrice * newItemQuantity.value,
+    isNew: true // Позначаємо як новий товар
   };
 
   orderItems.value.push(newItem);
@@ -721,9 +688,10 @@ const addProductToOrder = () => {
 };
 
 const openAddProductModal = () => {
-  console.log('Opening add product modal...');
+  console.log('🔥 Opening add product modal...');
   showAddProductModal.value = true;
-  console.log('showAddProductModal.value:', showAddProductModal.value);
+  console.log('🔥 showAddProductModal.value:', showAddProductModal.value);
+  console.log('🔥 Modal element:', document.querySelector('.modal'));
 };
 
 const closeAddProductModal = () => {
@@ -732,52 +700,7 @@ const closeAddProductModal = () => {
   newItemQuantity.value = 1;
 };
 
-// Update Status Modal methods
-const openUpdateStatusModal = () => {
-  console.log('Opening update status modal...');
-  statusForm.status = form.status;
-  statusForm.paymentStatus = form.paymentStatus;
-  showUpdateStatusModal.value = true;
-  console.log('showUpdateStatusModal.value:', showUpdateStatusModal.value);
-};
 
-const closeUpdateStatusModal = () => {
-  showUpdateStatusModal.value = false;
-  updatingStatus.value = false;
-};
-
-const updateOrderStatus = async () => {
-  if (updatingStatus.value) return;
-
-  try {
-    updatingStatus.value = true;
-    error.value = '';
-
-    await ordersService.updateOrderStatus(route.params.id, {
-      status: statusForm.status,
-      paymentStatus: statusForm.paymentStatus
-    });
-
-    // Update local form data
-    form.status = statusForm.status;
-    form.paymentStatus = statusForm.paymentStatus;
-
-    // Update order data
-    if (order.value) {
-      order.value.status = statusForm.status;
-      order.value.paymentStatus = statusForm.paymentStatus;
-    }
-
-    success.value = 'Order status updated successfully!';
-    closeUpdateStatusModal();
-
-  } catch (err) {
-    console.error('Error updating order status:', err);
-    error.value = err.response?.data?.message || 'Failed to update order status';
-  } finally {
-    updatingStatus.value = false;
-  }
-};
 
 // Image error handlers
 const handleProductImageError = (event) => {
@@ -790,7 +713,17 @@ const submitForm = async () => {
   success.value = '';
 
   try {
-    // Prepare form data
+    // Розділяємо існуючі та нові товари
+    const existingItems = orderItems.value.filter(item => !item.isNew);
+    const newItems = orderItems.value.filter(item => item.isNew);
+
+    console.log('🔥 Submitting order update:', {
+      existingItems: existingItems.length,
+      newItems: newItems.length,
+      totalItems: orderItems.value.length
+    });
+
+    // Prepare form data з тільки існуючими товарами
     const formData = {
       status: form.status,
       paymentStatus: form.paymentStatus,
@@ -798,7 +731,7 @@ const submitForm = async () => {
       shippingMethodId: form.shippingMethodId,
       postalCode: form.postalCode,
       notes: form.notes,
-      items: orderItems.value.map(item => ({
+      items: existingItems.map(item => ({
         id: item.id,
         quantity: item.quantity,
         priceAmount: item.price || item.priceAmount || 0,
@@ -806,8 +739,53 @@ const submitForm = async () => {
       }))
     };
 
-    // Update order
+    // Спочатку оновлюємо замовлення з існуючими товарами
     await ordersService.update(orderId.value, formData);
+
+    // Потім додаємо нові товари через новий API endpoint
+    for (const newItem of newItems) {
+      try {
+        const itemData = {
+          productId: newItem.productId,
+          quantity: parseInt(newItem.quantity) || 1, // Переконуємося, що це число
+          priceAmount: parseFloat(newItem.price || newItem.priceAmount || 0), // Переконуємося, що це число
+          priceCurrency: 'UAH' // Backend очікує рядок, який потім конвертується в enum
+        };
+
+        console.log('🔥 Preparing to add new item:', {
+          productName: newItem.productName,
+          productId: newItem.productId,
+          productIdType: typeof newItem.productId,
+          quantity: newItem.quantity,
+          quantityType: typeof newItem.quantity,
+          price: newItem.price,
+          priceAmount: newItem.priceAmount,
+          finalItemData: itemData,
+          orderId: orderId.value
+        });
+
+        // Перевіряємо, чи всі обов'язкові поля присутні
+        if (!newItem.productId) {
+          console.error('❌ Missing productId for item:', newItem);
+          continue;
+        }
+        if (!itemData.quantity || itemData.quantity <= 0) {
+          console.error('❌ Invalid quantity for item:', newItem);
+          continue;
+        }
+        if (!itemData.priceAmount || itemData.priceAmount <= 0) {
+          console.error('❌ Invalid priceAmount for item:', newItem);
+          continue;
+        }
+
+        const response = await ordersService.addOrderItem(orderId.value, itemData);
+        console.log('✅ Added new item:', newItem.productName, response);
+      } catch (itemError) {
+        console.error('❌ Failed to add item:', newItem.productName, itemError);
+        console.error('❌ Item error details:', itemError.response?.data);
+        // Продовжуємо додавати інші товари навіть якщо один не вдався
+      }
+    }
 
     success.value = 'Order updated successfully!';
 

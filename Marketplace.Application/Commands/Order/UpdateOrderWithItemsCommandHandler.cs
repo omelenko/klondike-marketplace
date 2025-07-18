@@ -57,8 +57,8 @@ public class UpdateOrderWithItemsCommandHandler : IRequestHandler<UpdateOrderWit
                 }
             }
 
-            // Update order notes if provided
-            if (!string.IsNullOrEmpty(command.Notes))
+            // Update order notes if provided (allow empty string to clear notes)
+            if (command.Notes != null)
             {
                 order.UpdateNotes(command.Notes);
             }

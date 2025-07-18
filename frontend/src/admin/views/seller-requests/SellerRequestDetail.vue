@@ -7,11 +7,11 @@
           <i class="fas fa-arrow-left"></i>
           Back to Seller Requests
         </button>
-        <h1 class="admin-page-title">
-          <i class="fas fa-store admin-page-icon"></i>
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-store admin-page-icon" style="color: white;"></i>
           Seller Request Details
         </h1>
-        <p class="admin-page-subtitle">Review and manage seller application</p>
+        <p class="admin-page-subtitle" style="color: white;">Review and manage seller application</p>
       </div>
       <div class="admin-page-actions">
         <Transition name="fade" mode="out-in">

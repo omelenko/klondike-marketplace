@@ -1,32 +1,32 @@
 <template>
-  <div class="admin-page-content">
+  <div class="admin-page">
     <!-- Page Header -->
     <div class="admin-page-header">
-      <div class="admin-page-title">
-        <h1 class="admin-page-heading">
-          <i class="fas fa-map-marker-alt"></i>
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-map-marker-alt admin-page-icon" style="color: white;"></i>
           Address Management
         </h1>
-        <nav class="admin-breadcrumb">
-          <router-link to="/admin" class="admin-breadcrumb-item">Dashboard</router-link>
-          <span class="admin-breadcrumb-separator">/</span>
-          <span class="admin-breadcrumb-item admin-breadcrumb-current">Addresses</span>
-        </nav>
+        <p class="admin-page-subtitle" style="color: white;">Manage user addresses and delivery locations</p>
       </div>
       <div class="admin-page-actions">
         <button
-          class="admin-btn admin-btn-primary admin-btn-sm"
+          class="button is-primary"
           @click="createAddress">
-          <i class="fas fa-plus"></i>
-          Add Address
+          <span class="icon">
+            <i class="fas fa-plus"></i>
+          </span>
+          <span>Add Address</span>
         </button>
         <button
           v-if="selectedAddresses.length > 0"
-          class="admin-btn admin-btn-danger admin-btn-sm"
+          class="button is-danger"
           @click="bulkDelete"
           :disabled="actionLoading">
-          <i class="fas fa-trash"></i>
-          Delete Selected ({{ selectedAddresses.length }})
+          <span class="icon">
+            <i class="fas fa-trash"></i>
+          </span>
+          <span>Delete Selected ({{ selectedAddresses.length }})</span>
         </button>
       </div>
     </div>

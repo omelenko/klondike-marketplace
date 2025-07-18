@@ -17,7 +17,7 @@
           <span class="admin-breadcrumb-separator">/</span>
           <span class="admin-breadcrumb-item admin-breadcrumb-current">Edit</span>
         </div>
-        <h1 class="admin-page-title">Edit Address</h1>
+        <h1 class="admin-page-title" style="color: white;">Edit Address</h1>
       </div>
     </div>
 
