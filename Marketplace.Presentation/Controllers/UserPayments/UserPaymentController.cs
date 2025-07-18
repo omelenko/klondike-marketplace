@@ -82,4 +82,17 @@ public class UserPaymentController : BasicApiController
         var result = await _paymentService.ProcessPaymentAsync(payment);
         return Ok(result);
     }
+
+    [HttpGet("order/{orderId}")]
+    [Authorize(Roles = "Buyer,Seller,SellerOwner,Moderator,Admin")]
+    public async Task<IActionResult> GetByOrderId(Guid orderId, CancellationToken cancellationToken)
+    {
+        var query = new GetPaymentByOrderIdQuery(orderId);
+        var payment = await _mediator.Send(query, cancellationToken);
+
+        if (payment == null)
+            return NotFound(ApiResponse.Failure("Платіж для цього замовлення не знайдено."));
+
+        return Ok(ApiResponse<PaymentResponse>.SuccessWithData(payment, "Платіж успішно знайдено."));
+    }
 }

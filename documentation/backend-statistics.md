@@ -4,7 +4,7 @@
 
 | Метрика | Значення |
 |---------|----------|
-| Назва проєкту | Marketplace |
+| Назва проєкту | Klondike Marketplace |
 | Версія .NET | 8.0 |
 | Тип проєкту | ASP.NET Core Web API |
 | База даних | PostgreSQL |

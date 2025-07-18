@@ -764,10 +764,25 @@ async function proceedToPayment() {
     }
 
     // 4. Підготовуємо дані для checkout
+    // Mapping frontend payment method to backend PaymentMethod enum
+    const paymentMethodMapping = {
+      'card': 0,           // PaymentMethod.Card
+      'paypal': 1,         // PaymentMethod.PayPal
+      'bank': 2,           // PaymentMethod.BankTransfer
+      'cash': 2,           // PaymentMethod.BankTransfer for cash
+      'on-delivery': 2,    // PaymentMethod.BankTransfer for cash on delivery
+      'prepaid': 0         // PaymentMethod.Card for prepaid
+    };
+
+    const backendPaymentMethod = paymentMethodMapping[payment.value.method] !== undefined
+      ? paymentMethodMapping[payment.value.method]
+      : 0; // Default to Card
+
     const checkoutData = {
       userId: currentUser.value.id,
       shippingAddressId: shippingAddressId,
-      shippingMethodId: shippingMethodId
+      shippingMethodId: shippingMethodId,
+      paymentMethod: backendPaymentMethod
     };
 
     console.log('Creating order with checkout data:', checkoutData);
@@ -818,26 +833,24 @@ async function proceedToPayment() {
       }
     }
 
-    // 3. Ініціюємо платіж
-    console.log('Initiating payment...');
-    console.log('Current user role:', currentUser.value.role);
-    console.log('Current user roles array:', currentUser.value.roles);
-    console.log('Payment data:', {
-      userId: currentUser.value.id,
-      orderId: createdOrder.value.id,
-      paymentMethod: payment.value.method
-    });
+    // 3. Отримуємо інформацію про автоматично створений платіж
+    console.log('Getting payment information for order:', createdOrder.value.id);
+    try {
+      const paymentResponse = await OrderService.getPaymentByOrderId(createdOrder.value.id);
+      console.log('Payment information:', paymentResponse.data);
 
-    // Тимчасово закоментовано для перевірки ролі користувача
-    /*
-    const paymentResponse = await OrderService.initiatePayment(
-      currentUser.value.id,
-      createdOrder.value.id,
-      payment.value.method
-    );
-
-    console.log('Payment initiated:', paymentResponse.data);
-    */
+      if (paymentResponse.data && paymentResponse.data.data) {
+        console.log('Payment created successfully:', {
+          paymentId: paymentResponse.data.data.id,
+          status: paymentResponse.data.data.status,
+          method: paymentResponse.data.data.paymentMethod,
+          amount: paymentResponse.data.data.amount
+        });
+      }
+    } catch (paymentError) {
+      console.warn('Could not retrieve payment information:', paymentError);
+      // Продовжуємо без інформації про платіж
+    }
 
     // 4. Очищуємо sessionStorage після успішного оформлення
     sessionStorage.removeItem('orderData');

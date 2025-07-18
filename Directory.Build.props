@@ -1,0 +1,24 @@
+<Project>
+  <PropertyGroup>
+    <!-- Приховуємо всі nullable warnings -->
+    <NoWarn>$(NoWarn);CS8618;CS8625;CS8629;CS8604;CS8602;CS8765;CS8603;CS8601;CS8600;CS8620;CS8073</NoWarn>
+
+    <!-- Приховуємо obsolete warnings -->
+    <NoWarn>$(NoWarn);SYSLIB0051;CS0618</NoWarn>
+
+    <!-- Приховуємо async warnings -->
+    <NoWarn>$(NoWarn);CS1998</NoWarn>
+
+    <!-- Приховуємо ASP.NET Core warnings -->
+    <NoWarn>$(NoWarn);ASP0014;ASP0019</NoWarn>
+
+    <!-- Приховуємо Code Analysis warnings -->
+    <NoWarn>$(NoWarn);CA2022</NoWarn>
+
+    <!-- Приховуємо MSBuild warnings -->
+    <NoWarn>$(NoWarn);MSB3026;MSB3027;MSB3021;MSB3061</NoWarn>
+
+    <!-- Приховуємо compiler warnings -->
+    <NoWarn>$(NoWarn);CS0108;CS0162;CS0168;CS0219</NoWarn>
+  </PropertyGroup>
+</Project>

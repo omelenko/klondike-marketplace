@@ -13,19 +13,22 @@ public class CheckoutCartCommandHandler : IRequestHandler<CheckoutCartCommand, G
     private readonly IOrderRepository _orderRepository;
     private readonly IOrderItemRepository _orderItemRepository;
     private readonly IProductRepository _productRepository;
+    private readonly IPaymentRepository _paymentRepository;
 
     public CheckoutCartCommandHandler(
         ICartRepository cartRepository,
         ICartItemRepository cartItemRepository,
         IOrderRepository orderRepository,
         IOrderItemRepository orderItemRepository,
-        IProductRepository productRepository)
+        IProductRepository productRepository,
+        IPaymentRepository paymentRepository)
     {
         _cartRepository = cartRepository;
         _cartItemRepository = cartItemRepository;
         _orderRepository = orderRepository;
         _orderItemRepository = orderItemRepository;
         _productRepository = productRepository;
+        _paymentRepository = paymentRepository;
     }
 
     public async Task<Guid> Handle(CheckoutCartCommand request, CancellationToken cancellationToken)
@@ -90,6 +93,16 @@ public class CheckoutCartCommandHandler : IRequestHandler<CheckoutCartCommand, G
         );
 
         await _orderRepository.AddAsync(order, cancellationToken);
+
+        // Автоматично створюємо платіж для замовлення
+        var payment = new Domain.Entities.Payment(
+            order.Id,
+            request.PaymentMethod,
+            new Money(totalAmount, currency.Value),
+            Domain.Entities.PaymentStatus.Pending
+        );
+
+        await _paymentRepository.AddAsync(payment, cancellationToken);
 
         // Створюємо елементи замовлення
         foreach (var item in cartItems)

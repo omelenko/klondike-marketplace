@@ -176,6 +176,7 @@
                       <span class="order-date">від {{ formatDate(order.createdAt) }}</span>
                     </div>
                     <div class="order-status" :class="getStatusClass(order.status)">
+                      <i :class="getStatusIcon(order.status)"></i>
                       {{ getStatusText(order.status) || order.statusText}}
                     </div>
                     <div class="order-payment" v-if="order.paymentStatusText">
@@ -379,20 +380,39 @@
                 Назад до списку
               </button>
             </div>
-            <form class="add-product-form">
+            <form class="add-product-form" @submit.prevent="isEditMode ? updateProduct() : saveProduct()">
               <div class="form-group">
                 <label>Вкажіть назву*</label>
-                <input type="text" v-model="newProduct.name" maxlength="70" placeholder="Наприклад, iPhone з гарантією" />
-                <div class="form-helper">Введіть щонайменше 10 символів</div>
+                <input
+                  type="text"
+                  v-model="newProduct.name"
+                  maxlength="70"
+                  placeholder="Наприклад, iPhone з гарантією"
+                  :class="{ 'error': formErrors.name }"
+                  @input="validateField('name')"
+                  required
+                />
+                <div class="form-helper" :class="{ 'error': formErrors.name }">
+                  {{ formErrors.name || 'Введіть щонайменше 10 символів' }}
+                </div>
               </div>
               <div class="form-group">
                 <label>Категорія*</label>
-                <select v-model="newProduct.categoryId" required @change="hasSubCategories">
+                <select
+                  v-model="newProduct.categoryId"
+                  required
+                  @change="hasSubCategories"
+                  :class="{ 'error': formErrors.categoryId }"
+                  @blur="validateField('categoryId')"
+                >
                   <option value="">Оберіть категорію</option>
                   <option v-for="category in categories" :key="category?.id || category" :value="category?.id">
                     {{ category?.name || category }}
                   </option>
                 </select>
+                <div v-if="formErrors.categoryId" class="form-helper error">
+                  {{ formErrors.categoryId }}
+                </div>
                 <label v-if="showSubCategories">Підкатегорія</label>
                 <select v-if="showSubCategories && subCategories && subCategories.length > 0" v-model="newProduct.subCategoryId" @change="hasSubSubCategories">
                   <option value="">Оберіть підкатегорію</option>
@@ -413,18 +433,41 @@
               <div class="form-group">
                 <label>Ціна*</label>
                 <div class="price-input-group">
-                  <input type="number" v-model="newProduct.price" min="0" step="0.01" placeholder="0.00" required />
+                  <input
+                    type="number"
+                    v-model="newProduct.price"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    required
+                    :class="{ 'error': formErrors.price }"
+                    @input="validateField('price')"
+                  />
                   <select v-model="newProduct.currency">
                     <option value="UAH">₴ UAH</option>
                     <option value="USD">$ USD</option>
                     <option value="EUR">€ EUR</option>
                   </select>
                 </div>
+                <div v-if="formErrors.price" class="form-helper error">
+                  {{ formErrors.price }}
+                </div>
               </div>
 
               <div class="form-group">
                 <label>Кількість на складі*</label>
-                <input type="number" v-model="newProduct.stock" min="0" placeholder="1" required />
+                <input
+                  type="number"
+                  v-model="newProduct.stock"
+                  min="1"
+                  placeholder="1"
+                  required
+                  :class="{ 'error': formErrors.stock }"
+                  @input="validateField('stock')"
+                />
+                <div v-if="formErrors.stock" class="form-helper error">
+                  {{ formErrors.stock }}
+                </div>
               </div>
               <div class="form-group">
                 <label>Фото</label>
@@ -452,8 +495,17 @@
               </div>
               <div class="form-group">
                 <label>Опис*</label>
-                <textarea v-model="newProduct.desc" rows="4" placeholder="Подумайте, що би ви хотіли дізнатися з оголошення і додайте це в опис"></textarea>
-                <div class="form-helper">Введіть щонайменше 40 символів</div>
+                <textarea
+                  v-model="newProduct.desc"
+                  rows="4"
+                  placeholder="Подумайте, що би ви хотіли дізнатися з оголошення і додайте це в опис"
+                  :class="{ 'error': formErrors.desc }"
+                  @input="validateField('desc')"
+                  required
+                ></textarea>
+                <div class="form-helper" :class="{ 'error': formErrors.desc }">
+                  {{ formErrors.desc || `Введіть щонайменше 40 символів (${newProduct.desc?.length || 0}/40)` }}
+                </div>
               </div>
               <div class="form-group">
                 <label>Автопродовження</label>
@@ -462,18 +514,51 @@
               </div>
               <div class="form-group">
                 <label>Місцезнаходження*</label>
-                <input type="text" v-model="newProduct.city" placeholder="Чернівці" />
+                <input
+                  type="text"
+                  v-model="newProduct.city"
+                  placeholder="Чернівці"
+                  :class="{ 'error': formErrors.city }"
+                  @input="validateField('city')"
+                  required
+                />
+                <div v-if="formErrors.city" class="form-helper error">
+                  {{ formErrors.city }}
+                </div>
               </div>
               <div class="form-group">
                 <label>Контактна особа*</label>
-                <input type="text" v-model="newProduct.contact" placeholder="Валентин" />
+                <input
+                  type="text"
+                  v-model="newProduct.contact"
+                  placeholder="Валентин"
+                  :class="{ 'error': formErrors.contact }"
+                  @input="validateField('contact')"
+                  required
+                />
+                <div v-if="formErrors.contact" class="form-helper error">
+                  {{ formErrors.contact }}
+                </div>
               </div>
+              <!-- Показуємо загальні помилки форми -->
+              <div v-if="formErrors.general" class="form-error-message">
+                <i class="fas fa-exclamation-triangle"></i>
+                {{ formErrors.general }}
+              </div>
+
               <div class="form-actions">
-                <button class="save-btn" type="button" @click="isEditMode ? updateProduct() : saveProduct()" :disabled="productSaving">
+                <button
+                  class="save-btn"
+                  type="submit"
+                  :disabled="productSaving || !isFormValid"
+                  :class="{ 'disabled': !isFormValid }"
+                >
                   <i v-if="productSaving" class="fas fa-spinner fa-spin"></i>
-                  {{ productSaving ? 'Збереження...' : (isEditMode ? 'Оновити' : 'Додати') }}
+                  <i v-else class="fas fa-save"></i>
+                  {{ productSaving ? 'Збереження...' : (isEditMode ? 'Оновити товар' : 'Додати товар') }}
                 </button>
                 <button class="cancel-btn" type="button" @click="cancelProductForm" :disabled="productSaving">
+                  <i class="fas fa-times"></i>
                   Скасувати
                 </button>
               </div>
@@ -598,6 +683,30 @@ const categories = ref([]);
 const categoriesLoading = ref(false);
 const productSaving = ref(false);
 
+// Валідація форми
+const formErrors = reactive({
+  name: '',
+  categoryId: '',
+  price: '',
+  stock: '',
+  desc: '',
+  city: '',
+  contact: '',
+  general: ''
+});
+
+// Обчислювана властивість для перевірки валідності форми
+const isFormValid = computed(() => {
+  return newProduct.value.name?.length >= 10 &&
+         newProduct.value.categoryId &&
+         newProduct.value.price > 0 &&
+         newProduct.value.stock >= 1 &&
+         newProduct.value.desc?.length >= 40 &&
+         newProduct.value.city?.trim() &&
+         newProduct.value.contact?.trim() &&
+         !Object.values(formErrors).some(error => error);
+});
+
 const showAddProduct = ref(false);
 
 // Computed для видимих сторінок пагінації
@@ -632,6 +741,84 @@ const visiblePages = computed(() => {
 
   return pages;
 });
+
+// Функція валідації полів
+function validateField(fieldName) {
+  formErrors[fieldName] = '';
+
+  switch (fieldName) {
+    case 'name':
+      if (!newProduct.value.name?.trim()) {
+        formErrors.name = 'Назва товару обов\'язкова';
+      } else if (newProduct.value.name.length < 10) {
+        formErrors.name = 'Назва повинна містити щонайменше 10 символів';
+      } else if (newProduct.value.name.length > 70) {
+        formErrors.name = 'Назва не може перевищувати 70 символів';
+      }
+      break;
+
+    case 'categoryId':
+      if (!newProduct.value.categoryId) {
+        formErrors.categoryId = 'Оберіть категорію товару';
+      }
+      break;
+
+    case 'price':
+      if (!newProduct.value.price || newProduct.value.price <= 0) {
+        formErrors.price = 'Ціна повинна бути більше 0';
+      } else if (newProduct.value.price > 1000000) {
+        formErrors.price = 'Ціна занадто висока';
+      }
+      break;
+
+    case 'stock':
+      if (!newProduct.value.stock || newProduct.value.stock < 1) {
+        formErrors.stock = 'Кількість повинна бути щонайменше 1';
+      } else if (newProduct.value.stock > 10000) {
+        formErrors.stock = 'Кількість занадто велика';
+      }
+      break;
+
+    case 'desc':
+      if (!newProduct.value.desc?.trim()) {
+        formErrors.desc = 'Опис товару обов\'язковий';
+      } else if (newProduct.value.desc.length < 40) {
+        formErrors.desc = 'Опис повинен містити щонайменше 40 символів';
+      } else if (newProduct.value.desc.length > 1000) {
+        formErrors.desc = 'Опис не може перевищувати 1000 символів';
+      }
+      break;
+
+    case 'city':
+      if (!newProduct.value.city?.trim()) {
+        formErrors.city = 'Місцезнаходження обов\'язкове';
+      } else if (newProduct.value.city.length < 2) {
+        formErrors.city = 'Місцезнаходження занадто коротке';
+      }
+      break;
+
+    case 'contact':
+      if (!newProduct.value.contact?.trim()) {
+        formErrors.contact = 'Контактна особа обов\'язкова';
+      } else if (newProduct.value.contact.length < 2) {
+        formErrors.contact = 'Ім\'я контактної особи занадто коротке';
+      }
+      break;
+  }
+}
+
+// Функція валідації всієї форми
+function validateForm() {
+  validateField('name');
+  validateField('categoryId');
+  validateField('price');
+  validateField('stock');
+  validateField('desc');
+  validateField('city');
+  validateField('contact');
+
+  return isFormValid.value;
+}
 
 // Функції для пагінації
 async function changePage(page) {
@@ -1238,6 +1425,20 @@ function getStatusClass(status) {
   return classMap[status] || 'status-unknown';
 }
 
+// Функція для отримання іконки статусу замовлення
+function getStatusIcon(status) {
+  const iconMap = {
+    0: 'fas fa-clock',        // Pending - годинник
+    1: 'fas fa-check-circle', // Confirmed - галочка
+    2: 'fas fa-cog fa-spin',  // Processing - шестерня що крутиться
+    3: 'fas fa-truck',        // Shipped - вантажівка
+    4: 'fas fa-check-double', // Delivered - подвійна галочка
+    5: 'fas fa-times-circle', // Cancelled - хрестик
+    6: 'fas fa-undo'          // Returned - стрілка назад
+  };
+  return iconMap[status] || 'fas fa-question-circle';
+}
+
 // Функція для отримання CSS класу статусу оплати
 function getPaymentStatusClass(status) {
   const classMap = {
@@ -1469,6 +1670,10 @@ function addPhoto(idx) {
 // Функція для скасування форми (додавання/редагування)
 function cancelProductForm() {
   resetProductForm();
+  // Очищаємо помилки валідації
+  Object.keys(formErrors).forEach(key => {
+    formErrors[key] = '';
+  });
   isEditMode.value = false;
   editingProduct.value = null;
   activeTab.value = 'seller';
@@ -1623,34 +1828,13 @@ async function updateProduct() {
 async function saveProduct() {
   console.log('Current newProduct data:', newProduct.value);
 
+  // Очищаємо попередні помилки
+  formErrors.general = '';
+
   // Валідація форми
-  if (!newProduct.value.name || newProduct.value.name.length < 10) {
-    console.log('Validation failed: name', newProduct.value.name);
-    alert('Назва товару повинна містити щонайменше 10 символів');
-    return;
-  }
-
-  if (!newProduct.value.categoryId) {
-    console.log('Validation failed: categoryId', newProduct.value.categoryId);
-    alert('Оберіть категорію товару');
-    return;
-  }
-
-  if (!newProduct.value.desc || newProduct.value.desc.length < 40) {
-    console.log('Validation failed: desc', newProduct.value.desc);
-    alert('Опис товару повинен містити щонайменше 40 символів');
-    return;
-  }
-
-  if (!newProduct.value.price || newProduct.value.price <= 0) {
-    console.log('Validation failed: price', newProduct.value.price);
-    alert('Вкажіть коректну ціну товару');
-    return;
-  }
-
-  if (!newProduct.value.stock || newProduct.value.stock <= 0) {
-    console.log('Validation failed: stock', newProduct.value.stock);
-    alert('Вкажіть коректну кількість товару на складі');
+  if (!validateForm()) {
+    console.log('Validation failed');
+    formErrors.general = 'Будь ласка, виправте помилки у формі';
     return;
   }
 
@@ -1770,6 +1954,11 @@ function resetProductForm() {
     city: '',
     contact: ''
   };
+
+  // Очищаємо помилки валідації
+  Object.keys(formErrors).forEach(key => {
+    formErrors[key] = '';
+  });
 
   // Скидаємо стан підкатегорій
   showSubCategories.value = false;
@@ -2085,6 +2274,20 @@ body:has(.user-profile) {
   font-size: 28px;
   font-weight: 700;
   margin-bottom: 32px;
+  color: #1f2937;
+  position: relative;
+  padding-bottom: 12px;
+}
+
+.section-title::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  border-radius: 2px;
 }
 .account-form {
   display: flex;
@@ -2144,23 +2347,33 @@ body:has(.user-profile) {
   background: #007aff;
   color: #fff;
   border: none;
-  border-radius: 30px;
-  width: 425px;
-  padding: 10px 36px;
-  font-size: 17px;
+  border-radius: 10px;
+  padding: 12px 24px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   margin-top: 20px;
-  transition: background 0.15s;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 140px;
+  width: auto;
 }
 .save-btn:hover:not(:disabled) {
   background: #005fcc;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
 }
 
-.save-btn:disabled {
+.save-btn:disabled,
+.save-btn.disabled {
   background: #ccc;
   cursor: not-allowed;
   opacity: 0.6;
+  transform: none;
+  box-shadow: none;
 }
 
 .loading-indicator {
@@ -2188,11 +2401,24 @@ body:has(.user-profile) {
 }
 .empty-section {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   height: 300px;
-  color: #888;
-  font-size: 20px;
+  color: #6b7280;
+  font-size: 18px;
+  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+  border-radius: 16px;
+  border: 2px dashed #d1d5db;
+  text-align: center;
+  padding: 40px;
+}
+
+.empty-section::before {
+  content: "📦";
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
 }
 .orders-section {
   width: 100%;
@@ -2200,50 +2426,58 @@ body:has(.user-profile) {
 .orders-list {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 .order-card {
   background: #fff;
-  border-radius: 14px;
-  border: 2px solid #e0e0e0;
+  border-radius: 16px;
+  border: 1px solid #e5e7eb;
   padding: 0;
   overflow: hidden;
-  transition: border-color 0.15s;
+  transition: all 0.3s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.order-card:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+  transform: translateY(-2px);
 }
 .order-card-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22px 28px;
+  padding: 24px 28px;
   cursor: pointer;
-  gap: 18px;
-  color: #222; /* Додаємо темний колір тексту */
+  gap: 20px;
+  color: #1f2937;
+  background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
 }
 
 .order-info {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
 .order-summary {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 8px;
 }
 .order-number {
-  font-size: 20px;
-  font-weight: 700;
-  margin-bottom: 6px;
-  color: #222; /* Додаємо темний колір тексту */
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: #1f2937;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 .order-date {
-  font-size: 15px;
-  color: #666; /* Трохи темніше */
+  font-size: 14px;
+  color: #6b7280;
   font-weight: 400;
-  margin-left: 10px;
+  margin-left: 8px;
 }
 .order-status {
   margin-bottom: 0;
@@ -2253,219 +2487,313 @@ body:has(.user-profile) {
   width: fit-content;
 }
 .order-status-done {
-  color: #007aff;
+  color: #3b82f6;
 }
 
 /* Нові стилі для статусів замовлень у вигляді бейджів */
+/* Загальні стилі для всіх статусів */
+.order-status [class*="status-"] {
+  background: #6b7280 !important;
+  color: #ffffff !important;
+  border: 1px solid #4b5563 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(107, 114, 128, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+}
+
 .status-pending {
-  background: rgba(255, 149, 0, 0.1);
-  color: #ff9500;
-  border: 1px solid rgba(255, 149, 0, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #f97316 !important;
+  color: #ffffff !important;
+  border: 1px solid #ea580c !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(249, 115, 22, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 .status-confirmed {
-  background: rgba(0, 122, 255, 0.1);
-  color: #007aff;
-  border: 1px solid rgba(0, 122, 255, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #3b82f6 !important;
+  color: #ffffff !important;
+  border: 1px solid #1d4ed8 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 .status-processing {
-  background: rgba(88, 86, 214, 0.1);
-  color: #5856d6;
-  border: 1px solid rgba(88, 86, 214, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #0ea5e9 !important;
+  color: #ffffff !important;
+  border: 1px solid #0284c7 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(14, 165, 233, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 .status-shipped {
-  background: rgba(52, 199, 89, 0.1);
-  color: #34c759;
-  border: 1px solid rgba(52, 199, 89, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #22c55e !important;
+  color: #ffffff !important;
+  border: 1px solid #16a34a !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(34, 197, 94, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 .status-delivered {
-  background: rgba(48, 209, 88, 0.1);
-  color: #30d158;
-  border: 1px solid rgba(48, 209, 88, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #16a34a !important;
+  color: #ffffff !important;
+  border: 1px solid #15803d !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(22, 163, 74, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 .status-cancelled {
-  background: rgba(255, 59, 48, 0.1);
-  color: #ff3b30;
-  border: 1px solid rgba(255, 59, 48, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  border: 1px solid #dc2626 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 .status-returned {
-  background: rgba(255, 149, 0, 0.1);
-  color: #ff9500;
-  border: 1px solid rgba(255, 149, 0, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #f59e0b !important;
+  color: #ffffff !important;
+  border: 1px solid #d97706 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 /* Додаткові статуси замовлень */
 .status-created {
-  background: rgba(108, 117, 125, 0.1);
-  color: #6c757d;
-  border: 1px solid rgba(108, 117, 125, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #64748b !important;
+  color: #ffffff !important;
+  border: 1px solid #475569 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(100, 116, 139, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 .status-paid {
-  background: rgba(40, 167, 69, 0.1);
-  color: #28a745;
-  border: 1px solid rgba(40, 167, 69, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #10b981 !important;
+  color: #ffffff !important;
+  border: 1px solid #059669 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 .status-refunded {
-  background: rgba(255, 193, 7, 0.1);
-  color: #ffc107;
-  border: 1px solid rgba(255, 193, 7, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #fbbf24 !important;
+  color: #ffffff !important;
+  border: 1px solid #f59e0b !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(251, 191, 36, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 .status-unknown {
-  background: rgba(108, 117, 125, 0.1);
-  color: #6c757d;
-  border: 1px solid rgba(108, 117, 125, 0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  white-space: nowrap;
+  background: #6b7280 !important;
+  color: #ffffff !important;
+  border: 1px solid #4b5563 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 4px rgba(107, 114, 128, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Анімації та переходи */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    max-height: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    max-height: 500px;
+    transform: translateY(0);
+  }
+}
+
+.order-card {
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.order-details {
+  animation: slideDown 0.3s ease-out;
 }
 
 /* Hover ефекти для статусів замовлень */
-.status-pending:hover {
-  background: rgba(255, 149, 0, 0.15);
-  border-color: rgba(255, 149, 0, 0.5);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(255, 149, 0, 0.2);
+.status-pending:hover,
+.status-confirmed:hover,
+.status-processing:hover,
+.status-shipped:hover,
+.status-delivered:hover,
+.status-cancelled:hover,
+.status-returned:hover,
+.status-created:hover,
+.status-paid:hover {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  filter: brightness(1.1) saturate(1.1);
 }
 
-.status-confirmed:hover {
-  background: rgba(0, 122, 255, 0.15);
-  border-color: rgba(0, 122, 255, 0.5);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.2);
-}
 
-.status-processing:hover {
-  background: rgba(88, 86, 214, 0.15);
-  border-color: rgba(88, 86, 214, 0.5);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(88, 86, 214, 0.2);
-}
-
-.status-shipped:hover {
-  background: rgba(52, 199, 89, 0.15);
-  border-color: rgba(52, 199, 89, 0.5);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(52, 199, 89, 0.2);
-}
-
-.status-delivered:hover {
-  background: rgba(48, 209, 88, 0.15);
-  border-color: rgba(48, 209, 88, 0.5);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(48, 209, 88, 0.2);
-}
-
-.status-cancelled:hover {
-  background: rgba(255, 59, 48, 0.15);
-  border-color: rgba(255, 59, 48, 0.5);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(255, 59, 48, 0.2);
-}
-
-.status-returned:hover {
-  background: rgba(255, 149, 0, 0.15);
-  border-color: rgba(255, 149, 0, 0.5);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(255, 149, 0, 0.2);
-}
 
 /* Загальні стилі для всіх статусів */
 .order-status [class*="status-"] {
   transition: all 0.2s ease;
   cursor: default;
+}
+
+/* Стилі для іконок у статусах */
+.order-status i {
+  margin-right: 4px;
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+/* Кольорові акценти для іконок - тепер білі для кращого контрасту */
+.status-pending i,
+.status-confirmed i,
+.status-processing i,
+.status-shipped i,
+.status-delivered i,
+.status-cancelled i,
+.status-returned i,
+.status-created i,
+.status-paid i {
+  color: #ffffff;
+  opacity: 0.9;
+}
+
+/* Спеціальні стилі для анімованих іконок */
+.status-processing i.fa-spin {
+  animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .order-payment {
@@ -2589,29 +2917,69 @@ body:has(.user-profile) {
   width: 70px;
   height: 70px;
   object-fit: contain;
-  border-radius: 8px;
-  background: #f3f6fa;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  transition: all 0.3s ease;
+}
+.order-img:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 .order-expand-btn {
-  background: none;
-  border: none;
-  font-size: 22px;
-  color: #007aff;
+  background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+  border: 1px solid #d1d5db;
+  color: #6b7280;
+  font-size: 18px;
   cursor: pointer;
   margin-left: 12px;
-  transition: color 0.15s;
+  transition: all 0.3s ease;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
 }
 .order-expand-btn:hover {
-  color: #007aff;
+  color: #3b82f6;
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  border-color: #3b82f6;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.2);
 }
 .order-details {
-  background: #f8fafc;
-  padding: 18px 28px;
-  font-size: 16px;
-  color: #222; /* Додаємо темний колір тексту */
-  border-top: 1px solid #f0f0f0;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  padding: 28px 32px;
+  font-size: 14px;
+  color: #1f2937;
+  border-top: 1px solid #e2e8f0;
   display: flex;
-  gap: 32px;
+  flex-direction: column;
+  gap: 20px;
+  border-radius: 0 0 16px 16px;
+}
+
+.order-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+
+.order-detail-row:last-child {
+  border-bottom: none;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.order-detail-row b {
+  color: #374151;
+  font-weight: 600;
 }
 .wishlist-section {
   width: 100%;
@@ -3001,8 +3369,8 @@ body:has(.user-profile) {
   margin-top: 8px;
 }
 
-.status-pending {
-  background: rgba(255, 152, 0, 0.1);
+/* Стилі для статусів seller requests - окремі класи */
+.request-status-pending {
   color: #ff9800;
   border: 1px solid rgba(255, 152, 0, 0.3);
   padding: 4px 12px;
@@ -3416,16 +3784,36 @@ body:has(.user-profile) {
   display: block;
 }
 .add-product-form input[type="text"],
+.add-product-form input[type="number"],
+.add-product-form select,
 .add-product-form textarea {
   width: 100%;
   background: #e8e8e8;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 10px;
   padding: 12px 16px;
   font-size: 16px;
   color: #222;
   outline: none;
   margin-bottom: 4px;
+  transition: all 0.3s ease;
+}
+
+.add-product-form input:focus,
+.add-product-form select:focus,
+.add-product-form textarea:focus {
+  background: #fff;
+  border-color: #007bff;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+/* Стилі для помилок валідації */
+.add-product-form input.error,
+.add-product-form select.error,
+.add-product-form textarea.error {
+  border-color: #dc3545;
+  background-color: #fff5f5;
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
 }
 .add-product-form textarea {
   resize: vertical;
@@ -3473,6 +3861,29 @@ body:has(.user-profile) {
   color: #888;
   margin-top: 2px;
 }
+
+.form-helper.error {
+  color: #dc3545;
+  font-weight: 500;
+}
+
+.form-error-message {
+  background: #f8d7da;
+  color: #721c24;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid #f5c6cb;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.form-error-message i {
+  color: #dc3545;
+  font-size: 16px;
+}
 .add-product-form .form-actions {
   display: flex;
   gap: 16px;
@@ -3483,13 +3894,22 @@ body:has(.user-profile) {
   background: #eee;
   color: #222;
   border: none;
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 12px 24px;
   font-size: 16px;
+  font-weight: 500;
   cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 120px;
 }
-.cancel-btn:hover {
+.cancel-btn:hover:not(:disabled) {
   background: #ddd;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 .card-hover {
   transition: border-color 0.18s, transform 0.18s;
@@ -3518,5 +3938,106 @@ html {
 
 .user-profile * {
   background-color: inherit;
+}
+
+/* Responsive design for orders */
+@media (max-width: 768px) {
+  .order-card-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .order-summary {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .order-details {
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .order-detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 16px 0;
+  }
+
+  .order-expand-btn {
+    margin-left: 0;
+    margin-top: 12px;
+  }
+
+  .empty-section {
+    height: 200px;
+    padding: 20px;
+    font-size: 16px;
+  }
+
+  .empty-section::before {
+    font-size: 36px;
+    margin-bottom: 12px;
+  }
+
+  .order-number {
+    font-size: 16px;
+  }
+
+  .order-date {
+    font-size: 13px;
+  }
+
+  .order-total {
+    font-size: 16px;
+    padding: 6px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .orders-list {
+    gap: 16px;
+  }
+
+  .order-card {
+    border-radius: 12px;
+  }
+
+  .order-card-main {
+    padding: 16px;
+  }
+
+  .order-details {
+    padding: 16px;
+  }
+
+  .order-img {
+    width: 50px;
+    height: 50px;
+  }
+
+  /* Статуси на мобільних */
+  .status-pending,
+  .status-confirmed,
+  .status-processing,
+  .status-shipped,
+  .status-delivered,
+  .status-cancelled,
+  .status-returned,
+  .status-created,
+  .status-paid {
+    padding: 3px 8px;
+    font-size: 10px;
+    border-radius: 6px;
+    gap: 3px;
+  }
+
+  /* Іконки на мобільних */
+  .order-status i {
+    font-size: 9px;
+    margin-right: 3px;
+  }
 }
 </style>

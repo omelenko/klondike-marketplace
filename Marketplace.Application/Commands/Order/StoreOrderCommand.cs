@@ -1,4 +1,5 @@
-﻿using Marketplace.Domain.ValueObjects;
+﻿using Marketplace.Domain.Entities;
+using Marketplace.Domain.ValueObjects;
 using MediatR;
 
 namespace Marketplace.Application.Commands.Order;
@@ -8,5 +9,6 @@ public record StoreOrderCommand(
     Currency TotalPriceCurrency,
     decimal TotalPriceAmount,
     Guid ShippingAddressId,
-    Guid ShippingMethodId
+    Guid ShippingMethodId,
+    PaymentMethod PaymentMethod = PaymentMethod.Card
 ) : IRequest<Guid>;

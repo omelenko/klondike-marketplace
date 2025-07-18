@@ -42,18 +42,26 @@
         :class="{ 'seller-product-card': sellerMode }"
         @click="handleProductClick(product)"
       >
-        <div class="product-badge" v-if="product.badge">{{ product.badge }}</div>
-        
-        <div class="product-image">
-          <img
-            :src="getProductImageUrlSafe(product)"
-            :alt="product.name || product.productName || 'Product Image'"
-            @error="handleImageError($event)"
-            loading="lazy"
-          />
+        <!-- NEW Badge -->
+        <div class="product-badge new-badge" v-if="product.badge || isNewProduct(product)">
+          {{ product.badge || 'NEW' }}
         </div>
-        
+
+        <!-- Product Image Container -->
+        <div class="product-image-container">
+          <div class="product-image">
+            <img
+              :src="getProductImageUrlSafe(product)"
+              :alt="product.name || product.productName || 'Product Image'"
+              @error="handleImageError($event)"
+              loading="lazy"
+            />
+          </div>
+        </div>
+
+        <!-- Product Info -->
         <div class="product-info">
+          <!-- Product Name -->
           <h3 class="product-name">{{ product.name || product.productName }}</h3>
 
           <!-- Seller Mode: Product Status -->
@@ -71,32 +79,38 @@
             <span class="availability-icon">✖</span>
             <span class="availability-text">Немає в наявності</span>
           </div>
-          
-          <div class="product-price">
-            <span class="price">{{ formatPrice(product) }}</span>
-          </div>
-          
-          <!-- Regular Mode: Cart/Wishlist Actions -->
-          <div v-if="showActions && !sellerMode" class="product-actions">
-            <button
-              @click.stop="addToCart(getProductId(product))"
-              :disabled="!(product.productStock > 0 || product.stock > 0 || product.inStock)"
-              class="add-to-cart-btn"
-            >
-              <i class="fas fa-shopping-cart"></i>
-            </button>
 
-            <button
-              @click.stop="toggleWishlist(getProductId(product))"
-              class="add-to-wishlist-btn"
-              :class="{ 'active': getWishlistButtonActive(product) }"
-              :title="wishlistMode ? 'Видалити з обраних' : (getWishlistButtonActive(product) ? 'Видалити з обраних' : 'Додати до обраних')"
-            >
-              <i
-                class="fas fa-heart"
-                :class="getHeartStateClass(product)"
-              ></i>
-            </button>
+          <!-- Price and Actions Row -->
+          <div class="price-actions-row">
+            <div class="product-price">
+              <span class="price">{{ formatPrice(product) }}</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div v-if="showActions && !sellerMode" class="action-buttons">
+              <!-- Wishlist Heart Button -->
+              <button
+                @click.stop="toggleWishlist(getProductId(product))"
+                class="wishlist-btn"
+                :class="{ 'active': getWishlistButtonActive(product) }"
+                :title="wishlistMode ? 'Видалити з обраних' : (getWishlistButtonActive(product) ? 'Видалити з обраних' : 'Додати до обраних')"
+              >
+                <i
+                  class="fas fa-heart"
+                  :class="getHeartStateClass(product)"
+                ></i>
+              </button>
+
+              <!-- Cart Button -->
+              <button
+                @click.stop="addToCart(getProductId(product))"
+                :disabled="!(product.productStock > 0 || product.stock > 0 || product.inStock)"
+                class="cart-btn"
+                title="Додати до корзини"
+              >
+                <i class="fas fa-shopping-cart"></i>
+              </button>
+            </div>
           </div>
 
           <!-- Seller Mode: Edit Button -->
@@ -383,6 +397,15 @@ export default {
         'Draft': 'Чернетка'
       };
       return statusTexts[status] || status || 'На розгляді';
+    },
+
+    // Check if product is new (created within last 7 days)
+    isNewProduct(product) {
+      if (!product.createdAt) return false;
+      const createdDate = new Date(product.createdAt);
+      const now = new Date();
+      const daysDiff = (now - createdDate) / (1000 * 60 * 60 * 24);
+      return daysDiff <= 7;
     },
 
     async addToCart(productId) {
@@ -855,261 +878,220 @@ export default {
 .product-card {
   position: relative;
   background: white;
-  border: solid #ABAAAA 2px;
-  border-radius: 8px;
-  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: all 0.3s ease;
   height: 100%;
   cursor: pointer;
+  overflow: hidden;
 }
 
 .product-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  border-color: #3b82f6;
 }
 
-.product-badge {
+/* NEW Badge */
+.new-badge {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  background: #ff7a00;
+  top: 8px;
+  left: 8px;
+  background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
   color: white;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 700;
   padding: 4px 8px;
-  border-radius: 4px;
-  z-index: 1;
+  border-radius: 6px;
+  z-index: 3;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 4px rgba(255, 107, 53, 0.3);
+}
+
+/* Product Image Container */
+.product-image-container {
+  position: relative;
+  background: #f8f9fa;
+  border-radius: 12px 12px 0 0;
+  overflow: hidden;
 }
 
 .product-image {
-  height: 160px;
+  height: 200px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
-  overflow: hidden;
-  border-radius: 4px;
+  padding: 16px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
 }
 
 .product-image img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+  transition: transform 0.3s ease;
+}
+
+.product-card:hover .product-image img {
+  transform: scale(1.05);
+}
+
+/* Action Buttons Container */
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Wishlist Button */
+.wishlist-btn {
+  width: 36px;
+  height: 36px;
+  background: #f8f9fa;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.wishlist-btn:hover {
+  background: #ff6b35;
+  border-color: #ff6b35;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+}
+
+.wishlist-btn.active {
+  background: #ff6b35;
+  border-color: #ff6b35;
+}
+
+.wishlist-btn .fa-heart {
+  font-size: 14px;
+  color: #6b7280;
+  transition: all 0.3s ease;
+}
+
+.wishlist-btn:hover .fa-heart,
+.wishlist-btn.active .fa-heart {
+  color: white;
 }
 
 .product-info {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  padding: 16px;
 }
 
 .product-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: #333;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1f2937;
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  min-height: 2.8em;
 }
 
 .product-availability, .product-unavailability {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .product-availability {
-  color: #28a745;
+  color: #10b981;
 }
 
 .product-unavailability {
-  color: #F27318E3;
+  color: #ef4444;
 }
 
 .availability-icon {
   font-weight: bold;
+  font-size: 10px;
+}
+
+/* Price and Actions Row */
+.price-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  gap: 12px;
 }
 
 .product-price {
-  margin-top: auto;
+  flex: 1;
 }
 
 .price {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
-  color: #333;
+  color: #1f2937;
 }
 
-.product-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 12px;
-  gap: 8px;
-}
-
-.add-to-cart-btn, .add-to-wishlist-btn {
-  width: 40px;
-  height: 40px;
-  padding: 0;
+/* Cart Button */
+.cart-btn {
+  width: 36px;
+  height: 36px;
+  background: #3b82f6;
+  color: white;
   border: none;
-  border-radius: 50%;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  transition: all 0.3s ease;
   flex-shrink: 0;
-  box-sizing: border-box;
-  outline: none;
-  text-decoration: none;
-  vertical-align: middle;
 }
 
-.add-to-cart-btn {
-  background-color: #007bff;
-  color: white;
+.cart-btn:hover:not(:disabled) {
+  background: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
-.add-to-cart-btn:hover:not(:disabled) {
-  background-color: #0056b3;
-}
-
-.add-to-cart-btn:disabled {
-  background-color: #6c757d;
+.cart-btn:disabled {
+  background: #9ca3af;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
-.add-to-cart-btn:focus {
-  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+.cart-btn .fa-shopping-cart {
+  font-size: 14px;
 }
 
-.add-to-wishlist-btn {
-  background-color: #f8f9fa;
-  color: #F27318E3;
-  border: 1px solid #F27318E3;
-  transition: all 0.3s ease;
-  position: relative;
-  line-height: 1;
-}
+/* Legacy styles removed - replaced with new design */
 
-.add-to-wishlist-btn:hover {
-  background-color: #F27318E3;
-  color: white;
-}
-
-.add-to-wishlist-btn.active {
-  background-color: #F27318E3;
-  color: white;
-}
-
-.add-to-wishlist-btn.active:hover {
-  background-color: #D85F0FE3;
-}
-
-.add-to-wishlist-btn:focus {
-  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.25);
-}
-
-/* Стилі для іконок в кнопках */
-.add-to-cart-btn i,
-.add-to-wishlist-btn i {
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  text-align: center;
-}
-
-/* Специфічні стилі для іконок серця */
-.add-to-wishlist-btn .fa-heart {
-  font-size: 14px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: auto;
-  height: auto;
-  transition: all 0.3s ease !important;
-  will-change: color, font-family !important;
-
-  /* Примусове оновлення для FontAwesome */
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* Стилі для іконок wishlist - тільки заповнені серця з різними кольорами */
-.add-to-wishlist-btn .fas.fa-heart {
-  transition: all 0.3s ease;
-}
-
-/* Порожнє серце - сірий колір */
-.add-to-wishlist-btn .fas.fa-heart.heart-empty {
-  color: #6c757d !important;
-}
-
-/* Заповнене серце - оранжевий колір */
-.add-to-wishlist-btn .fas.fa-heart.heart-filled {
-  color: #F27318E3 !important;
-}
-
-/* Завантаження - напівпрозорий */
-.add-to-wishlist-btn .fas.fa-heart.heart-loading {
-  color: #6c757d !important;
-  opacity: 0.6;
-}
-
-/* Активна кнопка - білий колір (найвищий пріоритет) */
-.add-to-wishlist-btn.active .fas.fa-heart {
-  color: #fff !important;
-}
-
-/* Hover ефект */
-.add-to-wishlist-btn:hover .fa-heart {
-  transform: translate(-50%, -50%) scale(1.1);
-}
-
-/* Анімація при зміні стану */
-.add-to-wishlist-btn .fas.fa-heart.heart-filled {
-  animation: heartPulse 0.3s ease-in-out;
-}
-
+/* Heart animation for wishlist */
 @keyframes heartPulse {
-  0% { transform: translate(-50%, -50%) scale(1); }
-  50% { transform: translate(-50%, -50%) scale(1.2); }
-  100% { transform: translate(-50%, -50%) scale(1); }
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
 }
 
-/* Специфічні стилі для іконок корзини */
-.add-to-cart-btn .fa-shopping-cart {
-  font-size: 14px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: auto;
-  height: auto;
-}
-
-/* Виправлення для availability-icon */
-.availability-icon {
-  font-size: 12px;
-  line-height: 1;
+.wishlist-btn .fa-heart.heart-filled {
+  animation: heartPulse 0.3s ease-in-out;
 }
 
 .pagination-container {
@@ -1126,37 +1108,76 @@ export default {
 }
 
 @media (max-width: 768px) {
-  .grid-cols-3, .grid-cols-4, .grid-cols-5, .grid-cols-6 { 
-    grid-template-columns: repeat(2, 1fr); 
+  .grid-cols-3, .grid-cols-4, .grid-cols-5, .grid-cols-6 {
+    grid-template-columns: repeat(2, 1fr);
   }
-  
+
   .product-image {
-    height: 120px;
+    height: 160px;
+    padding: 12px;
   }
-  
+
   .product-name {
-    font-size: 14px;
+    font-size: 13px;
+    min-height: 2.6em;
   }
-  
+
   .price {
-    font-size: 16px;
+    font-size: 15px;
+  }
+
+  .product-info {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .cart-btn,
+  .wishlist-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .cart-btn .fa-shopping-cart,
+  .wishlist-btn .fa-heart {
+    font-size: 12px;
+  }
+
+  .action-buttons {
+    gap: 6px;
   }
 }
 
 @media (max-width: 480px) {
   .products-grid {
     grid-template-columns: 1fr;
-  }
-  
-  .product-actions {
-    flex-direction: column;
-    gap: 8px;
+    gap: 12px;
   }
 
-  .add-to-cart-btn, .add-to-wishlist-btn {
-    width: 100%;
+  .product-image {
+    height: 180px;
+  }
+
+  .price-actions-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .action-buttons {
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .cart-btn,
+  .wishlist-btn {
+    flex: 1;
     height: 40px;
     border-radius: 8px;
+  }
+
+  .cart-btn .fa-shopping-cart,
+  .wishlist-btn .fa-heart {
+    font-size: 14px;
   }
 }
 
@@ -1207,65 +1228,63 @@ export default {
 /* Product Status Badge */
 .product-status {
   display: inline-block;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
   padding: 4px 8px;
-  border-radius: 12px;
+  border-radius: 8px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 8px;
 }
 
 .status-pending {
-  background: rgba(255, 152, 0, 0.1);
-  color: #ff9800;
-  border: 1px solid rgba(255, 152, 0, 0.3);
+  background: #fef3c7;
+  color: #d97706;
+  border: 1px solid #f59e0b;
 }
 
 .status-approved {
-  background: rgba(76, 175, 80, 0.1);
-  color: #4caf50;
-  border: 1px solid rgba(76, 175, 80, 0.3);
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #10b981;
 }
 
 .status-rejected {
-  background: rgba(244, 67, 54, 0.1);
-  color: #f44336;
-  border: 1px solid rgba(244, 67, 54, 0.3);
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #ef4444;
 }
 
 .status-draft {
-  background: rgba(158, 158, 158, 0.1);
-  color: #9e9e9e;
-  border: 1px solid rgba(158, 158, 158, 0.3);
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #64748b;
 }
 
 /* Seller Edit Button */
 .seller-edit-btn {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: rgba(0, 123, 255, 0.9);
+  width: 100%;
+  background: #3b82f6;
   color: white;
   border: none;
-  border-radius: 6px;
-  padding: 6px 10px;
+  border-radius: 8px;
+  padding: 8px 12px;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(4px);
+  transition: all 0.3s ease;
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 6px;
+  margin-top: auto;
 }
 
 .seller-edit-btn:hover,
 .seller-edit-btn:focus {
-  background: rgba(0, 95, 204, 0.95);
+  background: #2563eb;
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
   outline: none;
 }
 

@@ -49,6 +49,11 @@ class OrderService {
     });
   }
 
+  // Get payment by order ID
+  async getPaymentByOrderId(orderId) {
+    return apiClient.get(`/users/me/payments/order/${orderId}`);
+  }
+
   // Initiate payment
   async initiatePayment(userId, orderId, paymentMethod) {
     // Mapping frontend payment method to backend PaymentMethod enum
