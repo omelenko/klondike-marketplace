@@ -9,18 +9,19 @@
 }
 
 .admin-seller-requests .admin-page-header {
-  background: var(--admin-gradient-secondary);
+  background: white;
   border-radius: var(--admin-radius-xl);
   padding: var(--admin-space-3xl);
   margin-bottom: var(--admin-space-2xl);
-  color: white;
+  color: var(--admin-gray-900);
   box-shadow: var(--admin-shadow-lg);
+  border: 1px solid var(--admin-border-color);
 }
 
 .admin-seller-requests .admin-page-title {
   font-size: var(--admin-text-4xl);
   font-weight: var(--admin-font-bold);
-  color: white;
+  color: var(--admin-gray-900);
   margin: 0;
   display: flex;
   align-items: center;
@@ -30,8 +31,15 @@
 .admin-seller-requests .title {
   font-size: var(--admin-text-4xl);
   font-weight: var(--admin-font-bold);
-  color: white;
+  color: var(--admin-gray-900);
   margin: 0;
+}
+
+.admin-seller-requests .admin-page-subtitle {
+  font-size: var(--admin-text-lg);
+  color: var(--admin-gray-600);
+  margin: 0;
+  font-weight: var(--admin-font-normal);
 }
 
 /* ===== SELLER REQUEST FILTERS ===== */

@@ -1,13 +1,12 @@
 <template>
-  <div class="admin-seller-requests">
+  <div class="admin-page">
     <div class="admin-page-header">
-      <div class="admin-header-content">
-        <div class="admin-header-left">
-          <h1 class="admin-page-title">
-            <i class="fas fa-store"></i>
-            Seller Applications
-          </h1>
-        </div>
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-store admin-page-icon" style="color: white;"></i>
+          Seller Requests
+        </h1>
+        <p class="admin-page-subtitle" style="color: white;">Review and manage seller application requests</p>
       </div>
     </div>
 
@@ -159,7 +158,8 @@ const approveRequest = async (requestId) => {
       timestamp: new Date().toISOString()
     });
 
-    await sellerRequestsService.approveSellerRequest(requestId);
+    const result = await sellerRequestsService.approveSellerRequest(requestId);
+    console.log('🔥 Approve result:', result);
 
     // Логуємо успішне схвалення
     await logCriticalAction(LOG_CATEGORIES.SELLER_MANAGEMENT, 'APPROVE_SUCCESS', requestId, 'SellerRequest', {
@@ -169,6 +169,9 @@ const approveRequest = async (requestId) => {
       companyName: request?.companyName || 'Unknown'
     });
 
+    // Показуємо успішний тост
+    showToast(`Seller request from "${request?.userName || 'Unknown'}" has been approved successfully`, 'success');
+
     fetchSellerRequests();
 
     // Close the modal if it's open
@@ -176,14 +179,19 @@ const approveRequest = async (requestId) => {
       closeRequestDetailsModal();
     }
   } catch (error) {
-    console.error('Error approving seller request:', error);
+    console.error('❌ Error approving seller request:', error);
 
     // Логуємо помилку схвалення
     await logError(LOG_CATEGORIES.SELLER_MANAGEMENT, error, {
       action: 'approve_seller_request_failed',
       requestId,
-      userName: request?.userName || 'Unknown'
+      userName: request?.userName || 'Unknown',
+      errorMessage: error.message || 'Unknown error'
     });
+
+    // Показуємо детальну помилку користувачу
+    const errorMessage = error.message || 'Unknown error occurred';
+    showToast(`Failed to approve seller request: ${errorMessage}`, 'error');
   } finally {
     loading.value = false;
   }

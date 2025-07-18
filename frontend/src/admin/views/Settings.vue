@@ -1,30 +1,34 @@
 <template>
-  <div class="admin-page-content">
+  <div class="admin-page">
     <!-- Page Header -->
     <div class="admin-page-header">
-      <div class="admin-page-title">
-        <h1 class="admin-page-heading">
-          <i class="fas fa-cog"></i>
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-cog admin-page-icon" style="color: white;"></i>
           Settings
         </h1>
-        <p class="admin-page-subtitle">Manage system configuration and preferences</p>
+        <p class="admin-page-subtitle" style="color: white;">Manage system configuration and preferences</p>
       </div>
       <div class="admin-page-actions">
         <button
-          class="admin-btn admin-btn-secondary"
+          class="button is-light"
           @click="refreshSettings"
           :disabled="loading"
         >
-          <i class="fas fa-sync-alt"></i>
-          Refresh
+          <span class="icon">
+            <i class="fas fa-sync-alt"></i>
+          </span>
+          <span>Refresh</span>
         </button>
         <button
-          class="admin-btn admin-btn-primary"
+          class="button is-primary"
           @click="saveAllSettings"
           :disabled="saving || loading || !hasChanges"
         >
-          <i class="fas fa-save"></i>
-          {{ saving ? 'Saving...' : 'Save All Changes' }}
+          <span class="icon">
+            <i class="fas fa-save"></i>
+          </span>
+          <span>{{ saving ? 'Saving...' : 'Save All Changes' }}</span>
         </button>
       </div>
     </div>

@@ -244,17 +244,30 @@
 
         <!-- Right Column - Status Information -->
         <div class="column is-4">
-          <!-- Order Status Update Component -->
-          <OrderStatusUpdate
-            :order-id="order.id"
-            :current-order-status="editableOrder.status"
-            :current-payment-status="editableOrder.paymentStatus"
-            :customer-name="order.customerName"
-            :status-history="order.statusHistory || []"
-            :loading="updating"
-            @update-order-status="handleUpdateOrderStatus"
-            @update-payment-status="handleUpdatePaymentStatus"
-          />
+          <!-- Order Status Display -->
+          <div class="card">
+            <div class="card-header">
+              <p class="card-header-title">Order Status</p>
+            </div>
+            <div class="card-content">
+              <div class="field">
+                <label class="label">Order Status</label>
+                <div class="control">
+                  <span class="tag is-medium" :class="getOrderStatusClass(editableOrder.status)">
+                    {{ getOrderStatusText(editableOrder.status) }}
+                  </span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="label">Payment Status</label>
+                <div class="control">
+                  <span class="tag is-medium" :class="getPaymentStatusClass(editableOrder.paymentStatus)">
+                    {{ getPaymentStatusText(editableOrder.paymentStatus) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -275,7 +288,7 @@
 
     <!-- Product Selector Modal -->
     <ProductSelector
-      :is-open="showProductSelector"
+      :isOpen="showProductSelector"
       @close="showProductSelector = false"
       @select="handleProductSelected"
     />
@@ -287,7 +300,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from '@/composables/useToast';
 import OrderItemsTable from '@/admin/components/orders/OrderItemsTable.vue';
-import OrderStatusUpdate from '@/admin/components/orders/OrderStatusUpdate.vue';
+
 import ProductSelector from '@/admin/components/orders/ProductSelector.vue';
 import { ordersService } from '@/admin/services/orders';
 import { eventBus, EVENTS, updateFlags } from '@/admin/utils/eventBus';
@@ -318,7 +331,7 @@ const order = ref(null);
 const editableOrder = ref({});
 const loading = ref(false);
 const saving = ref(false);
-const updating = ref(false);
+
 const error = ref(null);
 const hasChanges = ref(false);
 const showProductSelector = ref(false);
@@ -402,7 +415,9 @@ const handleRemoveItem = (index) => {
 };
 
 const handleAddItem = () => {
+  console.log('Opening add product modal...');
   showProductSelector.value = true;
+  console.log('showProductSelector.value:', showProductSelector.value);
 };
 
 const handleProductSelected = (product) => {
@@ -423,50 +438,7 @@ const handleProductSelected = (product) => {
   markAsChanged();
 };
 
-const handleUpdateOrderStatus = async (orderId, newStatus) => {
-  updating.value = true;
-  try {
-    await ordersService.updateOrderStatus(orderId, newStatus);
-    editableOrder.value.status = newStatus;
-    markAsChanged();
 
-    // Emit event to notify other components
-    eventBus.emit(EVENTS.ORDER_UPDATED, { orderId, type: 'status', newValue: newStatus });
-
-    // Mark orders for refresh in case user navigates to list
-    updateFlags.markOrdersForRefresh();
-
-    console.log('Order status updated successfully');
-
-    // Показуємо успішний тост
-    showToast(`Order #${orderId} status has been updated successfully`, 'success');
-  } catch (err) {
-    console.error('Error updating order status:', err);
-    error.value = 'Failed to update order status';
-
-    // Показуємо помилку в тості
-    showToast(`Failed to update order #${orderId} status. Please try again.`, 'error');
-  } finally {
-    updating.value = false;
-  }
-};
-
-const handleUpdatePaymentStatus = async (orderId, newStatus) => {
-  updating.value = true;
-  try {
-    console.log('Updating payment status:', { orderId, newStatus });
-
-    await ordersService.updatePaymentStatus(orderId, newStatus);
-    editableOrder.value.paymentStatus = newStatus;
-    markAsChanged();
-    console.log('Payment status updated successfully');
-  } catch (err) {
-    console.error('Error updating payment status:', err);
-    error.value = 'Failed to update payment status';
-  } finally {
-    updating.value = false;
-  }
-};
 
 const saveOrder = async () => {
   // Validate before saving

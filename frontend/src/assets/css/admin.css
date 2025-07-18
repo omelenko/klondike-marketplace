@@ -1,6 +1,12 @@
 /* Admin Common Styles */
 @import './admin-design-system.css';
 
+/* Modal global styles */
+body.modal-open {
+  overflow: hidden !important;
+  padding-right: 15px; /* Prevent layout shift when scrollbar disappears */
+}
+
 /* Page container */
 .admin-page-container {
   width: 100%;

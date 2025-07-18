@@ -62,15 +62,23 @@ export const sellerRequestsService = {
 
   async approveSellerRequest(id) {
     try {
-      // Тепер всі користувачі (адміністратори та модератори) використовують той самий URL
+      // Валідація ID
+      if (!id || typeof id !== 'string') {
+        throw new Error('Invalid seller request ID provided');
+      }
+
       const url = `/api/admin/seller-requests/${id}/approve`;
+      console.log(`🔥 Approving seller request at ${url}`);
 
-      console.log(`Approving seller request at ${url}`);
       const response = await apiService.post(url);
+      console.log(`🔥 Approve response:`, response);
 
+      // Перевіряємо успішну відповідь
       if (response.data && response.data.success) {
+        console.log(`✅ Seller request ${id} approved successfully`);
         return {
           success: true,
+          message: response.data.message || 'Seller request approved successfully',
           request: {
             id,
             status: 'approved',
@@ -79,11 +87,56 @@ export const sellerRequestsService = {
         };
       }
 
-      console.error('Invalid response format:', response.data);
-      throw new Error('Invalid response format from server');
+      // Якщо відповідь не містить success: true
+      console.error('❌ Invalid response format:', response.data);
+      const errorMessage = response.data?.message || 'Invalid response format from server';
+      throw new Error(errorMessage);
     } catch (error) {
-      console.error(`Error approving seller request ${id}:`, error);
-      throw error;
+      console.error(`❌ Error approving seller request ${id}:`, error);
+
+      // Детальна обробка помилок з різними типами відповідей
+      if (error.response) {
+        const { status, data } = error.response;
+        console.log('🔥 Error response data:', data);
+        console.log('🔥 Error response status:', status);
+
+        // Обробка різних HTTP статусів
+        let errorMessage;
+        switch (status) {
+          case 400:
+            errorMessage = data?.message ||
+                          data?.errors?.[0] ||
+                          'Bad request: The seller request cannot be approved. Please check if it exists and is in pending status.';
+            break;
+          case 401:
+            errorMessage = 'Unauthorized: Please log in again.';
+            break;
+          case 403:
+            errorMessage = 'Forbidden: You do not have permission to approve seller requests.';
+            break;
+          case 404:
+            errorMessage = 'Seller request not found. It may have been already processed or deleted.';
+            break;
+          case 409:
+            errorMessage = 'Conflict: The seller request has already been processed.';
+            break;
+          case 500:
+            errorMessage = 'Internal server error. Please try again later or contact support.';
+            break;
+          default:
+            errorMessage = data?.message ||
+                          data?.title ||
+                          `Server error (${status}): Please try again later.`;
+        }
+
+        throw new Error(errorMessage);
+      } else if (error.request) {
+        console.log('🔥 Network error - no response received');
+        throw new Error('Network error: Unable to reach server. Please check your internet connection.');
+      } else {
+        console.log('🔥 Request setup error:', error.message);
+        throw new Error(error.message || 'Unknown error occurred while setting up the request.');
+      }
     }
   },
 

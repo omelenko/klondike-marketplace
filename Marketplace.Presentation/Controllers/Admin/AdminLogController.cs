@@ -125,28 +125,76 @@ public class AdminLogController : BasicApiController
         [FromQuery] DateTime? to = null,
         CancellationToken cancellationToken = default)
     {
-        // This is a simplified implementation
-        // In a real application, you might want to create specific queries for statistics
         var fromDate = from ?? DateTime.UtcNow.AddDays(-7);
         var toDate = to ?? DateTime.UtcNow;
 
+        // Отримуємо всі логи за період
         var allLogsQuery = new GetLogsQuery(From: fromDate, To: toDate, Page: 1, PageSize: int.MaxValue);
         var allLogs = await _mediator.Send(allLogsQuery, cancellationToken);
+
+        // Статистика за рівнями логів
+        var logsByLevel = allLogs.Data
+            .GroupBy(l => l.Level)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        // Статистика за категоріями
+        var logsByCategory = allLogs.Data
+            .GroupBy(l => l.Category)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        // Статистика за днями
+        var logsByDay = allLogs.Data
+            .GroupBy(l => l.Timestamp.Date)
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key.ToString("yyyy-MM-dd"), g => g.Count());
+
+        // Статистика за годинами (останні 24 години)
+        var last24Hours = DateTime.UtcNow.AddHours(-24);
+        var logsByHour = allLogs.Data
+            .Where(l => l.Timestamp >= last24Hours)
+            .GroupBy(l => l.Timestamp.Hour)
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key.ToString("00") + ":00", g => g.Count());
+
+        // Топ користувачів за активністю
+        var topUsers = allLogs.Data
+            .Where(l => l.UserId.HasValue)
+            .GroupBy(l => l.UserId)
+            .OrderByDescending(g => g.Count())
+            .Take(10)
+            .ToDictionary(g => g.Key?.ToString() ?? "Unknown", g => g.Count());
+
+        // Статистика помилок
+        var errorStats = new
+        {
+            TotalErrors = allLogs.Data.Count(l => l.Level == "ERROR" || l.Level == "CRITICAL"),
+            ErrorsByDay = allLogs.Data
+                .Where(l => l.Level == "ERROR" || l.Level == "CRITICAL")
+                .GroupBy(l => l.Timestamp.Date)
+                .OrderBy(g => g.Key)
+                .ToDictionary(g => g.Key.ToString("yyyy-MM-dd"), g => g.Count()),
+            CriticalErrors = allLogs.Data.Count(l => l.Level == "CRITICAL"),
+            RecentErrors = allLogs.Data
+                .Where(l => (l.Level == "ERROR" || l.Level == "CRITICAL") && l.Timestamp >= DateTime.UtcNow.AddHours(-1))
+                .Count()
+        };
 
         var stats = new
         {
             TotalLogs = allLogs.TotalCount,
-            LogsByLevel = allLogs.Data
-                .GroupBy(l => l.Level)
-                .ToDictionary(g => g.Key, g => g.Count()),
-            LogsByCategory = allLogs.Data
-                .GroupBy(l => l.Category)
-                .ToDictionary(g => g.Key, g => g.Count()),
-            LogsByDay = allLogs.Data
-                .GroupBy(l => l.Timestamp.Date)
-                .OrderBy(g => g.Key)
-                .ToDictionary(g => g.Key.ToString("yyyy-MM-dd"), g => g.Count()),
-            DateRange = new { From = fromDate, To = toDate }
+            LogsByLevel = logsByLevel,
+            LogsByCategory = logsByCategory,
+            LogsByDay = logsByDay,
+            LogsByHour = logsByHour,
+            TopUsers = topUsers,
+            ErrorStats = errorStats,
+            DateRange = new { From = fromDate, To = toDate },
+            LastUpdated = DateTime.UtcNow,
+            Period = new
+            {
+                Days = (toDate - fromDate).Days,
+                Hours = (DateTime.UtcNow - fromDate).TotalHours
+            }
         };
 
         return Ok(ApiResponse<object>.SuccessWithData(stats));

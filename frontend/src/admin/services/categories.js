@@ -49,8 +49,8 @@ export const categoriesService = {
           config.signal = signal;
         }
 
-        // Skip admin endpoint for now and use public endpoint directly
-        const response = await apiService.get('/api/categories/all', config);
+        // Use admin endpoint for better filtering support
+        const response = await apiService.get('/api/admin/categories', config);
         console.log('Categories API response:', response.data);
 
         // Handle paginated response from backend

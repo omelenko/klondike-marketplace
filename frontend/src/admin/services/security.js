@@ -65,6 +65,26 @@ export const securityService = {
     }
   },
 
+  async getStatistics(params = {}) {
+    try {
+      const response = await api.get('/api/admin/security/statistics', { params });
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching statistics:', error);
+      throw new Error(error.response?.data?.message || 'Failed to load statistics');
+    }
+  },
+
+  async getLogStatistics(params = {}) {
+    try {
+      const response = await api.get('/api/admin/logs/stats', { params });
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching log statistics:', error);
+      throw new Error(error.response?.data?.message || 'Failed to load log statistics');
+    }
+  },
+
   async getSecuritySettings() {
     try {
       const response = await api.get('/api/admin/security/security-settings');

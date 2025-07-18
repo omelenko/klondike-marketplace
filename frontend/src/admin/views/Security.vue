@@ -1,13 +1,13 @@
 <template>
-  <div class="admin-security">
+  <div class="admin-page">
     <!-- Page Header -->
     <div class="admin-page-header">
-      <div class="admin-page-title">
-        <h1 class="admin-page-heading">
-          <i class="fas fa-shield-alt admin-heading-icon"></i>
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-shield-alt admin-page-icon" style="color: white;"></i>
           Security & Logs
         </h1>
-        <p class="admin-page-subtitle">Monitor system security, user activities, and application logs</p>
+        <p class="admin-page-subtitle" style="color: white;">Monitor system security, user activities, and application logs</p>
       </div>
       <div class="admin-page-actions">
         <div class="admin-controls-group">
@@ -57,13 +57,7 @@
           <i class="fas fa-chart-bar"></i>
           <span>Statistics</span>
         </button>
-        <button
-          class="admin-tab"
-          :class="{ 'admin-tab-active': activeTab === 'settings' }"
-          @click="activeTab = 'settings'">
-          <i class="fas fa-shield-alt"></i>
-          <span>Security Settings</span>
-        </button>
+
       </div>
     </div>
 
@@ -274,7 +268,7 @@
           </div>
           <div class="admin-stat-content">
             <div class="admin-stat-value">{{ stats.totalLogs || 0 }}</div>
-            <div class="admin-stat-label">Total Logs</div>
+            <div class="admin-stat-label">Total Logs (7 days)</div>
           </div>
         </div>
 
@@ -283,170 +277,175 @@
             <i class="fas fa-exclamation-triangle"></i>
           </div>
           <div class="admin-stat-content">
-            <div class="admin-stat-value">{{ stats.logsByLevel?.ERROR || 0 }}</div>
-            <div class="admin-stat-label">Errors Today</div>
+            <div class="admin-stat-value">{{ stats.errorCount || 0 }}</div>
+            <div class="admin-stat-label">Total Errors</div>
           </div>
         </div>
 
         <div class="admin-stat-card admin-stat-card-warning">
           <div class="admin-stat-icon">
-            <i class="fas fa-shield-alt"></i>
+            <i class="fas fa-exclamation-circle"></i>
           </div>
           <div class="admin-stat-content">
-            <div class="admin-stat-value">{{ stats.securityEvents || 0 }}</div>
-            <div class="admin-stat-label">Security Events</div>
+            <div class="admin-stat-value">{{ stats.warningCount || 0 }}</div>
+            <div class="admin-stat-label">Warnings</div>
+          </div>
+        </div>
+
+        <div class="admin-stat-card admin-stat-card-info">
+          <div class="admin-stat-icon">
+            <i class="fas fa-info-circle"></i>
+          </div>
+          <div class="admin-stat-content">
+            <div class="admin-stat-value">{{ stats.infoCount || 0 }}</div>
+            <div class="admin-stat-label">Info Logs</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Additional Stats Row -->
+      <div class="admin-stats-grid">
+        <div class="admin-stat-card admin-stat-card-warning">
+          <div class="admin-stat-icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="admin-stat-content">
+            <div class="admin-stat-value">{{ stats.uniqueUsers || 0 }}</div>
+            <div class="admin-stat-label">Unique Users</div>
           </div>
         </div>
 
         <div class="admin-stat-card admin-stat-card-success">
           <div class="admin-stat-icon">
-            <i class="fas fa-users"></i>
+            <i class="fas fa-globe"></i>
           </div>
           <div class="admin-stat-content">
-            <div class="admin-stat-value">{{ stats.activeUsers || 0 }}</div>
-            <div class="admin-stat-label">Active Users</div>
+            <div class="admin-stat-value">{{ stats.uniqueIpAddresses || 0 }}</div>
+            <div class="admin-stat-label">Unique IP Addresses</div>
           </div>
         </div>
       </div>
 
-      <div class="columns">
-        <div class="column is-6">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">
-                <span class="icon">
-                  <i class="fas fa-chart-pie"></i>
-                </span>
-                Log Distribution
-              </p>
+      <!-- Charts Section -->
+      <div class="admin-charts-grid">
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-chart-line"></i>
+              Log Activity Trends
+            </h3>
+          </div>
+          <div class="admin-card-body">
+            <div v-if="statsLoading" class="admin-loading-center">
+              <i class="fas fa-spinner fa-spin"></i>
+              <p>Loading chart data...</p>
             </div>
-            <div class="card-content">
-              <div v-if="statsLoading" class="has-text-centered">
-                <span class="icon is-large">
-                  <i class="fas fa-spinner fa-pulse fa-2x"></i>
-                </span>
-                <p>Loading statistics...</p>
-              </div>
-              <div v-else>
-                <div class="field">
-                  <label class="label">Total Logs</label>
-                  <p class="title is-4">{{ stats.totalLogs || 0 }}</p>
-                </div>
-                <div class="field">
-                  <label class="label">Date Range</label>
-                  <p class="subtitle is-6">{{ formatDateRange() }}</p>
-                </div>
-                <div class="field">
-                  <label class="label">Last Updated</label>
-                  <p class="subtitle is-6">{{ formatLastUpdated() }}</p>
-                </div>
-              </div>
+            <div v-else class="admin-chart-container">
+              <canvas id="logTrendsChart" width="400" height="200"></canvas>
             </div>
           </div>
         </div>
 
-        <div class="column is-6">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">Logs by Level</p>
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <i class="fas fa-chart-pie"></i>
+              Log Levels Distribution
+            </h3>
+          </div>
+          <div class="admin-card-body">
+            <div v-if="statsLoading" class="admin-loading-center">
+              <i class="fas fa-spinner fa-spin"></i>
+              <p>Loading chart data...</p>
             </div>
-            <div class="card-content">
-              <div v-if="statsLoading" class="has-text-centered">
-                <span class="icon is-large">
-                  <i class="fas fa-spinner fa-pulse fa-2x"></i>
-                </span>
+            <div v-else class="admin-chart-container">
+              <canvas id="logLevelsChart" width="400" height="200"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Categories and Recent Errors -->
+      <div class="columns">
+        <div class="column is-6">
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h3 class="admin-card-title">
+                <i class="fas fa-tags"></i>
+                Top Categories
+              </h3>
+            </div>
+            <div class="admin-card-body">
+              <div v-if="statsLoading" class="admin-loading-center">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Loading categories...</p>
               </div>
-              <div v-else>
-                <div v-for="(count, level) in stats.logsByLevel" :key="level" class="field">
-                  <div class="level">
-                    <div class="level-left">
-                      <div class="level-item">
-                        <span class="tag" :class="getLogLevelClass(level)">{{ level }}</span>
-                      </div>
+              <div v-else-if="stats.topCategories && stats.topCategories.length > 0">
+                <div v-for="category in stats.topCategories" :key="category.category" class="level mb-3">
+                  <div class="level-left">
+                    <div class="level-item">
+                      <span class="tag is-info">{{ category.category }}</span>
                     </div>
-                    <div class="level-right">
-                      <div class="level-item">
-                        <span class="title is-5">{{ count }}</span>
-                      </div>
+                  </div>
+                  <div class="level-right">
+                    <div class="level-item">
+                      <span class="title is-5" style="color: var(--admin-text);">{{ category.count }}</span>
                     </div>
                   </div>
                 </div>
               </div>
+              <div v-else class="has-text-centered has-text-grey">
+                <p>No category data available</p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div class="columns">
-        <div class="column is-12">
-          <div class="card">
-            <div class="card-header">
-              <p class="card-header-title">Logs by Category</p>
+        <div class="column is-6">
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h3 class="admin-card-title">
+                <i class="fas fa-exclamation-triangle"></i>
+                Recent Errors
+              </h3>
             </div>
-            <div class="card-content">
-              <div v-if="statsLoading" class="has-text-centered">
-                <span class="icon is-large">
-                  <i class="fas fa-spinner fa-pulse fa-2x"></i>
-                </span>
+            <div class="admin-card-body">
+              <div v-if="statsLoading" class="admin-loading-center">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Loading errors...</p>
               </div>
-              <div v-else class="columns is-multiline">
-                <div v-for="(count, category) in stats.logsByCategory" :key="category" class="column is-3">
-                  <div class="box has-text-centered">
-                    <p class="title is-4">{{ count }}</p>
-                    <p class="subtitle is-6">{{ category }}</p>
+              <div v-else-if="stats.recentErrors && stats.recentErrors.length > 0" class="recent-errors-list">
+                <div v-for="error in stats.recentErrors" :key="error.timestamp" class="recent-error-item">
+                  <div class="error-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                  </div>
+                  <div class="error-content">
+                    <div class="error-message">{{ error.message }}</div>
+                    <div class="error-meta">
+                      <span class="error-category">
+                        <i class="fas fa-tag"></i>
+                        {{ error.category }}
+                      </span>
+                      <span class="error-time">
+                        <i class="fas fa-clock"></i>
+                        {{ formatDateTime(error.timestamp) }}
+                      </span>
+                      <span v-if="error.ipAddress" class="error-ip">
+                        <i class="fas fa-globe"></i>
+                        {{ error.ipAddress }}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
+              <div v-else class="has-text-centered has-text-grey">
+                <p>No recent errors</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    
-    <!-- Security Settings -->
-    <div v-if="activeTab === 'settings'" class="security-content">
-      <div class="card">
-        <div class="card-header">
-          <p class="card-header-title">Security Settings</p>
-        </div>
-        <div class="card-content">
-          <div class="field">
-            <label class="label">Log Retention Period (days)</label>
-            <div class="control">
-              <input class="input" type="number" v-model="securitySettings.logRetentionDays" min="1" max="365">
-            </div>
-            <p class="help">Logs older than this will be automatically deleted</p>
-          </div>
-
-          <div class="field">
-            <div class="control">
-              <label class="checkbox">
-                <input type="checkbox" v-model="securitySettings.enableAuditLogging">
-                Enable detailed audit logging
-              </label>
-            </div>
-          </div>
-
-          <div class="field">
-            <div class="control">
-              <label class="checkbox">
-                <input type="checkbox" v-model="securitySettings.enableSecurityAlerts">
-                Enable security alerts
-              </label>
-            </div>
-          </div>
-
-          <div class="field">
-            <div class="control">
-              <button class="button is-primary" @click="saveSecuritySettings" :class="{ 'is-loading': savingSettings }">
-                <span class="icon"><i class="fas fa-save"></i></span>
-                <span>Save Settings</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- Log Details Modal -->
@@ -504,17 +503,20 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue';
 import { securityService } from '@/admin/services/security';
 import { logsService } from '@/admin/services/logs';
 import { debounce } from 'lodash';
 import { useLogging } from '@/composables/useLogging';
 import { useToast } from '@/composables/useToast';
+import Chart from 'chart.js/auto';
 
 // Logging
 const {
   logPageView,
   logUserAction,
+  logError,
+  logCriticalAction,
   LOG_CATEGORIES,
   ACTION_TYPES
 } = useLogging();
@@ -525,6 +527,16 @@ const { showToast } = useToast();
 // Active tab
 const activeTab = ref('logs');
 
+// Watch for tab changes to initialize charts
+watch(activeTab, async (newTab) => {
+  if (newTab === 'stats' && stats.value && Object.keys(stats.value).length > 0) {
+    await nextTick();
+    setTimeout(() => {
+      initCharts();
+    }, 100);
+  }
+});
+
 // Loading states
 const loading = ref(false);
 
@@ -533,7 +545,7 @@ const autoRefresh = ref(false);
 const refreshInterval = ref(null);
 const refreshRate = ref(30000); // 30 seconds
 const statsLoading = ref(false);
-const savingSettings = ref(false);
+
 
 // Data
 const logs = ref({
@@ -549,11 +561,11 @@ const logCategories = ref([]);
 const selectedLog = ref(null);
 const showLogModal = ref(false);
 
-const securitySettings = ref({
-  logRetentionDays: 30,
-  enableAuditLogging: true,
-  enableSecurityAlerts: true
-});
+// Chart instances
+const trendsChart = ref(null);
+const levelsChart = ref(null);
+
+
 
 // Filters
 const logFilters = ref({
@@ -619,10 +631,38 @@ const loadLogs = async () => {
 const loadStats = async () => {
   statsLoading.value = true;
   try {
-    const response = await logsService.getLogStats();
-    stats.value = response.data;
+    // Отримуємо статистику за останні 7 днів
+    const fromDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const toDate = new Date().toISOString();
+
+    const response = await securityService.getStatistics({
+      fromDate: fromDate,
+      toDate: toDate
+    });
+
+    stats.value = response.data || response;
+    console.log('📊 Loaded stats:', stats.value);
+
+    // Ініціалізуємо графіки після завантаження даних
+    await nextTick();
+    initCharts();
   } catch (error) {
     console.error('Error loading stats:', error);
+    // Fallback до порожніх даних
+    stats.value = {
+      totalLogs: 0,
+      errorCount: 0,
+      warningCount: 0,
+      infoCount: 0,
+      uniqueUsers: 0,
+      uniqueIpAddresses: 0,
+      topCategories: [],
+      recentErrors: [],
+      logsByLevel: {},
+      logsByCategory: {},
+      logsByDay: {},
+      logsByHour: {}
+    };
   } finally {
     statsLoading.value = false;
   }
@@ -658,6 +698,12 @@ const refreshData = async () => {
     loadLogs(),
     activeTab.value === 'stats' ? loadStats() : Promise.resolve()
   ]);
+
+  // Ініціалізуємо графіки після завантаження даних, якщо ми на вкладці статистики
+  if (activeTab.value === 'stats') {
+    await nextTick();
+    initCharts();
+  }
 };
 
 // Real-time update methods
@@ -780,19 +826,7 @@ const viewLogDetails = async (log) => {
   showLogModal.value = true;
 };
 
-const saveSecuritySettings = async () => {
-  savingSettings.value = true;
-  try {
-    // This would be implemented when we have a proper security settings API
-    console.log('Saving security settings:', securitySettings.value);
-    alert('Security settings saved successfully!');
-  } catch (error) {
-    console.error('Error saving security settings:', error);
-    alert('Error saving security settings. Please try again.');
-  } finally {
-    savingSettings.value = false;
-  }
-};
+
 
 const formatDateTime = (date) => {
   return new Date(date).toLocaleString();
@@ -838,6 +872,164 @@ const getLogLevelBadgeClass = (level) => {
   }
 };
 
+// Chart initialization functions
+const initCharts = () => {
+  if (!stats.value || statsLoading.value) {
+    console.log('🚫 Cannot init charts - no stats or still loading:', { stats: stats.value, loading: statsLoading.value });
+    return;
+  }
+
+  console.log('📊 Initializing charts with stats:', stats.value);
+
+  setTimeout(() => {
+    initTrendsChart();
+    initLevelsChart();
+  }, 100);
+};
+
+const initTrendsChart = () => {
+  const canvas = document.getElementById('logTrendsChart');
+  if (!canvas) {
+    console.log('🚫 Trends chart canvas not found');
+    return;
+  }
+  if (!stats.value.logsByDay) {
+    console.log('🚫 No logsByDay data:', stats.value);
+    return;
+  }
+
+  console.log('📈 Initializing trends chart with data:', stats.value.logsByDay);
+
+  // Destroy existing chart
+  if (trendsChart.value) {
+    trendsChart.value.destroy();
+  }
+
+  const ctx = canvas.getContext('2d');
+  const logsByDay = stats.value.logsByDay || {};
+
+  // Prepare data for the last 7 days
+  const days = [];
+  const data = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date();
+    date.setDate(date.getDate() - i);
+    const dateStr = date.toISOString().split('T')[0];
+    days.push(date.toLocaleDateString('uk-UA', { month: 'short', day: 'numeric' }));
+    data.push(logsByDay[dateStr] || 0);
+  }
+
+  trendsChart.value = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: days,
+      datasets: [
+        {
+          label: 'Total Logs',
+          data: data,
+          borderColor: 'rgb(54, 162, 235)',
+          backgroundColor: 'rgba(54, 162, 235, 0.1)',
+          tension: 0.1,
+          fill: true
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'top',
+        },
+        title: {
+          display: false
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: {
+            color: 'rgba(0, 0, 0, 0.1)'
+          }
+        },
+        x: {
+          grid: {
+            color: 'rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  });
+};
+
+const initLevelsChart = () => {
+  const canvas = document.getElementById('logLevelsChart');
+  if (!canvas) {
+    console.log('🚫 Levels chart canvas not found');
+    return;
+  }
+  if (!stats.value.logsByLevel) {
+    console.log('🚫 No logsByLevel data:', stats.value);
+    return;
+  }
+
+  console.log('🥧 Initializing levels chart with data:', stats.value.logsByLevel);
+
+  // Destroy existing chart
+  if (levelsChart.value) {
+    levelsChart.value.destroy();
+  }
+
+  const ctx = canvas.getContext('2d');
+  const logsByLevel = stats.value.logsByLevel || {};
+
+  const labels = Object.keys(logsByLevel);
+  const data = Object.values(logsByLevel);
+  const colors = labels.map(level => {
+    switch (level.toUpperCase()) {
+      case 'ERROR':
+      case 'CRITICAL':
+        return 'rgba(255, 99, 132, 0.8)';
+      case 'WARNING':
+        return 'rgba(255, 205, 86, 0.8)';
+      case 'INFO':
+        return 'rgba(54, 162, 235, 0.8)';
+      case 'DEBUG':
+        return 'rgba(153, 102, 255, 0.8)';
+      default:
+        return 'rgba(201, 203, 207, 0.8)';
+    }
+  });
+
+  levelsChart.value = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: data,
+        backgroundColor: colors,
+        borderColor: colors.map(color => color.replace('0.8', '1')),
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+        },
+        title: {
+          display: false
+        }
+      }
+    }
+  });
+};
+
+
+
 onMounted(async () => {
   // Логуємо перегляд сторінки Security & Logs
   await logPageView('Security & Logs', {
@@ -847,13 +1039,22 @@ onMounted(async () => {
   await Promise.all([
     loadLogLevels(),
     loadLogCategories(),
-    loadLogs()
+    loadLogs(),
+    loadStats()
   ]);
 });
 
 onUnmounted(() => {
   // Зупиняємо auto-refresh при виході зі сторінки
   stopAutoRefresh();
+
+  // Знищуємо графіки
+  if (trendsChart.value) {
+    trendsChart.value.destroy();
+  }
+  if (levelsChart.value) {
+    levelsChart.value.destroy();
+  }
 });
 </script>
 
@@ -952,6 +1153,10 @@ onUnmounted(() => {
   border-left: 4px solid var(--admin-success);
 }
 
+.admin-stat-card-info {
+  border-left: 4px solid var(--admin-info);
+}
+
 .admin-stat-icon {
   width: 3rem;
   height: 3rem;
@@ -977,6 +1182,10 @@ onUnmounted(() => {
 
 .admin-stat-card-success .admin-stat-icon {
   background: var(--admin-success);
+}
+
+.admin-stat-card-info .admin-stat-icon {
+  background: var(--admin-info);
 }
 
 .admin-stat-content {
@@ -1154,6 +1363,112 @@ onUnmounted(() => {
   font-size: 0.875rem;
 }
 
+/* Charts */
+.admin-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.admin-chart-container {
+  position: relative;
+  height: 300px;
+  width: 100%;
+}
+
+.admin-loading-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  color: var(--admin-text-muted);
+}
+
+.admin-loading-center i {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+/* Recent Errors Styles */
+.recent-errors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.recent-error-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--admin-bg-light);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-border-radius);
+  border-left: 4px solid var(--admin-danger);
+  transition: all 0.2s ease;
+}
+
+.recent-error-item:hover {
+  background: var(--admin-card-bg);
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.error-icon {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--admin-danger);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.error-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.error-message {
+  font-weight: 600;
+  color: var(--admin-text);
+  margin-bottom: 0.5rem;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.error-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.875rem;
+  color: var(--admin-text-muted);
+}
+
+.error-category,
+.error-time,
+.error-ip {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.error-category i {
+  color: var(--admin-primary);
+}
+
+.error-time i {
+  color: var(--admin-warning);
+}
+
+.error-ip i {
+  color: var(--admin-info);
+}
+
 /* Badge Styles */
 .admin-badge-danger {
   background: var(--admin-danger);
@@ -1215,6 +1530,20 @@ pre {
     flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
+  }
+
+  .error-meta {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .recent-error-item {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .error-icon {
+    align-self: center;
   }
 }
 </style>

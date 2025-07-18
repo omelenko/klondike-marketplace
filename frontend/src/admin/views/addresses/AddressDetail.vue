@@ -11,7 +11,7 @@
           <span class="admin-breadcrumb-separator">/</span>
           <span class="admin-breadcrumb-item admin-breadcrumb-current">Address Details</span>
         </div>
-        <h1 class="admin-page-title">Address Details</h1>
+        <h1 class="admin-page-title" style="color: white;">Address Details</h1>
       </div>
       <div class="admin-page-actions">
         <button

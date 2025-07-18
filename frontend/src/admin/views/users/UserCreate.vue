@@ -7,11 +7,11 @@
           <i class="fas fa-arrow-left"></i>
           Back to Users
         </button>
-        <h1 class="admin-page-title">
-          <i class="fas fa-user-plus admin-page-icon"></i>
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-user-plus admin-page-icon" style="color: white;"></i>
           Create New User
         </h1>
-        <p class="admin-page-subtitle">Create a new user account with role and permissions</p>
+        <p class="admin-page-subtitle" style="color: white;">Create a new user account with role and permissions</p>
       </div>
       <div class="admin-page-actions">
         <button @click="resetForm" class="admin-btn admin-btn-secondary">

@@ -3,16 +3,16 @@
     <!-- Page Header -->
     <div class="admin-page-header">
       <div class="admin-page-title">
-        <h1 class="admin-page-heading">
-          <i class="fas fa-comment-dots"></i>
+        <h1 class="admin-page-heading" style="color: white;">
+          <i class="fas fa-comment-dots" style="color: white;"></i>
           Review Details
         </h1>
         <nav class="admin-breadcrumb">
-          <router-link to="/admin" class="admin-breadcrumb-item">Dashboard</router-link>
-          <span class="admin-breadcrumb-separator">/</span>
-          <router-link to="/admin/reviews" class="admin-breadcrumb-item">Reviews</router-link>
-          <span class="admin-breadcrumb-separator">/</span>
-          <span class="admin-breadcrumb-item admin-breadcrumb-current">
+          <router-link to="/admin" class="admin-breadcrumb-item" style="color: white;">Dashboard</router-link>
+          <span class="admin-breadcrumb-separator" style="color: white;">/</span>
+          <router-link to="/admin/reviews" class="admin-breadcrumb-item" style="color: white;">Reviews</router-link>
+          <span class="admin-breadcrumb-separator" style="color: white;">/</span>
+          <span class="admin-breadcrumb-item admin-breadcrumb-current" style="color: white;">
             {{ review.id ? `Review #${review.id.substring(0, 8)}...` : 'Review Details' }}
           </span>
         </nav>

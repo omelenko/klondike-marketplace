@@ -29,6 +29,8 @@ public class AdminCategoryController : BasicApiController
         [FromQuery] bool descending = false,
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null,
+        [FromQuery] Guid? parentId = null,
+        [FromQuery] bool? rootOnly = null,
         CancellationToken cancellationToken = default)
     {
         var query = new GetAllCategoryQuery(
@@ -36,7 +38,9 @@ public class AdminCategoryController : BasicApiController
             orderBy,
             descending,
             page,
-            pageSize);
+            pageSize,
+            parentId,
+            rootOnly);
 
         var response = await _mediator.Send(query, cancellationToken);
         return Ok(response);

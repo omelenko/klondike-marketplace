@@ -1,26 +1,24 @@
 <template>
-  <div class="admin-page-content">
+  <div class="admin-page">
     <!-- Page Header -->
     <div class="admin-page-header">
-      <div class="admin-page-title">
-        <h1 class="admin-page-heading">
-          <i class="fas fa-comment-dots"></i>
+      <div class="admin-page-title-section">
+        <h1 class="admin-page-title" style="color: white;">
+          <i class="fas fa-comment-dots admin-page-icon" style="color: white;"></i>
           Reviews Management
         </h1>
-        <nav class="admin-breadcrumb">
-          <router-link to="/admin" class="admin-breadcrumb-item">Dashboard</router-link>
-          <span class="admin-breadcrumb-separator">/</span>
-          <span class="admin-breadcrumb-item admin-breadcrumb-current">Reviews</span>
-        </nav>
+        <p class="admin-page-subtitle" style="color: white;">Manage and moderate customer reviews</p>
       </div>
       <div class="admin-page-actions">
         <button
           v-if="selectedReviews.length > 0"
-          class="admin-btn admin-btn-danger admin-btn-sm"
+          class="button is-danger"
           @click="bulkDelete"
           :disabled="actionLoading">
-          <i class="fas fa-trash"></i>
-          Delete Selected ({{ selectedReviews.length }})
+          <span class="icon">
+            <i class="fas fa-trash"></i>
+          </span>
+          <span>Delete Selected ({{ selectedReviews.length }})</span>
         </button>
       </div>
     </div>

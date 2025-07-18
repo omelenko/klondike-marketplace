@@ -29,8 +29,18 @@
       <div class="level-right">
         <div class="level-item">
           <div class="buttons">
-            <router-link 
-              :to="`/admin/orders/${orderId}/edit`" 
+            <button
+              class="button is-info"
+              @click="openStatusModal"
+              v-if="order"
+            >
+              <span class="icon">
+                <i class="fas fa-cog"></i>
+              </span>
+              <span>Update Status</span>
+            </button>
+            <router-link
+              :to="`/admin/orders/${orderId}/edit`"
               class="button is-primary"
               v-if="order"
             >
@@ -127,19 +137,54 @@
         />
       </div>
 
-      <!-- Order Status Update Component -->
-      <div class="mt-4">
-        <OrderStatusUpdate
-          :order-id="order.id"
-          :current-order-status="order.status"
-          :current-payment-status="order.paymentStatus"
-          :customer-name="order.customerName"
-          :status-history="order.statusHistory || []"
-          :loading="updating"
-          @update-order-status="handleUpdateOrderStatus"
-          @update-payment-status="handleUpdatePaymentStatus"
-        />
+      <!-- Order Notes Section -->
+      <div class="card mt-4" v-if="order">
+        <div class="card-header">
+          <p class="card-header-title">
+            <span class="icon">
+              <i class="fas fa-sticky-note"></i>
+            </span>
+            Order Notes
+          </p>
+        </div>
+        <div class="card-content">
+          <div v-if="order.notes && order.notes.trim()" class="content">
+            <p class="has-text-grey-dark">{{ order.notes }}</p>
+          </div>
+          <div v-else class="content">
+            <p class="has-text-grey-light">
+              <em>No notes available for this order.</em>
+            </p>
+          </div>
+        </div>
       </div>
+      <div class="card mt-4" v-if="order">
+        <div class="card-header">
+          <p class="card-header-title">
+            <span class="icon">
+              <i class="fas fa-sticky-note"></i>
+            </span>
+            Order Notes
+          </p>
+        </div>
+        <div class="card-content">
+          <div v-if="order.notes && order.notes.trim()">
+            <p class="content">{{ order.notes }}</p>
+          </div>
+          <div v-else class="has-text-grey-light">
+            <em>No notes available for this order.</em>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Status Update Modal -->
+      <OrderStatusUpdateModal
+        :is-open="showStatusModal"
+        :order="order"
+        @close="closeStatusModal"
+        @updated="handleStatusUpdated"
+      />
+
     </div>
   </div>
 </template>
@@ -149,7 +194,8 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import OrderDetails from '@/admin/components/orders/OrderDetails.vue';
 import OrderItemsTable from '@/admin/components/orders/OrderItemsTable.vue';
-import OrderStatusUpdate from '@/admin/components/orders/OrderStatusUpdate.vue';
+import OrderStatusUpdateModal from '@/admin/components/orders/OrderStatusUpdateModal.vue';
+
 import { ordersService } from '@/admin/services/orders';
 import {
   getOrderStatusText,
@@ -157,16 +203,20 @@ import {
   getPaymentStatusText,
   getPaymentStatusClass
 } from '@/admin/utils/orderConstants';
+import { useToast } from '@/composables/useToast';
 
 // Router
 const route = useRoute();
 const router = useRouter();
 
+// Composables
+const { showToast } = useToast();
+
 // State
 const order = ref(null);
 const loading = ref(false);
-const updating = ref(false);
 const error = ref(null);
+const showStatusModal = ref(false);
 
 // Computed
 const orderId = computed(() => route.params.id);
@@ -199,43 +249,7 @@ const fetchOrderDetails = async () => {
   }
 };
 
-const handleUpdateOrderStatus = async (orderId, newStatus) => {
-  updating.value = true;
-  try {
-    await ordersService.updateOrderStatus(orderId, newStatus);
-    
-    // Update local order status
-    if (order.value) {
-      order.value.status = newStatus;
-    }
-    
-    console.log('Order status updated successfully');
-  } catch (err) {
-    console.error('Error updating order status:', err);
-    error.value = 'Failed to update order status';
-  } finally {
-    updating.value = false;
-  }
-};
 
-const handleUpdatePaymentStatus = async (orderId, newStatus) => {
-  updating.value = true;
-  try {
-    await ordersService.updatePaymentStatus(orderId, newStatus);
-    
-    // Update local payment status
-    if (order.value) {
-      order.value.paymentStatus = newStatus;
-    }
-    
-    console.log('Payment status updated successfully');
-  } catch (err) {
-    console.error('Error updating payment status:', err);
-    error.value = 'Failed to update payment status';
-  } finally {
-    updating.value = false;
-  }
-};
 
 const goBack = () => {
   router.push('/admin/orders');
@@ -262,6 +276,36 @@ const formatTime = (dateString) => {
 };
 
 // Status utility functions are now imported from orderConstants
+
+// Status modal methods
+const openStatusModal = () => {
+  console.log('Opening status modal for order:', order.value);
+  showStatusModal.value = true;
+  console.log('showStatusModal.value:', showStatusModal.value);
+};
+
+const closeStatusModal = () => {
+  showStatusModal.value = false;
+};
+
+const handleStatusUpdated = async (data) => {
+  // Update local order data
+  if (order.value) {
+    order.value.status = data.status;
+    order.value.paymentStatus = data.paymentStatus;
+    if (data.notes) {
+      order.value.notes = data.notes;
+    }
+  }
+
+  // Show success message
+  showToast(`Order #${order.value?.id} status updated successfully`, 'success');
+
+  // Refresh order details to get latest data
+  await fetchOrderDetails();
+
+  closeStatusModal();
+};
 
 // Lifecycle
 onMounted(() => {

@@ -78,7 +78,7 @@
       </div>
       <div class="admin-card-content">
         <div class="admin-table-container">
-          <table class="admin-table">
+          <table :key="`orders-table-${forceRerenderKey}`" class="admin-table">
             <thead class="admin-table-header">
               <tr>
                 <th class="admin-table-th">Order ID</th>
@@ -91,7 +91,7 @@
               </tr>
             </thead>
             <tbody class="admin-table-body">
-              <tr v-for="order in items" :key="order.id" class="admin-table-row">
+              <tr v-for="(order, index) in items" :key="`${order.id}-${index}-${Date.now()}`" class="admin-table-row">
                 <td class="admin-table-td">
                   <div class="admin-order-id">{{ order.id }}</div>
                 </td>
@@ -379,7 +379,9 @@ const {
   clientSideSearch: false
 });
 
-
+// Additional state for preventing concurrent updates
+const isRefreshing = ref(false);
+const forceRerenderKey = ref(0);
 
 // Event handlers
 const handleSearchChange = (searchValue) => {
@@ -533,9 +535,10 @@ const closeStatusModal = () => {
 
 // Update order status
 const updateOrderStatus = async () => {
-  if (!selectedOrder.value) return;
+  if (!selectedOrder.value || updatingStatus.value || isRefreshing.value) return;
 
   updatingStatus.value = true;
+  isRefreshing.value = true;
 
   const orderInfo = {
     id: selectedOrder.value.id,
@@ -588,12 +591,26 @@ const updateOrderStatus = async () => {
 
 
 
-    // Refresh the entire list to get updated data including totals
-    await nextTick(); // Wait for DOM to stabilize
-    setTimeout(async () => {
-      await fetchData(currentPage.value);
-      console.log('✅ Order list refreshed after status update');
-    }, 100);
+    // Force complete DOM refresh by destroying and recreating the table
+    const tableContainer = document.querySelector('.admin-table-container');
+    if (tableContainer) {
+      tableContainer.style.display = 'none';
+    }
+
+    // Clear items and wait
+    items.value = [];
+    await nextTick();
+
+    // Refresh data
+    await fetchData(currentPage.value);
+
+    // Show table again
+    await nextTick();
+    if (tableContainer) {
+      tableContainer.style.display = '';
+    }
+
+    console.log('✅ Order list refreshed after status update');
 
     // Показуємо успішний тост
     showToast(`Order #${selectedOrder.value.id} status has been successfully updated`, 'success');
@@ -615,6 +632,7 @@ const updateOrderStatus = async () => {
     showToast(`Failed to update order #${selectedOrder.value.id} status. Please try again.`, 'error');
   } finally {
     updatingStatus.value = false;
+    isRefreshing.value = false;
   }
 };
 
@@ -660,10 +678,30 @@ onMounted(async () => {
 
   fetchData();
 
-  // Listen for order updates from other components
+  // Listen for order updates from other components with debounce
+  let refreshTimeout;
   unsubscribeOrderUpdated = eventBus.on(EVENTS.ORDER_UPDATED, () => {
     console.log('📡 Received order update event, refreshing list...');
-    fetchData(currentPage.value);
+
+    // Skip if already refreshing
+    if (isRefreshing.value) {
+      console.log('⏭️ Skipping refresh - already in progress');
+      return;
+    }
+
+    // Clear previous timeout to debounce rapid updates
+    if (refreshTimeout) {
+      clearTimeout(refreshTimeout);
+    }
+
+    refreshTimeout = setTimeout(async () => {
+      if (!isRefreshing.value) {
+        // Clear items first
+        items.value = [];
+        await nextTick();
+        fetchData(currentPage.value);
+      }
+    }, 100);
   });
 
   // Listen for window focus events (when user returns to the tab)

@@ -17,7 +17,7 @@ public class StoreOrderItemRequestValidator : AbstractValidator<StoreOrderItemCo
         //    .GreaterThan(0).WithMessage("Кількість має бути більшою за нуль.");
 
         RuleFor(x => x.PriceCurrency)
-            .NotEmpty().WithMessage("Валюта ціни не може бути пустою.");
+            .IsInEnum().WithMessage("Невірна валюта ціни.");
 
         RuleFor(x => x.PriceAmount)
             .NotEmpty().WithMessage("Сума ціни не може бути пустою.");
